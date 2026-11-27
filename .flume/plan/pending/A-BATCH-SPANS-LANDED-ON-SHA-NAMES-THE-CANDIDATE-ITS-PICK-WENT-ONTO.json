@@ -3,6 +3,7 @@
   "gate": {
     "kind": "open"
   },
+  "dependsOnForks": [],
   "kind": "work",
   "files": {
     "new": [],
@@ -29,5 +30,10 @@
   ],
   "pins": [],
   "laneTests": [],
-  "notes": "The candidate rename's note left this site, claiming spec/harness.md (*What a consumer declares*) and spec/chain.md spell it the same way. Refuted on this tree: both describe the single-span `GateContext.landedOnSha`/`FLUME_LANDED_ON_SHA`, where the pick does go onto a candidate cut at the trunk tip, and a non-batching gate forces one span per merge — so \"trunk tip\" is true there. Only the per-span field is wrong; chain.md's `batch` bullet names it without naming a tree. src/Gate.ts:188."
+  "notes": "The candidate rename's note left this site, claiming spec/harness.md (*What a consumer declares*) and spec/chain.md spell it the same way. Refuted on this tree: both describe the single-span `GateContext.landedOnSha`/`FLUME_LANDED_ON_SHA`, where the pick does go onto a candidate cut at the trunk tip, and a non-batching gate forces one span per merge — so \"trunk tip\" is true there. Only the per-span field is wrong; chain.md's `batch` bullet names it without naming a tree. src/Gate.ts:188.",
+  "observedFiles": [
+    ".flume/plan/notes/A-BATCH-SPANS-LANDED-ON-SHA-NAMES-THE-CANDIDATE-ITS-PICK-WENT-ONTO.md",
+    "src/Gate.ts",
+    "tests/docComments.test.ts"
+  ]
 }
