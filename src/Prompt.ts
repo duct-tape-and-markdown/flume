@@ -35,7 +35,6 @@
  * cleared as stale once the entry its key names leaves the queue.
  */
 
-import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { toNamespacedPath } from "node:path";
 
@@ -43,6 +42,7 @@ import { agentEndingWords, type AgentEnding } from "./Agent.js";
 import type { Phase } from "./Phase.js";
 import { entryWriteScope, phasePromptPath } from "./paths.js";
 import type { PendingEntry } from "./PendingSchema.js";
+import { spawnProcessTree, terminateProcessTree } from "./processTree.js";
 import { thrownMessage } from "./thrown.js";
 
 const PLACEHOLDER_RE = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
@@ -750,28 +750,43 @@ async function evaluateInlineExec(raw: string, cwd: string): Promise<string> {
  * re-parsing of the Windows command line — stdin transport does not. `sh`
  * consumes stdin, so a span whose command itself reads stdin sees EOF; no span
  * in this repo's prompts does.
+ *
+ * The span leads a process group of its own ({@link spawnProcessTree}),
+ * because `sh` forks the command it reads rather than becoming it: at the
+ * output cap below the teardown has to reach what `sh` spawned, not `sh`
+ * alone.
  */
 function runInlineExec(
   cmd: string,
   cwd: string,
 ): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn("sh", [], { cwd });
+    const child = spawnProcessTree("sh", [], {
+      cwd,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
     let stdout = Buffer.alloc(0);
     let stderr = Buffer.alloc(0);
     let decided = false;
     let capOverrun: Error | undefined;
 
-    // The cap overrun kills the child and then waits for it: `close` is what
-    // settles the promise, so the render never returns while the `sh` it
-    // abandoned is still alive holding the tick's cwd open. The stream
+    // The cap overrun takes the span's whole tree down and then waits for the
+    // `sh` it signalled to exit, so the render never returns while a process
+    // it started is still alive holding the tick's cwd open; the wait is
+    // bounded by that teardown's own SIGKILL escalation. The refusal settles
+    // on `exit` and not on `close`: `close` needs every writer on the pipes to
+    // let go of them, and the writer `sh` forked outlives a signal that
+    // reaches `sh` alone — which is every signal on a host with no process
+    // group to reach past it ({@link terminateProcessTree}) — so a
+    // `close`-settled refusal is one a surviving writer can withhold forever
+    // (`.claude/rules/engineering.md`, *Loud or nothing*). The stream
     // listeners stay attached past `decided` (discarding what they read) so
     // the pipes keep draining and the dying child cannot block on a full one.
     const abortAtCap = (err: Error): void => {
       if (decided) return;
       decided = true;
       capOverrun = err;
-      child.kill();
+      terminateProcessTree(child);
     };
 
     const capture =
@@ -800,11 +815,12 @@ function runInlineExec(
       decided = true;
       reject(err);
     });
+    // The cap's refusal point, per the comment above: `sh` is gone, whatever
+    // else still holds the pipes open.
+    child.on("exit", () => {
+      if (capOverrun) reject(capOverrun);
+    });
     child.on("close", (code) => {
-      if (capOverrun) {
-        reject(capOverrun);
-        return;
-      }
       if (decided) return;
       decided = true;
       if (code === 0) {

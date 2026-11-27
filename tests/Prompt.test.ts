@@ -48,7 +48,8 @@ import {
   listingUnder,
   taskBody,
 } from "./helpers/renderedPrompt.ts";
-import { SPAWN_BUDGET_MS } from "./helpers/subprocess.ts";
+import { processAlive, SPAWN_BUDGET_MS } from "./helpers/subprocess.ts";
+import { fileWithContent, waitFor } from "./helpers/waitFor.ts";
 
 // This file starts processes, so it declares the lane's one budget — cases
 // and hooks alike — once here rather than inheriting the runner's default
@@ -736,7 +737,14 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
 
     expect(spawnMock.mock.results).toHaveLength(1);
     const child = spawnMock.mock.results[0]!.value as ReturnType<typeof spawn>;
-    expect(child.killed).toBe(true);
+    // `child.killed` is not the instrument: node sets that flag for
+    // `ChildProcess.kill` alone, and the cap signals the span's process group
+    // instead, because `kill`'s reach stops at the `sh` that forked the writer
+    // (`src/processTree.ts`). How the child ended is what proves the signal
+    // landed on it — and not *which* signal, which each host spells its own
+    // way (a SIGTERM here, a TerminateProcess exit status on win32): a `sh`
+    // whose writer had been left to finish would have exited 0.
+    expect(child.exitCode).not.toBe(0);
     // Both null means Node has not seen the child end: it was signalled and
     // the render returned anyway, leaving a live process holding `dir` open —
     // the win32 `EBUSY: rmdir` this case's own afterEach hit. One of them set
@@ -745,6 +753,81 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
     // delivered it.
     expect([child.exitCode, child.signalCode]).not.toEqual([null, null]);
   }, SPAWN_BUDGET_MS);
+
+  /**
+   * The writer the two cases below overrun the cap with: endless, and a
+   * process `sh` forks rather than becomes — the trailing `true` keeps `sh`
+   * from exec'ing into the last command, so the process holding the stdout
+   * pipe is not the process a signal addressed to `sh` reaches. The bounded
+   * writers above exit on their own and let `close` arrive whatever the kill
+   * reached, which is why neither of them saw this.
+   *
+   * `cd /` first so the writer a host with no process group to signal leaves
+   * behind (win32, `src/processTree.ts`) is not holding the fixture directory
+   * open when this file's `afterEach` removes it.
+   */
+  const endlessWriter = (body = "cat /dev/zero"): string =>
+    `value=!\`cd / ; ${body} ; true\`\n`;
+
+  it("a cap-overrun inline-exec span refuses rather than leaving the render unsettled", async () => {
+    let caught: unknown;
+    try {
+      await render(endlessWriter());
+    } catch (err) {
+      caught = err;
+    }
+
+    // The pre-fix tree settled this span on `close`, which needs every writer
+    // on the pipe to let go of it: the forked writer never did, so the render
+    // neither resolved nor rejected and the tick hung on a refusal it had
+    // already decided (`.claude/rules/engineering.md`, *Loud or nothing*).
+    expect(caught).toBeInstanceOf(InlineExecRenderError);
+    const err = caught as InlineExecRenderError;
+    expect(err.failures).toHaveLength(1);
+    expect(err.failures[0]!.cmd).toBe("cd / ; cat /dev/zero ; true");
+    expect(err.failures[0]!.stderr).toContain("exceeded");
+  }, SPAWN_BUDGET_MS);
+
+  // Skipped on win32 out loud rather than silently: there is no process group
+  // to spawn into and SIGTERM maps to TerminateProcess, so the writer `sh`
+  // forked is unreachable by design there (`src/processTree.ts`), and this is
+  // the posix half of the same refusal.
+  it.skipIf(process.platform === "win32")(
+    "the cap takes the span's whole tree down, not the `sh` the signal names",
+    async () => {
+      const pidFile = join(dir, "writer.pid");
+
+      await expect(
+        render(
+          endlessWriter(`sh -c 'echo $$ > ${pidFile}; exec cat /dev/zero'`),
+        ),
+      ).rejects.toThrow(InlineExecRenderError);
+
+      // Vacuity: the writer named itself before it started flooding, so the
+      // pid below is a process that really held the pipe rather than a file
+      // the span never wrote.
+      const writerPid = Number(
+        (
+          await waitFor(
+            `the span's forked writer to name itself at ${pidFile}`,
+            () => fileWithContent(pidFile),
+          )
+        ).trim(),
+      );
+      expect(Number.isInteger(writerPid) && writerPid > 0).toBe(true);
+      // A signal is a request; the writer's death is what proves the reach,
+      // and the writer is reaped by init rather than by this process, so the
+      // wait ends on the event. Reaching the ceiling is this case's failure,
+      // named by the wait rather than restated as an assertion below
+      // (`tests/helpers/waitFor.ts`): on a bare `child.kill()` the writer
+      // outlives its `sh` and nothing ever collects it.
+      await waitFor(
+        `the span's forked writer (pid ${writerPid}) to go down with its group`,
+        () => (processAlive(writerPid) ? undefined : true),
+      );
+    },
+    SPAWN_BUDGET_MS,
+  );
 });
 
 describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (spec/loop.md 'Every record is anchored')", () => {
