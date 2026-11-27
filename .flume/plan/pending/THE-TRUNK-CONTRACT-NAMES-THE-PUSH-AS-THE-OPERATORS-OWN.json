@@ -1,0 +1,31 @@
+{
+  "tag": "THE-TRUNK-CONTRACT-NAMES-THE-PUSH-AS-THE-OPERATORS-OWN",
+  "gate": {
+    "kind": "open"
+  },
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "README.md",
+        "description": "the trunk contract section, which stops at the local branch and says nothing of a remote"
+      },
+      {
+        "path": "docs/CLI.md",
+        "description": "`exclusive`'s use list — a merged remote change, a hand fix, a rebase — which omits publishing"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "no consumer surface says whose job the push is: trunk is the local branch, the engine never pushes it, and an operator publishes under the ship lock",
+  "per": {
+    "path": "spec/loop.md",
+    "section": "The ship lock and the worktree lock — sibling ticks take turns at git"
+  },
+  "acceptance": "the README's trunk contract states trunk is the local branch the engine fast-forwards and never pushes — remote, credential and what a refused push means being the operator's policy — and the CLI page's `exclusive` section carries publishing a run's ships as one of the verb's uses, with the pull-then-push recipe the section states",
+  "tests": [],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Engine side already matches: `\"git\"` is spelled only in src/git.ts and no call site reaches push, and `flume exclusive` already carries an arbitrary command and its exit code (tests/cli.test.ts:8223-8278). README holds no occurrence of \"remote\"; docs/CLI.md:366 lists the verb's uses. docs/CHAIN-AUTHORING.md:756 needs nothing — a handoff pushing `gatedTip` is the consumer's own policy, not the engine's."
+}
