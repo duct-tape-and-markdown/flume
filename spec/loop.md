@@ -250,6 +250,12 @@ runs the command with it held, releases it, and exits with the command's code. I
 how an operator lands a commit on trunk mid-run, a merged remote change or a hand
 fix, outside the window tip verify refuses (*Tip verify*); merges wait while it runs
 and agents keep working. No verb takes the worktree lock, and none drops either.
+
+Trunk is the local branch. The engine fast-forwards it and never pushes it: which
+remote, under which credential, and what a refused push means are the operator's
+policy. An operator publishing a run's ships does it under this lock —
+`flume exclusive -- sh -c "git pull --ff-only && git push"` — so a push never races a
+merge, and a downstream reader of the remote sees a ship only once that command ran.
 `flume status` prints nothing about them — a held lock is a tick or an operator
 command in flight.
 
