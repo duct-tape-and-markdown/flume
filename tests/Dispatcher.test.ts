@@ -29050,7 +29050,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
           when: "afterMerge",
           batches: true,
           async run(ctx) {
-            seen.push(tagsOf(ctx));
+            seen.push(tagsOf(ctx).sort());
             await writeFile(
               join(fx.repo, "README.md"),
               "operator's own line\n",
@@ -29073,13 +29073,14 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     expect(await head(fx.repo)).toBe(preHead);
     expect(await candidatesLeft()).toEqual([]);
 
-    // Every span's own row, in the order they were picked, and no tick fact:
-    // nothing raced, the checkout declined.
+    // Every span's own row, and no tick fact: nothing raced, the checkout
+    // declined. Read by tag and not by position — a batch's pick order is the
+    // order its agents happened to finish in (`offerAttempt`,
+    // `src/waveMerge.ts`), which this case does not rule on.
     expect(
-      (outcome.verdict?.mergeOutcomes ?? []).map((r) => [
-        r.entryTag,
-        r.outcome,
-      ]),
+      [...(outcome.verdict?.mergeOutcomes ?? [])]
+        .sort((a, b) => (a.entryTag ?? "").localeCompare(b.entryTag ?? ""))
+        .map((r) => [r.entryTag, r.outcome]),
     ).toEqual([
       ["BATCH-FF-A", "uncommitted-work"],
       ["BATCH-FF-B", "uncommitted-work"],
@@ -29384,11 +29385,24 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
       ["log", "--format=%s", "-n", "4"],
       { cwd: fx.repo },
     );
-    expect(log.trim().split("\n")).toEqual([
-      "chore(flume): ship ABSORB-A, ABSORB-B",
-      "build(ABSORB-B): ship",
+    // The shape, not the sequence: the two picks and the tags the ledger
+    // subject names sit in the order the agents happened to finish in
+    // (`offerAttempt`, `src/waveMerge.ts`), so each is read as a set. What
+    // the carry decides is the layering — the operator's commit at the
+    // bottom, both picks re-applied above it, one ledger commit on top.
+    const subjects = log.trim().split("\n");
+    expect(subjects).toHaveLength(4);
+    expect(subjects.at(-1)).toBe("docs: an operator's own commit");
+    expect(subjects.slice(1, 3).sort()).toEqual([
       "build(ABSORB-A): ship",
-      "docs: an operator's own commit",
+      "build(ABSORB-B): ship",
+    ]);
+    const prefix = "chore(flume): ship ";
+    const ledger = subjects[0] ?? "";
+    expect(ledger.slice(0, prefix.length)).toBe(prefix);
+    expect(ledger.slice(prefix.length).split(", ").sort()).toEqual([
+      "ABSORB-A",
+      "ABSORB-B",
     ]);
   });
 
