@@ -3,6 +3,7 @@
   "gate": {
     "kind": "open"
   },
+  "dependsOnForks": [],
   "kind": "work",
   "files": {
     "new": [],
@@ -27,5 +28,10 @@
   "tests": [],
   "pins": [],
   "laneTests": [],
-  "notes": "Engine side already matches: `\"git\"` is spelled only in src/git.ts and no call site reaches push, and `flume exclusive` already carries an arbitrary command and its exit code (tests/cli.test.ts:8223-8278). README holds no occurrence of \"remote\"; docs/CLI.md:366 lists the verb's uses. docs/CHAIN-AUTHORING.md:756 needs nothing — a handoff pushing `gatedTip` is the consumer's own policy, not the engine's."
+  "notes": "Engine side already matches: `\"git\"` is spelled only in src/git.ts and no call site reaches push, and `flume exclusive` already carries an arbitrary command and its exit code (tests/cli.test.ts:8223-8278). README holds no occurrence of \"remote\"; docs/CLI.md:366 lists the verb's uses. docs/CHAIN-AUTHORING.md:756 needs nothing — a handoff pushing `gatedTip` is the consumer's own policy, not the engine's.",
+  "observedFiles": [
+    ".flume/plan/notes/THE-TRUNK-CONTRACT-NAMES-THE-PUSH-AS-THE-OPERATORS-OWN.md",
+    "README.md",
+    "docs/CLI.md"
+  ]
 }
