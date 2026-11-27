@@ -1,0 +1,34 @@
+{
+  "tag": "RESOLVEVITEST-REACHES-THE-ENTRY-POINT-THE-MANIFEST-NAMES",
+  "gate": {
+    "kind": "open"
+  },
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "harness/vitestRunner.ts",
+        "description": "`resolveVitest`, which composes the entry point it could read off the manifest it just resolved"
+      },
+      {
+        "path": "tests/harnessRunner.test.ts",
+        "description": "beside the planted-manifest refusal case already there"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "`resolveVitest` composes `vitest.mjs` as a literal while the manifest it just resolved names that entry point in `bin.vitest`",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Derived state is computed, never restated beside its source"
+  },
+  "acceptance": "`resolveVitest` spawns the entry point the resolved vitest manifest's `bin` names and refuses a manifest naming none rather than falling back to a composed path, each case red on the literal",
+  "tests": [
+    "resolveVitest reaches the entry point the resolved vitest manifest's bin names",
+    "a vitest manifest naming no bin entry refuses rather than composing an entry point"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "harness/vitestRunner.ts:140. The note's stated cause is refuted: vitest 2.1.9 declares no `./package.json` export key — the `./*` wildcard carries the subpath — so resolving the manifest stays the only door to the install root that embeds no layout depth, and the embedded fact is the filename beside it. `bin.vitest` is `./vitest.mjs` today, so a base-red case plants a manifest naming another entry and puts that file there."
+}
