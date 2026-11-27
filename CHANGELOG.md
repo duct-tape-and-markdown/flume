@@ -11,6 +11,41 @@ Pre-1.0: minor versions may introduce breaking changes to the public API surface
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-11-27
+
+The posture-in-the-harness release. A consumer can now keep its engineering
+posture pages outside its spec locus and still have the sweep file entries
+against them, and a changed posture phrase reaches existing code in the
+rotation it lands in instead of waiting three notings as debt.
+
+### Added
+
+- **Harness package: `citeLocus(declaration)`**, the one reading of where a
+  `per` cite may point — `specLocus` plus the sweep's declared
+  `posturePages`. The `per cites resolve` gate and build's prompt args both
+  read it, so a cite the gate admits is one the prompt renders. A cite into a
+  page neither list declares is still refused, and the refusal names both
+  (#29).
+- **The sweep window carries the phrase delta**: each touched posture page's
+  added and removed lines, under the page, budgeted like the retired-claim
+  delta.
+
+### Changed
+
+- **A violation of a changed posture phrase files at first noting.** A
+  phrase a posture page changed inside the sweep window is a ruling, and its
+  violations file as entries whatever their shape; every other shape keeps
+  the three-notings debt bar (`spec/harness.md`, *The sweep procedure*;
+  #29). A consumer whose posture edits used to land as debt lines will see
+  entries filed in the rotation the edit opens.
+
+### Documented
+
+- The engine never pushes trunk. Publishing a run's ships is an operator
+  command under the ship lock:
+  `flume exclusive -- sh -c "git pull --ff-only && git push"`
+  (`spec/loop.md`, *The ship lock and the worktree lock*; #30).
+
 ## [0.23.0] - 2026-10-23
 
 The field-report release. A downstream consumer running flume in anger
