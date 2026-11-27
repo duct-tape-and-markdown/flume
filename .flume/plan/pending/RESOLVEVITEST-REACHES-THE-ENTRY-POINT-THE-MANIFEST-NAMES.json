@@ -3,6 +3,7 @@
   "gate": {
     "kind": "open"
   },
+  "dependsOnForks": [],
   "kind": "work",
   "files": {
     "new": [],
@@ -30,5 +31,10 @@
   ],
   "pins": [],
   "laneTests": [],
-  "notes": "harness/vitestRunner.ts:140. The note's stated cause is refuted: vitest 2.1.9 declares no `./package.json` export key — the `./*` wildcard carries the subpath — so resolving the manifest stays the only door to the install root that embeds no layout depth, and the embedded fact is the filename beside it. `bin.vitest` is `./vitest.mjs` today, so a base-red case plants a manifest naming another entry and puts that file there."
+  "notes": "harness/vitestRunner.ts:140. The note's stated cause is refuted: vitest 2.1.9 declares no `./package.json` export key — the `./*` wildcard carries the subpath — so resolving the manifest stays the only door to the install root that embeds no layout depth, and the embedded fact is the filename beside it. `bin.vitest` is `./vitest.mjs` today, so a base-red case plants a manifest naming another entry and puts that file there.",
+  "observedFiles": [
+    ".flume/plan/notes/RESOLVEVITEST-REACHES-THE-ENTRY-POINT-THE-MANIFEST-NAMES.md",
+    "harness/vitestRunner.ts",
+    "tests/harnessRunner.test.ts"
+  ]
 }
