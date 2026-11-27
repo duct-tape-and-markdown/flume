@@ -91,6 +91,7 @@ export {
 } from "./entryExtension.js";
 
 export {
+  citeLocus,
   resolveCite,
   resolveCiteSync,
   type AtRefReader,

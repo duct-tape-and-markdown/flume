@@ -48,6 +48,7 @@ import {
   BUILD_PROMPT_DATA_KEYS,
   SHARED_PROMPT_DATA_KEYS,
   buildPromptArgs,
+  citeLocus,
   continuingNotePath,
   entryExtension,
   notePath,
@@ -149,6 +150,8 @@ beforeAll(async () => {
   await writeFile(join(cwd, "spec", "harness.md"), SPEC);
   await writeFile(join(cwd, "spec", "contract.json"), TYPED_SPEC);
   await writeFile(join(cwd, "spec", "spanned.md"), SPANNED_SPEC);
+  await mkdir(join(cwd, "rules"), { recursive: true });
+  await writeFile(join(cwd, "rules", "posture.md"), SPEC);
 });
 
 afterAll(async () => {
@@ -268,6 +271,32 @@ it("build's per-tick args render the cited section's text through the declaratio
     "the section, keyed rather than headed",
   );
   expect(() => argsFor(keyed)).toThrow(/no heading "prompts"/);
+});
+
+it("build's per-tick args render a cite into a declared posture page the per gate admits outside specLocus", async () => {
+  // The sweep files a finding per the posture-page section it violates, and a
+  // consumer may keep that page outside `specLocus`.
+  const sweeping = declare({
+    fence: { build: ["harness/**"], "plan-sweep": [".flume/plan/**"] },
+    slices: {
+      enabled: ["plan-sweep"],
+      sweep: { domain: ["harness/**"], posturePages: ["rules/posture.md"] },
+    },
+  });
+  const finding = entry({ per: { path: "rules/posture.md", section: SECTION } });
+  const cite = PerSchema.parse(finding.per);
+
+  // The gate's side of the seam admits it...
+  const gateSide = await resolveCite(cite, citeLocus(sweeping), asRead);
+  expect(gateSide.ok).toBe(true);
+  // ...and the prompt quotes exactly what the gate resolved, byte for byte.
+  const args = argsFor(finding, sweeping);
+  expect(args.PER_SECTION_TEXT!.startsWith(`## ${SECTION}`)).toBe(true);
+  expect(gateSide.ok === true && gateSide.text).toBe(args.PER_SECTION_TEXT);
+
+  // Vacuity guard: without the sweep's declaration the same page is outside
+  // the locus, so the render above is the posture pages' doing.
+  expect(() => argsFor(finding)).toThrow(/outside the declared spec locus/);
 });
 
 it("build's per-tick args refuse an assigned entry whose cite names no section in the tick's tree", () => {

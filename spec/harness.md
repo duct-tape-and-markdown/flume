@@ -464,7 +464,7 @@ declaration already resolves.
 
 | Field | What it decides |
 | --- | --- |
-| `specLocus` | Where a `per` cite may point: a list of path globs (this repo: `spec/**`, `.claude/rules/**`). The `per` gate resolves against it. |
+| `specLocus` | Where a `per` cite may point: a list of path globs (this repo: `spec/**`, `.claude/rules/**`). The `per` gate resolves against it and the sweep's posture pages. |
 | `fence` | Build's `writablePaths`, and per plan slice the paths that slice may write beyond the package's own plan artifacts. Build's fence may name the declaration file itself, so a change to the declaration's schema lands with the consumer's own edit in one commit. Build may change the environment the declaration states, never the rails it is judged by: the package refuses a build commit that changes the fence, the gates, or the agents a phase runs under, and such a change is a human's to land. |
 | `channelPaths` | Build's `entryChannelPaths`. Optional. |
 | `scopeWritesToEntry` | Off by default. The package documents both arguments and takes no side. |
@@ -545,8 +545,10 @@ same three operations.
 
 ## The cite resolver
 
-`per` is `{ path, section }`. The package resolves it against `specLocus`: the
-path must match a declared glob and be present in the gated commit; the section
+`per` is `{ path, section }`. The package resolves it against `specLocus` and
+the sweep's declared posture pages, since the sweep files a finding against the
+posture-page section it violates: the path must match a glob of either and be
+present in the gated commit; the section
 must head exactly one section in that file at that commit — a text the file
 heads twice, sibling or nested, is refused naming both lines, since a cite that
 names two sections names neither. A consumer whose spec is typed

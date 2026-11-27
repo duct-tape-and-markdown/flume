@@ -63,7 +63,7 @@ import { readFileLoudUnder } from "../src/fsProbe.js";
 import { resolvePendingDir } from "../src/paths.js";
 import { NO_COMMIT_MODES } from "../src/Prompt.js";
 
-import { resolveCiteSync } from "./citeResolver.js";
+import { citeLocus, resolveCiteSync } from "./citeResolver.js";
 import {
   PHASES,
   type Declaration,
@@ -744,7 +744,7 @@ export function buildPromptArgs(
   // validated against, never a second reading of the same two fields.
   const cite = PerSchema.parse(entry.per);
   const read = inTree(ctx.cwd);
-  const verdict = resolveCiteSync(cite, declaration, read);
+  const verdict = resolveCiteSync(cite, citeLocus(declaration), read);
   if (!verdict.ok) {
     throw new Error(
       `prompt args: ${entry.tag}'s per cite does not resolve in this tick's ` +

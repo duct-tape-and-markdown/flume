@@ -90,7 +90,7 @@ import type {
 import type { Phase } from "../src/Phase.js";
 import { thrownMessage } from "../src/thrown.js";
 
-import { resolveCite, type AtRefReader, type CiteLocus } from "./citeResolver.js";
+import { citeLocus, resolveCite, type AtRefReader } from "./citeResolver.js";
 import {
   BUILD_PHASE,
   INBOX_PHASE,
@@ -317,10 +317,7 @@ const refuse = (message: string, problems: readonly string[]): GateResult => ({
  * the cited page stranded is the next plan tick's.
  */
 function perGate(declaration: Declaration, engine: GateEngine): Gate {
-  const locus: CiteLocus = {
-    specLocus: declaration.specLocus,
-    resolver: declaration.resolver,
-  };
+  const locus = citeLocus(declaration);
   return {
     name: "per cites resolve",
     when: "afterCommit",

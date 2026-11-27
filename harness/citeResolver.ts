@@ -1,7 +1,7 @@
 /**
  * How the package resolves an entry's `per` cite (`spec/harness.md`, *The
  * cite resolver*): the cited path lands inside the consumer's declared
- * `specLocus` and is present in the commit under judgement, and the cited
+ * `specLocus` or one of its sweep's posture pages and is present in the commit under judgement, and the cited
  * section is found in that file, exactly once — by heading text, or by
  * whatever key a consumer's declared resolver reads instead.
  *
@@ -38,6 +38,7 @@ import type { z } from "zod";
 
 import { matchesAny } from "../src/paths.js";
 
+import type { Declaration } from "./declaration.js";
 import { PerSchema } from "./entryExtension.js";
 
 /**
@@ -73,16 +74,36 @@ export type AtRefReader = (path: string) => Promise<string | null> | string | nu
 export type SectionResolver = (cite: Cite, text: string) => string | undefined;
 
 /**
- * What a cite is resolved against: the declared locus, and the declared
- * resolver when the consumer has one. A parsed declaration satisfies this
- * structurally, so the gate hands the declaration straight in rather than
- * picking two fields out of it.
+ * What a cite is resolved against: the declared locus, the sweep's declared
+ * posture pages, and the declared resolver when the consumer has one.
+ * {@link citeLocus} reads all three off a parsed declaration, and the gate and
+ * the build prompt both take it from there, so neither picks fields out of the
+ * declaration on its own.
  */
 export interface CiteLocus {
   /** Where a cite may point, as path globs in the engine's glob dialect. */
   readonly specLocus: readonly string[];
+  /**
+   * The sweep's posture pages, which a cite may point at whether or not
+   * `specLocus` covers them: the sweep files a finding `per` the section it
+   * violates. Absent means the consumer runs no sweep.
+   */
+  readonly posturePages?: readonly string[] | undefined;
   /** The consumer's section resolver; absent means heading text. */
   readonly resolver?: SectionResolver | undefined;
+}
+
+/**
+ * The locus a declaration admits a cite into (`spec/harness.md`, *The cite
+ * resolver*) — the one reading of it the `per` gate and the build prompt share,
+ * so a cite the gate admits is a cite the prompt renders.
+ */
+export function citeLocus(declaration: Declaration): CiteLocus {
+  return {
+    specLocus: declaration.specLocus,
+    posturePages: declaration.slices.sweep?.posturePages,
+    resolver: declaration.resolver,
+  };
 }
 
 /**
@@ -233,10 +254,13 @@ const refuse = (cite: Cite, message: string): CiteVerdict => ({
  * learn it.
  */
 function outsideLocus(cite: Cite, locus: CiteLocus): CiteVerdict | undefined {
-  if (matchesAny(cite.path, [...locus.specLocus])) return undefined;
+  const pages = locus.posturePages ?? [];
+  if (matchesAny(cite.path, [...locus.specLocus, ...pages])) return undefined;
+  const posture =
+    pages.length === 0 ? "" : ` or the declared posture pages (${pages.join(", ")})`;
   return refuse(
     cite,
-    `${cite.path} is outside the declared spec locus (${locus.specLocus.join(", ")})`,
+    `${cite.path} is outside the declared spec locus (${locus.specLocus.join(", ")})${posture}`,
   );
 }
 

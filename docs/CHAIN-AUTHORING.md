@@ -136,7 +136,8 @@ operations, which is adoption's largest single piece and is priced under
 *What adoption costs* below), and `slices` (`enabled`, which plan slices
 run, and `sweep`, the two inputs that slice reads — `domain`, the path globs
 it draws a frontier over, and `posturePages`, the pages whose sections it
-applies; required exactly while `plan-sweep` is enabled, and refused where
+applies, which a `per` cite may point into whether or not `specLocus` covers
+them; required exactly while `plan-sweep` is enabled, and refused where
 it is not, since nothing would read it).
 Optional: `channelPaths`, `scopeWritesToEntry` (off by default, and the
 package takes no side), `resolver`, `handoff` per phase,

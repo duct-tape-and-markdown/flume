@@ -473,6 +473,60 @@ it("a plan commit whose queue carries a stranded per cite is refused", async () 
   expect(refused.details).toContain("spec/absent.md is not in the commit");
 });
 
+it("a sweep entry citing a declared posture page outside specLocus resolves, and a page in neither is refused", async () => {
+  // A consumer keeping posture in the harness: `specLocus` covers the spec
+  // alone, and the posture page sits beside it under the sweep's declaration.
+  const sweeping = parseDeclaration({
+    ...DECLARED,
+    fence: { ...DECLARED.fence, "plan-sweep": [`${STATE_ROOT}/plan/**`] },
+    slices: {
+      enabled: ["plan-derive", "plan-sweep"],
+      sweep: { domain: ["src/**"], posturePages: ["rules/posture.md"] },
+    },
+  });
+  const gate = harnessGates({
+    phase: { name: "plan-sweep", writablePaths: [...BUILD_FENCE] },
+    declaration: sweeping,
+    engine,
+    putDown,
+  }).find((g) => g.name === "per cites resolve");
+  if (!gate) throw new Error("plan-sweep's set has no gate named \"per cites resolve\"");
+
+  await write("rules/posture.md", "# Posture\n\n## A module is one job\n\nOne job.\n");
+  await write("rules/other.md", "# Other\n\n## A module is one job\n\nOne job.\n");
+  await writeQueue([
+    queueEntry("POSTURE-CITE", {
+      per: { path: "rules/posture.md", section: "A module is one job" },
+    }),
+  ]);
+  const admitted = await gate.run(
+    ctxFor(commitAll("plan: a sweep finding per its posture page"), {
+      phaseName: "plan-sweep",
+    }),
+  );
+  expect(admitted).toMatchObject({ ok: true });
+  expect(admitted.message).toContain("1 per cite(s) resolve");
+  expect(admitted.skipped).toBeUndefined();
+
+  // The same section in a page neither list declares is still out of bounds,
+  // and the refusal names both lists the cite could have landed in.
+  await writeQueue([
+    queueEntry("UNDECLARED-CITE", {
+      per: { path: "rules/other.md", section: "A module is one job" },
+    }),
+  ]);
+  const refused = await gate.run(
+    ctxFor(commitAll("plan: a cite into an undeclared page"), {
+      phaseName: "plan-sweep",
+    }),
+  );
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain("UNDECLARED-CITE");
+  expect(refused.details).toContain(
+    "rules/other.md is outside the declared spec locus (spec/**) or the declared posture pages (rules/posture.md)",
+  );
+});
+
 it("the per gate reports a drained queue as skipped, not as a judged green", async () => {
   const gate = sliceNamed("plan-derive", "per cites resolve");
 
