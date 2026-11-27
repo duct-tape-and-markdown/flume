@@ -1,0 +1,30 @@
+{
+  "tag": "A-BATCHED-MERGE-CASE-ASSERTS-NO-ORDER-TWO-RACING-AGENTS-DECIDE",
+  "gate": {
+    "kind": "open"
+  },
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the two batched-merge assertions bound to arrival order: the commit-subject sequence at :29388 and the merge-row sequence at :29084"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "two batched-merge cases pin the order two sibling agents finished in — the posix lane flipped the commit-subject one, and the merge-row one is the same bet unflipped",
+  "per": {
+    "path": "spec/worktrees.md",
+    "section": "Batched merges"
+  },
+  "acceptance": "neither batched-merge case can fail for which of two racing agents finished first: the moved-trunk case asserts the operator's commit beneath both picks with the one ledger commit naming both tags above them, and the uncommitted-work case asserts an `uncommitted-work` row per span, each without pinning the pick order; the family's order-free cases stay byte-identical",
+  "tests": [],
+  "pins": [
+    "a batch whose fast-forward meets a moved trunk is carried again onto the tip the writer left",
+    "a batch whose fast-forward uncommitted work refused rows that fate for every span"
+  ],
+  "laneTests": [],
+  "notes": "`offerAttempt` (`src/waveMerge.ts`) pushes each attempt onto `w.waiting` as its agent returns and `takeBatch` reads that FIFO, so a batch's pick order is agent-completion order — a race the section's \"in order\" does not fix. The family's other seven cases sort, count or filter by tag; the sibling at :29086 says \"whichever order the batch picked them in\" out loud. posix run 46055881285 flipped :29388, B before A."
+}
