@@ -3,6 +3,7 @@
   "gate": {
     "kind": "open"
   },
+  "dependsOnForks": [],
   "kind": "work",
   "files": {
     "new": [],
@@ -51,5 +52,15 @@
   ],
   "pins": [],
   "laneTests": [],
-  "notes": "Three raw sites: src/Prompt.ts:990 (`failingFiles.join`), :1095 (`touchedPathsBlock`), src/builtinGates.ts:800 (`  - ${p}`). Reachable through a shipped gate: `unspellableTouched` (harness/declaredGates.ts:187) escapes its own `details` and puts the raw path on `failingFiles`, which :990 then splits. Git preserves such a path and the engine decodes it NUL-delimited, so the input is real. Fix at the renderers, not at each gate."
+  "notes": "Three raw sites: src/Prompt.ts:990 (`failingFiles.join`), :1095 (`touchedPathsBlock`), src/builtinGates.ts:800 (`  - ${p}`). Reachable through a shipped gate: `unspellableTouched` (harness/declaredGates.ts:187) escapes its own `details` and puts the raw path on `failingFiles`, which :990 then splits. Git preserves such a path and the engine decodes it NUL-delimited, so the input is real. Fix at the renderers, not at each gate.",
+  "observedFiles": [
+    ".flume/plan/notes/THE-PRIOR-ATTEMPT-BLOCK-SPELLS-A-BLAMED-PATH-AS-ONE-LINE.md",
+    "harness/declaredGates.ts",
+    "src/Prompt.ts",
+    "src/builtinGates.ts",
+    "src/paths.ts",
+    "tests/Gate.test.ts",
+    "tests/Prompt.test.ts",
+    "tests/paths.test.ts"
+  ]
 }
