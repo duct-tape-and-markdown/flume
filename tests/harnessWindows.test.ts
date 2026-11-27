@@ -2447,6 +2447,13 @@ const frontierPaths = (rendered: string | undefined): string[] =>
 const posturePageHits = (rendered: string | undefined): string[] =>
   blockUnder(rendered, "posture page(s) touched in the same range");
 
+/**
+ * The phrase delta's own lines, cut out of a rendered sweep window —
+ * `undefined` where the window rendered no such block.
+ */
+const phraseDelta = (rendered: string | undefined): string[] | undefined =>
+  blockIfAny(rendered, "(phrase delta)");
+
 /** The retired-claim delta's own lines, cut out of a rendered sweep window. */
 const retiredDelta = (rendered: string | undefined): string[] =>
   blockUnder(rendered, "(retired-claim delta)");
@@ -2537,6 +2544,68 @@ it("a sweep window whose range touched no posture page lists no domain module", 
   expect(gitLines("ls-files", "src")).toContain("src/quiet.ts");
 
   expect(armedModules(rendered)).toBeUndefined();
+});
+
+/**
+ * A phrase delta files its violations at first noting (`spec/harness.md`,
+ * *The sweep procedure*), so the tick has to know which phrases changed, not
+ * only which pages: the window carries each touched page's added and removed
+ * lines under the page, and none of the lines the range left alone.
+ */
+it("a sweep window whose range changed a posture page carries the changed phrases under that page", () => {
+  commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "# Posture\n\nA kept phrase.\n\nAn old phrase.\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit(
+    {
+      "rules/posture.md":
+        "# Posture\n\nA kept phrase.\n\nA new phrase.\n\n--A phrase opening on two dashes.\n",
+    },
+    "rules: change a phrase",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guard: the range really carries a phrase delta.
+  expect(posturePageHits(rendered)).toEqual(["rules/posture.md"]);
+
+  const delta = phraseDelta(rendered);
+  expect(delta).toBeDefined();
+  expect(delta!.length).toBeGreaterThan(0);
+  expect(delta).toEqual([
+    "=== changed in rules/posture.md ===",
+    "-An old phrase.",
+    "+A new phrase.",
+    "+",
+    "+--A phrase opening on two dashes.",
+  ]);
+  // The block's banner states the routing the changed phrases carry.
+  expect(rendered).toContain("files as an entry at first noting");
+});
+
+/** The converse: a range that changed no posture page renders no phrase delta. */
+it("a sweep window whose range changed no posture page renders no phrase delta", () => {
+  commit({ "src/a.ts": "export const a = 1;\n" }, "build: a");
+  writeState();
+  commit({ "src/a.ts": "export const a = 2;\n" }, "build: bump a");
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guard: a frontier really was drawn.
+  expect(frontierPaths(rendered)).toEqual(["src/a.ts"]);
+  expect(phraseDelta(rendered)).toBeUndefined();
 });
 
 it("the retired-claim delta carries a deleted line that begins with two dashes", () => {

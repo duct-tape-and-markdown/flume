@@ -312,7 +312,7 @@ export function diffPrefix(
 }
 
 /**
- * The byte {@link deletedLines} asks git to mark a deleted line with.
+ * The byte {@link changedLines} asks git to mark a deleted line with.
  *
  * git's default `-` is the same byte it spells `--- a/<path>` file headers
  * with, so telling the two apart means guessing at a prefix — and the guess
@@ -323,13 +323,19 @@ export function diffPrefix(
  *
  * `<` is any byte no other line of a diff begins with: the option renames
  * the deletion indicator alone, leaving `---`, `+++`, `diff --git`, `index`,
- * `@@` and `\` to the headers, ` ` to context and `+` to additions. The
- * filter below is then git's own answer, whatever a deleted line's text is.
+ * `@@` and `\` to the headers and ` ` to context. The filter is then git's
+ * own answer, whatever a deleted line's text is.
  *
  * The option landed in git 2.22, under the floor the engine already declares
  * for the gits it runs (`WORKTREE_LIST_Z_FLOOR`, `src/git.ts`).
  */
 const DELETED_MARK = "<";
+
+/**
+ * The mark the same diffs are asked to spell an added line with, for the
+ * same reason: git's default `+` is the byte `+++ b/<path>` opens with.
+ */
+const ADDED_MARK = ">";
 
 /** The lines one path lost across a range, under the path that lost them. */
 export interface DeletedPage {
@@ -338,41 +344,72 @@ export interface DeletedPage {
 }
 
 /**
- * The lines `cursor..HEAD` deleted from `paths`, grouped under the path each
- * left and each back under the `-` a diff conventionally spells a deletion
- * with — the mark above is how git was asked, not what a reader is handed.
- * A path the range deleted nothing from is absent rather than empty.
+ * The lines one path gained and lost across a range, under that path, each
+ * back under the `+` or `-` a diff conventionally spells it with.
+ */
+export interface ChangedPage {
+  readonly path: string;
+  readonly lines: readonly string[];
+}
+
+/**
+ * The lines `cursor..HEAD` changed in `paths`, grouped under the path each
+ * belongs to and each back under the `+` or `-` a diff conventionally spells
+ * it with — the marks above are how git was asked, not what a reader is
+ * handed. A path the range changed nothing in is absent rather than empty.
  *
  * Read off one diff per path rather than one over all of them: the page a
- * line left is then the path this module was handed, already decoded from a
- * `-z` listing, and never one read back out of a `--- a/<path>` header —
- * which arrives under a configurable prefix and is octal-quoted for exactly
+ * line belongs to is then the path this module was handed, already decoded
+ * from a `-z` listing, and never one read back out of a `--- a/<path>` header
+ * — which arrives under a configurable prefix and is octal-quoted for exactly
  * the names {@link nameOnlyPaths} exists to carry, so reconstructing it
  * would be a second reading of a name git already stated
  * (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
  *
  * Each diff spans the whole range rather than a walk of its commits: a line
  * added and then deleted inside the window was never a claim the tree
- * carries, and a per-commit walk would report it as deleted.
+ * carries, and a per-commit walk would report it.
+ */
+export function changedLines(
+  cwd: string,
+  cursor: string,
+  paths: readonly string[],
+): ChangedPage[] {
+  const pages: ChangedPage[] = [];
+  for (const path of paths) {
+    const lines = git(cwd, [
+      "diff",
+      "-U0",
+      `--output-indicator-old=${DELETED_MARK}`,
+      `--output-indicator-new=${ADDED_MARK}`,
+      `${cursor}..HEAD`,
+      "--",
+      path,
+    ])
+      .split("\n")
+      .flatMap((line) =>
+        line.startsWith(DELETED_MARK)
+          ? [`-${line.slice(DELETED_MARK.length)}`]
+          : line.startsWith(ADDED_MARK)
+            ? [`+${line.slice(ADDED_MARK.length)}`]
+            : [],
+      );
+    if (lines.length > 0) pages.push({ path, lines });
+  }
+  return pages;
+}
+
+/**
+ * The lines `cursor..HEAD` deleted from `paths` — {@link changedLines}' `-`
+ * half, so the two never read one diff two ways.
  */
 export function deletedLines(
   cwd: string,
   cursor: string,
   paths: readonly string[],
 ): DeletedPage[] {
-  const pages: DeletedPage[] = [];
-  for (const path of paths) {
-    const lines = git(cwd, [
-      "diff",
-      `--output-indicator-old=${DELETED_MARK}`,
-      `${cursor}..HEAD`,
-      "--",
-      path,
-    ])
-      .split("\n")
-      .filter((line) => line.startsWith(DELETED_MARK))
-      .map((line) => `-${line.slice(DELETED_MARK.length)}`);
-    if (lines.length > 0) pages.push({ path, lines });
-  }
-  return pages;
+  return changedLines(cwd, cursor, paths).flatMap((page) => {
+    const lines = page.lines.filter((line) => line.startsWith("-"));
+    return lines.length > 0 ? [{ path: page.path, lines }] : [];
+  });
 }

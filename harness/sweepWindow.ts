@@ -36,12 +36,14 @@ import { matchesAny } from "../src/paths.js";
 import { cursorWindow, unresolvedCursorRefusal } from "./cursorWindow.js";
 import type { Declaration } from "./declaration.js";
 import {
+  changedLines,
   commitsPast,
   deletedLines,
   filesMatching,
   resolvesInTree,
   touchedPast,
   touches,
+  type ChangedPage,
   type DeletedPage,
   type RangeCommit,
 } from "./gitRange.js";
@@ -144,7 +146,7 @@ function sweepInputs(declaration: Declaration): {
  * **The same sha is the retired-claim cursor's advance, and it is named only
  * where the delta rendered whole.** A tick that searched every line the block
  * carried has searched the locus through this tip; a tick handed a prefix has
- * not, and no sha states where that prefix ended ({@link retiredBlock}).
+ * not, and no sha states where that prefix ended ({@link pageBlock}).
  */
 function renderSweepWindow(
   ctx: WindowContext,
@@ -173,14 +175,29 @@ function renderSweepWindow(
       posturePages,
     );
 
+    const pages = unionOf(touching, posturePages);
+    if (pages.length > 0) {
+      lines.push(
+        "",
+        `=== the phrases the posture pages changed since ${cursor} ` +
+          `(phrase delta): a violation of a changed phrase files as an ` +
+          `entry at first noting, whatever its shape ===`,
+        ...pageBlock(changedLines(ctx.cwd, cursor, pages), budget, {
+          lead: (path) => `=== changed in ${path} ===`,
+          rest: "changed line(s)",
+        }).lines,
+      );
+    }
+
     lines.push(
       "",
       `=== lines the spec locus no longer states since ${searched} ` +
         `(retired-claim delta) ===`,
     );
-    const retired = retiredBlock(
+    const retired = pageBlock(
       retiredLines(ctx.cwd, searched, locus),
       budget,
+      { lead: (path) => `=== deleted from ${path} ===`, rest: "deleted line(s)" },
     );
     lines.push(...retired.lines);
 
@@ -371,7 +388,9 @@ function retiredLines(
 }
 
 /**
- * The retired-claim delta's lines, each under the locus page it left.
+ * A delta's lines, each under the page it belongs to — the retired-claim
+ * delta's under the locus page each left, the phrase delta's under the
+ * posture page each changed in.
  *
  * **The page is half of what a line says.** The frontier this delta arms is
  * every site that may still assert the claim, and a tick draws it by
@@ -381,7 +400,7 @@ function retiredLines(
  * costs the tick a second diff over the locus to recover a fact this window
  * already read (`spec/harness.md`, *The frontier is read off git*).
  *
- * The budget is spent on deleted lines, never on the page leads that carry
+ * The budget is spent on the delta's lines, never on the page leads that carry
  * them: a page whose lines do not all fit renders the prefix that does, and
  * the count below names every line no page here shows — so a rotation wide
  * enough to truncate still reports its own size honestly.
@@ -397,9 +416,10 @@ function retiredLines(
  * An empty delta is whole: a rotation whose locus retired nothing has been
  * searched by the tick that read this, and closes in one.
  */
-function retiredBlock(
-  pages: readonly DeletedPage[],
+function pageBlock(
+  pages: readonly (DeletedPage | ChangedPage)[],
   budget: number,
+  label: { lead: (path: string) => string; rest: string },
 ): { lines: string[]; whole: boolean } {
   if (pages.length === 0) return { lines: ["(none)"], whole: true };
 
@@ -409,12 +429,12 @@ function retiredBlock(
   for (const page of pages) {
     if (used >= budget) break;
     const shown = page.lines.slice(0, budget - used);
-    lines.push(`=== deleted from ${page.path} ===`, ...shown);
+    lines.push(label.lead(page.path), ...shown);
     used += shown.length;
   }
   if (total > used) {
     lines.push(
-      `=== ${total - used} further deleted line(s) beyond this tick's ` +
+      `=== ${total - used} further ${label.rest} beyond this tick's ` +
         `budget; narrow the range by closing this rotation ===`,
     );
   }

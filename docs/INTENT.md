@@ -135,14 +135,12 @@ covered by engine-boundary and complexity-is-a-signal. A phrase delta
 then arms a full-domain rotation and the loop gains the behavior with
 zero engine or chain change.
 
-Open design half: the correctness-adjacency filing bar (same-day ruling)
-demotes exactly the findings these lenses produce. Resolve before
-arming — either a quality lane (pure-shape debt accumulates in commit
-bodies, batched into a dedicated quality wave at release cuts) or a bar
-carve-out for reuse findings that retire real drift risk. Sequencing: the
-lenses arm the tick that fork is ruled, and not before — no release line
-gates them, and a ruling is the observable condition a later reader can
-check.
+The filing-bar half is ruled (2026-11-27, flume#29): a violation of a
+phrase a posture page changed inside the sweep window files as an entry at
+first noting, whatever its shape, and ambient shape keeps the three-notings
+debt bar (`spec/harness.md`, *The sweep procedure*). What remains is the
+decided half: the reuse and efficiency sections, which arm the rotation
+the commit adding them lands in.
 
 ## Beyond v0.1 — dependency-aware fanout
 

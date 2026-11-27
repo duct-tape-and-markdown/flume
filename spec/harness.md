@@ -100,7 +100,8 @@ the package's.
 
 - **The frontier is read off git.** Commits past the stamp that touch the
   domain put their modules in it. A commit that touches a posture page puts the
-  whole domain in it, because a changed phrase has been applied to nothing yet.
+  whole domain in it, because a changed phrase has been applied to nothing yet,
+  and the window carries the lines each touched page changed.
   Spec lines a commit deleted put every site still asserting them in it,
   searched once per rotation behind a cursor of their own.
 - **A neighborhood is a frontier module read with its immediate imports.** A
@@ -113,9 +114,13 @@ the package's.
   and line, and never against a divergence the site declares and cites as
   deliberate.
 - **Routing.** A defect that can change behavior, hide a failure, or leave a
-  vacuous verdict over load-bearing machinery files as an entry. Any other shape is an accepted-debt line in the plan commit body, and a
-  family noted in three plan commit bodies files once, counted over every plan
-  commit body. A fix that needs a design decision is an open question, and so
+  vacuous verdict over load-bearing machinery files as an entry. A violation
+  of a phrase a posture page changed inside the window files as an entry at
+  first noting, whatever its shape: a changed phrase is a ruling, as a spec
+  change is to derive. A rewording that changes nothing a phrase requires
+  changes no phrase. Any other shape is an accepted-debt line in the plan
+  commit body, and a family noted in three plan commit bodies files once,
+  counted over every plan commit body. A fix that needs a design decision is an open question, and so
   is a defect no posture-page section covers, proposing the section that would
   have named it.
 
