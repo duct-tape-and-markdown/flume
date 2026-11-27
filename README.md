@@ -399,6 +399,24 @@ runtime never switches branches — there is no trunk configuration to point it
 elsewhere. Checkout is a human act: whatever branch is checked out when the
 loop starts is the branch the run ships to.
 
+And trunk is that **local** branch, nothing further. The engine fast-forwards
+it and never pushes it: which remote, under which credential, and what a
+refused push means are the operator's policy, declared nowhere in a chain
+because the engine would have no use for the answer. So a run shipping is not
+a run publishing — the remote moves when an operator moves it, and it moves
+under the ship lock, the guard a tick holds across its whole merge span
+(`spec/loop.md`, "The ship lock and the worktree lock — sibling ticks take
+turns at git"):
+
+```bash
+flume exclusive -- sh -c "git pull --ff-only && git push"
+```
+
+A merge that finishes while that runs waits its turn, so a push never races
+one, and a downstream reader of the remote sees a ship only once that command
+ran. The verb, and what it does with the lock, is in
+[`docs/CLI.md`](docs/CLI.md).
+
 An operator committing mid-tick is ordinary history, not interference. Before
 each cherry-pick the dispatcher asks one question — does another process hold
 a live claim on this tip? — never whether the tip still matches a sha it

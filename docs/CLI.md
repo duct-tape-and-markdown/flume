@@ -363,7 +363,7 @@ flume friction revert-note-a54de89.md
 
 Runs `<command>` with the ship lock held — the guard a tick holds across its whole merge span: every cherry-pick onto a candidate, the `afterMerge` gates over that candidate, the ledger commit that ships the span, and the fast-forward that carries both onto the trunk (`spec/loop.md`, "The ship lock and the worktree lock — sibling ticks take turns at git"). The lock is taken exactly the way a sibling tick takes it: a live holder is **waited** for, with the wait announced on stderr naming the holder's pid and the lock file, and a holder whose pid names no live process is reclaimed. A tick that finishes while the command runs waits in turn, so the merge lands after the command rather than across it. Agents keep working throughout — the lock serializes merges, not ticks.
 
-This is the verb for landing something on trunk mid-run: a merged remote change, a hand fix, a rebase — the window a tick's tip verify refuses (`spec/loop.md`, "Tip verify — one writer per branch, absorption at the merge"). The command stays entirely yours. No shell is spawned, so the words typed are the words the command gets; the working directory is the one the command was typed in, not a root the verb resolved; stdin, stdout and stderr are this terminal's, so a `git fetch`'s progress arrives while it happens. flume reads nothing out of it — no remote, no branch, no merge strategy — and nothing it printed is interpreted: the verb holds a lock and carries an exit code.
+This is the verb for landing something on trunk mid-run — a merged remote change, a hand fix, a rebase — and the verb for taking what a run landed off it: publishing a run's ships. Both are the window a tick's tip verify refuses (`spec/loop.md`, "Tip verify — one writer per branch, absorption at the merge"), and publishing is there because trunk is the local branch: the engine fast-forwards it and never pushes it, so which remote, under which credential, and what a refused push means stay the operator's policy. `flume exclusive -- sh -c "git pull --ff-only && git push"` is the recipe — the pull first, since a fast-forward refused on a diverged remote is cheaper than a rejected push, and both under one lock so a merge finishing mid-command waits rather than landing between them. A downstream reader of the remote therefore sees a ship only once that command ran, and sees it whole. The command stays entirely yours. No shell is spawned — which is why the recipe above names `sh` itself — so the words typed are the words the command gets; the working directory is the one the command was typed in, not a root the verb resolved; stdin, stdout and stderr are this terminal's, so a `git fetch`'s progress arrives while it happens. flume reads nothing out of it — no remote, no branch, no merge strategy — and nothing it printed is interpreted: the verb holds a lock and carries an exit code.
 
 It is the one verb that takes a lock, and it takes only this one. The worktree lock is never taken, so nothing stalls tick provisioning for the length of a fetch; no verb drops either lock; and `flume status` prints nothing about them — a held lock is a tick or an operator command in flight. A signal that ends the verb before it releases (a Ctrl-C, which runs no handler) leaves the lock file standing with the dead pid recorded, and the next acquirer reclaims it by the same liveness probe every stale holder gets.
 
@@ -376,6 +376,10 @@ flume exclusive -- git pull --ff-only
 # Fast-forward
 
 flume exclusive -- git merge --no-ff origin/main   # exits with git's code
+
+flume exclusive -- sh -c "git pull --ff-only && git push"
+# To github.com:you/project.git
+#    9f2c1ab..3b71d4e  main -> main
 ```
 
 ## `flume-harness init`
