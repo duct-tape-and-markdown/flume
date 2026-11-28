@@ -2658,6 +2658,153 @@ it("a line moved verbatim between two posture pages renders in the phrase delta 
 });
 
 /**
+ * And a range whose posture edits are *only* such moves changed no phrase at
+ * all, so it arms no module: the whole-domain listing rides the delta, never
+ * the touched union (`spec/harness.md`, *The frontier is read off git*). The
+ * widening is the window's answer to a ruling nothing has been applied to
+ * yet, and a move is not a ruling — armed off the touched pages it would hand
+ * the tick the whole domain to re-read under a delta of `(none)`.
+ */
+it("a range whose only posture edit is a verbatim move between two declared pages arms no sweep-domain module", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "src/quiet.ts": "export const q = 1;\n",
+      "rules/one.md": "# One\nA moving phrase.\n",
+      "rules/two.md": "# Two\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit(
+    {
+      "rules/one.md": "# One\n",
+      "rules/two.md": "# Two\nA moving phrase.\n",
+    },
+    "rules: move a phrase",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: the window really was drawn over the range, both declared
+  // pages really are in it, git's own reading really carries the moved line on
+  // both sides, and the domain really holds modules a widening would have
+  // listed — so the absences below are the cancellation and not an empty tree.
+  expect(rendered).toContain(`touched since ${base}, by 1 commit(s) ===`);
+  expect(posturePageHits(rendered)).toEqual(["rules/one.md", "rules/two.md"]);
+  const bothSides = git("diff", "-U0", `${base}..HEAD`, "--", "rules");
+  expect(bothSides).toContain("\n-A moving phrase.");
+  expect(bothSides).toContain("\n+A moving phrase.");
+  expect(gitLines("ls-files", "src")).toEqual(["src/a.ts", "src/quiet.ts"]);
+
+  expect(phraseDelta(rendered)).toBeUndefined();
+  expect(armedModules(rendered)).toBeUndefined();
+});
+
+/**
+ * The same reading on the wake side, which is where arming off the touched
+ * union costs a tick: a slice live over a move it cancelled opens a rotation
+ * across the whole domain with no ruling to sweep it against, and liveness is
+ * unrouted work rather than a signal alone (`spec/harness.md`, *The phases*).
+ */
+it("the sweep window is not live for a range whose only posture edit is a verbatim move between two declared pages", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/one.md": "# One\nA moving phrase.\n",
+      "rules/two.md": "# Two\n",
+    },
+    "build: a",
+  );
+  writeState();
+  const sweep = windows()["plan-sweep"];
+  const live = (): boolean =>
+    sweep.live({ flumeDir: stateRoot(), pickable: false });
+
+  // The stamp sits at the tip over a closed rotation, so nothing but the
+  // range below moves the answer.
+  const atCursor = live();
+
+  commit(
+    {
+      "rules/one.md": "# One\n",
+      "rules/two.md": "# Two\nA moving phrase.\n",
+    },
+    "rules: move a phrase",
+  );
+  const afterMove = live();
+
+  // The one fact flipped: the same line reworded where it landed is a phrase
+  // the range changed, and the window is live over it.
+  commit(
+    { "rules/two.md": "# Two\nA reworded phrase.\n" },
+    "rules: reword the moved phrase",
+  );
+  const afterReword = live();
+
+  // Vacuity guard: the move really was in the range the middle arm read.
+  expect(gitLines("log", "--format=%s", `${base}..HEAD`)).toEqual([
+    "rules: reword the moved phrase",
+    "rules: move a phrase",
+  ]);
+  expect({ atCursor, afterMove, afterReword }).toEqual({
+    atCursor: false,
+    afterMove: false,
+    afterReword: true,
+  });
+});
+
+/**
+ * The cancellation is a claim about the declared corpus, and nothing wider: a
+ * line arriving from a page outside the declared set pairs with nothing, so
+ * the page that gained it changed a phrase and the domain arms whole
+ * (`spec/harness.md`, *The frontier is read off git*).
+ */
+it("a posture line arriving from a page outside the declared set arms the sweep domain whole", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "src/quiet.ts": "export const q = 1;\n",
+      "elsewhere/x.md": "# Elsewhere\nA travelling phrase.\n",
+      "rules/one.md": "# One\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit(
+    {
+      "elsewhere/x.md": "# Elsewhere\n",
+      "rules/one.md": "# One\nA travelling phrase.\n",
+    },
+    "rules: lift a phrase in from outside the declared set",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: the line really did leave the outside page inside the
+  // range, and that page really is outside the declared set — so the arming
+  // below is the un-cancelled arrival and not a page the window diffed.
+  expect(git("diff", "-U0", `${base}..HEAD`, "--", "elsewhere")).toContain(
+    "\n-A travelling phrase.",
+  );
+  expect(posturePageHits(rendered)).toEqual(["rules/one.md"]);
+
+  expect(phraseDelta(rendered)).toEqual([
+    "=== changed in rules/one.md ===",
+    "+A travelling phrase.",
+  ]);
+  expect(armedModules(rendered)).toEqual(["src/a.ts", "src/quiet.ts"]);
+});
+
+/**
  * The deleting side of a move is a page the range removed outright as readily
  * as one it edited: the touched-page union is drawn off git's own `--name-only`
  * listing, which names a deleted path, so the lines that left with the page

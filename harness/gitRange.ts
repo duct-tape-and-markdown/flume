@@ -236,7 +236,8 @@ export const touches = (commit: RangeCommit, globs: string[]): boolean =>
   commit.paths.some((path) => matchesAny(path, globs));
 
 /**
- * Whether any commit past `cursor` touched the window's globs.
+ * A liveness question asked of the commits past `cursor`: the scan is taken
+ * here and `answer` decides what the range arms.
  *
  * **Fails open, deliberately.** A window that cannot be read — a cursor that
  * names no commit, a git that will not run — reports the slice live, and the
@@ -244,18 +245,34 @@ export const touches = (commit: RangeCommit, globs: string[]): boolean =>
  * inverse would be worse in the one way that matters: a closed window over an
  * unreadable range is silence, and the next cursor advance would step over
  * commits nobody read (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * `answer` runs **inside** that bound, so a question that reads the tree
+ * again — a per-page diff, a second log — fails open on the same terms as the
+ * scan it was asked over, rather than throwing out of the wake set beside a
+ * sibling leg that was bounded (`.claude/rules/engineering.md`, *The fix
+ * lands at the mechanism*).
  */
-export function touchedPast(
+export function answeredPast(
   cwd: string,
   cursor: string,
-  globs: string[],
+  answer: (commits: readonly RangeCommit[]) => boolean,
 ): boolean {
   try {
-    return commitsPast(cwd, cursor).some((commit) => touches(commit, globs));
+    return answer(commitsPast(cwd, cursor));
   } catch {
     return true;
   }
 }
+
+/** Whether any commit past `cursor` touched the window's globs. */
+export const touchedPast = (
+  cwd: string,
+  cursor: string,
+  globs: string[],
+): boolean =>
+  answeredPast(cwd, cursor, (commits) =>
+    commits.some((commit) => touches(commit, globs)),
+  );
 
 /** One commit's diff, narrowed to the paths in it the window's globs match. */
 function diffOf(cwd: string, commit: RangeCommit, globs: string[]): string {

@@ -1,8 +1,9 @@
 /**
  * The sweep slice's window (`spec/harness.md`, *The phases*): the declared
  * sweep-domain paths the commits past `sweptThrough` touched, the posture
- * pages among them with the domain a touched page arms, and the lines the
- * spec locus no longer states — the retired-claim delta.
+ * pages among them with the phrases their edits changed and the domain that
+ * delta arms, and the lines the spec locus no longer states — the
+ * retired-claim delta.
  *
  * **Two cursors, one file.** The frontier is drawn past `sweptThrough`, which
  * the rotation pins in place; the retired-claim delta is drawn past
@@ -22,10 +23,14 @@
  * `matchesAny`, so the declaration is read in exactly one dialect and git is
  * never handed a second one to reinterpret (`gitRange.ts`).
  *
- * **One derivation, two readers.** The wake set asks whether the frontier moved
- * past the cursor; the prompt asks what moved and what the window retired.
- * Both come off the same scan (`.claude/rules/engineering.md`, *Derived state
- * is computed, never restated beside its source*).
+ * **One derivation, two readers.** The wake set asks whether the range armed
+ * anything; the prompt asks what it armed and what the window retired. Both
+ * come off the same scan, and both read a touched posture page through the
+ * same phrase delta — the arming is what {@link changedLines} returns over
+ * the touched pages, never the touched pages themselves, so a verbatim move
+ * between two declared pages cancels once and is cancelled for both readers
+ * (`.claude/rules/engineering.md`, *Derived state is computed, never restated
+ * beside its source*).
  *
  * The three states a cursor itself can be in are `cursorWindow.ts`'s, shared
  * with the derive.
@@ -36,12 +41,12 @@ import { matchesAny } from "../src/paths.js";
 import { cursorWindow, unresolvedCursorRefusal } from "./cursorWindow.js";
 import type { Declaration } from "./declaration.js";
 import {
+  answeredPast,
   changedLines,
   commitsPast,
   deletedLines,
   filesMatching,
   resolvesInTree,
-  touchedPast,
   touches,
   type ChangedPage,
   type DeletedPage,
@@ -87,7 +92,6 @@ import {
  */
 export function sweepWindow(options: PlanSliceWindowsOptions): PlanSliceWindow {
   const { domain, posturePages } = sweepInputs(options.declaration);
-  const frontier = [...domain, ...posturePages];
   return {
     name: "plan-sweep",
     live: (inputs) => {
@@ -96,7 +100,12 @@ export function sweepWindow(options: PlanSliceWindowsOptions): PlanSliceWindow {
       if (state.failure !== undefined) return true;
       if (state.read === undefined) return true;
       if (state.read.rotation.kind === "open") return true;
-      return touchedPast(options.repoRoot, state.read.sweptThrough, frontier);
+      return armedPast(
+        options.repoRoot,
+        state.read.sweptThrough,
+        domain,
+        posturePages,
+      );
     },
     args: (ctx): SliceArgs<"plan-sweep"> => ({
       SWEEP_WINDOW: renderSweepWindow(ctx, options),
@@ -164,6 +173,7 @@ function renderSweepWindow(
     const searched = read.searched;
 
     const touching = all.filter((commit) => touches(commit, frontier));
+    const delta = phraseDelta(ctx.cwd, cursor, touching, posturePages);
 
     const lines = frontierListing(
       ctx.cwd,
@@ -171,19 +181,16 @@ function renderSweepWindow(
       touching,
       domain,
       posturePages,
+      delta,
     );
 
-    const pages = unionOf(touching, posturePages);
-    if (pages.length > 0) {
+    if (delta.length > 0) {
       lines.push(
         "",
         `=== the phrases the posture pages changed since ${cursor} ` +
           `(phrase delta): a violation of a changed phrase files as an ` +
           `entry at first noting, whatever its shape ===`,
-        ...pageBlock(
-          changedLines(ctx.cwd, cursor, pages),
-          (path) => `=== changed in ${path} ===`,
-        ),
+        ...pageBlock(delta, (path) => `=== changed in ${path} ===`),
       );
     }
 
@@ -259,6 +266,57 @@ function retiredCursor(
   };
 }
 
+/**
+ * The phrase delta a range carries: the lines its commits changed on the
+ * declared posture pages they touched, with the moves inside that corpus
+ * cancelled ({@link changedLines}, `gitRange.ts`).
+ *
+ * **A touched page is not a changed phrase.** A line lifted word for word
+ * from one declared page to another changes no phrase, so a range whose
+ * posture edits are only such moves carries no delta at all — and a line
+ * arriving from, or leaving to, a page outside the declared set pairs with
+ * nothing and is a change (`spec/harness.md`, *The frontier is read off
+ * git*). The cancellation is the diff set's, taken once here, so the arming
+ * and the rendered block cannot disagree about what the range changed.
+ *
+ * An empty page list runs no diff: `changedLines` reads one per path.
+ */
+const phraseDelta = (
+  cwd: string,
+  cursor: string,
+  commits: readonly RangeCommit[],
+  posturePages: string[],
+): ChangedPage[] => changedLines(cwd, cursor, unionOf(commits, posturePages));
+
+/**
+ * Whether the range past the stamp armed a frontier: a declared domain path
+ * some commit touched, or a phrase its posture pages changed.
+ *
+ * The two legs are the two ways a module enters the frontier, and they are
+ * asked in that order because the cheap one answers most ranges: a range that
+ * touched the domain is live whatever its pages did, and only a range that
+ * touched none pays for the per-page diffs the delta costs.
+ *
+ * **The wake reads the same delta the render does.** A window live on a
+ * touched page alone wakes the slice over a phrase delta of `(none)` — a tick
+ * with a rotation to open, a whole domain to sweep, and no ruling to sweep it
+ * against. Liveness is unrouted work, never a signal alone (`spec/harness.md`,
+ * *The phases*).
+ */
+const armedPast = (
+  cwd: string,
+  cursor: string,
+  domain: string[],
+  posturePages: string[],
+): boolean =>
+  answeredPast(
+    cwd,
+    cursor,
+    (commits) =>
+      commits.some((commit) => touches(commit, domain)) ||
+      phraseDelta(cwd, cursor, commits, posturePages).length > 0,
+  );
+
 /** The paths a commit touched that a glob list names. */
 const pathsIn = (commit: RangeCommit, globs: string[]): readonly string[] =>
   commit.paths.filter((path) => matchesAny(path, globs));
@@ -281,14 +339,22 @@ const unionOf = (
 
 /**
  * The frontier, as the three things a sweep tick decides from it: which
- * domain paths the range touched, whether the range touched a posture page at
- * all, and — where it did — the domain modules that page armed.
+ * domain paths the range touched, which posture pages it touched, and — where
+ * those edits left a phrase delta standing — the domain modules that delta
+ * armed.
  *
- * The pages are called out on their own because a touched page is not one
- * more frontier path — it is a phrase delta, and a phrase delta puts *every*
- * domain module in the frontier however few paths the listing above it
- * carries. Folding the pages into the path union would render that as a
+ * The pages are called out on their own because a touched page may be a
+ * phrase delta rather than one more frontier path, and a phrase delta puts
+ * *every* domain module in the frontier however few paths the listing above
+ * it carries. Folding the pages into the path union would render that as a
  * one-line addition to a list, which is the opposite of what it means.
+ *
+ * **The arming reads the delta, never the touched union.** A page the range
+ * touched and a phrase the range changed are different facts: a line moved
+ * word for word between two declared pages touches two pages and changes
+ * neither's phrases (`spec/harness.md`, *The frontier is read off git*). The
+ * delta is handed in rather than recomputed here, so the listing and the
+ * block below it are one derivation ({@link phraseDelta}).
  *
  * **And a frontier that sentence names is enumerated, not left to the tick.**
  * A window whose widest arm is a sentence about "every module" hands the tick
@@ -301,8 +367,8 @@ const unionOf = (
  * (`bootstrap`, `cursorWindow.ts`): one reading of the declared domain, in
  * git's own alphabet, for both windows whose frontier is all of it.
  *
- * **The listing rides the pages and nothing else.** A range that touched no
- * page arms no whole-domain frontier, so it renders no such block at all —
+ * **The listing rides the delta and nothing else.** A range that changed no
+ * phrase arms no whole-domain frontier, so it renders no such block at all —
  * an empty one would read as a phrase delta that armed nothing, and a
  * populated one as a frontier the range never drew.
  *
@@ -317,6 +383,7 @@ function frontierListing(
   touching: readonly RangeCommit[],
   domain: string[],
   posturePages: string[],
+  delta: readonly ChangedPage[],
 ): string[] {
   const paths = unionOf(touching, domain);
   const pages = unionOf(touching, posturePages);
@@ -325,11 +392,12 @@ function frontierListing(
       `${touching.length} commit(s) ===`,
     ...(paths.length === 0 ? ["(none)"] : paths),
     "",
-    `=== ${pages.length} posture page(s) touched in the same range; a ` +
-      `touched page is a phrase delta, which puts every sweep-domain module ` +
-      `in the frontier ===`,
+    `=== ${pages.length} posture page(s) touched in the same range; a page ` +
+      `whose edits changed a phrase puts every sweep-domain module in the ` +
+      `frontier, and one whose every edit was a verbatim move to another ` +
+      `declared page changed none ===`,
     ...(pages.length === 0 ? ["(none)"] : pages),
-    ...(pages.length === 0 ? [] : armedDomain(cwd, domain)),
+    ...(delta.length === 0 ? [] : armedDomain(cwd, domain)),
   ];
 }
 
