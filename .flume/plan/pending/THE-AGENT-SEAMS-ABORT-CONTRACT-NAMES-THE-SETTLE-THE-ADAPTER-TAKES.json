@@ -1,10 +1,7 @@
 {
   "tag": "THE-AGENT-SEAMS-ABORT-CONTRACT-NAMES-THE-SETTLE-THE-ADAPTER-TAKES",
   "gate": {
-    "kind": "blockedBy",
-    "tags": [
-      "AN-AGENT-ABORT-OVER-A-REAPED-CHILD-SETTLES-RATHER-THAN-WAITING-ON-A-CLOSE-NOTHING-OWES"
-    ]
+    "kind": "open"
   },
   "dependsOnForks": [],
   "kind": "work",
