@@ -1,0 +1,36 @@
+{
+  "tag": "AN-AGENT-ABORT-OVER-A-REAPED-CHILD-SETTLES-RATHER-THAN-WAITING-ON-A-CLOSE-NOTHING-OWES",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/claudeCode.ts",
+        "description": "the abort path's settlement, which calls the teardown bare and waits on `close`"
+      },
+      {
+        "path": "tests/claudeCode.test.ts",
+        "description": "beside the aborted-tree family, whose own header prose names `exit` too"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the agent abort discards the teardown's verdict and waits on `close`: over a child already reaped — a grandchild holding the pipes — no `exit` is owed and no `close` comes, so the tick hangs unbounded",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "acceptance": "an agent invocation whose abort teardown reports its SIGTERM undelivered settles as the abort it already decided, carrying the ending the host stated where there is one, rather than waiting on a `close` nothing pending can produce; a delivered teardown still settles on `close` and not `exit`, with what that wait buys — no writer left under the state root when the claim goes — and the writer it then cannot reach declared at the site with this refusal as its bound",
+  "tests": [
+    "an agent abort whose teardown reports no SIGTERM delivered settles rather than waiting on a close that cannot come"
+  ],
+  "pins": [
+    "an agent abort whose teardown delivered its SIGTERM settles on the tree's close and never on its exit"
+  ],
+  "laneTests": [],
+  "notes": "Verified: :197 calls `terminateProcessTree` bare, discarding the boolean whose doc (src/processTree.ts) says an event-settling caller reads it; settlement is `close` alone (:237). 5afe5323 fixed this shape at `runInlineExec`. `close` stays right where the SIGTERM landed — `spec/loop.md`, *The loop lock and the tip claim* guarantees no writer left when the claim goes, unlike a render that aborts whole. Three sites say `exit`: :105, :194, tests/claudeCode.test.ts:417. Mocked child, no host gate."
+}
