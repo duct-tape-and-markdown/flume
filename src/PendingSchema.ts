@@ -102,8 +102,9 @@ const Gate = z.discriminatedUnion("kind", [
 // ---------- entry core ----------
 
 /**
- * Filesystem NAME_MAX (Linux ext4/APFS/NTFS, conservatively shared across
- * platforms): the ceiling any single path component must clear. Here rather
+ * The ceiling any single path component must clear, the page's fact rather
+ * than the schema's (`.claude/rules/platform-facts.md`, *Filesystem
+ * `NAME_MAX` is 255, and scaffolding eats into it*). It sits here rather
  * than at a consumer because both sides of the bound reach it — the schema's
  * own {@link TAG_MAX_LENGTH} below, and `boundedName` (`src/paths.ts`), the
  * truncation every name composed around a tag passes through.

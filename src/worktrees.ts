@@ -73,15 +73,18 @@ export interface WorktreeContext {
 }
 
 /**
- * Length bound for `createWorktree`'s directory-name component only.
- * `git worktree add` refuses a worktree path around 200 chars on
- * win32 (`fatal: '$GIT_DIR' too big`) — below MAX_PATH, unaffected by
- * `core.longpaths`, and unreachable by `toNamespacedPath`/`namespacedJoin`
- * because git builds that path itself before any Node fs call sees it.
- * `TAG_MAX_LENGTH` (`PendingSchema.ts`) sizes the schema off NAME_MAX (255),
- * a wider ceiling, so a schema-valid tag's raw slug can already exceed this
- * one. Chosen with room to spare under a `wtBase` prefix, not tuned to the
- * measured ~200-char wall itself.
+ * Length bound for `createWorktree`'s directory-name component only. The
+ * wall it answers is git's own, and the page owns both the measurement and
+ * why no Node-side path defence reaches it
+ * (`.claude/rules/platform-facts.md`, *`git worktree add` refuses long paths
+ * on win32, below MAX_PATH*): hence a bound on this one component,
+ * independent of every other path defence the engine takes.
+ *
+ * The number is this module's decision. `TAG_MAX_LENGTH`
+ * (`PendingSchema.ts`) sizes the schema off `NAME_MAX`, a wider ceiling, so
+ * a schema-valid tag's raw slug can already exceed this one; 48 is chosen
+ * with room to spare under a `wtBase` prefix, never tuned to the refusal
+ * itself.
  */
 const WORKTREE_DIRNAME_MAX = 48;
 
@@ -646,11 +649,12 @@ export async function createWorktree(
   // deliberately shares between checkouts collides loudly at the registry
   // judgment below rather than quietly.
   //
-  // The fs directory name is length-bounded — git itself refuses a
-  // worktree path around 200 chars on win32, below `TAG_MAX_LENGTH`'s
-  // NAME_MAX-derived ceiling — while `branch` above keeps the untruncated
-  // slug: `tag` stays full-length everywhere except this one directory
-  // component. A phase name takes the same bound an entry tag does.
+  // The fs directory name is length-bounded against git's own worktree-path
+  // refusal, which bites below `TAG_MAX_LENGTH`'s NAME_MAX-derived ceiling —
+  // see `WORKTREE_DIRNAME_MAX` for the bound and the fact it answers — while
+  // `branch` above keeps the untruncated slug: `tag` stays full-length
+  // everywhere except this one directory component. A phase name takes the
+  // same bound an entry tag does.
   const dirName = worktreeDirName(tag);
   const path = join(wtBase, dirName);
   // Absent is the only silent reading: `existsLoud` (src/fsProbe.ts) throws
