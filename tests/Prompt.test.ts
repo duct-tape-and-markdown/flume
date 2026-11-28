@@ -37,6 +37,7 @@ import type {
   PriorAttemptEnvelope,
 } from "../src/Prompt.ts";
 import type { Phase } from "../src/Phase.ts";
+import { DEFAULT_KILL_GRACE_MS } from "../src/processTree.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import {
   priorAttemptBlock,
@@ -831,6 +832,77 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
     const child = spawnMock.mock.results[0]!.value as ReturnType<typeof spawn>;
     expect(child.exitCode).toBe(0);
   }, CAP_PAST_EXIT_BUDGET_MS);
+
+  /**
+   * The grace this case declares, far enough under the engine's own that a
+   * teardown taking the default cannot land inside the ceiling below, and far
+   * enough above zero that a host under lane contention still delivers the
+   * SIGKILL after the SIGTERM rather than racing it.
+   */
+  const DECLARED_GRACE_MS = 250;
+  /**
+   * Its own budget, well under the file's: a teardown that waited out the
+   * engine's default instead of this chain's is what the case is about, so a
+   * regression must not be free to spend two minutes before the ceiling
+   * reads it.
+   */
+  const DECLARED_GRACE_BUDGET_MS = 30_000;
+
+  // Skipped on win32 out loud rather than silently: SIGTERM maps to
+  // TerminateProcess there, which runs no handler, so a tree cannot ignore
+  // the first signal and there is no escalation left to observe
+  // (`src/processTree.ts`) — the same reason the escalation case in
+  // tests/processTree.test.ts declares posix.
+  it.skipIf(process.platform === "win32")(
+    "an inline-exec cap overrun escalates on the grace the chain declared rather than the engine's default",
+    async () => {
+      const promptFile = join(dir, "prompt.md");
+      // A span whose whole tree ignores SIGTERM, so the escalation is the
+      // only thing that can end it: `trap ''` sets the *ignored*
+      // disposition, and an ignored disposition survives exec, so the `cat`
+      // flooding the pipe inherits it from the `sh` that forked it. Without
+      // that, `sh` and its writer both go on the first signal and the grace
+      // is never paid at all.
+      await writeFile(
+        promptFile,
+        endlessWriter("trap '' TERM ; cat /dev/zero"),
+        "utf8",
+      );
+
+      const started = Date.now();
+      await expect(
+        renderPrompt({
+          phase: phase(),
+          flumeDir: "/state-root",
+          template: await readFile(promptFile, "utf8"),
+          cwd: dir,
+          args: {},
+          killGraceMs: DECLARED_GRACE_MS,
+        }),
+      ).rejects.toThrow(InlineExecRenderError);
+      const elapsed = Date.now() - started;
+
+      // Non-vacuity, and the arming itself: the tree swallowed the SIGTERM,
+      // so a SIGKILL signal code is the escalation having fired and nothing
+      // else. A SIGTERM here would be a span that went on the first signal,
+      // which pays no grace and so measures none.
+      expect(spawnMock.mock.results).toHaveLength(1);
+      const child = spawnMock.mock.results[0]!.value as ReturnType<
+        typeof spawn
+      >;
+      expect(child.signalCode).toBe("SIGKILL");
+
+      // The number the teardown actually waited: the pre-fix tree called
+      // `terminateProcessTree` bare, so this span sat out the engine's
+      // default whatever the chain declared. Half the default is still
+      // orders of magnitude above what spawning one `sh`, flooding 4 MiB
+      // through a pipe and delivering two signals costs on a loaded host, so
+      // nothing but a teardown that took the default can cross it.
+      expect(DECLARED_GRACE_MS).toBeLessThan(DEFAULT_KILL_GRACE_MS / 2);
+      expect(elapsed).toBeLessThan(DEFAULT_KILL_GRACE_MS / 2);
+    },
+    DECLARED_GRACE_BUDGET_MS,
+  );
 
   // Skipped on win32 out loud rather than silently: there is no process group
   // to spawn into and SIGTERM maps to TerminateProcess, so the writer `sh`

@@ -473,6 +473,22 @@ export interface RenderOptions {
    * no producer decomposed, which every queue of flat entries is.
    */
   assignedSteps?: readonly PendingEntry[];
+  /**
+   * The grace this render's own teardown escalates on: milliseconds between
+   * the SIGTERM an inline-exec span past its output cap is signalled with and
+   * the SIGKILL that follows, as the caller's chain declared it
+   * (`supervisorPolicy.killGraceMs`, `src/Phase.ts`). Omitted takes the
+   * engine's own `DEFAULT_KILL_GRACE_MS` (`src/processTree.ts`), which is
+   * the fold `terminateProcessTree` already makes — so a caller with no
+   * chain in hand states nothing rather than respelling the default.
+   *
+   * A number, not the chain: both of the engine's own call sites hold the
+   * resolved value already (`Dispatcher.agentKillGraceMs`,
+   * `AttemptContext.bounds`), and a render that resolved a `supervisorPolicy`
+   * for itself would be a second resolution of a chain the tick has loaded
+   * once (spec/loop.md, *One tick is one fresh process*).
+   */
+  killGraceMs?: number;
 }
 
 /**
@@ -556,7 +572,11 @@ export async function renderPrompt(opts: RenderOptions): Promise<string> {
     FLUME_DIR: opts.flumeDir,
   };
   const withArgs = substitutePlaceholders(raw, args);
-  const withExec = await evaluateInlineExec(withArgs, opts.cwd);
+  const withExec = await evaluateInlineExec(
+    withArgs,
+    opts.cwd,
+    opts.killGraceMs,
+  );
   const withPrior = prependPriorAttemptBlock(opts.priorAttempt, withExec);
   return prependHarnessBlock(
     opts.phase,
@@ -700,7 +720,11 @@ type InlineExecOutcome =
   | { ok: true; match: string; replacement: string }
   | { ok: false; match: string; cmd: string; stderr: string };
 
-async function evaluateInlineExec(raw: string, cwd: string): Promise<string> {
+async function evaluateInlineExec(
+  raw: string,
+  cwd: string,
+  killGraceMs: number | undefined,
+): Promise<string> {
   // Collect all matches first so we can run them in parallel.
   const matches = [...raw.matchAll(INLINE_EXEC_RE)];
   if (matches.length === 0) return raw;
@@ -709,7 +733,7 @@ async function evaluateInlineExec(raw: string, cwd: string): Promise<string> {
     matches.map(async (m): Promise<InlineExecOutcome> => {
       const cmd = m[1]!.trim();
       try {
-        const { stdout } = await runInlineExec(cmd, cwd);
+        const { stdout } = await runInlineExec(cmd, cwd, killGraceMs);
         return { ok: true, match: m[0], replacement: stdout.trimEnd() };
       } catch (err) {
         const e = err as { stdout?: string; stderr?: string; message: string };
@@ -755,10 +779,15 @@ async function evaluateInlineExec(raw: string, cwd: string): Promise<string> {
  * because `sh` forks the command it reads rather than becoming it: at the
  * output cap below the teardown has to reach what `sh` spawned, not `sh`
  * alone.
+ *
+ * `killGraceMs` is the window that teardown gives the tree before it
+ * escalates — the render's share of the one grace a chain declares for every
+ * process tree the engine tears down (`RenderOptions.killGraceMs`).
  */
 function runInlineExec(
   cmd: string,
   cwd: string,
+  killGraceMs: number | undefined,
 ): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     const child = spawnProcessTree("sh", [], {
@@ -773,8 +802,10 @@ function runInlineExec(
     // The cap overrun takes the span's whole tree down and then waits for the
     // `sh` it signalled to exit, so the render never returns while a process
     // it signalled is still alive holding the tick's cwd open; the wait is
-    // bounded by that teardown's own SIGKILL escalation. The refusal settles
-    // on `exit` and not on `close`: `close` needs every writer on the pipes to
+    // bounded by that teardown's own SIGKILL escalation, on the grace the
+    // caller declared for it ({@link RenderOptions.killGraceMs}). The
+    // refusal settles on `exit` and not on `close`: `close` needs every
+    // writer on the pipes to
     // let go of them, and the writer `sh` forked outlives a signal that
     // reaches `sh` alone — which is every signal on a host with no process
     // group to reach past it ({@link terminateProcessTree}) — so a
@@ -803,7 +834,14 @@ function runInlineExec(
       if (decided) return;
       decided = true;
       capOverrun = err;
-      if (!terminateProcessTree(child)) reject(err);
+      if (
+        !terminateProcessTree(
+          child,
+          killGraceMs !== undefined ? { graceMs: killGraceMs } : {},
+        )
+      ) {
+        reject(err);
+      }
     };
 
     const capture =

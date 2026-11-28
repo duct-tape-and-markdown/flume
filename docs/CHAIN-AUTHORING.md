@@ -2345,7 +2345,12 @@ Notes:
   one word. Quote it yourself (`` !`ls "{{PENDING_DIR}}"` ``), or a state
   root carrying a space or a backslash word-splits before `sh` opens the file.
 - All inline-execs run in parallel; don't depend on ordering between them.
-- Output is capped at 4 MiB.
+- Output is capped at 4 MiB. A span that crosses the cap is torn down tree and
+  all — `sh` forks the command it reads rather than becoming it — and that
+  teardown escalates to `SIGKILL` on the same `supervisorPolicy.killGraceMs`
+  every other tree the engine signals gets (§9). A chain calling
+  `api.renderPrompt` itself states that grace as `killGraceMs` beside
+  `template`; omitted, the engine's default applies.
 - **A span that fails to resolve — non-zero exit, spawn failure, `sh` not
   found, or a cap overrun — aborts the whole render.** The agent is never
   invoked; the error names every failing span's command text and its
@@ -2807,8 +2812,8 @@ children the supervisor holds at once, how wide a fanout wave inside one of
 them runs, how many of that wave's finished spans one merge carries, the
 wall-clock cap on one agent invocation, the cap on each child the engine runs
 on a gate's behalf, the paths the fanout partition
-ignores, and the grace a signalled tick gives the agent tree it started
-before it stops waiting. Each knob ships as an engine default;
+ignores, and the grace every process tree the engine tears down gets before it
+stops waiting. Each knob ships as an engine default;
 `Chain.supervisorPolicy` lets a chain choose otherwise:
 
 ```ts
@@ -2880,9 +2885,14 @@ const chain: Chain = {
   read the standing flags as an orphaned baton. Distinct from `flume loop
   --max N`, which is how many children the run may start in *total*. Bound
   **once per run**: the supervisor is the one process that never reloads.
-- **`killGraceMs`** — milliseconds between the `SIGTERM` a signalled `flume
-  tick` sends the agent tree it started and the `SIGKILL` that follows — the
-  window an agent mid-invocation gets to finish writing under the state root.
+- **`killGraceMs`** — milliseconds between the `SIGTERM` the engine sends a
+  process tree it is tearing down and the `SIGKILL` that follows. **Every**
+  such teardown, not the agent tree alone: the agent tree a signalled `flume
+  tick` started, a gate's child past `gateTimeoutMs` below, and an
+  inline-exec span of a prompt render past its output cap (§5) — one
+  declaration for how long a signalled child gets, whichever child the engine
+  is signalling. On the signalled tick it is the window an agent
+  mid-invocation gets to finish writing under the state root.
   A tree that exits on the `SIGTERM` never reaches it. It is the **one timer
   over a signalled run**: a `flume loop` signals its tick child's group and
   waits on that child unbounded, because the agent leads a group of its own

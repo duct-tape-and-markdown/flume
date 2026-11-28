@@ -337,6 +337,13 @@ export async function runAttempt(
       template: ctx.promptTemplate,
       cwd: wt.path,
       args: argsResult.args,
+      // The render starts a process tree per inline-exec span, and the one a
+      // span's output cap tears down escalates on the same declared grace the
+      // agent invocation below gets — absent, the engine's own default, which
+      // is the fold `terminateProcessTree` (`src/processTree.ts`) makes.
+      ...(ctx.bounds.killGraceMs !== undefined
+        ? { killGraceMs: ctx.bounds.killGraceMs }
+        : {}),
       ...(assignment
         ? {
             assignedEntry: assignment.entry,

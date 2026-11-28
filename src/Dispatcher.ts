@@ -1573,10 +1573,13 @@ export class Dispatcher {
     const chainModule = await this.chainLoader();
     const chain = chainModule.chain;
     // The same per-tick rebinds `tick()` takes off a freshly-loaded chain,
-    // for the same readers: the ledger read's parse and its path.
+    // for the same readers: the ledger read's parse and its path, and — since
+    // the render below starts process trees of its own — the grace an
+    // inline-exec span past its output cap is torn down on.
     this.entryExtension = chain.entryExtension;
     this.maxEntryDepth = chain.maxEntryDepth;
     this.pendingDir = resolvePendingDir(this.flumeDir, chain.pendingDir);
+    this.bounds = resolveAgentBounds(chain.supervisorPolicy, this.tickTimeoutMs);
 
     const phase = chain.phases.find((p) => p.name === opts.phase);
     if (!phase) {
@@ -1700,6 +1703,10 @@ export class Dispatcher {
       template: await readPhaseTemplate(this.opts.configDir, phase.promptPath),
       cwd: this.opts.repoRoot,
       args,
+      // The render's own teardown: an inline-exec span past its output cap is
+      // signalled and escalated on the grace this chain declared, the same
+      // number a tick's agent tree gets (`agentKillGraceMs`).
+      killGraceMs: this.agentKillGraceMs,
       // The steps ride the render too, because the `<harness>` block states
       // the effective fence — the entry's files and its steps' together — and
       // a preview naming the entry alone would show a scope narrower than the

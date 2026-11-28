@@ -1348,11 +1348,18 @@ export interface Chain {
      */
     maxTicks?: number;
     /**
-     * Milliseconds between the SIGTERM a signalled `flume tick` sends the
-     * agent tree it started and the SIGKILL that follows — the window an
-     * agent mid-invocation gets to finish writing before the tick stops
-     * waiting and the guards over the state root are released. A tree that
-     * exits on the SIGTERM never reaches it. Read by the process that
+     * Milliseconds between the SIGTERM the engine sends a process tree it is
+     * tearing down and the SIGKILL that follows — **every** such teardown,
+     * not the agent tree alone: a signalled `flume tick`'s agent tree, a gate
+     * child past `gateTimeoutMs`, and an inline-exec span of a prompt render
+     * past its output cap (`RenderOptions.killGraceMs`, `src/Prompt.ts`). One
+     * declaration for "how long a signalled child gets", whichever child the
+     * engine is signalling. A tree that exits on the SIGTERM never reaches
+     * it.
+     *
+     * On the signalled-tick teardown it is the window an agent
+     * mid-invocation gets to finish writing before the tick stops waiting and
+     * the guards over the state root are released. Read by the process that
      * signals the tree it can see: a `flume tick`, bare or loop-spawned,
      * off its own tick's chain. A `flume loop` above it signals its tick
      * child and waits unbounded, holding no grace of its own — a timer
