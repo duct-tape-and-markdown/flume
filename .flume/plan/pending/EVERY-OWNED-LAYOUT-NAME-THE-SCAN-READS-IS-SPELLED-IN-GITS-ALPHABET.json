@@ -11,6 +11,10 @@
       {
         "path": "tests/cliHelp.test.ts",
         "description": "the owners' tables are assembled here; the lane case reads that list before the fold"
+      },
+      {
+        "path": "tests/helpers/host-declarations.json",
+        "description": "the ledger whose row every host-declared case needs; the reverted attempt's case had none"
       }
     ],
     "retire": []
@@ -29,7 +33,7 @@
       "title": "every name the owners' tables hold is spelled in git's alphabet"
     }
   ],
-  "notes": "FLUME-CHECKS-QUEUE-NAME-COMES-OFF-THE-DEFAULT-IN-GITS-ALPHABET shipped with no tests[] line because the two alphabets are one string on posix; the lane is the only form that exists. The fold stays — dropping it is the silent half, as its own doc says — and what is missing is the assertion at the owners: the cut keys a multi-segment name on '/', so a join-composed name fails the cut rather than the scan.",
+  "notes": "The fold stays — dropping it is the silent half, as its own doc says — and what is missing is the assertion at the owners: the cut keys a multi-segment name on '/', so a join-composed name fails the cut rather than the scan. The prior attempt reverted on that discipline, not on its subject: a case declaring a host is owed a row in tests/helpers/host-declarations.json, keyed <module>::<full title> with the reason it cannot run on the other host, or tests/hostDeclarations.test.ts reds.",
   "observedFiles": [
     ".flume/plan/notes/EVERY-OWNED-LAYOUT-NAME-THE-SCAN-READS-IS-SPELLED-IN-GITS-ALPHABET.md",
     "tests/cliHelp.test.ts"

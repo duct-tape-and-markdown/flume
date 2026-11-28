@@ -1,0 +1,21 @@
+{
+  "tag": "THE-SECOND-REPORTER-FACT-SHRINKS-ITS-CALL-SITE-COMMENT-TO-A-POINTER",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/vitestRunner.ts",
+        "description": "the two-reporter append's comment, and `readRun`'s own credit for the second reporter, which leans on it"
+      }
+    ]
+  },
+  "summary": "the dot-append comment restates the second-reporter measurement the page now owns, and the naive shrink strands the cite readRun leans on it for",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "acceptance": "the append's comment points at platform-facts.md, *vitest's JSON reporter can claim success over a non-zero exit* rather than restating the measurement, and readRun's credit for the second reporter still reaches prose that says why it is appended",
+  "tests": [],
+  "pins": [],
+  "notes": "61c75649 ruled the fact onto the page and states the shrink is build's, as 860e6422 did for THE-RULED-PLATFORM-FACTS-SHRINK-THEIR-CODE-COMMENTS-TO-POINTERS. Keep the decision at the site — two reporters, what each is for — and drop the provenance the page now carries with its own expiry trigger: both streams carrying nothing but `JSON report written`, `dot` as the quietest that prints the block, vitest 2.1.9."
+}
