@@ -2608,6 +2608,141 @@ it("a sweep window whose range changed no posture page renders no phrase delta",
   expect(phraseDelta(rendered)).toBeUndefined();
 });
 
+/**
+ * The posture pages are one corpus, and the window diffs them one page at a
+ * time: a line lifted word for word from one page to another is a deletion
+ * there and an addition here, and a tick handed that files every site still
+ * standing on the line as a violation of a phrase nobody changed
+ * (`spec/harness.md`, *The sweep procedure*). The move cancels across the
+ * set; the reword beside it does not.
+ */
+it("a line moved verbatim between two posture pages renders in the phrase delta on neither page", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/one.md": "# One\nA moving phrase.\nAn old phrase.\n",
+      "rules/two.md": "# Two\nAnother settled phrase.\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit(
+    {
+      "rules/one.md": "# One\nA new phrase.\n",
+      "rules/two.md": "# Two\nAnother settled phrase.\nA moving phrase.\n",
+    },
+    "rules: move a phrase and reword another",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: both pages really are in the range, and git's own reading
+  // of it really does carry the moved line on both sides — so its absence
+  // below is the cancellation and not a fixture that moved nothing.
+  expect(posturePageHits(rendered)).toEqual(["rules/one.md", "rules/two.md"]);
+  const bothSides = git("diff", "-U0", `${base}..HEAD`, "--", "rules");
+  expect(bothSides).toContain("\n-A moving phrase.");
+  expect(bothSides).toContain("\n+A moving phrase.");
+
+  // The reword is the whole delta: the page that only gained the moved line
+  // is absent, and the page that lost it reports the phrase it did change.
+  expect(phraseDelta(rendered)).toEqual([
+    "=== changed in rules/one.md ===",
+    "-An old phrase.",
+    "+A new phrase.",
+  ]);
+});
+
+/**
+ * The deleting side of a move is a page the range removed outright as readily
+ * as one it edited: the touched-page union is drawn off git's own `--name-only`
+ * listing, which names a deleted path, so the lines that left with the page
+ * pair against the page that gained them. The heading that went with it
+ * pairs with nothing and stands.
+ */
+it("a posture page deleted and its lines added on another renders no phrase delta for the moved lines", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/gone.md": "# Gone\nA travelling phrase.\n",
+      "rules/home.md": "# Home\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  rmSync(join(repo, "rules/gone.md"));
+  commit(
+    { "rules/home.md": "# Home\nA travelling phrase.\n" },
+    "rules: fold a page into its neighbour",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: the page really left the tree inside the range, and the
+  // window really read it as a touched page — so the delta below is the
+  // deleting side cancelling, not a page nothing ever diffed.
+  expect(gitLines("ls-tree", "--name-only", base, "rules/")).toContain(
+    "rules/gone.md",
+  );
+  expect(gitLines("ls-tree", "--name-only", "HEAD", "rules/")).not.toContain(
+    "rules/gone.md",
+  );
+  expect(posturePageHits(rendered)).toEqual(["rules/gone.md", "rules/home.md"]);
+
+  expect(phraseDelta(rendered)).toEqual([
+    "=== changed in rules/gone.md ===",
+    "-# Gone",
+  ]);
+});
+
+/**
+ * The converse, and what keeps the cancellation a claim about moves: a line
+ * whose text changed as it moved pairs with nothing on either side, so both
+ * pages report it. The reword is the phrase change.
+ */
+it("a line reworded as it moves between posture pages renders in the phrase delta as changed", () => {
+  commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/one.md": "# One\nA moving phrase.\n",
+      "rules/two.md": "# Two\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit(
+    {
+      "rules/one.md": "# One\n",
+      "rules/two.md": "# Two\nA moved phrase.\n",
+    },
+    "rules: reword a phrase as it moves",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guard: both pages really are in the range.
+  expect(posturePageHits(rendered)).toEqual(["rules/one.md", "rules/two.md"]);
+
+  expect(phraseDelta(rendered)).toEqual([
+    "=== changed in rules/one.md ===",
+    "-A moving phrase.",
+    "=== changed in rules/two.md ===",
+    "+A moved phrase.",
+  ]);
+});
+
 it("the retired-claim delta carries a deleted line that begins with two dashes", () => {
   commit(
     {

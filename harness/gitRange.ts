@@ -353,10 +353,23 @@ export interface ChangedPage {
 }
 
 /**
+ * The marks a reader is handed back — the `+` and `-` a diff conventionally
+ * spells an added and a deleted line with, each one byte, which is what lets
+ * {@link textOf} cut either without asking which it cut. The marks git was
+ * asked for are above; these are the ones every caller reads.
+ */
+const ADDED_SIDE = "+";
+const DELETED_SIDE = "-";
+
+/** A changed line's own text, with its one-byte side mark cut off. */
+const textOf = (line: string): string => line.slice(1);
+
+/**
  * The lines `cursor..HEAD` changed in `paths`, grouped under the path each
  * belongs to and each back under the `+` or `-` a diff conventionally spells
  * it with — the marks above are how git was asked, not what a reader is
- * handed. A path the range changed nothing in is absent rather than empty.
+ * handed. A path the range changed nothing in is absent rather than empty,
+ * and so is one whose every changed line was a move the set cancelled.
  *
  * Read off one diff per path rather than one over all of them: the page a
  * line belongs to is then the path this module was handed, already decoded
@@ -369,39 +382,115 @@ export interface ChangedPage {
  * Each diff spans the whole range rather than a walk of its commits: a line
  * added and then deleted inside the window was never a claim the tree
  * carries, and a per-commit walk would report it.
+ *
+ * **And `paths` is one corpus, not a list of unrelated reads.** A line one
+ * path lost and another gained word for word moved, so neither path changed
+ * it and neither reports it ({@link cancelMoves}). The diff cancels that
+ * shape across time already — the clause above — and the caller is the only
+ * thing that knows which paths are one corpus, which is what handing them
+ * together says.
  */
 export function changedLines(
   cwd: string,
   cursor: string,
   paths: readonly string[],
 ): ChangedPage[] {
-  const pages: ChangedPage[] = [];
-  for (const path of paths) {
-    const lines = git(cwd, [
-      "diff",
-      "-U0",
-      `--output-indicator-old=${DELETED_MARK}`,
-      `--output-indicator-new=${ADDED_MARK}`,
-      `${cursor}..HEAD`,
-      "--",
-      path,
-    ])
-      .split("\n")
-      .flatMap((line) =>
-        line.startsWith(DELETED_MARK)
-          ? [`-${line.slice(DELETED_MARK.length)}`]
-          : line.startsWith(ADDED_MARK)
-            ? [`+${line.slice(ADDED_MARK.length)}`]
-            : [],
-      );
-    if (lines.length > 0) pages.push({ path, lines });
+  return cancelMoves(
+    paths.map((path) => ({ path, lines: pageDiff(cwd, cursor, path) })),
+  );
+}
+
+/** One path's changed lines across the range, in the diff's own order. */
+function pageDiff(cwd: string, cursor: string, path: string): string[] {
+  return git(cwd, [
+    "diff",
+    "-U0",
+    `--output-indicator-old=${DELETED_MARK}`,
+    `--output-indicator-new=${ADDED_MARK}`,
+    `${cursor}..HEAD`,
+    "--",
+    path,
+  ])
+    .split("\n")
+    .flatMap((line) =>
+      line.startsWith(DELETED_MARK)
+        ? [`${DELETED_SIDE}${line.slice(DELETED_MARK.length)}`]
+        : line.startsWith(ADDED_MARK)
+          ? [`${ADDED_SIDE}${line.slice(ADDED_MARK.length)}`]
+          : [],
+    );
+}
+
+/**
+ * The set's pages with the moves inside it dropped: for each line of text, as
+ * many deletions and additions as pair off across the whole set are gone, and
+ * a page left with no lines at all is gone with them.
+ *
+ * **A move is not a change, and one page's diff cannot see one.** git is
+ * asked a diff per path, so a line lifted word for word out of one page and
+ * dropped into another is a deletion there and an addition here; read page by
+ * page, every site standing on that line files as a violation of a phrase the
+ * set never changed, when a rewording that changes nothing a phrase requires
+ * changes no phrase (`spec/harness.md`, *The sweep procedure*). A page the
+ * range deleted outright is on the deleting side like any other, since the
+ * caller's set is drawn from a listing that names it.
+ *
+ * **Paired by multiset, never by position.** Two copies deleted against one
+ * added leaves one deletion standing — the set did lose a copy, and which of
+ * the two is not a fact any diff states. A line whose text changed as it
+ * moved pairs with nothing and reports on both pages, which is the point: the
+ * reword is the phrase change.
+ *
+ * Rename detection is the alternative this rejects. `git diff -M` pairs whole
+ * files, so a page split in two reports as changed throughout, a page the
+ * range also edited pairs at the similarity index's discretion, and a line
+ * moved between two pages that both persist is no rename at all.
+ */
+function cancelMoves(pages: readonly ChangedPage[]): ChangedPage[] {
+  const paired = pairedMoves(pages);
+  const owed = { added: new Map(paired), deleted: new Map(paired) };
+  const kept: ChangedPage[] = [];
+  for (const page of pages) {
+    const lines = page.lines.filter((line) => {
+      const side = line.startsWith(ADDED_SIDE) ? owed.added : owed.deleted;
+      const text = textOf(line);
+      const left = side.get(text) ?? 0;
+      if (left === 0) return true;
+      side.set(text, left - 1);
+      return false;
+    });
+    if (lines.length > 0) kept.push({ path: page.path, lines });
   }
-  return pages;
+  return kept;
+}
+
+/**
+ * How many copies of each line of text the set moved: the smaller of the
+ * copies it deleted and the copies it added, counted across every page, and
+ * absent for a text either side never carried.
+ */
+function pairedMoves(pages: readonly ChangedPage[]): Map<string, number> {
+  const added = new Map<string, number>();
+  const deleted = new Map<string, number>();
+  for (const page of pages) {
+    for (const line of page.lines) {
+      const into = line.startsWith(ADDED_SIDE) ? added : deleted;
+      const text = textOf(line);
+      into.set(text, (into.get(text) ?? 0) + 1);
+    }
+  }
+  const paired = new Map<string, number>();
+  for (const [text, gained] of added) {
+    const lost = deleted.get(text) ?? 0;
+    if (lost > 0) paired.set(text, Math.min(gained, lost));
+  }
+  return paired;
 }
 
 /**
  * The lines `cursor..HEAD` deleted from `paths` — {@link changedLines}' `-`
- * half, so the two never read one diff two ways.
+ * half, so the two never read one diff two ways, and a claim the range moved
+ * verbatim to another path in the set is retired from neither.
  */
 export function deletedLines(
   cwd: string,
@@ -409,7 +498,7 @@ export function deletedLines(
   paths: readonly string[],
 ): DeletedPage[] {
   return changedLines(cwd, cursor, paths).flatMap((page) => {
-    const lines = page.lines.filter((line) => line.startsWith("-"));
+    const lines = page.lines.filter((line) => line.startsWith(DELETED_SIDE));
     return lines.length > 0 ? [{ path: page.path, lines }] : [];
   });
 }
