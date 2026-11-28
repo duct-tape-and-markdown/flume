@@ -51,7 +51,6 @@ import { planStatePath } from "./layout.js";
 import { readPlanState, readPlanStateBounded } from "./planState.js";
 import {
   SLICE_DATA_KEYS,
-  budgetOf,
   queueResolved,
   type PlanSliceWindow,
   type PlanSliceWindowsOptions,
@@ -143,10 +142,10 @@ function sweepInputs(declaration: Declaration): {
  * `may advance to` line the derive window ends on, and costs no second git
  * call.
  *
- * **The same sha is the retired-claim cursor's advance, and it is named only
- * where the delta rendered whole.** A tick that searched every line the block
- * carried has searched the locus through this tip; a tick handed a prefix has
- * not, and no sha states where that prefix ended ({@link pageBlock}).
+ * **The same sha is the retired-claim cursor's advance.** The block below
+ * carries every line the locus retired past that cursor, whatever the delta's
+ * size ({@link pageBlock}), so a tick that searched it has searched the locus
+ * through this tip and the advance is named on every render.
  */
 function renderSweepWindow(
   ctx: WindowContext,
@@ -157,7 +156,6 @@ function renderSweepWindow(
   // the tree's own failures alone — deliberately does not swallow.
   const { domain, posturePages } = sweepInputs(options.declaration);
   const locus = options.declaration.specLocus;
-  const budget = budgetOf(options);
   const frontier = [...domain, ...posturePages];
 
   return cursorWindow("sweptThrough", frontier, ctx, (cursor, all) => {
@@ -182,10 +180,10 @@ function renderSweepWindow(
         `=== the phrases the posture pages changed since ${cursor} ` +
           `(phrase delta): a violation of a changed phrase files as an ` +
           `entry at first noting, whatever its shape ===`,
-        ...pageBlock(changedLines(ctx.cwd, cursor, pages), budget, {
-          lead: (path) => `=== changed in ${path} ===`,
-          rest: "changed line(s)",
-        }).lines,
+        ...pageBlock(
+          changedLines(ctx.cwd, cursor, pages),
+          (path) => `=== changed in ${path} ===`,
+        ),
       );
     }
 
@@ -193,23 +191,17 @@ function renderSweepWindow(
       "",
       `=== lines the spec locus no longer states since ${searched} ` +
         `(retired-claim delta) ===`,
+      ...pageBlock(
+        retiredLines(ctx.cwd, searched, locus),
+        (path) => `=== deleted from ${path} ===`,
+      ),
     );
-    const retired = pageBlock(
-      retiredLines(ctx.cwd, searched, locus),
-      budget,
-      { lead: (path) => `=== deleted from ${path} ===`, rest: "deleted line(s)" },
-    );
-    lines.push(...retired.lines);
 
     const tip = all.at(-1)?.sha ?? cursor;
-    lines.push("");
-    if (retired.whole) {
-      lines.push(
-        `=== the whole retired-claim delta above rendered; the tick that ` +
-          `searched it advances \`retiredThrough\` to ${tip} ===`,
-      );
-    }
     lines.push(
+      "",
+      `=== the whole retired-claim delta above rendered; the tick that ` +
+        `searched it advances \`retiredThrough\` to ${tip} ===`,
       `=== this window was drawn from tip ${tip}; the tick that closes the ` +
         `rotation stamps \`sweptThrough\` at exactly that sha ===`,
     );
@@ -314,9 +306,10 @@ const unionOf = (
  * an empty one would read as a phrase delta that armed nothing, and a
  * populated one as a frontier the range never drew.
  *
- * It costs one line per tracked module and no diff, so it is outside the
- * budget the deleted lines below are cut to — the bootstrap listing is
- * unbudgeted for the same reason.
+ * It costs one line per tracked module and no diff, which is what makes
+ * enumerating it cheaper than the re-derivation a count would cost — the
+ * bootstrap listing names its whole corpus for the same reason
+ * (`bootstrap`, `cursorWindow.ts`).
  */
 function frontierListing(
   cwd: string,
@@ -368,8 +361,8 @@ function armedDomain(cwd: string, domain: string[]): string[] {
  * deletions fall between them is touched past `searched` and untouched past
  * the stamp. Narrowed by the frontier's range, such a page is named by no
  * path, the diff that would have carried its lines is never run, and the
- * block reports whole over claims nothing searched — which advances this
- * cursor across them (`.claude/rules/engineering.md`, *Loud or nothing*).
+ * advance the render names moves this cursor across claims nothing searched
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
  * The second scan is what that costs: one `git log` past a cursor whose range
  * is, on any rotation this slice has searched at all, shorter than the
@@ -400,43 +393,30 @@ function retiredLines(
  * costs the tick a second diff over the locus to recover a fact this window
  * already read (`spec/harness.md`, *The frontier is read off git*).
  *
- * The budget is spent on the delta's lines, never on the page leads that carry
- * them: a page whose lines do not all fit renders the prefix that does, and
- * the count below names every line no page here shows — so a rotation wide
- * enough to truncate still reports its own size honestly.
+ * **Whole, whatever the delta's size, and no line budget is spent here.** A
+ * cut would fall mid-page, and a prefix of one page's lines names no commit a
+ * reader could advance a cursor to: there is no sha at which "the lines up to
+ * here are searched" is true. So a cut retired-claim block leaves the cursor
+ * where it was, the next tick is drawn past that same cursor and handed the
+ * same prefix, and the tail past the cut is a claim no tick is ever shown —
+ * while the closing block names the stamp's advance either way, which is the
+ * phrase delta's cut shipping unannounced (`.claude/rules/engineering.md`,
+ * *Loud or nothing*). The sibling that does bound a render defers whole
+ * commits for the same reason, and renders its first one whatever its size
+ * (`diffPrefix`, `harness/gitRange.ts`).
  *
- * **Whole is the block's own answer, and it is all-or-nothing.** The cut
- * falls mid-page, so a truncated block is a prefix of one page's lines and
- * names no commit the reader could advance a cursor to: there is no sha at
- * which "the lines up to here are searched" is true. The advance the render
- * names therefore rides this flag and nothing else — a tick handed a prefix
- * searches it and leaves the cursor where it was, which costs a re-render and
- * loses nothing (`.claude/rules/engineering.md`, *Loud or nothing*).
+ * Both deltas are bounded by a cursor instead: the retired-claim block by one
+ * the searching tick moves, the phrase delta by what the posture pages
+ * changed since the stamp — a corpus a consumer maintains by hand, not a
+ * range of code commits.
  *
- * An empty delta is whole: a rotation whose locus retired nothing has been
- * searched by the tick that read this, and closes in one.
+ * An empty delta renders `(none)`: a rotation whose locus retired nothing has
+ * been searched by the tick that read this, and closes in one.
  */
 function pageBlock(
   pages: readonly (DeletedPage | ChangedPage)[],
-  budget: number,
-  label: { lead: (path: string) => string; rest: string },
-): { lines: string[]; whole: boolean } {
-  if (pages.length === 0) return { lines: ["(none)"], whole: true };
-
-  const total = pages.reduce((n, page) => n + page.lines.length, 0);
-  const lines: string[] = [];
-  let used = 0;
-  for (const page of pages) {
-    if (used >= budget) break;
-    const shown = page.lines.slice(0, budget - used);
-    lines.push(label.lead(page.path), ...shown);
-    used += shown.length;
-  }
-  if (total > used) {
-    lines.push(
-      `=== ${total - used} further ${label.rest} beyond this tick's ` +
-        `budget; narrow the range by closing this rotation ===`,
-    );
-  }
-  return { lines, whole: total === used };
+  lead: (path: string) => string,
+): string[] {
+  if (pages.length === 0) return ["(none)"];
+  return pages.flatMap((page) => [lead(page.path), ...page.lines]);
 }

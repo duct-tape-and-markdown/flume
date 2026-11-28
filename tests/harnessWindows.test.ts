@@ -2866,40 +2866,6 @@ it("the retired-claim delta names the locus page each deleted line left", () => 
   ]);
 });
 
-it("a retired-claim delta past its budget renders the pages that fit and counts the lines no page shows", () => {
-  commit(
-    {
-      "spec/chain.md": "# Chain\n\nfirst\nsecond\nthird\n",
-      "spec/loop.md": "# Loop\n\nfourth\n",
-    },
-    "spec: two pages",
-  );
-  writeState();
-
-  commit(
-    { "spec/chain.md": "# Chain\n", "spec/loop.md": "# Loop\n" },
-    "spec: retire every claim",
-  );
-
-  // Five deleted lines — four sentences and the blank line above each pair —
-  // against a budget of two.
-  const delta = retiredDelta(
-    windows({}, 2)["plan-sweep"].args({ cwd: repo, flumeDir: stateRoot() })
-      .SWEEP_WINDOW,
-  );
-
-  // The budget is spent on deleted lines, so the page lead costs nothing and
-  // the remainder counts every line no page above it showed — the second
-  // page among them, which never got a lead of its own.
-  expect(delta).toEqual([
-    "=== deleted from spec/chain.md ===",
-    "-",
-    "-first",
-    "=== 4 further deleted line(s) beyond this tick's budget; narrow the " +
-      "range by closing this rotation ===",
-  ]);
-});
-
 it("the retired-claim delta excludes the diff's own file-header lines", () => {
   commit(
     {
@@ -2948,6 +2914,18 @@ function closingBlock(rendered: string | undefined): string[] {
   expect(last, "the window renders no closing block").not.toBe(-1);
   return lines.slice(last + 1);
 }
+
+/**
+ * The lines git reports `base..HEAD` deleted under `paths` — a size a case
+ * about what a window rendered reads off git rather than off the render,
+ * which is the side under test (`.claude/rules/engineering.md`, *A green
+ * verdict is proven non-vacuous*). git's own `--- a/<path>` headers are cut
+ * by their third dash, which no line of these fixtures carries.
+ */
+const deletionsIn = (base: string, paths: string): string[] =>
+  git("diff", "-U0", `${base}..HEAD`, "--", paths)
+    .split("\n")
+    .filter((line) => line.startsWith("-") && !line.startsWith("---"));
 
 /** The advance line a window drawn to `tip` names for the retired-claim cursor. */
 const advanceLine = (tip: string): string =>
@@ -3106,48 +3084,102 @@ it("a sweep state carrying no retired-claim cursor draws the delta from the stam
 });
 
 /**
- * The advance is all-or-nothing on the delta rendering whole. The budget cuts
- * mid-page, so a prefix names no commit at which "the lines up to here are
- * searched" is true — and a cursor advanced over one would retire claims no
- * tick ever searched for (`.claude/rules/engineering.md`, *Loud or nothing*).
+ * A cut would fall mid-page, so a prefix of one page's lines names no commit
+ * at which "the lines up to here are searched" is true: the cursor stays
+ * where it was, the next tick is drawn past that same cursor and handed the
+ * same prefix, and the tail past the cut is a claim no tick is ever shown
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). The delta is bounded
+ * by its own cursor instead of by a line count, so every line renders and the
+ * advance is sound on every render.
+ *
+ * The budget is handed in rather than minted as a diff, which is what that
+ * seam is for (`PlanSliceWindowsOptions`, `harness/sliceWindow.ts`); the
+ * delta's own size against it is the pin.
  */
-it("a retired-claim delta cut by the tick's budget names no cursor advance sha", () => {
-  commit({ "spec/chain.md": "# Chain\n\nfirst\nsecond\nthird\n" }, "spec: a page");
+it("a retired-claim delta larger than the window budget renders whole and names the sha a tick that searched it advances to", () => {
+  const base = commit(
+    {
+      "spec/chain.md": "# Chain\n\nfirst\nsecond\nthird\n",
+      "spec/loop.md": "# Loop\n\nfourth\n",
+    },
+    "spec: two pages",
+  );
   writeState();
   const tip = commit(
-    { "spec/chain.md": "# Chain\n" },
+    { "spec/chain.md": "# Chain\n", "spec/loop.md": "# Loop\n" },
     "spec: retire every claim",
   );
 
-  const ctx = { cwd: repo, flumeDir: stateRoot() };
+  const budget = 2;
+  // Vacuity pin: git's own reading of the range carries more deleted locus
+  // lines than the budget the window renders under — read off git rather
+  // than off the render, which is the side under test and would measure a
+  // cut as a delta that fit.
+  expect(deletionsIn(base, "spec").length).toBeGreaterThan(budget);
 
-  // The control: the same window with room for every deleted line names the
-  // sha, so the absence below is the budget's doing rather than a render that
-  // never names one.
-  const whole = windows({}, 40)["plan-sweep"].args(ctx).SWEEP_WINDOW;
-  expect(retiredDelta(whole)).toEqual([
+  const rendered = windows({}, budget)["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+  const delta = retiredDelta(rendered);
+
+  // Every deleted line of both pages — the four sentences and the blank line
+  // above each pair — each under the page it left, and no remainder count.
+  expect(delta).toEqual([
     "=== deleted from spec/chain.md ===",
     "-",
     "-first",
     "-second",
     "-third",
+    "=== deleted from spec/loop.md ===",
+    "-",
+    "-fourth",
   ]);
-  expect(closingBlock(whole)).toContain(advanceLine(tip));
+  // And the tick that searched all of it is handed the sha its cursor takes.
+  expect(closingBlock(rendered)).toContain(advanceLine(tip));
+});
 
-  const cut = windows({}, 2)["plan-sweep"].args(ctx).SWEEP_WINDOW;
-  // Vacuity pin: the delta really was cut, and by two of its four lines.
-  expect(retiredDelta(cut)).toEqual([
-    "=== deleted from spec/chain.md ===",
+/**
+ * The same bound on the other delta, where a cut used to ship unannounced:
+ * the stamp's advance is named whatever this block carried, so a phrase a
+ * cut left out is a ruling the rotation closes over
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+it("a phrase delta larger than the window budget renders whole", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/one.md": "# One\n\nfirst\nsecond\nthird\n",
+      "rules/two.md": "# Two\n\nfourth\n",
+    },
+    "build: a",
+  );
+  writeState();
+  commit(
+    { "rules/one.md": "# One\n", "rules/two.md": "# Two\n" },
+    "rules: retire every phrase",
+  );
+
+  const budget = 2;
+  // The same pin, off git and over the posture pages this delta diffs.
+  expect(deletionsIn(base, "rules").length).toBeGreaterThan(budget);
+
+  const delta = phraseDelta(
+    windows({}, budget)["plan-sweep"].args({
+      cwd: repo,
+      flumeDir: stateRoot(),
+    }).SWEEP_WINDOW,
+  );
+
+  expect(delta).toEqual([
+    "=== changed in rules/one.md ===",
     "-",
     "-first",
-    "=== 2 further deleted line(s) beyond this tick's budget; narrow the " +
-      "range by closing this rotation ===",
-  ]);
-  // The closing block rendered, and carries the tip line alone: no sha the
-  // prefix's own reader could advance the cursor to.
-  expect(closingBlock(cut)).toEqual([
-    `=== this window was drawn from tip ${tip}; the tick that closes the ` +
-      `rotation stamps \`sweptThrough\` at exactly that sha ===`,
+    "-second",
+    "-third",
+    "=== changed in rules/two.md ===",
+    "-",
+    "-fourth",
   ]);
 });
 
