@@ -1,0 +1,45 @@
+{
+  "tag": "A-CHAIN-DECLARED-FENCE-GLOB-NO-LINE-CAN-HOLD-IS-REFUSED-AT-THE-LOAD",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/chainLoad.ts",
+        "description": "the load-time glob validation pass, which already walks every list this reaches"
+      },
+      {
+        "path": "src/paths.ts",
+        "description": "`oneLinePath`'s own fringe test, the one predicate this shares rather than re-derives; the seam this shares with A-DECLARED-PATHS-EDGE-WHITESPACE-IS-REFUSED-AT-THE-QUEUE-READ"
+      },
+      {
+        "path": "src/PendingSchema.ts",
+        "description": "`DeclaredPath`'s refine, the sibling detection already performing it; the same seam"
+      },
+      {
+        "path": "tests/chain.test.ts",
+        "description": "beside the foreign-dialect chain-load family"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a chain-declared fence glob no line can hold — a line break, or whitespace at either end — renders a fence line its reader recovers as a different glob, and no load refuses it",
+  "per": {
+    "path": "spec/prompt.md",
+    "section": "The harness block"
+  },
+  "acceptance": "a glob the harness block renders one per line is refused at the chain load when a line cannot hold it as it is — a `\\n` or `\\r`, or whitespace at either end — naming the field and the glob as the dialect refusal beside it does, through the one predicate `oneLinePath` already spells rather than a second copy of it; an ordinary list still loads, and a list the block never renders is untouched",
+  "tests": [
+    "a writablePaths glob carrying a line break is refused at chain load, naming the glob",
+    "a channel path carrying a line break is refused at chain load, naming the glob",
+    "a writablePaths glob carrying whitespace at either end is refused at chain load, naming the glob",
+    "a channel path carrying whitespace at either end is refused at chain load, naming the glob"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Measured through the real render, both byte classes: `writablePaths` ' leading/**' and 'trailing/** ' come out `  -  leading/**` and `  - trailing/** ` in the unscoped fence and the ceiling, a fringed `entryChannelPaths` the same inside the effective fence, and `matchesAny` matches no path a reader recovers from either. `foreignGlobRefusal` admits all of them. `oneLinePath` (src/paths.ts:117) widened this window; family at tests/chain.test.ts:434. `partitionIgnore` is unrendered, so out."
+}

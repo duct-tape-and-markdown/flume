@@ -1,0 +1,31 @@
+{
+  "tag": "THE-AGENT-SEAMS-ABORT-CONTRACT-NAMES-THE-SETTLE-THE-ADAPTER-TAKES",
+  "gate": {
+    "kind": "blockedBy",
+    "tags": [
+      "AN-AGENT-ABORT-OVER-A-REAPED-CHILD-SETTLES-RATHER-THAN-WAITING-ON-A-CLOSE-NOTHING-OWES"
+    ]
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/Agent.ts",
+        "description": "`AgentInvocation.signal`'s abort contract — the authority the shipped adapter cites for its own settle, and the hover text a second provider is written against"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the Agent seam's abort contract commits a provider to the tree's `exit` and never the abort itself; the one shipped adapter settles on `close`, and the queued fix settles on the decision",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "acceptance": "`AgentInvocation.signal` states the settle the engine's own adapter takes — the tree's `close` where the teardown delivered its signal, and the abort's own decision where the teardown reported nothing left to signal — with what each wait buys named, so a second provider written against the hover text alone implements the settle the engine ships rather than the wait it stopped taking",
+  "tests": [],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Verified: src/Agent.ts:40-45 says an aborting provider \"settles on that tree's exit, never on the abort itself\"; src/claudeCode.ts:105 cites that line as its authority and :237 settles on `close`. AN-AGENT-ABORT names :105, :194 and tests/claudeCode.test.ts:417 as the sites saying `exit`, not this one, and its fix settles the undelivered-teardown arm on the decision — both halves then wrong. `AgentInvocation` ships through src/index.ts. No pin: no resolvable token drifts here."
+}

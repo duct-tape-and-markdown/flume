@@ -10,7 +10,7 @@
     "edit": [
       {
         "path": "src/PendingSchema.ts",
-        "description": "`DeclaredPath`'s refine and doc, and the `files` hint the rendered schema states; the seam this shares with A-CHAIN-DECLARED-FENCE-GLOB-CARRYING-A-LINE-BREAK-IS-REFUSED-AT-THE-LOAD"
+        "description": "`DeclaredPath`'s refine and doc, and the `files` hint the rendered schema states; the seam this shares with A-CHAIN-DECLARED-FENCE-GLOB-NO-LINE-CAN-HOLD-IS-REFUSED-AT-THE-LOAD"
       },
       {
         "path": "src/paths.ts",
