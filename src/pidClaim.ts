@@ -55,6 +55,7 @@ import { unlinkSync } from "node:fs";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
+import { consoleLogger, type Logger } from "./log.js";
 import { loopLockPath, namespacedJoin } from "./paths.js";
 
 /** A guard file's holder, as the holder itself stated it. */
@@ -231,17 +232,51 @@ export async function liveLoopPid(dir: string): Promise<number | null> {
  * `target` is the platform-folded path the create wrote (`namespacedJoin`,
  * `src/paths.ts`), not the caller's unfolded one. Synchronous throughout, so
  * an exit handler can call it, and an absent file is already the outcome the
- * caller asked for.
+ * caller asked for: `ENOENT` is the one unlink failure that passes in
+ * silence.
+ *
+ * Every other unlink failure — a denied parent, a read-only mount, an entry
+ * that is not a file — is said on `log`, naming the guard file and the error
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). A guard file that
+ * would not come off still states a live pid, and this process is that pid,
+ * so the one reading nobody may take is the silent one: returning as if the
+ * file were gone reports a released guard that is still held.
+ *
+ * **Said, not thrown, and the degradation is bounded on one side only.** A
+ * drop is taken where a throw has nowhere to go — an exit handler, a signal
+ * path, a `finally` that may be unwinding a failure of its own
+ * (`src/cliLoop.ts`, `src/cliTick.ts`, `src/waveMerge.ts`) — so a throw here
+ * would replace the error being unwound, or skip the sibling guard released
+ * on the handler's next line. The refusal that bounds the degradation is the
+ * next acquirer's, and it exists for the two exclusive guards only: their
+ * reclaim unlinks this same file, so it meets the same failure and throws
+ * there ({@link stakePidClaim}). The two wait locks have no reclaim leg to be
+ * loud on — a live holder is waited for, not reclaimed (`acquireWaitLock`,
+ * `src/waitLock.ts`) — so a ship lock that would not drop stalls this
+ * process's own next merge span, and every sibling's, behind a pid that is
+ * still alive (`src/waveMerge.ts` states that consequence at its release).
+ * There this warning is the whole of the loudness, which is why it is a log
+ * line and not a comment.
+ *
+ * The drop is spent by the first call whether or not the unlink succeeded. A
+ * later call retrying it would be unlinking whatever stands at the path by
+ * then, which is the live holder every word above exists to protect.
  */
-export function atMostOnceDrop(target: string): () => void {
+export function atMostOnceDrop(
+  target: string,
+  log: Logger = consoleLogger,
+): () => void {
   let dropped = false;
   return () => {
     if (dropped) return;
     dropped = true;
     try {
       unlinkSync(target);
-    } catch {
-      // already gone
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
+      log.warn(
+        `[flume] could not drop the guard file at ${target}: ${String(err)}`,
+      );
     }
   };
 }

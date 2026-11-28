@@ -25,14 +25,16 @@
  * `src/pidClaim.ts`).
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, rmSync, unlinkSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { Logger } from "../src/log.ts";
 import { loopLockPath } from "../src/paths.ts";
 import {
+  atMostOnceDrop,
   liveLoopClaim,
   liveLoopPid,
   livePidClaimAt,
@@ -214,6 +216,128 @@ describe("stakePidClaim — the release drops the file its own stake created", (
 
       later.claim.release();
       expect(existsSync(path)).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+});
+
+/**
+ * The drop itself, under the one failure it used to read as success: an
+ * unlink that refuses for any reason but absence
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). Held here beside the
+ * stake because every guard flume has gives its file up through this one drop
+ * (`atMostOnceDrop`, `src/pidClaim.ts`), and the two wait locks have no
+ * reclaim leg that would refuse downstream of a swallowed one
+ * (`acquireWaitLock`, `src/waitLock.ts`).
+ *
+ * The refusal is structural, not a permission bit
+ * (`tests/helpers/denial.ts`): a directory where the drop expects the file
+ * its own create wrote. It refuses on every host and for every uid, and the
+ * cases below read the real guard file once before denying it, so the
+ * assertions are judged against a subject that was there
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ */
+describe("atMostOnceDrop — the drop every guard gives its file up through", () => {
+  /** A `Logger` that keeps what the drop warned, and nothing else. */
+  function recordingWarnings(): Logger & { readonly warnings: string[] } {
+    const warnings: string[] = [];
+    return {
+      warnings,
+      info: () => {},
+      warn: (l) => warnings.push(l),
+      error: () => {},
+    };
+  }
+
+  /** A guard file at `path`, written as its holder would write it. */
+  async function stakeByHand(path: string): Promise<void> {
+    await mkdir(dirname(path), { recursive: true });
+    // The vitest worker plays the holder, the convention every liveness case
+    // here uses, and the statement is the real writer's rendering rather than
+    // that shape spelled again (`.claude/rules/engineering.md`, *A seam gate
+    // reads what the real writer wrote*).
+    await writeFile(path, renderPidClaim(process.pid, new Date()), "utf8");
+    expect((await livePidClaimAt(path))?.pid).toBe(process.pid);
+  }
+
+  it("a guard drop whose unlink fails for anything but ENOENT says so rather than returning as if the file were gone", async () => {
+    const base = await mkTempDir("flume-drop-loud-");
+    try {
+      const path = join(base, "guards", "ship.lock");
+      await stakeByHand(path);
+      denyFile(path);
+
+      // What the host's unlink actually refuses with, taken here rather than
+      // spelled: the errno is this host's accident, the refusal is the
+      // property (`tests/helpers/denial.ts`).
+      let refusal: unknown;
+      try {
+        unlinkSync(path);
+      } catch (err) {
+        refusal = err;
+      }
+      expect(refusal).toBeDefined();
+      expect((refusal as NodeJS.ErrnoException).code).not.toBe("ENOENT");
+
+      const log = recordingWarnings();
+      atMostOnceDrop(path, log)();
+
+      expect(log.warnings.length).toBe(1);
+      expect(log.warnings[0]).toContain(path);
+      expect(log.warnings[0]).toContain(String(refusal));
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it("a guard drop that could not unlink is still spent, so a later holder's file stands", async () => {
+    const base = await mkTempDir("flume-drop-spent-");
+    try {
+      const path = join(base, "guards", "ship.lock");
+      await stakeByHand(path);
+      denyFile(path);
+
+      const log = recordingWarnings();
+      const drop = atMostOnceDrop(path, log);
+      drop();
+      expect(log.warnings.length).toBe(1);
+
+      // Whatever denied the unlink goes away, and a later holder — the next
+      // tick, a sibling run — takes the same path.
+      rmSync(path, { recursive: true, force: true });
+      await stakeByHand(path);
+
+      // The first holder's exit handler, firing after the `finally` already
+      // tried: the drop is spent, so it neither unlinks nor warns again.
+      drop();
+
+      expect(existsSync(path)).toBe(true);
+      expect((await livePidClaimAt(path))?.pid).toBe(process.pid);
+      expect(log.warnings.length).toBe(1);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it("a guard drop over a path nothing stands at says nothing", async () => {
+    const base = await mkTempDir("flume-drop-absent-");
+    try {
+      const held = join(base, "guards", "ship.lock");
+      await stakeByHand(held);
+      const log = recordingWarnings();
+
+      // Absent is already the outcome the caller asked for. Driven beside a
+      // real guard file in the same directory, so the silence below is over a
+      // path whose parent the drop really reaches.
+      atMostOnceDrop(join(dirname(held), "never-staked.lock"), log)();
+      expect(log.warnings).toEqual([]);
+
+      // Non-vacuity for the silence: this same drop shape does speak when the
+      // unlink refuses for anything else.
+      denyFile(held);
+      atMostOnceDrop(held, log)();
+      expect(log.warnings.length).toBe(1);
     } finally {
       await rm(base, { recursive: true, force: true });
     }

@@ -156,8 +156,10 @@ export interface WaitLock {
    * Remove the lock file **this acquire created**, and only that one. The tip
    * claim's release and this one are the same drop, not the same shape twice
    * (`atMostOnceDrop`, `src/pidClaim.ts`): a second call unlinks nothing, so
-   * a lock released twice cannot take a waiting sibling's turn from under it.
-   * Synchronous, so an exit handler can call it.
+   * a lock released twice cannot take a waiting sibling's turn from under it,
+   * and a first call that could not unlink at all says so on the acquirer's
+   * log rather than reading as released. Synchronous, so an exit handler can
+   * call it.
    */
   release: () => void;
 }
@@ -259,7 +261,11 @@ export async function acquireWaitLock(opts: {
         }
         continue;
       }
-      const lock: WaitLock = { path, release: atMostOnceDrop(target) };
+      // The drop narrates through this acquirer's own log, not the console:
+      // a lock this process cannot give up stalls every sibling's turn with
+      // no reclaim to refuse on, so the line is this guard's only loudness
+      // (`atMostOnceDrop`, `src/pidClaim.ts`).
+      const lock: WaitLock = { path, release: atMostOnceDrop(target, log) };
       if (mine !== undefined) {
         // The turn is spent: this acquirer holds the lock, and a turn left
         // standing beside it would queue every later acquirer behind a wait
