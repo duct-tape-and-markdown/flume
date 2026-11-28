@@ -1,0 +1,34 @@
+{
+  "tag": "A-GUARD-DROP-WHOSE-UNLINK-FAILS-IS-NOT-READ-AS-ALREADY-GONE",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/pidClaim.ts",
+        "description": "`atMostOnceDrop`, the one drop every guard flume has gives its file up through"
+      },
+      {
+        "path": "tests/pidClaim.test.ts",
+        "description": "beside the stake's own reclaim-unlink refusal cases"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a guard drop swallows every unlink failure as `already gone`, and the wait locks have no reclaim to be loud: a ship lock that failed to drop stalls the same process's next merge span in silence",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "acceptance": "a guard drop whose unlink fails for anything but ENOENT is loud, naming the guard file and the underlying error, rather than returning as if the file were gone; the absent-file case stays silent; the first call still spends the drop, so no later call can remove a holder that has since taken the path; and the site declares what bounds a process proceeding past a failed drop",
+  "tests": [
+    "a guard drop whose unlink fails for anything but ENOENT says so rather than returning as if the file were gone"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "b3e60300 noted this as narration, bounded on \"the next acquirer's reclaim throws on the same errno\". Refuted on disk this tick: `acquireWaitLock`'s EEXIST leg reads a live holder and waits (src/waitLock.ts:240) — no reclaim, no throw — so the two git locks carry no bound, and src/waveMerge.ts:849 already states the consequence in prose. `consoleLogger` (src/log.ts, no imports) is a cycle-free door. Arm structurally: `unlinkSync` on a directory is EISDIR, measured."
+}
