@@ -198,7 +198,8 @@ provisioned under, never absent.
 - **A merge's candidate is the third tree the hooks provision.** Each merge's candidate
   (*Per-entry `afterMerge` revert isolation*) runs `setupWorktree` before its `afterMerge`
   gates and `teardownWorktree` once the merge has its verdict, under the key the span's own
-  worktree carried; it holds tracked files only, as a worktree does, and its gates are what
+  worktree carried — or, for a batch's candidate (*Batched merges*), under the phase name,
+  since a tree holding several entries is none of them; it holds tracked files only, as a worktree does, and its gates are what
   the install exists for. Its `extraEnv` reaches nothing, since no agent runs there. A throw
   is that span's merge failure: the candidate is discarded, trunk is untouched, the entry
   stays pending, and the wave's other spans carry on.
@@ -277,9 +278,12 @@ sibling tick's spans merge on their own. Batching is off unless the chain raises
 `batches: true`. A gate that does not declare it holds the phase to one span per merge,
 because a gate written for one entry would read a batch's facts as one entry's.
 
-- The batch's spans are cherry-picked in order onto one candidate, and the `afterMerge`
-  gates run once over it.
-- Green ships every span in one ledger commit and one fast-forward.
+- The batch's spans are cherry-picked one after another onto one candidate, in the order
+  they finished, and the `afterMerge` gates run once over it. Which sibling finishes first
+  is a race between agents, so the engine owes no order among a batch's spans.
+- Green ships every span in one ledger commit and one fast-forward. The commit's subject
+  names the shipped entries in the order they were picked, which is the order of the
+  commits beneath it.
 - Red, or a conflict while picking, discards the candidate and merges its spans one at
   a time, gated individually, as above, so blame stays per entry. A red batch costs one gate run more than merging serially would have.
 
