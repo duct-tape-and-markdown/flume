@@ -126,10 +126,73 @@ export interface VitestRunnerOptions {
   invoke?: (cwd: string) => VitestInvocation;
 }
 
+/** What a refusal calls the manifest below, as a bare noun phrase. */
+const MANIFEST_SUBJECT = "the manifest of the vitest install that resolved";
+
+/**
+ * The entry point vitest's own manifest names, relative to the directory
+ * holding that manifest.
+ *
+ * Read off the manifest the resolution already reached rather than spelled
+ * again beside it: the filename is the tool's own to state, and a literal
+ * here would be a second copy of it that nothing keeps in step with the
+ * dependency (`.claude/rules/engineering.md`, *Derived state is computed,
+ * never restated beside its source*). The read costs no extra door — the
+ * manifest is the only way into the install root that embeds no assumption
+ * about layout depth, so it is already resolved by the time this is asked,
+ * and the file it names is the file read here.
+ *
+ * Both of the field's spellings, because both are the one field rather than
+ * two cases: a bare string is the entry point of a package whose command is
+ * its own name, and an object maps each command to its entry point, where
+ * vitest's own key is the command a run of vitest reaches.
+ *
+ * A manifest naming neither is refused rather than composed around: the
+ * composed filename is exactly the restatement this read exists to remove,
+ * so falling back to it would reinstate the stale copy at the one moment it
+ * is known to be wrong, and an install whose entry point its manifest does
+ * not name is an operator's to go look at
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+function entryNamedBy(pkg: string, cwd: string): string {
+  const raw = readFileLoudUnder(MANIFEST_SUBJECT, dirname(pkg), pkg);
+  if (raw === null)
+    throw new Error(
+      `vitestRunner: vitest resolves from ${cwd} to ${pkg}, and nothing is ` +
+        `readable there — the manifest that resolution named is gone, so the ` +
+        `entry point it names cannot be read.`,
+    );
+  let bin: unknown;
+  try {
+    ({ bin } = JSON.parse(raw) as { bin?: unknown });
+  } catch (err) {
+    throw new Error(
+      `vitestRunner: vitest's manifest at ${pkg} does not parse, so the ` +
+        `entry point it names cannot be read (${thrownMessage(err)}).`,
+    );
+  }
+  const named =
+    typeof bin === "string"
+      ? bin
+      : typeof bin === "object" && bin !== null
+        ? (bin as Record<string, unknown>)["vitest"]
+        : undefined;
+  if (typeof named !== "string")
+    throw new Error(
+      `vitestRunner: vitest resolves from ${cwd}, but its manifest at ${pkg} ` +
+        `names no "vitest" entry point in its "bin" field ` +
+        `(${bin === undefined ? "the field is absent" : JSON.stringify(bin)}), ` +
+        `so there is nothing to spawn. Composing a path instead would spawn ` +
+        `this module's guess at a layout the install itself declines to state.`,
+    );
+  return named;
+}
+
 /**
  * Spawn vitest's own entry point under this process's node, resolved from
  * `cwd`'s dependency graph rather than from an assumed `node_modules`
- * layout.
+ * layout — the install root and the entry point inside it alike, both read
+ * off vitest's own manifest ({@link entryNamedBy}).
  *
  * The tool, not a package-manager shim: `pnpm exec` and `npx` run under
  * their manager's configuration, which is not the suite's subject and
@@ -147,10 +210,11 @@ export function resolveVitest(cwd: string): VitestInvocation {
         `dependencies are not installed there. (${thrownMessage(err)})`,
     );
   }
-  const entry = join(dirname(pkg), "vitest.mjs");
+  const entry = join(dirname(pkg), entryNamedBy(pkg, cwd));
   if (!existsLoud(namespacedJoin(entry))) {
     throw new Error(
-      `vitestRunner: vitest resolves from ${cwd} but its entry point is missing: ${entry}`,
+      `vitestRunner: vitest resolves from ${cwd} and its manifest at ${pkg} ` +
+        `names ${entry} as its entry point, which is not there.`,
     );
   }
   return { command: process.execPath, args: [entry] };

@@ -1138,6 +1138,59 @@ describe("the vitest runner", () => {
     }
   });
 
+  it("resolveVitest reaches the entry point the resolved vitest manifest's bin names", async () => {
+    // The install states where its own entry point is, so the resolution
+    // reads it there rather than spelling the filename the current release
+    // happens to use (`.claude/rules/engineering.md`, *Derived state is
+    // computed, never restated beside its source*). The planted manifest
+    // names a different file, which is the whole separation: a resolution
+    // composing a filename cannot reach it.
+    const dir = await mkTempDir("flume-harness-runner-named-entry-");
+    try {
+      await put(
+        dir,
+        "node_modules/vitest/package.json",
+        `{ "name": "vitest", "version": "0.0.0", "bin": { "vitest": "./elsewhere.mjs" } }\n`,
+      );
+      const named = join(dir, "node_modules", "vitest", "elsewhere.mjs");
+      await put(dir, "node_modules/vitest/elsewhere.mjs", "// the entry point\n");
+
+      // Vacuity, and the arming with it: nothing stands where a composed
+      // filename would point, so the answer below cannot be one the manifest
+      // happened to agree with — it is the file the manifest named.
+      expect(existsSync(join(dir, "node_modules", "vitest", "vitest.mjs"))).toBe(false);
+      expect(resolveVitest(dir)).toEqual({ command: process.execPath, args: [named] });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a vitest manifest naming no bin entry refuses rather than composing an entry point", async () => {
+    // The refusal is about the manifest, not about a missing file: falling
+    // back to a composed path at the one moment the install declines to name
+    // its entry point is a guess at a layout, spawned
+    // (`.claude/rules/engineering.md`, *Loud or nothing*).
+    const dir = await mkTempDir("flume-harness-runner-unnamed-entry-");
+    try {
+      const planted = join(dir, "node_modules", "vitest", "package.json");
+      await put(
+        dir,
+        "node_modules/vitest/package.json",
+        `{ "name": "vitest", "version": "0.0.0" }\n`,
+      );
+      // Present on purpose: with the file a composed filename would find
+      // standing there, a resolution that composes one answers instead of
+      // refusing, so the refusal below is the manifest's silence and not an
+      // absent file either resolution would have reported.
+      await put(dir, "node_modules/vitest/vitest.mjs", "// what a guess would find\n");
+
+      expect(() => resolveVitest(dir)).toThrow(/names no "vitest" entry point/);
+      expect(() => resolveVitest(dir)).toThrow(planted);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a base run it cannot judge: no files to lay down, or a file absent from the tree", async () => {
     // Both refusals are raised outside any gate scope, which is only
     // reachable because they precede the checkout: a selection that cannot
