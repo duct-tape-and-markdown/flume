@@ -365,15 +365,23 @@ function* candidateSpace<T>(
 }
 
 /**
+ * The codes a real exit-code function returned over its whole candidate
+ * table, with the size of the space it was driven over so each caller can
+ * pin its own non-vacuity: a space that collapsed, or a range that did,
+ * agrees with almost any prose. The set is read-only because one drive is
+ * shared by every case that reads it ({@link driveOnce}), so a case that
+ * added a code would change what every later case compares against.
+ */
+type DrivenRange = { returned: ReadonlySet<number>; spanned: number };
+
+/**
  * Drive a real exit-code function over its candidate table and return the
- * codes it produced, with the size of the space it was driven over so each
- * caller can pin its own non-vacuity: a space that collapsed, or a range
- * that did, agrees with almost any prose.
+ * codes it produced.
  */
 function driveExitCodes<T>(
   space: object,
   classify: (value: T) => number,
-): { returned: Set<number>; spanned: number } {
+): DrivenRange {
   const returned = new Set<number>();
   let spanned = 0;
   for (const value of candidateSpace<T>(
@@ -385,11 +393,53 @@ function driveExitCodes<T>(
   return { returned, spanned };
 }
 
-const driveTickExitCodes = (): { returned: Set<number>; spanned: number } =>
-  driveExitCodes<TickOutcome>(TICK_OUTCOME_SPACE, tickExitCode);
+/**
+ * One drive per space, shared by every case that reads it. The drive is a
+ * pure product over a table fixed at module scope, so the result is a
+ * derivation with one home and nothing to invalidate — the sanctioned cache
+ * (`.claude/rules/engineering.md`, *Derived state is computed, never
+ * restated beside its source*). It is load-bearing, not a micro-optimization:
+ * the tick space runs to tens of millions of values, and the four cases that
+ * read it re-drove it from scratch for 383s of this file's 441s — a cost the
+ * `afterMerge` gate pays once per merge, serially and under the ship lock
+ * (`spec/worktrees.md`, *The default test lane must stay fast*). Each caller
+ * still pins its own non-vacuity off the real drive's own `spanned` and
+ * `returned`; what is shared is the drive, not the assertion.
+ */
+function driveOnce<T>(
+  space: object,
+  classify: (value: T) => number,
+): () => DrivenRange {
+  let driven: DrivenRange | undefined;
+  return () => (driven ??= driveExitCodes<T>(space, classify));
+}
 
-const driveLoopExitCodes = (): { returned: Set<number>; spanned: number } =>
-  driveExitCodes<SuperviseResult>(SUPERVISE_RESULT_SPACE, loopExitCode);
+const driveTickExitCodes = driveOnce<TickOutcome>(
+  TICK_OUTCOME_SPACE,
+  tickExitCode,
+);
+
+const driveLoopExitCodes = driveOnce<SuperviseResult>(
+  SUPERVISE_RESULT_SPACE,
+  loopExitCode,
+);
+
+/**
+ * The sharing itself, pinned: a second reader of either space gets the first
+ * reader's drive rather than a fresh product. Identity is the whole claim —
+ * two equal-valued drives would read green here while costing what the
+ * lane's budget refuses to pay again.
+ */
+it("each exit-code space the help pages are read against is driven once", () => {
+  for (const drive of [driveTickExitCodes, driveLoopExitCodes]) {
+    const first = drive();
+    // Non-vacuity: a collapsed space would make identity a claim about
+    // nothing.
+    expect(first.spanned).toBeGreaterThan(1);
+    expect(first.returned.size).toBeGreaterThan(1);
+    expect(drive()).toBe(first);
+  }
+});
 
 /**
  * The whole range a surface owes an operator: what the driven function
