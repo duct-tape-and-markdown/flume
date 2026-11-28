@@ -438,16 +438,19 @@ function readRun(
   }
 
   const ok = report.success && failures.length === 0;
-  // The report is computed from the files that reported, and the status is
-  // the whole process's. A run whose failure never reached a file — an
-  // unhandled rejection, a worker that dropped — leaves the two disagreeing,
-  // and reading the report alone there reports a green suite over a run that
-  // failed (`.claude/rules/engineering.md`, *Loud or nothing*). A report
-  // that already states failures is the ordinary non-zero exit and is read
-  // as those failures. What failed is outside the report, so the account of
-  // it is whatever vitest printed — which is why every spawn here appends a
-  // second reporter to put that account on a stream
-  // ({@link vitestRunner}).
+  // The report's success and the process's status are computed
+  // independently, so a run whose failure never reached a file — an
+  // unhandled rejection, a worker that dropped — leaves the two disagreeing
+  // (`.claude/rules/platform-facts.md`, *vitest's JSON reporter can claim
+  // success over a non-zero exit*). Reading the report alone there would
+  // hand a judge a green over a run vitest refused, so the status is read
+  // beside it and the disagreement throws here
+  // (`.claude/rules/engineering.md`, *Loud or nothing*). A report that
+  // already states failures is the ordinary non-zero exit and is read as
+  // those failures. What failed is outside the report, so the account of it
+  // is whatever vitest printed — which is why every spawn here appends the
+  // second reporter that puts that account on a stream, and what that
+  // reporter is for ({@link vitestRunner}).
   if (ok && status !== 0) {
     throw new Error(
       `vitest reported a green suite in ${root} but exited ${status} — the ` +
@@ -609,16 +612,17 @@ export function vitestRunner(options: VitestRunnerOptions = {}): RunnerFactory {
   // it, so the narrowing lands inside the scope rather than beside it.
   //
   // Two reporters, because the report answers only half of what reading a
-  // run needs. Vitest's unhandled-error check is what sets the exit code a
-  // green report can contradict ({@link readRun}), and its account of that
-  // error is in no field of the JSON report; under `--reporter=json` alone
-  // both streams carry nothing but `JSON report written`, so the refusal
-  // would name a disagreement and no site. A second reporter puts vitest's
-  // own `Unhandled Errors` block — the error, the frame it was raised at,
-  // the file it originated in — on stderr, where every refusal here already
-  // quotes the run (`lastOutput`, `harness/toolRun.ts`). Measured, vitest
-  // 2.1.9. `dot` is the quietest of them that prints the block; what it
-  // prints beside it is a line per test file, and it writes no file, so the
+  // run needs. The JSON one writes the report {@link readRun} reads back.
+  // The second is there for the refusal that report cannot account for: it
+  // puts vitest's own `Unhandled Errors` block — the error, the frame it was
+  // raised at, the file it originated in — on stderr, where every refusal
+  // here already quotes the run (`lastOutput`, `harness/toolRun.ts`), so a
+  // green report the exit code contradicts ({@link readRun}) names a site
+  // and not just a disagreement. Why the account reaches no field of the
+  // report, and why it is this reporter printing the block, is the
+  // measurement's (`.claude/rules/platform-facts.md`, *vitest's JSON
+  // reporter can claim success over a non-zero exit*), which carries the
+  // trigger that retires the append. It writes no file of its own, so the
   // report read back is still the one the JSON reporter was told to write.
   const readingAndScope = (reportFile: string): string[] => [
     "--reporter=json",
