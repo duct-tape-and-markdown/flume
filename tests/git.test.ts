@@ -134,10 +134,12 @@ import {
   trackedModifications,
   TipClaimHeldError,
 } from "../src/git.ts";
+import type { Logger } from "../src/log.ts";
 import { parsePidClaim } from "../src/pidClaim.ts";
 import { buildFlumeApi } from "../src/flumeApi.ts";
 
 import { deadPid } from "./helpers/deadPid.ts";
+import { denyFile } from "./helpers/denial.ts";
 import { withPlatform } from "./helpers/fakeAgentChild.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import {
@@ -1708,6 +1710,43 @@ describe("acquireTipClaim / liveTipClaim — advisory per-ref tip claim", () => 
     claim.release();
 
     expect(existsSync(claim.path)).toBe(false);
+  });
+
+  it("the tip claim's release narrates a failed drop through the logger its acquirer passed", async () => {
+    const refPath = await resolveRefPath(repo);
+    // The acquirer's logger: both CLI verbs that take this guard hold a
+    // stamped one at the acquire (`src/cliLoop.ts`, `src/cliTick.ts`), so a
+    // claim file that would not come off has to reach the operator there and
+    // not on the engine's console default (`spec/cli.md`, *A log line
+    // carries the instant it was written*).
+    const warnings: string[] = [];
+    const acquirerLog: Logger = {
+      info: () => {},
+      warn: (line) => warnings.push(line),
+      error: () => {},
+    };
+    const claim = await acquireTipClaim(
+      repo,
+      refPath,
+      stateRootOf("first"),
+      acquirerLog,
+    );
+    // Non-vacuity: the subject is the claim this acquire really wrote, naming
+    // this process, read once before it is denied.
+    expect(parsePidClaim(await readFile(claim.path, "utf8"))?.pid).toBe(
+      process.pid,
+    );
+
+    // Structural refusal, so the unlink fails on every host and for every uid
+    // (`tests/helpers/denial.ts`).
+    denyFile(claim.path);
+    claim.release();
+
+    // The drop really refused — what the denial planted still stands — so the
+    // line below is about a tip this process still holds.
+    expect(existsSync(claim.path)).toBe(true);
+    expect(warnings.length).toBe(1);
+    expect(warnings[0]).toContain(claim.path);
   });
 });
 

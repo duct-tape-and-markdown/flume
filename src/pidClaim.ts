@@ -237,7 +237,14 @@ export async function liveLoopPid(dir: string): Promise<number | null> {
  *
  * Every other unlink failure — a denied parent, a read-only mount, an entry
  * that is not a file — is said on `log`, naming the guard file and the error
- * (`.claude/rules/engineering.md`, *Loud or nothing*). A guard file that
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). `log` is the
+ * acquirer's own, handed in at the acquire by every guard flume has — the
+ * stake takes it beside the root ({@link stakePidClaim}), the wait locks
+ * beside the label (`acquireWaitLock`, `src/waitLock.ts`) — so a drop that
+ * refuses is read wherever that acquirer's other lines are read, stamped
+ * where the CLI stamps (`spec/cli.md`, *A log line carries the instant it
+ * was written*). A caller that names none gets the console, which is the
+ * engine's unstamped default and nobody's routing decision. A guard file that
  * would not come off still states a live pid, and this process is that pid,
  * so the one reading nobody may take is the silent one: returning as if the
  * file were gone reports a released guard that is still held.
@@ -310,10 +317,12 @@ export type PidClaimStake =
 /**
  * Take the guard file at `path`: exclusive-create (`wx`) it carrying this
  * process's statement ({@link renderPidClaim}), reclaiming over a holder that
- * is no longer alive. `stateRoot` is the root this holder resolved, stated on
- * the claim's third line where the caller names one — the tip claim does,
- * because its refusal names both roots; the entry claim does not, being keyed
- * by the checkout its holder's root already picked.
+ * is no longer alive.
+ *
+ * The two values past the path are the acquirer's to state, as the sibling
+ * wait-and-reclaim acquire states its own (`acquireWaitLock`,
+ * `src/waitLock.ts`): the root the claim records, and the log the release
+ * narrates a failed drop on.
  *
  * Exclusive-create is the whole arbitration: the loser of a race gets
  * `EEXIST` and reads the winner's statement rather than deciding anything
@@ -337,7 +346,28 @@ export type PidClaimStake =
  */
 export async function stakePidClaim(
   path: string,
-  stateRoot?: string,
+  opts: {
+    /**
+     * The root this holder resolved, stated on the claim's third line where
+     * the acquirer names one — the tip claim does, because its refusal names
+     * both roots; the entry claim and the loop lock do not, each being keyed
+     * by a root already picked.
+     */
+    readonly stateRoot?: string | undefined;
+    /**
+     * Where the release says a guard file it could not unlink
+     * ({@link atMostOnceDrop}) — the acquirer's own log, so a line the CLI
+     * writes about a guard it could not give up carries the stamp every other
+     * line of that run carries (`spec/cli.md`, *A log line carries the
+     * instant it was written*) and an embedder that routed narration
+     * elsewhere is told there.
+     *
+     * Absent, the drop falls back to its own default, which is the console:
+     * an engine caller with no log of its own states none here and loses
+     * nothing.
+     */
+    readonly log?: Logger | undefined;
+  } = {},
 ): Promise<PidClaimStake> {
   const target = namespacedJoin(path);
   await mkdir(namespacedJoin(dirname(path)), { recursive: true });
@@ -345,14 +375,16 @@ export async function stakePidClaim(
     try {
       await writeFile(
         target,
-        renderPidClaim(process.pid, new Date(), stateRoot),
+        renderPidClaim(process.pid, new Date(), opts.stateRoot),
         { flag: "wx" },
       );
       // The drop is `atMostOnceDrop` above, which is where whose-file-does-
-      // this-remove is decided for every guard.
+      // this-remove is decided for every guard — and where the fallback to
+      // the console lives, so an acquirer that named no log passes its
+      // `undefined` through rather than spelling a second default here.
       return {
         kind: "staked",
-        claim: { path, release: atMostOnceDrop(target) },
+        claim: { path, release: atMostOnceDrop(target, opts.log) },
       };
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;

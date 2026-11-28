@@ -1425,15 +1425,23 @@ export class TipClaimHeldError extends Error {
  * (`.claude/rules/engine-boundary.md`, *Told, not inferred*): the claim states
  * it on its third line, and the refusal names it beside the holder's, so two
  * efforts under two roots in one checkout read as what they are.
+ *
+ * `log` is where the release says a claim file it could not unlink
+ * (`atMostOnceDrop`, `src/pidClaim.ts`). Both CLI acquirers hold a stamped
+ * log at the acquire (`src/cliLoop.ts`, `src/cliTick.ts`), so the one line
+ * this guard writes outside a refusal lines up against the rest of the run
+ * (`spec/cli.md`, *A log line carries the instant it was written*); a caller
+ * that names none leaves the drop its console default.
  */
 export async function acquireTipClaim(
   cwd: string,
   refPath: string,
   stateRoot: string,
+  log?: Logger,
 ): Promise<StakedPidClaim> {
   const commonDir = await gitCommonDir(cwd);
   const claimPath = tipClaimPath(commonDir, refPath);
-  const stake = await stakePidClaim(claimPath, stateRoot);
+  const stake = await stakePidClaim(claimPath, { stateRoot, log });
   if (stake.kind === "held") {
     throw new TipClaimHeldError(
       refPath,

@@ -6445,7 +6445,11 @@ describe("the CLI's loop.pid win32 MAX_PATH fix (.claude/rules/platform-facts.md
   it("takes the loop lock through the shared stake, and addresses lockPath with no fs call of its own", () => {
     // Vacuity: the binding this case is about, off the engine's own accessor.
     expect(src).toMatch(/const lockPath = loopLockPath\(flumeDir\);/);
-    expect(src).toMatch(/stakePidClaim\(lockPath\)/);
+    // The stake takes the operator's stamped logger beside the path, so the
+    // one line the lock's drop writes carries the run's stamp rather than
+    // the engine's console default (`spec/cli.md`, *A log line carries the
+    // instant it was written*).
+    expect(src).toMatch(/stakePidClaim\(lockPath, \{ log: operatorLog \}\)/);
     // A write or an unlink of the lock here is the probe-then-write guard the
     // stake replaced — and an unfolded path reaching an fs call, since the
     // win32 fold now lives at the stake (`namespacedJoin`, src/pidClaim.ts).

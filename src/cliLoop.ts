@@ -210,7 +210,7 @@ export async function loopVerb(run: CliVerbRun): Promise<number> {
   // (`.claude/rules/engineering.md`, "Loud or nothing").
   let lockStake: Awaited<ReturnType<typeof stakePidClaim>>;
   try {
-    lockStake = await stakePidClaim(lockPath);
+    lockStake = await stakePidClaim(lockPath, { log: operatorLog });
   } catch (err) {
     operatorLog.error(
       `[flume] loop refuses: loop lock at ${lockPath} failed to read: ${thrownMessage(err)}`,
@@ -236,7 +236,7 @@ export async function loopVerb(run: CliVerbRun): Promise<number> {
   // and the loop lock it passes (a root of its own) is exactly why the tip's
   // refusal is the one that has to say which roots are involved.
   try {
-    tipClaim = await acquireTipClaim(repoRoot, headRef, flumeDir);
+    tipClaim = await acquireTipClaim(repoRoot, headRef, flumeDir, operatorLog);
   } catch (err) {
     dropLock();
     if (err instanceof TipClaimHeldError) {

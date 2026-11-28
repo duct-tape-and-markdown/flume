@@ -188,6 +188,7 @@ export async function tickVerb(run: CliVerbRun): Promise<number> {
         repoRoot,
         tickHeadRef.path,
         flumeDir,
+        operatorLog,
       );
     } catch (err) {
       if (err instanceof TipClaimHeldError) {

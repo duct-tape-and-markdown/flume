@@ -31,6 +31,7 @@ import { join } from "node:path";
 
 import { isDirectoryOrAbsentUnder } from "./fsProbe.js";
 import { checkoutAddress } from "./git.js";
+import type { Logger } from "./log.js";
 import { namespacedJoin, slugify } from "./paths.js";
 import {
   livePidClaimAt,
@@ -172,11 +173,19 @@ export class EntryClaimStore {
    * {@link readLive} filters on. A `held` answer is a race this tick lost
    * between its selection's read and this call — a fact for the caller, not a
    * refusal: the entry stays in the queue and its holder carries it.
+   *
+   * `log` is per call rather than per store, because the store is one for the
+   * tick and the leg that stakes is one of many: it is the leg's own log, the
+   * same one the `held` answer is reported on a line later
+   * (`src/waveTick.ts`), so a claim file this leg could not drop reads beside
+   * the rest of that leg's narration (`atMostOnceDrop`, `src/pidClaim.ts`).
+   * A caller that names none leaves the drop its console default.
    */
-  async stake(tag: string): Promise<PidClaimStake> {
+  async stake(tag: string, log?: Logger): Promise<PidClaimStake> {
     const { commonDir, segment } = await checkoutAddress(this.repoRoot);
     return stakePidClaim(
       entryClaimPath(commonDir, segment, entryClaimSlug(tag)),
+      { log },
     );
   }
 }

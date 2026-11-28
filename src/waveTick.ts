@@ -593,7 +593,7 @@ export async function runFanout(
     // and a producer that would have re-scoped it is told so. A `held`
     // answer is a sibling that staked between this wave's selection read and
     // now — it carries the entry, this wave does not.
-    const claim = await leg.claims.stake(entry.tag);
+    const claim = await leg.claims.stake(entry.tag, leg.log);
     if (claim.kind === "held") {
       stakeLosses.push({ tag: entry.tag, by: claim.by });
       leg.log.warn(

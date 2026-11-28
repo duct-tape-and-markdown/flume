@@ -19,10 +19,10 @@
  * statement costs the other's readers nothing; what that root *means* to a
  * refusal is the tip claim's suite.
  *
- * The stake's half of the same statement — which file a release removes, and
- * how many times — is the last suite below, held here rather than at either
- * guard because both build on the one stake (`stakePidClaim`,
- * `src/pidClaim.ts`).
+ * The stake's half of the same statement — which file a release removes, how
+ * many times, and on whose log it says it could not — is the stake's suite
+ * below, held here rather than at either guard because both build on the one
+ * stake (`stakePidClaim`, `src/pidClaim.ts`).
  */
 
 import { existsSync, rmSync, unlinkSync } from "node:fs";
@@ -151,6 +151,23 @@ describe("liveLoopClaim / liveLoopPid — the loop lock's two-line statement", (
 });
 
 /**
+ * A `Logger` that keeps what a drop warned, and nothing else. Module-scoped
+ * because two suites below judge the same warning — the drop's own, and the
+ * one a stake's release routes to the logger its acquirer named — and a
+ * second spelling of the sink is a second thing to keep agreeing with
+ * (`.claude/rules/engineering.md`, *A module is one job*).
+ */
+function recordingWarnings(): Logger & { readonly warnings: string[] } {
+  const warnings: string[] = [];
+  return {
+    warnings,
+    info: () => {},
+    warn: (l) => warnings.push(l),
+    error: () => {},
+  };
+}
+
+/**
  * The stake's release — whose file it removes, and how many times.
  *
  * A guard file is a shared address, not the holder's private one. The stake
@@ -220,6 +237,41 @@ describe("stakePidClaim — the release drops the file its own stake created", (
       await rm(base, { recursive: true, force: true });
     }
   });
+
+  it("the stake's release narrates a failed drop through the logger its acquirer passed", async () => {
+    const base = await mkTempDir("flume-stake-drop-log-");
+    try {
+      const path = join(base, "guards", "tip-claims", "heads", "main");
+      // The acquirer's logger, standing in for the CLI's stamped one: every
+      // guard flume takes is staked beside a log its holder already writes on
+      // (`src/cliLoop.ts`, `src/cliTick.ts`, `src/waveTick.ts`), and routing
+      // the drop's refusal anywhere else is a line the operator reads out of
+      // the run's alphabet.
+      const acquirerLog = recordingWarnings();
+      const stake = await stakePidClaim(path, { log: acquirerLog });
+      expect(stake.kind).toBe("staked");
+      if (stake.kind !== "staked") return;
+
+      // Non-vacuity: the subject is a file this stake really created, naming
+      // this process, read once before it is denied.
+      expect(
+        parsePidClaim(await readFile(stake.claim.path, "utf8"))?.pid,
+      ).toBe(process.pid);
+
+      // Structural refusal, so the unlink fails on every host and for every
+      // uid (`tests/helpers/denial.ts`).
+      denyFile(stake.claim.path);
+      stake.claim.release();
+
+      // The drop really refused — what the denial planted still stands — so
+      // the line below is about a guard this process still holds.
+      expect(existsSync(stake.claim.path)).toBe(true);
+      expect(acquirerLog.warnings.length).toBe(1);
+      expect(acquirerLog.warnings[0]).toContain(stake.claim.path);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
 });
 
 /**
@@ -239,17 +291,6 @@ describe("stakePidClaim — the release drops the file its own stake created", (
  * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
  */
 describe("atMostOnceDrop — the drop every guard gives its file up through", () => {
-  /** A `Logger` that keeps what the drop warned, and nothing else. */
-  function recordingWarnings(): Logger & { readonly warnings: string[] } {
-    const warnings: string[] = [];
-    return {
-      warnings,
-      info: () => {},
-      warn: (l) => warnings.push(l),
-      error: () => {},
-    };
-  }
-
   /** A guard file at `path`, written as its holder would write it. */
   async function stakeByHand(path: string): Promise<void> {
     await mkdir(dirname(path), { recursive: true });
