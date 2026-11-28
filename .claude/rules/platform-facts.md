@@ -203,13 +203,17 @@ the real writer with the longest input the schema accepts.
 
 A plain `import()` of a fixed path is pinned to its first evaluation for the
 life of the process; only a changed URL (a query string) evaluates it again.
-`tsx`'s `tsImport` is not: it re-reads the entry and its dependency subgraph
-from disk on every call, and a module broken between two calls throws
-`TransformError` rather than returning the earlier evaluation. Measured on
-tsx 4.21 under node 22.20, 22.23 and 24.21.
+`tsx`'s `tsImport` re-runs the transform of the entry and its dependency
+subgraph on every call, so a module broken between two calls always throws
+`TransformError` rather than returning the earlier evaluation. Whether a
+second call *re-evaluates* follows the nearest `package.json`'s `type`: under
+`"type": "module"` it answers the bytes on disk now, and in a CommonJS context
+it answers the first evaluation, which no URL query busts. Measured on tsx
+4.21 under node 22.20, 22.23 and 24.21.
 
-So an in-process `tsImport` sees the disk as it is now. A re-read that leans
-on that holds only while the load goes through `tsImport`.
+So an in-process `tsImport` under `"type": "module"` sees the disk as it is
+now. A re-read that leans on that holds only while the load goes through
+`tsImport`, and only under that manifest.
 
 ## `execFile` forwards no `stdio`; its child always gets a stdin pipe
 
@@ -222,9 +226,12 @@ on node 22.20 and 24.21.
 ## `node -e <code>` parses later `--opts` as node's own
 
 `node -e <code> --reporter=json` exits 9, `bad option`, before the code
-runs: node reads options after `-e` as its own. A fixture standing in for a
-tool as `process.execPath -e …` ends its own arguments with `--`, so the
-flags a runner appends reach the script. Measured on node 24.21.
+runs: node reads options after `-e` as its own until the first non-option
+positional, and none after it. `node -e <code> run --reporter=json` exits 0
+with the flag in `process.argv`. So a fixture standing in for a tool as
+`process.execPath -e …` needs `--` ending its own arguments only where the
+flags a runner appends are not led by a positional of their own, such as a
+subcommand. Measured on node 22.21 and 24.21.
 
 ## MSYS2 corrupts non-ASCII in argv; use stdin
 
@@ -272,6 +279,29 @@ moved their gates to the binary itself for this reason.
 
 Invoke the tool, not the manager, where the verdict must not depend on manager
 state: `node node_modules/typescript/bin/tsc --noEmit`.
+
+## A pnpm `.bin` shim can resolve its own tool from every tree
+
+With `extend-node-path` on, which is pnpm's default, a `node_modules/.bin/<tool>`
+shim exports `NODE_PATH` holding the shimmed package's virtual-store
+directories, including `.pnpm/<pkg>@<ver>/node_modules`, which links the
+package itself beside each of its dependencies. In a process that shim
+spawned, a bare specifier naming the tool or any dependency of the tool
+resolves from **any** directory, including one with no `node_modules`; the
+project's other dependencies do not. A shim written with the setting off
+exports none, and a shim keeps the form it was written with across a repeat
+install, so two trees on one pnpm can disagree: here a provisioned worktree's
+shim carries `NODE_PATH` and the primary checkout's older one does not
+(pnpm 10.26).
+
+So a fixture standing in for a tree where the tool is absent cannot be a bare
+temp directory: it is inert under the package manager's own test command
+wherever the shim exports `NODE_PATH`, and sound under a direct
+`node <entry>` spawn, which is how such a case ships green and vacuous. Arm
+the tree structurally: plant `node_modules/<tool>/package.json` exporting
+something other than the subpath under test, since the nearest
+`node_modules` answers ahead of every `NODE_PATH` entry, whatever the shim
+put there.
 
 ## A headless `claude -p` inherits the user's MCP servers
 
