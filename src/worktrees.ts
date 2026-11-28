@@ -1048,9 +1048,11 @@ export async function sweepStaleWorktrees(
     );
   }
 
-  // Run after the prune, not before: `git branch -D` refuses a branch git
-  // still has registered against a worktree, and `--force` removal leaves
-  // that registration behind for the prune above to clear.
+  // Run after the prune, not before: `git.deleteBranch` (`src/git.ts`) reads
+  // the checked-out refusal off the worktree registry itself — `update-ref
+  // -d` has none of its own — so any registration still pairing the branch
+  // with a worktree blocks the reap, including a stale one no removal leg
+  // took down. The prune above is what clears those.
   for (const branch of reapable) {
     try {
       await git.deleteBranch(repoRoot, branch);

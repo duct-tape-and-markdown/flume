@@ -698,8 +698,19 @@ const CURSORS = {
 } as const satisfies Record<AnyCursorField, Cursor>;
 
 /**
- * The fields of `S`'s own state that hold a git object name — the cursors
- * that one slice carries, read off its schema's shape rather than listed.
+ * The **required** string-valued fields of `S`'s own state — the cursors that
+ * one slice carries, read off its schema's shape rather than listed.
+ *
+ * **Required is what decides, not a reading of what a field holds.** An
+ * optional field reads as `string | undefined` under
+ * `exactOptionalPropertyTypes`, which does not extend `string`, so the
+ * sweep's `retiredThrough` is out of this set while naming a git object as
+ * surely as `sweptThrough` does ({@link SweepStateSchema}) — and `-?` is
+ * load-bearing beside the check, because an optional key left optional puts
+ * `undefined` in the union the index access takes. Out is where both tables
+ * below want it: that cursor is read inside the sweep's own render rather
+ * than drawn a window past, and a seed cannot state a field whose absence is
+ * its declared value.
  *
  * Spelled once because two tables stand on it: {@link CURSORS}, which must
  * name every cursor across the slices, and {@link PLAN_STATE_SEEDS}, which

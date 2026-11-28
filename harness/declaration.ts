@@ -802,12 +802,18 @@ const canonicalRail = (value: unknown): unknown => {
  * Which of {@link RAILS} read differently between two declarations, in the
  * order the list declares them.
  *
- * Both sides are parsed declarations rather than module sources, so a rail
- * re-spelled without being moved — a glob list reordered by the formatter, a
- * field written in another place — is not a move, and a rail moved through a
- * renamed field still is. What the comparison cannot see is a change the
- * schema itself drops, which is why it reads the parse's output: a key the
- * schema does not hold is refused at the parse, before this is reached.
+ * Both sides are parsed declarations rather than module sources, and the fold
+ * each side goes through is {@link canonicalRail}'s, which reaches exactly as
+ * far as it says: it orders an object's keys and drops a field holding
+ * nothing, so a field written in another place, or spelled `undefined` rather
+ * than omitted, is not a move — while a list keeps its order, so a reordered
+ * glob list reads as one. That is the strict direction taken on purpose: the
+ * gate that reads this refuses the commit (`gates.ts`), and a reorder nobody
+ * meant as a change is still a rail a human lands rather than a tick. A rail
+ * moved through a renamed field is a move either way. What the comparison
+ * cannot see is a change the schema itself drops, which is why it reads the
+ * parse's output: a key the schema does not hold is refused at the parse,
+ * before this is reached.
  */
 export function movedRails(
   before: Declaration,
