@@ -1,0 +1,27 @@
+{
+  "tag": "A-DATA-VALUES-BACKTICK-SHADOWS-NO-TEMPLATE-AUTHORED-SPAN",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "src/Prompt.ts",
+        "description": "stage 2's match scan, whose skipped straddle already consumed the next span's opener"
+      },
+      {
+        "path": "tests/Prompt.test.ts",
+        "description": "the data-key straddle cases (:1737-:1782), where the shadow case lands beside them"
+      }
+    ]
+  },
+  "summary": "a declared data value's unclosed backtick ends stage 2's match early, so a template-authored span after it renders as text instead of running and nothing refuses",
+  "per": {
+    "path": "spec/prompt.md",
+    "section": "The render pipeline"
+  },
+  "acceptance": "every inline-exec span the template authored is evaluated or refuses the render whatever backticks a declared data value carries, while no byte of a declared value runs or is rewritten",
+  "tests": [
+    "a template-authored inline-exec span runs though a declared data value before it leaves a backtick unclosed"
+  ],
+  "pins": [],
+  "notes": "Read on disk: the filter drops a match that reads a region, but the match had already consumed the template span's `!` and opener, so `matchAll` never offers it. Close named by the shipped note: scan text where each region is one inert character, offsets mapped back. Measured this tick — no spec/rule section straddles today, and the locus' four `!`-adjacent backticks are inert only by a later backtick in the same section. A question stands on this section's mechanism half."
+}
