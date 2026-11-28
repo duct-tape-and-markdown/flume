@@ -3800,13 +3800,15 @@ it("no state-root path the CLI help pages render is spelled as a literal in thei
  * Every owner states its names in git's alphabet already (`underStateRoot`,
  * `harness/layout.ts`; `DEFAULT_PENDING_REL`, `src/paths.ts`), which is the
  * alphabet a page states paths in (`PENDING_DIR`, `src/cliHelp.ts`), so the
- * fold here is this scan's own normalization and not a conversion any name
- * needs today. It stays because the alternative is silent: `unmistakableName`
- * keys a multi-segment name on `/`, so an owner that went back to composing
- * one with `node:path` would drop out of the judged set on the windows lane
- * rather than red in it.
+ * fold below is this scan's own normalization and not a conversion any name
+ * needs today. It stays because dropping it is the silent half:
+ * `unmistakableName` keys a multi-segment name on `/`, so an owner that went
+ * back to composing one with `node:path` would fail that cut rather than the
+ * scan. The alphabet itself is asserted here instead, over the spellings as
+ * the tables hold them — the windows-lane case below, that being the one host
+ * where an owner's two spellings are two strings.
  */
-const OWNED_NAMES: readonly string[] = [
+const OWNED_NAME_SPELLINGS: readonly string[] = [
   ...Object.values(STATE_ROOT_NAMES),
   DEFAULT_PENDING_REL,
   CHAIN_MODULE_NAME,
@@ -3816,7 +3818,39 @@ const OWNED_NAMES: readonly string[] = [
   ...NOTE_DIR_RELS,
   ...RECORD_DIR_NAMES,
   SESSIONS_REL,
-].map(gitPath);
+];
+
+/** The same vocabulary the scans read, in the one alphabet a page states. */
+const OWNED_NAMES: readonly string[] = OWNED_NAME_SPELLINGS.map(gitPath);
+
+// Only this host can tell the two alphabets apart. A `node:path` join of
+// `plan` and `pending` *is* `plan/pending` on every POSIX host, so there a
+// name an owner composed and a name an owner spelled are one string and no
+// fixture separates them (`spec/cli.md`, *win32 is a supported host*). Here
+// they differ by the separator, which is what makes the claim assertable at
+// the owners rather than only downstream of the fold.
+it.runIf(process.platform === "win32")(
+  "every name the owners' tables hold is spelled in git's alphabet",
+  () => {
+    // Vacuity pin: a one-segment name cannot carry a separator at all, so
+    // the judged subject is the multi-segment half of the vocabulary, and a
+    // table that held only leaves would leave every line below green over
+    // nothing it could have caught.
+    expect(
+      OWNED_NAMES.filter((name) => name.includes("/")),
+      "no owner's table holds a multi-segment name",
+    ).not.toEqual([]);
+
+    // The fold the scans apply, read as the assertion it stands in for: a
+    // name already in git's alphabet is its own folded form, and on this host
+    // the only way the two differ is the host separator `gitPath` removes.
+    expectNoFindings(
+      OWNED_NAME_SPELLINGS.filter((name) => gitPath(name) !== name).map(
+        (name) => `${name} is not ${gitPath(name)}`,
+      ),
+    );
+  },
+);
 
 /**
  * Whether a name is a spelling the copy an operator reads cannot collide
