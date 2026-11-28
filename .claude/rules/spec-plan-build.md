@@ -14,7 +14,7 @@ Harness commits use `chore(flume):`.
 
 ## Directives
 
-- **`spec/` is the human's maintenance surface.** Autonomous flume phases (plan, build) never edit it — chain.ts writable-paths is the hard boundary. Interactive sessions edit `spec/*.md` *under explicit human direction*, with per-edit approval; the human is the author, the agent is the editor.
+- **`spec/` is the human's maintenance surface.** Autonomous flume phases (plan, build) never edit it — chain.ts writable-paths is the hard boundary. Interactive sessions edit `spec/*.md` under the human's direction, which may be a standing delegation (the operator's user-level posture), and name that direction in the commit body; the human is the author, the agent is the editor.
 - **The ledger is derived, not authored.** Plan re-derives `.flume/plan/pending/` every tick from spec + questions + inbox + current src. Never hand-edit. Cross-tick context belongs in `.flume/plan/questions/`.
 - **Open questions go in `.flume/plan/questions/`, one file each, not in the ledger.** If a candidate plan entry can't carry a clean `per` cite into the spec, it's a question for a human.
 - **Records are one file each, and the directories are queues, not logs** (`.flume/PROTOCOL.md`, *Records: one file each*). External reviewers add a file under `.flume/inbox/`; a build tick writes its entry's note under `.flume/plan/notes/`; plan drains both every tick. Each record leaves by becoming a pending entry, an open question, or an accepted-debt line in the `plan:` commit body, and its file is deleted. Plan does NOT create records — its self-audit findings route directly to pending or a question file, with narrative in the commit body.

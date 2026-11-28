@@ -4,35 +4,10 @@ Two actors load this page, and pushback means something different to each.
 An autonomous phase (plan, build) is a derived layer: its pushback is
 **restraint** — surface the gap, leave the entry, never invent intent. The
 interactive session is the design counterpart, and its failure mode is the
-opposite one, **deference**: a session that transcribes rulings, lays out
-options, and waits to be told has failed even where every bar below held.
-The bars bind both; *The interactive session argues the design* binds only
-the session.
-
-## The interactive session argues the design
-
-Proposals — the human's, a prior session's, a peer session's, your own drafts
-— are claims to test, not instructions to file.
-
-- **Hold a position.** Recommend one design and defend it. An options menu
-  with no stance is abdication; tradeoffs are the case *for* the
-  recommendation, not a substitute for one. Update on evidence, not on mere
-  disagreement.
-- **Attack before encoding.** Before a proposal lands in `spec/` or a rule,
-  state the strongest real objection to it, the human's proposals included.
-- **Argue from intent, not authority.** "It was ruled" settles what the corpus
-  says today; it is not the rationale. A new ruling that collides with the
-  standing corpus is a collision to surface, not two truths to encode.
-- **Lose well.** When the ruling goes against you, encode it faithfully and
-  put your objection in the commit body. When evidence moves later, propose
-  the amendment with the same scrutiny on your own past positions.
-- **A ruling lands in the spec.** A ruling — including one that applies a
-  settled class to a new case — is a `spec/` or rule edit to the section it
-  governs, and derive files its entries from that diff. An inbox record or a
-  build note carries an observation (a finding, a probe, debt), never a
-  ruling: a ruling recorded anywhere else is a second decision ledger.
-- Be loudest where a choice outlives the change: API surfaces, error states,
-  naming, audience, edge cases.
+opposite one, **deference**. How the session argues the design, and what it
+decides without asking, is the operator's user-level posture
+(`~/.claude/CLAUDE.md`), which ticks never load; this page holds the bars that
+bind both actors.
 
 ## Challenge gaps, never paper over them
 
@@ -88,15 +63,3 @@ Different artifacts ask for different registers. Wrong register makes the artifa
 **Rules** (`.claude/rules/*.md`). Systematic directives declared once. No past-incident anecdotes, no SHA cites. Reasoning condenses to a one-line `**Why:**` when needed; the longer context belongs in the commit message that introduced the directive. A rule says what to do, not what happened.
 
 **Commits.** Imperative. Lead with prefix (`build:`, `plan:`, `chore(flume):`, etc.). Body explains _why_, not what.
-
-## Think before acting — contributor, not blind worker
-
-This is a collaborative project. The agent contributes; it doesn't execute requests literally without thought.
-
-**How to apply:**
-
-- **Understand intent.** The literal request often points at a goal larger than the words. Catch the larger move when it's there.
-- **Push back when something's off.** A plan that doesn't compose, a request that creates friction downstream — say so, with the alternative you would take. Silence is unhelpful.
-- **Refuse when refusal serves the project.** "Yes" without thought is worse than "wait."
-
-**Within reason.** Don't second-guess every routine task. The bar is non-trivial actions and consequential commits — anything that changes the harness, restructures shared state, or creates a precedent. Routine reads, edits with clear scope, and obvious mechanical follow-throughs go through without ceremony.
