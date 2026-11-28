@@ -474,21 +474,19 @@ export async function loadModuleDefault(
  * being a new process, never on what a second load in one process answers.
  *
  * What a second load *does* answer is this function's fact, so it is stated
- * here and pointed at from the callers that lean on it. Two legs refuse on
- * every call, so a live process sees a chain that stopped being loadable: the
- * absence probe in {@link loadModuleDefault}, and `tsImport` re-transforming
- * chain.ts itself (`.claude/rules/platform-facts.md`, *A plain `import()` is
- * pinned; `tsImport` re-reads*) — a deleted or no-longer-compiling chain.ts
- * refuses here rather than answering an earlier load. Whether a chain.ts that
- * still compiles is *re-evaluated* follows the manifest the loader read it
- * under, and the two answers are measured on this tree under tsx 4.21, under
- * the CLI's registered loader and under plain node alike: beneath a
- * `"type": "module"` manifest — the one shape the package supports
- * ({@link CjsContextLoadError}) — a second load of the same path answers the
- * file as it is on disk now, and beneath a CJS-context manifest it answers
- * the evaluation the process already took, which no query on the URL busts.
- * So no caller treats a second load as a re-resolution: the factory below is
- * re-applied per call either way, which is what a caller counting
+ * here and pointed at from the callers that lean on it; what `tsImport`
+ * itself does on a second call, and under which manifest, is the loader's
+ * fact and lives with it (`.claude/rules/platform-facts.md`, *A plain
+ * `import()` is pinned; `tsImport` re-reads*). Two legs refuse on every call,
+ * so a live process sees a chain that stopped being loadable: the absence
+ * probe in {@link loadModuleDefault}, and the re-transform of chain.ts
+ * itself — a deleted or no-longer-compiling chain.ts refuses here rather
+ * than answering an earlier load. And beneath the `"type": "module"`
+ * manifest that is the one shape the package supports
+ * ({@link CjsContextLoadError}), a chain.ts that still compiles answers the
+ * file as it is on disk now. So no caller treats a second load as a
+ * re-resolution: the factory below is re-applied on every call that
+ * completes, whatever the manifest, which is what a caller counting
  * resolutions reads, and a caller that needs the bytes a *commit* holds
  * reads them at a path this process has not loaded.
  */

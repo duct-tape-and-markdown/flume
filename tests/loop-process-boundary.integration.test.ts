@@ -242,11 +242,13 @@ describe("process-boundary chain reload — real `flume tick` ×2", () => {
       expect(t1.out).not.toMatch(/tick → beta/);
       expect(t1.out).toMatch(/unknown phases: beta/);
 
-      // Rewrite chain.ts on disk: v2 renames the phase to "beta". A rewrite
-      // to a chain that still compiles is precisely the shape a second load
-      // inside one process does not answer with (`loadChainModule`
-      // (`src/chainLoad.ts`)), so a fresh `flume tick` *process* is what
-      // picks it up and nothing short of this spawn carries the claim.
+      // Rewrite chain.ts on disk: v2 renames the phase to "beta". In the
+      // CommonJS context this fixture sits in, no manifest above its temp
+      // root, a second load inside one process answers the evaluation already
+      // taken rather than the rewrite (`.claude/rules/platform-facts.md`, *A
+      // plain `import()` is pinned; `tsImport` re-reads*), so a fresh
+      // `flume tick` *process* is what picks it up and nothing short of this
+      // spawn carries the claim.
       await writeFile(chainPath, chainSrc("beta"), "utf8");
 
       const t2 = await runTick(repo.dir);

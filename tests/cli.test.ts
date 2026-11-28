@@ -4762,10 +4762,12 @@ describe("flume tick — a signalled bare tick takes its agent down (spec/loop.m
  * `loadChainModule` (`src/chainLoad.ts`) applies the factory on every call it
  * completes, so a second resolve in one process reads 2 here and the arm
  * stays reachable. A module-scope append would count module evaluations
- * instead — the loader's answer, not the engine's — and on this tree a second
- * load of a chain.ts that still compiles re-evaluates nothing, so that
- * spelling would read 1 over the very second resolve this case is here to
- * catch.
+ * instead — the loader's answer, not the engine's — and in the CommonJS
+ * context this fixture's root sits in, no manifest above it, a second load of
+ * a chain.ts that still compiles re-evaluates nothing
+ * (`.claude/rules/platform-facts.md`, *A plain `import()` is pinned;
+ * `tsImport` re-reads*), so that spelling would read 1 over the very second
+ * resolve this case is here to catch.
  */
 function factoryCountingChainSrc(countPath: string): string {
   return (

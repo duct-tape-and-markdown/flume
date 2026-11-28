@@ -1104,13 +1104,13 @@ describe("the vitest runner", () => {
     // running lane leaves nothing out", which is the confident wrong answer
     // (`.claude/rules/engineering.md`, *Loud or nothing*).
     //
-    // The tree is armed, never left bare: a bare temp root resolves vitest
-    // anyway under the test command, because a package manager's `.bin` shim
-    // exports its hoisted store on `NODE_PATH` and a bare specifier's walk
-    // reaches those directories once it has climbed past the tree's own
-    // ancestors — so the case read a real listing over the repo's vitest and
-    // never produced the tree its title names. A `vitest` manifest exporting
-    // its entry point and not its own manifest refuses the subpath
+    // The tree is armed, never left bare: a bare temp root can resolve vitest
+    // anyway under the test command, wherever the invoking `.bin` shim
+    // exports `NODE_PATH` (`.claude/rules/platform-facts.md`, *A pnpm `.bin`
+    // shim can resolve its own tool from every tree*) — and there the
+    // case reads a real listing over the repo's vitest and never produces the
+    // tree its title names. So the arming is structural: a `vitest` manifest
+    // exporting its entry point and not its own manifest refuses the subpath
     // `resolveVitest` asks for, and it refuses it at the nearest
     // `node_modules` the walk reads, ahead of every `NODE_PATH` entry
     // whatever the invoking shim put there.
