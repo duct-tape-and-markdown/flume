@@ -55,6 +55,7 @@ import { unlinkSync } from "node:fs";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
+import { blockLineHolds } from "./blockLine.js";
 import { consoleLogger, type Logger } from "./log.js";
 import { loopLockPath, namespacedJoin } from "./paths.js";
 
@@ -90,10 +91,25 @@ export interface PidClaim {
  * when; `stateRoot` likewise, so no guard file carries a root this module
  * inferred (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
  *
- * A `stateRoot` carrying a newline is refused rather than written: a path may
- * hold one on posix, and written through it would leave a third line stating
- * a root that is not the caller's and a fourth line no reader expects
+ * A `stateRoot` no line of block text holds as it is — `blockLineHolds`
+ * (`src/blockLine.ts`) — is refused rather than written, because the third
+ * line is block text and the decode below reads it as such. A path may hold a
+ * `\n` or `\r` on posix, and written through it would leave a third line
+ * stating a root that is not the caller's and a fourth line no reader
+ * expects; one carrying whitespace at either end is the same defect without
+ * the break, since {@link parsePidClaim} trims the line it reads and hands
+ * back a neighbouring root confidently
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * The test is the one every other writer and reader of a block line takes —
+ * the reported path `oneLinePath` quotes (`src/paths.ts`), the declared path
+ * `DeclaredPath` refuses (`src/PendingSchema.ts`), the declared glob the
+ * chain load refuses (`src/chainLoad.ts`) — rather than a narrower copy of it
+ * here, which is how this writer came to accept a root its own reader would
+ * change (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ * Refused, not quoted: the root is read back by {@link parsePidClaim}, whose
+ * callers report it to an operator as the holder's own spelling, and a guard
+ * has one root to state rather than a rendering to choose.
  */
 export function renderPidClaim(
   pid: number,
@@ -102,9 +118,10 @@ export function renderPidClaim(
 ): string {
   const head = `${pid}\n${at.toISOString()}\n`;
   if (stateRoot === undefined) return head;
-  if (stateRoot.includes("\n")) {
+  if (!blockLineHolds(stateRoot)) {
     throw new Error(
-      `a guard claim's state root cannot carry a newline: ${JSON.stringify(stateRoot)}`,
+      `a guard claim's state root cannot carry a line break or whitespace ` +
+        `at either end: ${JSON.stringify(stateRoot)}`,
     );
   }
   return `${head}${stateRoot}\n`;

@@ -2324,6 +2324,69 @@ it("a declared command gate refuses a span whose touched path carries a newline"
 });
 
 /**
+ * The fringe the other half of the one block-line test covers
+ * (`blockLineHolds`, `src/blockLine.ts`). A space at either end of a touched
+ * path survives the join above and arrives as a line whose own edges the
+ * child's read takes off — `while read -r path` splits on `IFS` — so the
+ * command keys files on a path the span never touched, exactly as the
+ * newline case above does, and with nothing in the variable to show it
+ * happened. Both arms are the writer's to refuse, which is why the refusal
+ * takes the shared predicate rather than a copy narrowed to `\n`
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ */
+it("a declared-command gate refuses a touched path carrying whitespace at either end", async () => {
+  const gate = declaredGate(
+    { kind: "shell", command: REPORT_FLUME_ENV, when: "afterMerge" },
+    REPORT_FLUME_ENV,
+  );
+
+  // Every fringe shape, on both sides of the line, and one `\r` the newline
+  // case above does not reach: a lone carriage return ends the line for the
+  // child's read as readily as a `\n` does.
+  const unspellable = [
+    " src/leading.ts",
+    "src/trailing.ts ",
+    "\tsrc/leading-tab.ts",
+    "src/trailing-tab.ts\t",
+    "src/trailing-cr.ts\r",
+  ];
+  const tree = await mkTempDir("flume-harness-chain-gate-env-");
+  const report = join(tree, "gate-env.json");
+  try {
+    const refused = await gate.run({
+      ...gateContext(tree),
+      touchedPaths: ["src/widget.ts", ...unspellable],
+      landedOnSha: "f".repeat(40),
+    });
+
+    expect(refused.ok, refused.details).toBe(false);
+    // Every one of them named, and only them: the spellable path in the same
+    // span is not blamed for its neighbours.
+    expect(refused.failingFiles).toEqual(unspellable);
+    for (const path of unspellable) {
+      expect(refused.details).toContain(JSON.stringify(path));
+    }
+    expect(refused.message).toContain("FLUME_TOUCHED_PATHS");
+    // Refused before the spawn, so no child read a variable whose lines its
+    // own read would have trimmed into paths the span never touched.
+    expect(existsSync(report)).toBe(false);
+
+    // Control for that absence, as the newline case takes it: the same gate
+    // over the same tree with a spellable span writes the report, so the
+    // assertion above is the refusal's and not a command that writes nothing.
+    const ran = await gate.run({
+      ...gateContext(tree),
+      touchedPaths: ["src/widget.ts"],
+      landedOnSha: "f".repeat(40),
+    });
+    expect(ran.ok, ran.details).toBe(true);
+    expect(existsSync(report)).toBe(true);
+  } finally {
+    await rm(tree, { recursive: true, force: true });
+  }
+});
+
+/**
  * The page a chain author reads before any hover text states which facts a
  * declared gate's command can reach, so it is pinned for what it says against
  * the mechanism it describes (`.claude/rules/engineering.md`, *Narration is

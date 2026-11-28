@@ -26,6 +26,7 @@ import type {
   GateResult,
   SingleSpanGate,
 } from "../src/Gate.js";
+import { blockLineHolds } from "../src/blockLine.js";
 import { oneLinePath } from "../src/paths.js";
 
 import { BUILD_PHASE, type Declaration } from "./declaration.js";
@@ -133,10 +134,11 @@ export function constructGate(
  * `FLUME_TOUCHED_PATHS` is one path per line, in git's own alphabet, empty
  * when the span touched nothing: an environment value cannot carry a NUL, so
  * the NUL-delimited form the engine decoded from git has no encoding here,
- * and a tracked path containing a newline is the one shape this channel
- * cannot spell. {@link unspellableTouched} is the refusal that bounds it —
- * the gap is declared here and refused before any child reads it, never left
- * for a gate keying files to discover as two paths its span never touched
+ * and a tracked path no line of block text holds as it is — a line break
+ * inside it, or whitespace at either end — is the shape this channel cannot
+ * spell. {@link unspellableTouched} is the refusal that bounds it — the gap
+ * is declared here and refused before any child reads it, never left for a
+ * gate keying files to discover as a path its span never touched
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
  */
 function gateFacts(ctx: GateContext): Record<string, string> {
@@ -158,14 +160,29 @@ function gateFacts(ctx: GateContext): Record<string, string> {
  * The refusal a span this channel cannot spell earns, or `undefined` when
  * every touched path survives {@link gateFacts}'s one-path-per-line form.
  *
- * Git preserves a path carrying a newline and the engine decodes it from the
- * NUL-delimited listing it already reads
+ * `blockLineHolds` (`src/blockLine.ts`) is the test, the one every other
+ * writer and reader of a block line takes: the reported path `oneLinePath`
+ * quotes (`src/paths.ts`), the declared path `DeclaredPath` refuses
+ * (`src/PendingSchema.ts`), the declared glob the chain load refuses
+ * (`src/chainLoad.ts`), the state root a guard claim refuses
+ * (`renderPidClaim`, `src/pidClaim.ts`). A narrower copy here is how this
+ * writer comes to hand over a value its reader changes
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ *
+ * Git preserves a path carrying a line break, or a space at either end of a
+ * component, and the engine decodes exactly that from the NUL-delimited
+ * listing it already reads
  * (`.claude/rules/platform-facts.md`, *Git quotes porcelain output per
  * subcommand and per config; `-z` is the one spelling right everywhere*), so
  * the span reaching here is real rather than hypothetical. The environment
- * has no second encoding to fall back to, and a gate reading the variable
- * one line at a time would key files on two paths the span never touched —
- * a confident wrong answer where this one says what it could not hand over.
+ * has no second encoding to fall back to, and a gate reading the variable one
+ * line at a time keys files on paths the span never touched either way: a
+ * break arrives as two lines, and a fringe space is stripped by the read
+ * itself: the `while read -r path` a gate command is written with splits the
+ * line on `IFS` and hands back a path one byte shorter, since only an
+ * `IFS= read -r` keeps a line's own edges (measured on this host, dash and
+ * bash 5; POSIX leaves the field splitting to `IFS`). A confident wrong
+ * answer where this one says what it could not hand over.
  *
  * Reported the way `writablePathsGate` reports its own violating paths
  * (`src/builtinGates.ts`): the raw paths on `failingFiles` for a chain
@@ -178,14 +195,16 @@ function gateFacts(ctx: GateContext): Record<string, string> {
 function unspellableTouched(
   touchedPaths: readonly string[],
 ): GateResult | undefined {
-  const unspellable = touchedPaths.filter((path) => path.includes("\n"));
+  const unspellable = touchedPaths.filter((path) => !blockLineHolds(path));
   if (unspellable.length === 0) return undefined;
   return {
     ok: false,
     message:
-      `${unspellable.length} touched path(s) carry a newline, which ` +
-      `FLUME_TOUCHED_PATHS cannot spell — this gate's command would read ` +
-      `one of them as two paths the span never touched`,
+      `${unspellable.length} touched path(s) carry a line break or ` +
+      `whitespace at either end, which FLUME_TOUCHED_PATHS cannot spell — ` +
+      `this gate's command would read a break as two paths the span never ` +
+      `touched, and a fringe space as another path it never touched, since ` +
+      `the read of one line strips it`,
     details: unspellable.map((path) => `  - ${oneLinePath(path)}`).join("\n"),
     failingFiles: [...unspellable],
   };

@@ -2,17 +2,24 @@
  * blockLine — the one test of whether a line of block text holds a value as
  * it is.
  *
- * A leaf module on purpose, because two kinds of consumer need the same
+ * A leaf module on purpose, because three kinds of consumer need the same
  * reading of one string. A renderer has to *spell* a value it was handed
  * whatever that value carries, and quotes it when a line cannot hold it
  * (`oneLinePath`, `src/paths.ts`). A reader of a declaration has to *refuse*
  * one, naming the file to repair, because the render downstream of it states
  * one value per line and nothing can recover what it was handed — a path an
  * entry declares, at the queue read (`DeclaredPath`, `src/PendingSchema.ts`),
- * and a glob a fence declares, at the chain load (`src/chainLoad.ts`). A
- * second copy of the predicate beside either is how a renderer comes to quote
- * what no reader refuses, or a reader to refuse what no renderer would have
- * quoted (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ * and a glob a fence declares, at the chain load (`src/chainLoad.ts`). And a
+ * writer onto a channel whose own reader is a line reader has to refuse at
+ * the write, because by the read the bytes are already gone and quoting is
+ * not open to it — the channel states one value per line to a consumer that
+ * expects the value raw: a guard claim's state root, which its own decode
+ * trims (`renderPidClaim`, `src/pidClaim.ts`), and the touched paths a
+ * declared gate's command reads a line at a time
+ * (`unspellableTouched`, `harness/declaredGates.ts`). A second copy of the
+ * predicate beside any of them is how a renderer comes to quote what no
+ * reader refuses, or a writer to accept what its reader changes
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  *
  * It holds no path rule, reads no disk and imports nothing, so every one of
  * those modules reaches it without a cycle — load-bearing, since
