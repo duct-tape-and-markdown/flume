@@ -23,5 +23,5 @@
     "a template-authored inline-exec span runs though a declared data value before it leaves a backtick unclosed"
   ],
   "pins": [],
-  "notes": "Read on disk: the filter drops a match that reads a region, but the match had already consumed the template span's `!` and opener, so `matchAll` never offers it. Close named by the shipped note: scan text where each region is one inert character, offsets mapped back. Measured this tick — no spec/rule section straddles today, and the locus' four `!`-adjacent backticks are inert only by a later backtick in the same section. A question stands on this section's mechanism half."
+  "notes": "Read on disk: the filter drops a match that reads a region, but the match had already consumed the template span's `!` and opener, so `matchAll` never offers it. Close named by the shipped note: scan text where each region is one inert character, offsets mapped back. No spec/rule section straddles today, so the case is a fixture's. A question stands on this section's mechanism half. The standing render-refused record is a stale wave's: this tip renders this entry clean (probed)."
 }
