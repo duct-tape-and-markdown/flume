@@ -720,11 +720,15 @@ The set is deliberately small — the gates most chains reach for, so a chain
 does not rebuild exec plumbing to run `tsc`. `chainLoadGate` is above;
 `pendingGate` and `writablePathsGate` are `spec/pending.md`.
 
-- **`shellGate({ name, when, cmd, args, maxBuffer?, failHint?, env? })`** — the
-  escape hatch, and what the others are built from. Verdict is exit code alone,
-  and so is blame: no shell-backed gate observes a base, so none can declare
-  `blamesSpan: false` (*What a gate returns*), and over a trunk already red a
-  shell gate blames whichever span happened to be gated. What bounds that is
+- **`shellGate({ name, when, cmd, args, maxBuffer?, failHint?, env?, read? })`** — the
+  escape hatch, and what the others are built from. A `read` over the run the
+  gate captured — stdout and stderr apart, the status the command exited with,
+  the tree it ran in — returns the gate's result, blamed files and `blamesSpan`
+  included (*What a gate returns*), which the engine takes as a declared fact:
+  the engine observes no base for a shell gate, but the command may run a base
+  comparison of its own. Without a `read` the verdict is the exit code alone and
+  so is blame, and over a trunk already red such a gate blames whichever span
+  happened to be gated. What bounds that is
   the consecutive-identical-failure abort (`spec/loop.md`), which holds while
   the wave's failures share a signature — true of a constant `failHint`,
   not of a `message` carrying per-entry text.
