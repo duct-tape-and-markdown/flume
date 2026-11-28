@@ -1,0 +1,30 @@
+{
+  "tag": "A-CLAIM-MOVED-BETWEEN-LOCUS-PAGES-IS-RETIRED-FROM-NEITHER",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "tests/harnessWindows.test.ts",
+        "description": "beside the phrase delta's own verbatim-move cases"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the retired-claim delta declines to retire a claim the range moved verbatim between locus pages, stated in a doc comment and held by nothing: the one alternative that comment rejects ships green",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "acceptance": "the retired-claim delta's move cancellation is pinned off the real writer — a claim the range moved verbatim between two locus pages is retired from neither page, over a range the case proves carries both halves of the move — so a reader that drew its own per-path diff instead of the changed-line set's deleting half reds",
+  "tests": [],
+  "pins": [
+    "a line moved verbatim between two locus pages renders in the retired-claim delta on neither page"
+  ],
+  "laneTests": [],
+  "notes": "Verified this tick: `deletedLines` filters `changedLines` (`harness/gitRange.ts`), so the cancellation is inherited and its doc states it. The phrase delta's three move cases pin the `+` half only; no case reads the `-` half for a move. Model title: \"a line moved verbatim between two posture pages renders in the phrase delta on neither page\"."
+}
