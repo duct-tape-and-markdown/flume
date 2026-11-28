@@ -38,6 +38,7 @@ import { fileURLToPath } from "node:url";
 
 import { existsLoud } from "../src/fsProbe.js";
 import {
+  CHAIN_MODULE_NAME,
   namespacedJoin,
   resolvePendingDir,
   STATE_ROOT_DIRNAME,
@@ -78,15 +79,9 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_STATE_ROOT = STATE_ROOT_DIRNAME;
 
 /**
- * Where the chain the engine loads sits — `<configDir>/chain.ts` and nowhere
- * else (`spec/chain.md`, *Chain residency — one chain per `.flume`*), which
- * for a consumer adopting the package is the state root init just made.
- */
-const CHAIN_REL = "chain.ts";
-
-/**
- * The manifest that sits beside {@link CHAIN_REL} — the one file deciding
- * which module system the chain and the declaration load in.
+ * The manifest that sits beside the chain module
+ * ({@link CHAIN_MODULE_NAME}) — the one file deciding which module system the
+ * chain and the declaration load in.
  */
 const MANIFEST_REL = "package.json";
 
@@ -507,7 +502,15 @@ export async function harnessInit(
     // and a consumer reading the report sees what put them in it.
     [MANIFEST_REL, STATE_ROOT_MANIFEST],
     [DECLARATION_REL, declarationSkeleton(self.name)],
-    [CHAIN_REL, chainSkeleton(self.name)],
+    // The chain, at the engine's own name for it. Where it sits is the
+    // engine's fact, not this verb's: `<configDir>/chain.ts` and nowhere
+    // else is where the load looks (`spec/chain.md`, *Chain residency — one
+    // chain per `.flume`*), which for a consumer adopting the package is the
+    // state root above. A filename spelled here instead would write an
+    // adoption the engine then refuses to load
+    // (`CHAIN_MODULE_NAME`, `src/paths.ts`; `.claude/rules/engineering.md`,
+    // *Derived state is computed, never restated beside its source*).
+    [CHAIN_MODULE_NAME, chainSkeleton(self.name)],
     [PROTOCOL_REL, protocol],
   ] as const) {
     await writeFile(namespacedJoin(stateRootAbs, rel), body, "utf8");

@@ -888,9 +888,11 @@ export function resolvePendingDir(stateRoot: string, declared?: string): string 
 
 /**
  * The chain module's filename under a config dir. Spelled here and nowhere
- * else in `src/`: the loader that imports it and the gate that decides
- * whether a commit touched it both read {@link chainModulePath}, so the two
- * cannot disagree about which file the chain is.
+ * else in the trees the package ships: the loader that imports it and the
+ * gate that decides whether a commit touched it both read
+ * {@link chainModulePath}, and the adoption verb that writes a consumer's
+ * first chain composes the name from here (`harness/init.ts`), so no two of
+ * them can disagree about which file the chain is.
  */
 export const CHAIN_MODULE_NAME = "chain.ts";
 

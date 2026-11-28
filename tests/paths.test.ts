@@ -770,6 +770,12 @@ describe("STATE_ROOT_NAMES owns the tick-verdict filenames", () => {
 // a divergence leaves `chainLoadGate` reporting `skipped` over the very commit
 // that broke the chain.
 //
+// The one-speller scan below reads every tree the package ships, not `src/`
+// alone: the remaining speller was the adoption verb (`harness/init.ts`),
+// which writes a consumer's first chain, and a verb naming a file the loader
+// does not look for hands that consumer a tree the engine refuses on its
+// first tick.
+//
 // The pin below is an agreement gate (.claude/rules/engineering.md, "A seam
 // gate reads what the real writer wrote"): the real gate names the path, and
 // the real loader is then driven over the file that name points at. No chain
@@ -841,23 +847,44 @@ describe("the chain module's path has one derivation", () => {
     expect(ran.skipped).toBeUndefined();
   });
 
-  it("the chain module's filename is spelled once, in paths.ts", () => {
+  it("the chain module's filename is spelled once across the trees the package ships", () => {
     expect(CHAIN_MODULE_NAME).toBe("chain.ts");
 
-    const SRC = join(dirname(fileURLToPath(import.meta.url)), "..", "src");
-    const modules = readdirSync(SRC).filter((n) => n.endsWith(".ts"));
-    // Vacuity: a scan over no modules reports one speller for every name.
-    expect(modules.length).toBeGreaterThan(1);
+    const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+    const TREES = ["src", "harness", "examples"];
+    const modules = TREES.flatMap((dir) =>
+      readdirSync(join(ROOT, dir))
+        .filter((name) => name.endsWith(".ts"))
+        .map((name) => `${dir}/${name}`),
+    );
+    // Vacuity (.claude/rules/engineering.md, "A green verdict is proven
+    // non-vacuous"): a scan over no modules reports one speller for every
+    // name — and a tree it never opened reports one just as well, which is
+    // what this title would otherwise claim over `harness/` and `examples/`.
+    expect(modules.length).toBeGreaterThan(20);
+    for (const dir of TREES) {
+      expect(
+        modules.filter((module) => module.startsWith(`${dir}/`)).length,
+        `${dir}/: the scan opened none of this tree's modules`,
+      ).toBeGreaterThan(0);
+    }
 
-    const spellers = modules.filter((m) =>
-      readFileSync(join(SRC, m), "utf8").includes(`"${CHAIN_MODULE_NAME}"`),
+    const spellers = modules.filter((module) =>
+      readFileSync(join(ROOT, module), "utf8").includes(
+        `"${CHAIN_MODULE_NAME}"`,
+      ),
     );
     expect(
       spellers,
-      `src/: '${CHAIN_MODULE_NAME}' is spelled as a string literal outside ` +
-        "paths.ts — a third spelling is how the loader and the gate come to " +
-        "name different files",
-    ).toEqual(["paths.ts"]);
+      `'${CHAIN_MODULE_NAME}' is spelled as a string literal outside ` +
+        "src/paths.ts — a second spelling is how the loader, the gate and " +
+        "the verb that writes a consumer's first chain come to name " +
+        // Named in the message as well as compared, because chai cuts the
+        // received value at 40 characters (`.claude/rules/platform-facts.md`,
+        // *chai truncates an inspected value in an assertion message at 40
+        // characters*) and the speller is the whole finding.
+        `different files: ${spellers.join(", ")}`,
+    ).toEqual(["src/paths.ts"]);
   });
 });
 
