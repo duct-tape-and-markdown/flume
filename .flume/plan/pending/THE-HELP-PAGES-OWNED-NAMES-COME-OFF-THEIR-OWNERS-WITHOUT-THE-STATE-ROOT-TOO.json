@@ -1,0 +1,34 @@
+{
+  "tag": "THE-HELP-PAGES-OWNED-NAMES-COME-OFF-THEIR-OWNERS-WITHOUT-THE-STATE-ROOT-TOO",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "harness/cliHelp.ts",
+        "description": "the page's one owned literal, beside the composed paths its own doc claims for every path it quotes"
+      },
+      {
+        "path": "tests/cliHelp.test.ts",
+        "description": "the help-module literal scans and the `helpModuleSources` subject they share"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a help page spells `chain.ts` beside the layout its own doc says it composes from, and the pages' literal scan keys on the state-root prefix, so no bare owned name is read at all",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Derived state is computed, never restated beside its source"
+  },
+  "acceptance": "a name the engine's or the package's own table owns is composed wherever a help page states it without the state root, and the pages' literal scan reads that class — cut to the spellings ordinary page prose cannot collide with — so a literal coming back reds rather than passing under the root-keyed pattern beside it, with the rendered pages unchanged",
+  "tests": [
+    "no owned name the CLI help pages state without the state root is spelled as a literal in their own source"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Measured: `chain.ts` (harness/cliHelp.ts:31) is the one such literal in the two help modules, and that module's own doc claims every path it quotes is composed. `CHAIN_MODULE_NAME` (src/paths.ts) owns it; harness already imports `../src/paths.js`. `package.json` is node's, outside both tables. `helpModuleSources` (tests/cliHelp.test.ts) holds the scans' subject once. The prose-colliding bare names (`stop`, `held`, `awake`) stay out — the CLI-surfaces scan's cut."
+}
