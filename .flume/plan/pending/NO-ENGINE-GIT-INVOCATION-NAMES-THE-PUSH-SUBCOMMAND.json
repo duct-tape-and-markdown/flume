@@ -1,0 +1,35 @@
+{
+  "tag": "NO-ENGINE-GIT-INVOCATION-NAMES-THE-PUSH-SUBCOMMAND",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [
+      {
+        "path": "tests/gitSubcommands.test.ts",
+        "description": "the repo pin, after the detector it rides shown working"
+      },
+      {
+        "path": "tests/helpers/gitSubcommands.ts",
+        "description": "the scanner reporting each `src/`/`harness/` git invocation's subcommand"
+      }
+    ],
+    "edit": [],
+    "retire": []
+  },
+  "summary": "README and docs/CLI.md both state the engine never pushes trunk and nothing holds it: one pushing git invocation leaves both pages wrong with every lane green",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "acceptance": "a scan over `src/` and `harness/` reports the subcommand of every git invocation and finds none naming `push`, its detector shown reporting a pushing invocation in a fixture domain written in both spellings these trees use — a shared spawn door taking an argv list, and a direct capture naming `git` at the call site",
+  "tests": [],
+  "pins": [
+    "no git invocation the engine or the harness ships names git's push subcommand",
+    "the git-subcommand scanner reports a pushing invocation in a fixture tree that spells one"
+  ],
+  "laneTests": [],
+  "notes": "Verified this tick: `\"git\"` is spelled at three doors (src/git.ts:124, harness/gitRange.ts:98, harness/ci.ts) and no call site names `push`. Model is tests/spawnCaps.test.ts — an absence pin riding its own detector over a known domain, through `tests/helpers/repoProgram.ts`. A subcommand union type reaches the one `src/` door only; the two harness doors need the scan."
+}
