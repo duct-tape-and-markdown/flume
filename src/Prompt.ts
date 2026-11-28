@@ -40,7 +40,7 @@ import { toNamespacedPath } from "node:path";
 
 import { agentEndingWords, type AgentEnding } from "./Agent.js";
 import type { Phase } from "./Phase.js";
-import { entryWriteScope, phasePromptPath } from "./paths.js";
+import { entryWriteScope, oneLinePath, phasePromptPath } from "./paths.js";
 import type { PendingEntry } from "./PendingSchema.js";
 import { spawnProcessTree, terminateProcessTree } from "./processTree.js";
 import { thrownMessage } from "./thrown.js";
@@ -1003,7 +1003,10 @@ function modeLines(prior: PriorAttempt): string[] {
         ...(prior.failingFiles && prior.failingFiles.length > 0
           ? [
               `Files the gate blamed:`,
-              indentBlock(prior.failingFiles.join("\n")),
+              // One blamed path is one line, whatever bytes it carries
+              // (`oneLinePath`, `src/paths.ts`): a gate can blame a path git
+              // reported, and the block's reader counts its lines.
+              indentBlock(prior.failingFiles.map(oneLinePath).join("\n")),
             ]
           : []),
         `Gate details:`,
@@ -1104,7 +1107,9 @@ function modeLines(prior: PriorAttempt): string[] {
  */
 function touchedPathsBlock(prior: NotShippedAttempt): string {
   const lines =
-    prior.touchedPaths.length > 0 ? [...prior.touchedPaths] : ["(none)"];
+    prior.touchedPaths.length > 0
+      ? prior.touchedPaths.map(oneLinePath)
+      : ["(none)"];
   if (prior.omittedPaths !== undefined && prior.omittedPaths > 0) {
     lines.push(`…and ${prior.omittedPaths} more path(s)`);
   }

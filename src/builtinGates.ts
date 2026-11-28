@@ -27,6 +27,7 @@ import {
   chainModulePath,
   gitPath,
   matchesAny,
+  oneLinePath,
   queueFenceViolations,
 } from "./paths.js";
 import { readGatedQueue } from "./pendingLedger.js";
@@ -795,13 +796,19 @@ export function writablePathsGate(
       if (outsideCeiling.length === 0 && outsideScope.length === 0) {
         return { ok: true, message: "writable paths respected" };
       }
+      // One violating path is one line of `details`, whatever bytes it
+      // carries (`oneLinePath`, `src/paths.ts`): `touchedPaths` arrives as git
+      // reported it, and a path carrying a newline would otherwise be two
+      // lines a reader counts as two files the commit never touched.
       const lines = [
         ...outsideCeiling.map(
-          (p) => `  - ${p}` + (entryScope ? " (outside phase writablePaths)" : ""),
+          (p) =>
+            `  - ${oneLinePath(p)}` +
+            (entryScope ? " (outside phase writablePaths)" : ""),
         ),
         ...outsideScope.map(
           (p) =>
-            `  - ${p} (inside phase writablePaths but outside the assigned entry's declared files ∪ entryChannelPaths)`,
+            `  - ${oneLinePath(p)} (inside phase writablePaths but outside the assigned entry's declared files ∪ entryChannelPaths)`,
         ),
       ];
       // The two sets the refusal was computed from, reported as paths rather

@@ -4,7 +4,8 @@
  * filesystem-safe tag slug, the length bound every
  * composed path component passes through, the dot-prefixed-name test, the
  * fold into git's alphabet with the escape verdict and state-root offset
- * built on it, and the layout a repo root, a flume state root, and a config
+ * built on it, the one-line spelling a reported path takes in a listing an
+ * agent reads, and the layout a repo root, a flume state root, and a config
  * dir each carry.
  *
  * For the MAX_PATH idiom see `.claude/rules/platform-facts.md`, "Windows
@@ -77,6 +78,35 @@ export function plainPath(path: string): string {
  */
 export function gitPath(path: string): string {
   return path.split(/[\\/]/).join("/");
+}
+
+/**
+ * One path git reported, spelled as one line of block text.
+ *
+ * Git names any byte but NUL and `/` inside a path component, so a path it
+ * reports can carry a newline, and the engine decodes exactly that from the
+ * NUL-delimited listings it reads (`.claude/rules/platform-facts.md`, *Git
+ * quotes porcelain output per subcommand and per config; `-z` is the one
+ * spelling right everywhere*). Every listing the engine renders for an agent
+ * puts one path on one line, so such a path joined raw becomes two lines: the
+ * retry is pointed at two files the span never touched, and the one it did
+ * touch is named nowhere. No listing has to refuse such a path or drop it:
+ * there is a spelling that holds the whole of it on one line.
+ *
+ * JSON's string form, and only for a path that would break the line: an
+ * ordinary path comes back unchanged, so an ordinary listing pays nothing and
+ * keeps the spelling a reader can paste, while a line-breaking one arrives
+ * quoted and escaped — one line, the bytes still recoverable. `\r` folds with
+ * `\n`: a lone carriage return breaks a line for enough readers to be the
+ * same defect, and no git-reported path needs one.
+ *
+ * Beside {@link gitPath} because it is the same kind of rule and lands for the
+ * same reason — a reported path's spelling decided once at the engine's
+ * reporting edge, never at each renderer that lists one
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ */
+export function oneLinePath(path: string): string {
+  return /[\n\r]/.test(path) ? JSON.stringify(path) : path;
 }
 
 /**

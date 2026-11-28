@@ -647,6 +647,36 @@ describe("writablePathsGate — the refusal reports the paths it refused on", ()
     expect([...fromProse].sort()).toEqual([...result.failingFiles!].sort());
   });
 
+  it("a writable-paths refusal spells a violating path carrying a newline as one details line", async () => {
+    // `ctx.touchedPaths` arrives as git reported it, NUL-delimited, and git
+    // names any byte but NUL and `/` inside a path component — so a commit
+    // the gate refuses can carry this path.
+    const SPLIT_PATH = "spec/two\nlines.md";
+    // Vacuity: the fixture carries the byte a one-path-per-line block cannot
+    // spell raw, and the refusal below is about exactly one path.
+    expect(SPLIT_PATH).toContain("\n");
+
+    const gate = writablePathsGate(["src/**"], ["src/a.ts"]);
+    const result = await gate.run(
+      ctx(process.cwd(), {
+        commitSha: "deadbeef",
+        touchedPaths: ["src/a.ts", SPLIT_PATH],
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    // The field carries the path as git spelled it — the rendering is the
+    // prose's job, never a second vocabulary on the wire.
+    expect(result.failingFiles).toEqual([SPLIT_PATH]);
+
+    // One violating path, one `details` line. Two would read as two paths the
+    // commit never touched, and a chain or a retrying agent counting the lines
+    // would act on both.
+    const lines = (result.details ?? "").split("\n");
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain(JSON.stringify(SPLIT_PATH));
+  });
+
   it("a writable-paths refusal on the phase ceiling alone names its paths on failingFiles", async () => {
     // Unscoped tick: no entry allowance, so the ceiling set is the whole
     // refusal and the field still carries it.

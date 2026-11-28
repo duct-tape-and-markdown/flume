@@ -1182,6 +1182,28 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     ]);
   }, SPAWN_BUDGET_MS);
 
+  it("a not-shipped record's touched path carrying a newline renders as one line in the prior-attempt block", async () => {
+    // Git names any byte but NUL and `/` inside a path component, and the
+    // engine decodes the footprint from a NUL-delimited listing, so a landed
+    // commit really can touch this path.
+    const SPLIT_PATH = "src/two\nlines.ts";
+    // Vacuity: the fixture carries the byte the listing's one-path-per-line
+    // shape cannot spell raw, and exactly one path to spell.
+    expect(SPLIT_PATH).toContain("\n");
+
+    const block = priorAttemptBlock(
+      await renderWithPrior({ ...notShipped, touchedPaths: [SPLIT_PATH] }),
+    );
+
+    // One path, one line — read as the listing's total, so a path rendered as
+    // two files the commit never touched is the failure this asserts away.
+    const listed = listingUnder(block, PATHS_LEAD, "  ");
+    expect(listed).toHaveLength(1);
+    // And the line still carries the path the commit touched, recoverably:
+    // one line is not bought by dropping what the retry has to read.
+    expect(JSON.parse(listed[0]!)).toBe(SPLIT_PATH);
+  }, SPAWN_BUDGET_MS);
+
   it("the gate-revert block renders the gate's verdict and failing files where the record carries them", async () => {
     // Vacuity: the record under test carries both fields, and the verdict is
     // a statement distinct from the one-line `message` beside it — a block
@@ -1221,6 +1243,26 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
       // and not about a render that failed to happen.
       expect(silent).toContain(`Failing gate: ${gateRevert.gate}`);
     }
+  }, SPAWN_BUDGET_MS);
+
+  it("a gate-blamed path carrying a newline renders as one line in the prior-attempt block", async () => {
+    // A gate blames paths it was handed as git reported them — the shipped
+    // `writablePathsGate` puts `ctx.touchedPaths` straight onto
+    // `failingFiles` — so a blamed path can carry a newline.
+    const SPLIT_PATH = "src/two\nlines.ts";
+    // Vacuity: the fixture carries the splitting byte, and one blamed path.
+    expect(SPLIT_PATH).toContain("\n");
+
+    const block = priorAttemptBlock(
+      await renderWithPrior({ ...gateRevert, failingFiles: [SPLIT_PATH] }),
+    );
+
+    // The blamed listing as a total: one file the gate named, one line under
+    // the lead. Two lines would tell the retry to look at two files the gate
+    // never blamed, and leave the one it did unnamed.
+    const listed = listingUnder(block, BLAMED_LEAD, "  ");
+    expect(listed).toHaveLength(1);
+    expect(JSON.parse(listed[0]!)).toBe(SPLIT_PATH);
   }, SPAWN_BUDGET_MS);
 
   it("a gate-revert block whose record disowns the blame says so instead of instructing the agent to change approach", async () => {

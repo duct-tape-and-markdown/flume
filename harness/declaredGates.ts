@@ -26,6 +26,7 @@ import type {
   GateResult,
   SingleSpanGate,
 } from "../src/Gate.js";
+import { oneLinePath } from "../src/paths.js";
 
 import { BUILD_PHASE, type Declaration } from "./declaration.js";
 import { runnableShell, shellArgs } from "./declaredShell.js";
@@ -169,8 +170,10 @@ function gateFacts(ctx: GateContext): Record<string, string> {
  * Reported the way `writablePathsGate` reports its own violating paths
  * (`src/builtinGates.ts`): the raw paths on `failingFiles` for a chain
  * reading the verdict row, and `details` as their rendering rather than a
- * second derivation. The rendering escapes each path, so one unspellable
- * path is one line of prose about it and not two.
+ * second derivation. The rendering spells each path through `oneLinePath`
+ * (`src/paths.ts`) — the engine's one rule for a reported path in block text,
+ * which every listing an agent reads goes through — so one unspellable path
+ * is one line of prose about it and not two.
  */
 function unspellableTouched(
   touchedPaths: readonly string[],
@@ -183,7 +186,7 @@ function unspellableTouched(
       `${unspellable.length} touched path(s) carry a newline, which ` +
       `FLUME_TOUCHED_PATHS cannot spell — this gate's command would read ` +
       `one of them as two paths the span never touched`,
-    details: unspellable.map((path) => `  - ${JSON.stringify(path)}`).join("\n"),
+    details: unspellable.map((path) => `  - ${oneLinePath(path)}`).join("\n"),
     failingFiles: [...unspellable],
   };
 }

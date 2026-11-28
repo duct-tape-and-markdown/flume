@@ -21,6 +21,7 @@ import {
   gitPath,
   matchesAny,
   namespacedJoin,
+  oneLinePath,
   plainPath,
   queueFenceViolations,
   resolvePendingDir,
@@ -924,6 +925,28 @@ describe("gitPath — the one host-path-to-git-path rule", () => {
         "second copy is how one surface comes to key a committed path by a " +
         "separator another one does not",
     ).toEqual(["src/paths.ts"]);
+  });
+});
+
+describe("oneLinePath — one reported path, one line of block text", () => {
+  it("a path git can report but a line cannot hold comes back as one recoverable line", () => {
+    // The ordinary path pays nothing: unchanged, and still the spelling a
+    // reader can paste into a command.
+    expect(oneLinePath("src/paths.ts")).toBe("src/paths.ts");
+    expect(oneLinePath("docs/a b/c.md")).toBe("docs/a b/c.md");
+
+    // The two bytes that end a line in block text. Each comes back as one
+    // line — no embedded break anywhere in the answer — and decodes to the
+    // path that went in, so a listing bounded by lines names the real file.
+    for (const path of [
+      "src/two\nlines.ts",
+      "src/carriage\rreturn.ts",
+      "src/both\r\nends.ts",
+    ]) {
+      const spelled = oneLinePath(path);
+      expect(spelled).not.toMatch(/[\n\r]/);
+      expect(JSON.parse(spelled)).toBe(path);
+    }
   });
 });
 
