@@ -38,10 +38,15 @@ export interface AgentInvocation {
    * how a signalled `flume tick` reaches the agent it started.
    *
    * A provider that aborts **takes its whole process tree down and settles on
-   * that tree's exit**, never on the abort itself: the caller releases the
-   * guards over the state root the moment this promise settles, so settling
-   * early hands that root to the next acquirer with a live writer inside it
-   * (spec/loop.md, "The loop lock and the tip claim").
+   * that tree's own ending**, never on the abort itself: the caller releases
+   * the guards over the state root the moment this promise settles, so
+   * settling early hands that root to the next acquirer with a live writer
+   * inside it (spec/loop.md, "The loop lock and the tip claim"). A teardown
+   * that reports it reached nothing — a tree the host already reaped — ends
+   * that wait, since no ending is still owed; the writer such a teardown
+   * cannot reach is a degradation the provider declares at its own site
+   * (`.claude/rules/engineering.md`, *Loud or nothing*), never a settlement
+   * that waits forever for an event nothing pending can produce.
    */
   signal?: AbortSignal;
   /**

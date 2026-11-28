@@ -414,8 +414,10 @@ describe("claudeCode — win32 .cmd shim fallback", () => {
 
 /**
  * The abort half of the seam: an agent invocation runs in its own process
- * group and an abort takes that whole group down, settling on its exit rather
- * than on the abort — `AgentInvocation.signal` (`src/Agent.ts`).
+ * group and an abort takes that whole group down, settling on that group's
+ * `close` rather than on the abort — and settling at once where the teardown
+ * reports it reached nothing, since then no `close` is owed
+ * (`AgentInvocation.signal`, `src/Agent.ts`).
  *
  * Driven against the mocked `node:child_process` like the rest of this file —
  * what a signal aimed at a real process group reaches is
@@ -506,30 +508,88 @@ describe("claudeCode — an aborted invocation takes its tree down", () => {
     });
   });
 
-  it("settles only once the aborted tree has exited, never on the abort itself", async () => {
+  it("an agent abort whose teardown delivered its SIGTERM settles on the tree's close and never on its exit", async () => {
     await withPlatform("linux", async () => {
       const kills = recordKills();
       try {
         const proc = fakeChildProcess();
         spawnMock.mockReturnValueOnce(proc as never);
         const ctrl = new AbortController();
-        let settled = false;
+        let settled: unknown;
         const result = claudeCode()
           .invoke({ cwd: "/tmp", prompt: "p", signal: ctrl.signal })
-          .catch(() => {
-            settled = true;
+          .catch((err: unknown) => {
+            settled = err;
           });
 
         ctrl.abort();
+        // Non-vacuity: this is the delivered arm, so there is an ending still
+        // owed for the settlement below to wait on.
+        expect(kills.sent).toEqual([`-${FAKE_PID} SIGTERM`]);
         await settleTurn();
         // The caller releases the guards over the state root the moment this
         // settles, so a settlement here would be a release over a live
         // writer — the tree has been asked to go and has not gone.
-        expect(settled).toBe(false);
+        expect(settled).toBeUndefined();
 
-        proc.emit("close", null);
+        // The direct child goes, and the invocation still does not: 'exit' is
+        // that child alone, and the tools and MCP servers `claude` spawned
+        // hold the pipes — and so the worktree — until 'close'.
+        proc.signalCode = "SIGTERM";
+        proc.emit("exit", null, "SIGTERM");
+        await settleTurn();
+        expect(settled).toBeUndefined();
+
+        proc.emit("close", null, "SIGTERM");
         await result;
-        expect(settled).toBe(true);
+        expect(settled).toMatchObject({
+          name: "AbortError",
+          code: "ABORT_ERR",
+          ending: { exitCode: null, signal: "SIGTERM" },
+        });
+      } finally {
+        kills.restore();
+      }
+    });
+  });
+
+  it("an agent abort whose teardown reports no SIGTERM delivered settles rather than waiting on a close that cannot come", async () => {
+    await withPlatform("linux", async () => {
+      const kills = recordKills();
+      try {
+        const proc = fakeChildProcess();
+        spawnMock.mockReturnValueOnce(proc as never);
+        const ctrl = new AbortController();
+        let settled: unknown;
+        const result = claudeCode()
+          .invoke({ cwd: "/tmp", prompt: "p", signal: ctrl.signal })
+          .catch((err: unknown) => {
+            settled = err;
+          });
+
+        // `claude` returned while a tool or an MCP server it spawned kept the
+        // pipes open: the host has reaped the direct child, so the group's pid
+        // is no longer this tree's to signal, and the 'close' the grandchild
+        // holds may never come.
+        proc.exitCode = 7;
+        ctrl.abort();
+        await settleTurn();
+
+        // Non-vacuity, and the arm itself: the teardown delivered nothing at
+        // all — the delivered arm is the case above, which settles on 'close'.
+        expect(kills.sent).toEqual([]);
+        // The pre-fix tree discarded the teardown's verdict and waited on
+        // 'close' regardless, so the invocation settled neither way and the
+        // tick hung for its whole budget on an abort it had already decided
+        // (`.claude/rules/engineering.md`, *Loud or nothing*). The ending is
+        // the one the host stated for the child it reaped, which nothing else
+        // on this rejection path states.
+        expect(settled).toMatchObject({
+          name: "AbortError",
+          code: "ABORT_ERR",
+          ending: { exitCode: 7 },
+        });
+        await result;
       } finally {
         kills.restore();
       }

@@ -102,10 +102,12 @@ export interface ClaudeCodeOptions {
  * the dispatcher can surface progress.
  *
  * The process leads its own group (`spawnProcessTree`, `src/processTree.ts`),
- * and an abort takes that whole group down and settles on its exit
+ * and an abort takes that whole group down and settles on its `close`
  * (`AgentInvocation.signal`, `src/Agent.ts`) — `claude` spawns tools and MCP
  * servers of its own, and every one of them writes in the tick's worktree,
- * so the direct child is never the tree.
+ * so the direct child is never the tree. Where the teardown reports it
+ * delivered nothing, that wait is owed to no one and the abort settles at
+ * once (`onAbort` below).
  *
  * A win32 shim spawn failure (`src/spawnShim.ts`) retries once through the
  * shell, which re-parses the argv it is handed. Whether this invocation's
@@ -191,12 +193,44 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
           // an 'error' event, so the promise settled while the tools and MCP
           // servers `claude` spawned were still running under the state root
           // the caller is about to release. Here the abort signals the whole
-          // group and settlement waits for its exit.
+          // group, and settlement waits for that group's 'close' rather than
+          // the direct child's 'exit': 'close' is every writer on the pipes
+          // letting go, so what the wait buys is exactly the guarantee the
+          // release depends on — no writer left under the state root when the
+          // claim over it goes (`spec/loop.md`, *The loop lock and the tip
+          // claim*).
+          //
+          // A teardown that delivered nothing owes that wait to no one. Over
+          // a child the host has already reaped — `claude` returning while a
+          // tool or an MCP server it spawned still holds the pipes open — the
+          // group's pid is the host's to re-hand, so the teardown refuses it
+          // and reports the refusal rather than leaving it to be inferred
+          // ({@link terminateProcessTree}, `src/processTree.ts`). No 'exit'
+          // is owed and the 'close' the grandchild is holding may never come,
+          // so the abort settles here, on the decision already made, carrying
+          // whatever ending the host stated for the child it reaped.
+          //
+          // That grandchild then outlives the invocation, and this is the one
+          // path where this provider returns over a live process its own
+          // spawn started: a declared degradation, bounded by the refusal
+          // immediately above it (`.claude/rules/engineering.md`, *Loud or
+          // nothing*). Nothing of the agent's transcript is substituted — the
+          // invocation reaches the dispatcher as the abort it decided, never
+          // as a result read off output still being written — and the stream
+          // listeners stay attached (discarding what they read) so the pipes
+          // keep draining and the writer cannot wedge on a full one.
           const onAbort = (): void => {
             aborted = true;
-            terminateProcessTree(proc, {
+            const delivered = terminateProcessTree(proc, {
               ...(killGraceMs !== undefined ? { graceMs: killGraceMs } : {}),
             });
+            if (delivered) return;
+            reject(
+              abortError(
+                effective?.reason,
+                statedEnding(proc.exitCode, proc.signalCode),
+              ),
+            );
           };
           effective?.addEventListener("abort", onAbort, { once: true });
           const release = (): void => {
@@ -237,25 +271,15 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
           proc.on("close", (exitCode, signal) => {
             if (abandoned) return;
             release();
-            // Node settles a 'close' with exactly one of the two: a code, or
-            // — posix only — the signal that ended the child. Neither is
-            // substituted for the other, so a signal kill records the signal
-            // rather than a sentinel code no exit ever produced
-            // (`spec/loop.md`, *The no-commit taxonomy*). A close reporting
-            // neither is a child whose ending the host did not state, and the
-            // run refuses rather than inventing one
-            // (`.claude/rules/engineering.md`, *Loud or nothing*).
-            const ending: AgentEnding | undefined =
-              typeof signal === "string"
-                ? { exitCode: null, signal }
-                : typeof exitCode === "number"
-                  ? { exitCode }
-                  : undefined;
+            const ending = statedEnding(exitCode, signal);
             // The tree this invocation started is gone — only now is the
             // abort the caller asked for an accomplished fact, so only now
             // does it settle, as the error the dispatcher classifies as a
             // platform-preempt — carrying the ending the kill produced, which
-            // nothing else on the rejection path states.
+            // nothing else on the rejection path states. A close reporting
+            // neither a code nor a signal leaves that ending unstated, which
+            // the abort rejection carries as absent and the clean path below
+            // refuses outright.
             if (aborted) {
               reject(abortError(effective?.reason, ending));
               return;
@@ -324,6 +348,33 @@ function budgetSettings(budget: BudgetDeclaration): string {
 }
 
 /**
+ * The ending a host stated for this invocation's child, from the pair every
+ * report of one carries: a code, or — posix only — the signal that ended it.
+ * Neither is substituted for the other, so a signal kill records the signal
+ * rather than a sentinel code no exit ever produced (`spec/loop.md`, *The
+ * no-commit taxonomy*). `undefined` is an ending the host did not state,
+ * which each caller refuses or carries as absent rather than inventing one
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * One derivation for the two places the pair is read: a 'close' event's own
+ * arguments on the settling path, and the reaped child's `exitCode` /
+ * `signalCode` on the abort path, which has no event left to read
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*). Both
+ * sources can hand back `undefined` where the type says otherwise — an
+ * emitter settling a 'close' with one argument, a child reaped before node
+ * recorded either field — so the discrimination is on the value, never on
+ * the declared nullability.
+ */
+function statedEnding(
+  exitCode: number | null,
+  signal: NodeJS.Signals | null,
+): AgentEnding | undefined {
+  if (typeof signal === "string") return { exitCode: null, signal };
+  if (typeof exitCode === "number") return { exitCode };
+  return undefined;
+}
+
+/**
  * The rejection an aborted invocation settles with, in the shape Node's own
  * `spawn({ signal })` produced before the teardown above replaced it: `name`
  * and `code` are the two keys a tick's classifier reads
@@ -331,12 +382,15 @@ function budgetSettings(budget: BudgetDeclaration): string {
  * `cause` so a
  * timeout and a stop signal stay distinguishable to a reader.
  *
- * `ending` rides beside them when the abort tore a live process down and the
- * host said how it died: the teardown waits for the child's own 'close', so
- * that ending is in hand exactly where the rejection is minted, and dropping
- * it would leave the preempt record naming the abort with no ending at all
- * (`spec/loop.md`, *The no-commit taxonomy*). Absent for an abort that fired
- * before the spawn, where there is no process and so no ending to state.
+ * `ending` rides beside them whenever the host said how the child died:
+ * read off the 'close' the teardown waited for when the abort tore a live
+ * tree down, and off the reaped child's own fields when the teardown found
+ * nothing left to signal ({@link statedEnding}). Either way it is in hand
+ * exactly where the rejection is minted, and dropping it would leave the
+ * preempt record naming the abort with no ending at all (`spec/loop.md`,
+ * *The no-commit taxonomy*). Absent for an abort that fired before the
+ * spawn, where there is no process and so no ending to state — and for a
+ * child whose ending the host never stated at all.
  *
  * Exported for the one consumer that drives this mint through that classifier
  * rather than re-spelling the keys beside it (`tests/Dispatcher.test.ts`) —
