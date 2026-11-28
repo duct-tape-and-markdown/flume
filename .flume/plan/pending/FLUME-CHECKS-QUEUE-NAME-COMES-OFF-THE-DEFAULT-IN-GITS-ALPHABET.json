@@ -1,0 +1,37 @@
+{
+  "tag": "FLUME-CHECKS-QUEUE-NAME-COMES-OFF-THE-DEFAULT-IN-GITS-ALPHABET",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/cliCheck.ts",
+        "description": "the queue name its five report lines share, taken off the engine's join-built default"
+      },
+      {
+        "path": "tests/cli.test.ts",
+        "description": "the check-output family, whose default-queue cases assert no path prefix at all"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "`flume check` names the queue off the engine's `join`-built default, so on win32 it reports `plan\\pending` where its own help page, docs/CLI.md and the pending gate all state `plan/pending`",
+  "per": {
+    "path": "spec/cli.md",
+    "section": "win32 is a supported host"
+  },
+  "acceptance": "every `flume check` line that names the queue directory spells the engine's own default in git's alphabet on every host, through the fold the engine already ships rather than a second spelling of it, so the verb, the help page and the pending gate name one queue; a chain-declared `pendingDir` is still reported exactly as the chain spelled it",
+  "tests": [],
+  "pins": [],
+  "laneTests": [
+    {
+      "lane": "windows",
+      "title": "flume check names the engine's default queue directory in git's alphabet"
+    }
+  ],
+  "notes": "Probed, node 22: `path.win32.join(\"plan\",\"pending\")` is `plan\\pending`. `pendingRel` (src/cliCheck.ts:51) reaches :58, :63, :74, :99 and :123 unfolded, while the page folds (`PENDING_DIR`, src/cliHelp.ts:586) and the gate's name comes folded off `pendingDirRelAt` (src/pendingLedger.ts:163). docs/CLI.md:210, :236, :243 state those lines with `/`. Nothing reds on posix: the default-queue cases cut the prefix (tests/cli.test.ts:5320, :6904)."
+}
