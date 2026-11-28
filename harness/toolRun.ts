@@ -46,11 +46,32 @@ export interface CapturedRun {
   readonly status: number;
 }
 
-/** How much of the tail of each stream a refusal quotes. */
-const QUOTED_OUTPUT_CHARS = 2000;
+/** How much of each end of a stream a refusal quotes. */
+const QUOTED_END_CHARS = 1000;
 
-const quoted = (stream: string): string =>
-  stream.trim() === "" ? "(nothing)" : stream.slice(-QUOTED_OUTPUT_CHARS);
+/**
+ * One stream, cut at both ends rather than at one.
+ *
+ * A tool's account of a failure puts what failed at its top and the site it
+ * happened at its bottom, with the frames between them long enough to push
+ * the first out of a tail-only quote: vitest's block for one unhandled
+ * rejection is 2.4 KB of stderr whose error line is in the first 100
+ * characters and whose "originated in" line is in the last 500 (measured,
+ * vitest 2.1.9). A quote that keeps one end of that hands the operator a
+ * failure with no site or a site with no failure, which is a refusal that
+ * names nothing actionable. So both ends are kept, with what fell between
+ * them counted where it was dropped; a stream that fits is quoted whole.
+ */
+const quoted = (stream: string): string => {
+  if (stream.trim() === "") return "(nothing)";
+  if (stream.length <= 2 * QUOTED_END_CHARS) return stream;
+  const dropped = stream.length - 2 * QUOTED_END_CHARS;
+  return (
+    `${stream.slice(0, QUOTED_END_CHARS)}\n` +
+    `[… ${dropped} characters dropped …]\n` +
+    `${stream.slice(-QUOTED_END_CHARS)}`
+  );
+};
 
 /**
  * What one run printed, for a refusal whose subject the runner could not

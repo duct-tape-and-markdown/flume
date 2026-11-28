@@ -102,7 +102,7 @@ export interface VitestRunnerOptions {
    *
    * Defaults to nothing stated, which is the suite the consumer's vitest
    * config already describes. The runner adds no argument of its own beyond
-   * what reading a run needs — the reporter flag, and at the base the files
+   * what reading a run needs — the reporter flags, and at the base the files
    * the judge's lines name, which narrow within this scope and never past it
    * (`spec/harness.md`, *The runner interface*).
    *
@@ -444,14 +444,18 @@ function readRun(
   // and reading the report alone there reports a green suite over a run that
   // failed (`.claude/rules/engineering.md`, *Loud or nothing*). A report
   // that already states failures is the ordinary non-zero exit and is read
-  // as those failures.
+  // as those failures. What failed is outside the report, so the account of
+  // it is whatever vitest printed — which is why every spawn here appends a
+  // second reporter to put that account on a stream
+  // ({@link vitestRunner}).
   if (ok && status !== 0) {
     throw new Error(
       `vitest reported a green suite in ${root} but exited ${status} — the ` +
         `report and the process disagree, so what failed is outside the ` +
         `report and there is nothing to rule on. The report it was told to ` +
         `write claims success: ${report.numPassedTests} passed, ` +
-        `${report.numFailedTests} failed. ` +
+        `${report.numFailedTests} failed. What it refused over is in its own ` +
+        `output below — an unhandled error names the file it originated in. ` +
         lastOutput(run),
     );
   }
@@ -599,13 +603,27 @@ export function vitestRunner(options: VitestRunnerOptions = {}): RunnerFactory {
   const invoke = options.invoke ?? resolveVitest;
   const scope = options.scope ?? [];
   // What every spawn here appends to the declared invocation, in one place
-  // because it is one decision: what reading the run needs — the reporter,
-  // and the file it is told to write — and then the consumer's declared
-  // scope. A base run appends the judge's files after it, so the narrowing
-  // lands inside the scope rather than beside it.
+  // because it is one decision: what reading the run needs — the reporters,
+  // and the file the first of them is told to write — and then the
+  // consumer's declared scope. A base run appends the judge's files after
+  // it, so the narrowing lands inside the scope rather than beside it.
+  //
+  // Two reporters, because the report answers only half of what reading a
+  // run needs. Vitest's unhandled-error check is what sets the exit code a
+  // green report can contradict ({@link readRun}), and its account of that
+  // error is in no field of the JSON report; under `--reporter=json` alone
+  // both streams carry nothing but `JSON report written`, so the refusal
+  // would name a disagreement and no site. A second reporter puts vitest's
+  // own `Unhandled Errors` block — the error, the frame it was raised at,
+  // the file it originated in — on stderr, where every refusal here already
+  // quotes the run (`lastOutput`, `harness/toolRun.ts`). Measured, vitest
+  // 2.1.9. `dot` is the quietest of them that prints the block; what it
+  // prints beside it is a line per test file, and it writes no file, so the
+  // report read back is still the one the JSON reporter was told to write.
   const readingAndScope = (reportFile: string): string[] => [
     "--reporter=json",
     `--outputFile=${reportFile}`,
+    "--reporter=dot",
     ...scope,
   ];
 

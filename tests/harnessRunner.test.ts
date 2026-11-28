@@ -325,6 +325,20 @@ const toldReport = (args: readonly string[]): string => {
   return flag.slice("--outputFile=".length);
 };
 
+/**
+ * The flags an operation appends for its own reading, in the order the runner
+ * appends them and against the file that spawn told vitest to write
+ * (`harness/vitestRunner.ts`). Spelled once, because the order is one
+ * decision every case pinning an argument list asserts: the JSON reporter and
+ * the file it writes, then the second reporter whose only job is to put
+ * vitest's account of an unhandled error on a stream.
+ */
+const readingFlags = (args: readonly string[]): string[] => [
+  "--reporter=json",
+  `--outputFile=${toldReport(args)}`,
+  "--reporter=dot",
+];
+
 /** One recording stand-in: what a case declares, and what it observed. */
 interface Recording {
   /** The temp directory holding the stand-in and its log. */
@@ -684,19 +698,14 @@ describe("the vitest runner", () => {
       expect(base.names[0]!.carried).toBe(true);
 
       // Every run, not just the first: both operations spawn with the scope
-      // the declaration stated, immediately after the two flags the runner
-      // adds for its own reading — the reporter, and the file it told vitest
-      // to write the report to.
+      // the declaration stated, immediately after the flags the runner adds
+      // for its own reading.
       const spawns = await rec.spawns();
       expect(spawns).toHaveLength(2);
       for (const args of spawns) {
         const appended = args.slice(rec.reaching.length);
-        expect(appended.slice(0, 3 + SCOPE.length)).toEqual([
-          "run",
-          "--reporter=json",
-          `--outputFile=${toldReport(appended)}`,
-          ...SCOPE,
-        ]);
+        const expected = ["run", ...readingFlags(appended), ...SCOPE];
+        expect(appended.slice(0, expected.length)).toEqual(expected);
       }
     } finally {
       await rm(rec.dir, { recursive: true, force: true });
@@ -729,8 +738,7 @@ describe("the vitest runner", () => {
       expect(spawns).toHaveLength(1);
       expect(spawns[0]!.slice(rec.reaching.length)).toEqual([
         "run",
-        "--reporter=json",
-        `--outputFile=${toldReport(spawns[0]!)}`,
+        ...readingFlags(spawns[0]!),
         ...SCOPE,
         "tests/widget.test.ts",
       ]);
@@ -752,17 +760,12 @@ describe("the vitest runner", () => {
       expect(r.names[0]!.carried).toBe(true);
 
       // A consumer stating no scope gets the invocation it declared plus the
-      // two flags reading the run needs — nothing that widens or narrows what
-      // its vitest config collects.
+      // flags reading the run needs — nothing that widens or narrows what its
+      // vitest config collects.
       const spawns = await rec.spawns();
       expect(spawns).toHaveLength(1);
       const file = toldReport(spawns[0]!);
-      expect(spawns[0]).toEqual([
-        ...rec.reaching,
-        "run",
-        "--reporter=json",
-        `--outputFile=${file}`,
-      ]);
+      expect(spawns[0]).toEqual([...rec.reaching, "run", ...readingFlags(spawns[0]!)]);
 
       // And the file is the runner's own: absolute, outside the tree the run
       // happened in — a report written beside the consumer's suite is a file
@@ -1367,6 +1370,52 @@ describe("the vitest runner", () => {
       expect(refusal!.message).toContain("but exited 1");
       expect(refusal!.message).toContain(solo);
       expect(refusal!.message).toContain("claims success: 1 passed, 0 failed");
+    } finally {
+      await rm(solo, { recursive: true, force: true });
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("a report-over-exit disagreement's refusal names the unhandled error vitest reported", async () => {
+    const solo = await soloProject("unhandled-named", UNHANDLED_TEST);
+    try {
+      // The premise, off the real writer through the spawn the reading flags
+      // used to make: the JSON reporter alone, writing its report to a told
+      // file. The report it writes claims success over a non-zero exit —
+      // this is the arm, not a run where nothing went wrong — and its
+      // account of what vitest refused over is in no field of that report
+      // and on neither stream, so a refusal quoting that run could name a
+      // disagreement and nothing else. A vitest that starts printing the
+      // block under this reporter alone reds here, which is the signal the
+      // second reporter the runner appends has stopped being load-bearing.
+      const premiseReport = join(solo, "premise.json");
+      const invocation = resolveVitest(solo);
+      const premise = await captureRun(
+        invocation.command,
+        [...invocation.args, "run", "--reporter=json", `--outputFile=${premiseReport}`],
+        solo,
+      );
+      expect(premise.status).not.toBe(0);
+      const written = JSON.parse(await readFile(premiseReport, "utf8")) as {
+        success: boolean;
+      };
+      expect(written.success).toBe(true);
+      expect(premise.stdout + premise.stderr).not.toContain("nobody awaited this");
+
+      const refusal = await runner
+        .run(["passes while a rejection nobody awaited goes unhandled"], solo)
+        .then(
+          () => undefined,
+          (err: unknown) => err as Error,
+        );
+
+      // What the refusal carries beyond the disagreement itself: vitest's own
+      // account of the error it refused over, and the file that error
+      // originated in — so a build tick reading a reverted span's log has a
+      // site to open rather than a green report and a status.
+      expect(refusal).toBeInstanceOf(Error);
+      expect(refusal!.message).toContain("but exited 1");
+      expect(refusal!.message).toContain("nobody awaited this");
+      expect(refusal!.message).toContain("tests/solo.test.ts");
     } finally {
       await rm(solo, { recursive: true, force: true });
     }
