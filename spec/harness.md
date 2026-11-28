@@ -99,9 +99,12 @@ standard, including any lens beyond their own sections, and the procedure is
 the package's.
 
 - **The frontier is read off git.** Commits past the stamp that touch the
-  domain put their modules in it. A commit that touches a posture page puts the
+  domain put their modules in it. A range that changes a posture phrase puts the
   whole domain in it, because a changed phrase has been applied to nothing yet,
-  and the window carries the lines each touched page changed.
+  and the window carries the lines each touched page changed. A line moved word
+  for word from one declared posture page to another changes no phrase, so a
+  range whose posture edits are only such moves arms nothing; a line arriving
+  from, or leaving to, a page outside the declared set is a change.
   Spec lines a commit deleted put every site still asserting them in it,
   searched once per rotation behind a cursor of their own.
 - **A neighborhood is a frontier module read with its immediate imports.** A
