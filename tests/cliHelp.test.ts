@@ -41,6 +41,13 @@ import {
 } from "../src/paths.ts";
 import { harnessInit } from "../harness/index.ts";
 import { SESSIONS_REL } from "../harness/ignores.ts";
+import {
+  DECLARATION_REL,
+  NOTE_DIR_RELS,
+  PROTOCOL_REL,
+  QUESTIONS_DIR_REL,
+  RECORD_DIR_NAMES,
+} from "../harness/layout.ts";
 import { entryFileName, type PendingEntry } from "../src/PendingSchema.ts";
 import { goalRows } from "../src/queueGoals.ts";
 import {
@@ -3576,9 +3583,11 @@ describe("the Goals row's two prose copies against the row goalRows renders (THE
  * could go on stating a path nothing writes, and a page's source could go
  * back to spelling one, with every lane green either way.
  *
- * Two pins, one scan. The page's spellings are read against the vocabulary
- * the layout's **owners** declare — the engine's path record plus its names
- * for a path outside that record (`CHAIN_MODULE_NAME`,
+ * Two claims. The literal half is read over the help modules' own source in
+ * both alphabets a name arrives in — under the state root, and bare, where
+ * only an owner's table says what the name is. The page's spellings are read
+ * against the vocabulary the layout's **owners** declare — the engine's path
+ * record plus its names for a path outside that record (`CHAIN_MODULE_NAME`,
  * `DEFAULT_PENDING_REL`), and the package's session capture dir
  * (`SESSIONS_REL`) beside whatever adoption really writes under the root. The
  * adoption half is driven, never listed: `harnessInit` over a temporary
@@ -3780,27 +3789,81 @@ it("no state-root path the CLI help pages render is spelled as a literal in thei
   expectNoFindings(spelled);
 });
 
-it("the queue directory the CLI help pages state comes off the engine's own default rather than a literal in their source", async () => {
-  // The default as a page states it: the fold is the shipped one, so this
-  // reader is looking for the spelling a page really carries on this host
-  // (`PENDING_DIR`, `src/cliHelp.ts`).
-  const stated = gitPath(DEFAULT_PENDING_REL);
+/**
+ * Every name an owner's own table holds for a file or directory flume writes
+ * — the engine's root entries, its queue default and its name for the chain
+ * module (`STATE_ROOT_NAMES`, `DEFAULT_PENDING_REL`, `CHAIN_MODULE_NAME`,
+ * `src/paths.ts`), and the package's plan layout, record homes, adoption
+ * skeleton and capture dir (`harness/layout.ts`, `SESSIONS_REL`,
+ * `harness/ignores.ts`) — each read off the table rather than listed here.
+ *
+ * Folded, because a name the engine composed for the fs calls that take it
+ * arrives in the host's alphabet on win32, where a page states paths in git's
+ * (`PENDING_DIR`, `src/cliHelp.ts`).
+ */
+const OWNED_NAMES: readonly string[] = [
+  ...Object.values(STATE_ROOT_NAMES),
+  DEFAULT_PENDING_REL,
+  CHAIN_MODULE_NAME,
+  QUESTIONS_DIR_REL,
+  PROTOCOL_REL,
+  DECLARATION_REL,
+  ...NOTE_DIR_RELS,
+  ...RECORD_DIR_NAMES,
+  SESSIONS_REL,
+].map(gitPath);
 
-  // Vacuity pin: the pages that name the queue are the judged subject, and a
-  // scan over pages none of which states it would resolve nothing. The
-  // state-root scan beside this one cannot stand in: these pages spell the
-  // queue bare, without the root that scan keys on.
+/**
+ * Whether a name is a spelling the copy an operator reads cannot collide
+ * with: a path of more than one segment, or a stem carrying an extension.
+ *
+ * The cut the scan below declares for itself, because the owners' tables also
+ * hold names that are ordinary words — a loop is stopped, a phase is held, a
+ * tick is awake — and a reader keying on those over prose written for an
+ * operator reports the sentence as a restated literal. So the bare-name half
+ * runs over the names a sentence cannot say by accident, and the words stay
+ * the composer's own discipline. An extension standing alone (`RECORD_EXT`,
+ * `harness/layout.ts`) is no name at all and fails the stem.
+ */
+const unmistakableName = (name: string): boolean =>
+  name.includes("/") || /^[^./]+\.[^/]+$/.test(name);
+
+/** Whether `prose` states `name` anywhere the state root does not precede it. */
+function statesBare(prose: string, name: string): boolean {
+  const rooted = `${STATE_ROOT_DIRNAME}/`;
+  for (let at = prose.indexOf(name); at !== -1; at = prose.indexOf(name, at + 1)) {
+    if (!prose.slice(0, at).endsWith(rooted)) return true;
+  }
+  return false;
+}
+
+it("no owned name the CLI help pages state without the state root is spelled as a literal in their own source", async () => {
+  const named = OWNED_NAMES.filter(unmistakableName);
+  // Vacuity pin: the cut above is this scan's own, so a cut that admitted
+  // nothing would leave every line below green over an empty vocabulary.
+  expect(named, "the owners' tables hold no unmistakable name").not.toEqual([]);
+
+  // Vacuity pin: the pages really do state names off those tables without the
+  // root, so the empty verdict below is a composer reading an owner rather
+  // than a reader with nothing to find. The state-root scan above cannot
+  // stand in for this one: a bare name carries no root for its pattern to key
+  // on, which is how `chain.ts` went on being spelled beside the composed
+  // paths of the page that states it.
   expect(
-    shippedHelpPages()
-      .filter((page) => page.text.includes(stated))
-      .map((page) => page.name),
-    "no help page states the queue directory",
+    shippedHelpPages().flatMap((page) =>
+      named
+        .filter((name) => statesBare(page.text, name))
+        .map((name) => `${page.name}: ${name}`),
+    ),
+    "no help page states an owned name without the state root",
   ).not.toEqual([]);
 
   const spelled: string[] = [];
   for (const [module, source] of await helpModuleSources()) {
     for (const [at, line] of source.split("\n").entries()) {
-      if (line.includes(stated)) spelled.push(`${module}:${at + 1}`);
+      for (const name of named) {
+        if (line.includes(name)) spelled.push(`${module}:${at + 1}: ${name}`);
+      }
     }
   }
   expectNoFindings(spelled);
