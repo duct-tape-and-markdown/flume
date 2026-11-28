@@ -1,0 +1,31 @@
+{
+  "tag": "A-GATE-DEADLINES-REFUSAL-WAITS-FOR-THE-CHILD-IT-SIGNALLED",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/gateDeadline.ts",
+        "description": "the breach: settle on the signalled child's exit, and the header's close-vs-exit rationale"
+      },
+      {
+        "path": "tests/builtinGates.test.ts",
+        "description": "the gate-deadline cases, where the ordering case lands"
+      }
+    ]
+  },
+  "summary": "a gate deadline rejects the instant it signals, so the gate returns over a live child holding the gate's cwd \u2014 win32 then refuses every removal of that tree",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "The fix lands at the mechanism"
+  },
+  "acceptance": "a reached gate deadline refuses only once the child it signalled has ended, bounded by the SIGKILL the same timer armed, and the windows lane's gate-deadline case tears its fixture down clean",
+  "tests": [
+    "a gate deadline's refusal arrives only after the killed child has exited"
+  ],
+  "pins": [
+    "a gate deadline whose child is already gone refuses without waiting for an exit it will never see"
+  ],
+  "notes": "The sibling ships this shape: `abortAtCap` (`src/Prompt.ts:938`) signals, then rejects at the child's `exit`, so a render never returns while a process it signalled holds the tick's cwd; pinned by tests/Prompt.test.ts's \"rejects only after its killed child has exited\". `terminateProcessTree`'s boolean is documented as this caller's instrument \u2014 whether that `exit` is still owed. The header's objection is to `close`, which a grandchild withholds; the child's `exit` is bounded by the grace."
+}

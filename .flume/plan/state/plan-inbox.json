@@ -1,8 +1,10 @@
 {
   "drainedRuns": {
     "windows": {
-      "run": "34619272992",
-      "titles": []
+      "run": "46199111458",
+      "titles": [
+        "shellGate under a chain-declared gate deadline > a gate child that outlives the declared deadline is killed and its gate fails naming the deadline"
+      ]
     },
     "posix": {
       "run": "46055881285",
