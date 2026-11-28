@@ -271,12 +271,18 @@ describe("terminateProcessTree — the escalation bounds the wait", () => {
       try {
         // The instrument's control, first: the same call over a live child
         // does arm, so the count of zero below is the guard refusing rather
-        // than a clock this module never reaches.
-        terminateProcessTree(live, { graceMs: SHORT_GRACE_MS });
+        // than a clock this module never reaches. The return value is the
+        // same verdict said out loud, for a caller that settles on the
+        // `exit` only a delivered signal still owes it (`src/Prompt.ts`).
+        expect(terminateProcessTree(live, { graceMs: SHORT_GRACE_MS })).toBe(
+          true,
+        );
         expect(armings).toHaveBeenCalledTimes(1);
         armings.mockClear();
 
-        terminateProcessTree(child, { graceMs: SHORT_GRACE_MS });
+        expect(terminateProcessTree(child, { graceMs: SHORT_GRACE_MS })).toBe(
+          false,
+        );
         expect(armings).not.toHaveBeenCalled();
       } finally {
         armings.mockRestore();

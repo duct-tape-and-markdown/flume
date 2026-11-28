@@ -173,6 +173,16 @@ export function signalProcessTree(
  * immediately — the caller settles on the child's own `exit`, which is what
  * proves the tree is gone rather than merely asked to go.
  *
+ * The return value is {@link signalProcessTree}'s own: whether the SIGTERM
+ * was delivered, and so whether that `exit` is still owed. `false` is a tree
+ * that was already gone — no pid, the child reaped, the group `ESRCH` — and
+ * over a reaped child it is also the only answer available, since the
+ * leader's pid is the host's to re-hand
+ * (`.claude/rules/platform-facts.md`, *A reaped pid returns to the host's
+ * allocation pool*). A caller that settles on `exit` reads it here rather
+ * than re-deriving the reaped-child predicate beside this module
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ *
  * The escalation timer is cleared at that `exit`, so a tree with the default
  * disposition never pays the grace, and the SIGKILL can never land on a pid
  * that is no longer this tree's (`.claude/rules/platform-facts.md`, *A reaped
@@ -188,11 +198,12 @@ export function signalProcessTree(
 export function terminateProcessTree(
   child: ChildProcess,
   opts: { graceMs?: number; reach?: SignalReach } = {},
-): void {
+): boolean {
   const reach = opts.reach ?? "tree";
-  if (!signalProcessTree(child, "SIGTERM", reach)) return;
+  if (!signalProcessTree(child, "SIGTERM", reach)) return false;
   const escalate = setTimeout(() => {
     signalProcessTree(child, "SIGKILL", reach);
   }, opts.graceMs ?? DEFAULT_KILL_GRACE_MS);
   child.once("exit", () => clearTimeout(escalate));
+  return true;
 }

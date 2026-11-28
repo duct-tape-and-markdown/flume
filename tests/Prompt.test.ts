@@ -788,6 +788,50 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
     expect(err.failures[0]!.stderr).toContain("exceeded");
   }, SPAWN_BUDGET_MS);
 
+  /**
+   * The other order: `sh` backgrounds its writer and returns, so it is reaped
+   * before a byte of the flood reaches node, and the crossing is decided with
+   * no `exit` left to settle on. The `sleep` is what fixes the order rather
+   * than racing it — node delivers the child's `exit` within a tick of the
+   * SIGCHLD, so a writer that waits a whole second cannot cross the cap
+   * first; `exitCode` below is what proves the order the case claims.
+   *
+   * Its own budget, well under the file's: the defect is a render that
+   * settles neither way, so a regression pays whatever timeout it is handed
+   * and `SPAWN_BUDGET_MS` would hand it two minutes.
+   */
+  const CAP_PAST_EXIT = "cd / ; { sleep 1 ; head -c 5000000 /dev/zero ; } &";
+  const CAP_PAST_EXIT_BUDGET_MS = 20_000;
+
+  it("a cap overrun decided after `sh` has exited refuses rather than leaving the render unsettled", async () => {
+    let caught: unknown;
+    try {
+      await render(`value=!\`${CAP_PAST_EXIT}\`\n`);
+    } catch (err) {
+      caught = err;
+    }
+
+    // The pre-fix tree decided this refusal and settled nothing: `abortAtCap`
+    // set `decided`, the teardown signalled a reaped child's group and so
+    // reached nothing, `exit` had already fired, and `close` returns early on
+    // `decided` — the render neither resolved nor rejected and the tick hung
+    // on a refusal it had already made (`.claude/rules/engineering.md`,
+    // *Loud or nothing*).
+    expect(caught).toBeInstanceOf(InlineExecRenderError);
+    const err = caught as InlineExecRenderError;
+    expect(err.failures).toHaveLength(1);
+    expect(err.failures[0]!.cmd).toBe(CAP_PAST_EXIT);
+    expect(err.failures[0]!.stderr).toContain("exceeded");
+
+    // Non-vacuity, and the order itself: a clean 0 is `sh` returning of its
+    // own accord. Had the crossing beaten the exit, the teardown would have
+    // signalled a live leader and this child would read a SIGTERM instead —
+    // which is the case above, not this one.
+    expect(spawnMock.mock.results).toHaveLength(1);
+    const child = spawnMock.mock.results[0]!.value as ReturnType<typeof spawn>;
+    expect(child.exitCode).toBe(0);
+  }, CAP_PAST_EXIT_BUDGET_MS);
+
   // Skipped on win32 out loud rather than silently: there is no process group
   // to spawn into and SIGTERM maps to TerminateProcess, so the writer `sh`
   // forked is unreachable by design there (`src/processTree.ts`), and this is

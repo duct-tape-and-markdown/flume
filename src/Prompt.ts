@@ -772,7 +772,7 @@ function runInlineExec(
 
     // The cap overrun takes the span's whole tree down and then waits for the
     // `sh` it signalled to exit, so the render never returns while a process
-    // it started is still alive holding the tick's cwd open; the wait is
+    // it signalled is still alive holding the tick's cwd open; the wait is
     // bounded by that teardown's own SIGKILL escalation. The refusal settles
     // on `exit` and not on `close`: `close` needs every writer on the pipes to
     // let go of them, and the writer `sh` forked outlives a signal that
@@ -782,11 +782,28 @@ function runInlineExec(
     // (`.claude/rules/engineering.md`, *Loud or nothing*). The stream
     // listeners stay attached past `decided` (discarding what they read) so
     // the pipes keep draining and the dying child cannot block on a full one.
+    //
+    // A crossing decided *after* `sh` has exited is the other order, and it
+    // has no `exit` left to settle on: `sh` backgrounds its writer and
+    // returns, and the writer floods a pipe its reaped parent no longer
+    // holds. The teardown reports that state rather than leaving it to be
+    // inferred — it refuses a reaped child's group, whose pid the host is
+    // free to re-hand ({@link terminateProcessTree}) — so the refusal
+    // settles here, on the decision itself, and the span reaches the caller
+    // as a failure in either order.
+    //
+    // The writer is then out of reach, and this is the one path where the
+    // render returns over a live process the span started: a declared
+    // degradation, bounded by the refusal immediately above it. Nothing of
+    // the span's output is substituted and the render aborts whole
+    // (`.claude/rules/engineering.md`, *Loud or nothing*), so what survives
+    // is a stray writer on a pipe no one reads, never a prompt built over
+    // output that never resolved.
     const abortAtCap = (err: Error): void => {
       if (decided) return;
       decided = true;
       capOverrun = err;
-      terminateProcessTree(child);
+      if (!terminateProcessTree(child)) reject(err);
     };
 
     const capture =
