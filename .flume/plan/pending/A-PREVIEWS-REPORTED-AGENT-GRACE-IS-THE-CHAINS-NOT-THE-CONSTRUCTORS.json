@@ -1,0 +1,22 @@
+{
+  "tag": "A-PREVIEWS-REPORTED-AGENT-GRACE-IS-THE-CHAINS-NOT-THE-CONSTRUCTORS",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the preview path is already driven here; the grace read lands beside it"
+      }
+    ]
+  },
+  "summary": "pin the grace a preview reports against the chain it loaded, which the render path's rebind now answers and nothing asserts",
+  "per": {
+    "path": "spec/chain.md",
+    "section": "Supervisor policy is a chain-overridable default"
+  },
+  "acceptance": "a preview over a chain declaring killGraceMs reports that grace, and the case reds when the rebind is dropped",
+  "pins": [
+    "a preview reports the chain's declared agent kill grace rather than the constructor's fallback"
+  ],
+  "notes": "The rebind shipped inside THE-INLINE-EXEC-TEARDOWN-ESCALATES-ON-THE-GRACE-THE-CHAIN-DECLARED as one line beside three siblings, so no test rode it, and the cite calls killGraceMs a per-tick read. Latent until that entry gave the preview's own teardown a consumer. Nothing asserts it today — tests/cli.test.ts names it in prose only. A pin, not a test: the fix is on the base."
+}

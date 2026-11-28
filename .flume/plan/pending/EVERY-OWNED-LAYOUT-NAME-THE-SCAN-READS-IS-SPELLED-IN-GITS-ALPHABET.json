@@ -1,0 +1,22 @@
+{
+  "tag": "EVERY-OWNED-LAYOUT-NAME-THE-SCAN-READS-IS-SPELLED-IN-GITS-ALPHABET",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/cliHelp.test.ts",
+        "description": "the owners' tables are assembled here; the lane case reads that list before the fold"
+      }
+    ]
+  },
+  "summary": "the owned-name scan's fold drops a name an owner composed with the host separator out of its judged set on the windows lane instead of redding",
+  "per": { "path": "spec/cli.md", "section": "win32 is a supported host" },
+  "acceptance": "a name any owner's table spells with the host separator reds the windows lane rather than leaving the help-page vocabulary one member short",
+  "laneTests": [
+    {
+      "lane": "windows",
+      "title": "every name the owners' tables hold is spelled in git's alphabet"
+    }
+  ],
+  "notes": "FLUME-CHECKS-QUEUE-NAME-COMES-OFF-THE-DEFAULT-IN-GITS-ALPHABET shipped with no tests[] line because the two alphabets are one string on posix; the lane is the only form that exists. The fold stays — dropping it is the silent half, as its own doc says — and what is missing is the assertion at the owners: the cut keys a multi-segment name on '/', so a join-composed name fails the cut rather than the scan."
+}
