@@ -1780,4 +1780,36 @@ describe("renderPrompt — Phase.promptDataKeys neutralizes substituted spans (P
     expect(out).toContain(`${value}\``);
     expect(spawnMock).not.toHaveBeenCalled();
   }, SPAWN_BUDGET_MS);
+
+  // The shadow the fence alone could not cover: a match is consumed where it
+  // is found, so a value's unclosed opener ends one at the next backtick in
+  // the text — the opener of a span the template wrote alone — and dropping
+  // the straddle afterwards leaves that span rendered as text. Collapsing the
+  // value for the scan is what gives the template its span back.
+  it("a template-authored inline-exec span runs though a declared data value before it leaves a backtick unclosed", async () => {
+    const body = `cited: {{SECTION}}\nthen ${span("echo live")}\n`;
+    const value = `a cited line says ${BANG}\`echo pwned`;
+
+    // Non-vacuity, in the direction the title claims: over the substituted
+    // text the engine's own grammar finds one match, it is the value's
+    // straddle, and it has swallowed the template span's opener — so the span
+    // this case is about is not among the matches at all.
+    const found = spans(body.replace("{{SECTION}}", value));
+    expect(found).toHaveLength(1);
+    expect(found[0]![1]).toContain("echo pwned");
+    expect(found[0]![1]!.endsWith(`then ${BANG}`)).toBe(true);
+
+    const out = await renderWith({
+      body,
+      args: { SECTION: value },
+      dataKeys: ["SECTION"],
+    });
+
+    // The template's span was evaluated: its stdout stands where it was
+    // written. And the value is still the bytes its author wrote — nothing it
+    // carries ran, and the collapse reached the scan only.
+    expect(out).toContain("then live");
+    expect(out).toContain(`cited: ${value}`);
+    expect(spawnMock).toHaveBeenCalledOnce();
+  }, SPAWN_BUDGET_MS);
 });

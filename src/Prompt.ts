@@ -690,20 +690,85 @@ function substitutePlaceholders(
 }
 
 /**
- * Whether the inline-exec span at `[start, end)` reads any byte a declared
- * data value contributed — the whole of what stage 2 asks of stage 1's
- * regions, and the reason the match is tested rather than its command alone:
- * a span whose opener came from the value is the value running, whichever
- * side of it the command text sits on. Both sides are half-open, so
- * adjacency is not an overlap — a span ending exactly where a data value
- * begins commands none of it.
+ * The single character a declared data value contributes to stage 2's scan
+ * ({@link dataShadowedScan}). U+0000 carries no grammar: it is neither a
+ * backtick nor a `!`, and it is not whitespace a `!` could reach a backtick
+ * across, so no match can be opened, closed, or extended by it.
  */
-function readsData(
-  start: number,
-  end: number,
+const DATA_SHADOW = "\0";
+
+/**
+ * Stage 1's output with every declared data region collapsed to one
+ * {@link DATA_SHADOW}, and the map back to the offsets it collapsed.
+ */
+interface ShadowedScan {
+  /** The text stage 2 matches over. */
+  readonly text: string;
+  /** The offset in stage 1's output that `offset` in {@link text} names. */
+  rawOffset(offset: number): number;
+  /**
+   * Whether `[start, end)` of {@link text} reads a collapsed region — the
+   * whole of what stage 2 asks of stage 1's regions, and the reason the match
+   * is tested rather than its command alone: a span whose opener came from the
+   * value is the value running, whichever side of it the command text sits on.
+   * The range is half-open, so adjacency is not a read — a span ending exactly
+   * where a data value begins commands none of it.
+   */
+  readsData(start: number, end: number): boolean;
+}
+
+/**
+ * Collapse what the declared data values contributed, so stage 2 matches over
+ * a text only the template's own bytes can shape.
+ *
+ * Stage 2 cannot match over stage 1's output and sort the straddles out
+ * afterwards, because a match is consumed where it is found: a value's
+ * unclosed backtick ends a match at the *next* backtick in the text, which can
+ * be the opener of a span the template authored alone — and `matchAll` never
+ * offers that span, so dropping the straddle leaves it rendered as text,
+ * neither evaluated nor refused. Collapsed, a value's bytes reach the scan's
+ * grammar not at all: which spans match is a fact about the template, and each
+ * one is evaluated or refuses the render (spec/prompt.md, *The render
+ * pipeline*).
+ *
+ * One character rather than none, because a region that vanished would join
+ * the bytes on either side of it into a span neither side wrote. Nothing is
+ * rewritten for the agent: the scan is a scratch text, and every match is
+ * spliced back into stage 1's own bytes through {@link ShadowedScan.rawOffset}.
+ */
+function dataShadowedScan(
+  raw: string,
   dataRegions: readonly DataRegion[],
-): boolean {
-  return dataRegions.some((r) => r.start < end && start < r.end);
+): ShadowedScan {
+  // Stage 1 reports its regions in template order, so they arrive ascending
+  // and disjoint and one pass over them is enough.
+  const segments: { scan: number; raw: number }[] = [{ scan: 0, raw: 0 }];
+  const shadows: number[] = [];
+  let text = "";
+  let cursor = 0;
+  for (const region of dataRegions) {
+    text += raw.slice(cursor, region.start);
+    shadows.push(text.length);
+    text += DATA_SHADOW;
+    cursor = region.end;
+    segments.push({ scan: text.length, raw: cursor });
+  }
+  text += raw.slice(cursor);
+
+  return {
+    text,
+    rawOffset(offset) {
+      let segment = segments[0]!;
+      for (const candidate of segments) {
+        if (candidate.scan > offset) break;
+        segment = candidate;
+      }
+      return segment.raw + (offset - segment.scan);
+    },
+    readsData(start, end) {
+      return shadows.some((at) => start <= at && at < end);
+    },
+  };
 }
 
 /** One inline-exec span that failed to resolve — its command text and stderr. */
@@ -752,17 +817,18 @@ async function evaluateInlineExec(
   killGraceMs: number | undefined,
 ): Promise<string> {
   const raw = substituted.text;
+  // Matched over the shadowed scan, never over stage 1's own output: what a
+  // declared value carries cannot decide which spans the template gets
+  // (`dataShadowedScan`).
+  //
   // Collect all matches first so we can run them in parallel — minus every
   // span that reads a declared data value, which is left standing as the text
   // it already is. Skipped, never rewritten: the command text is what the
   // prompt exists to show the agent, and a span that never runs cannot refuse
   // the render either (spec/prompt.md, *The render pipeline*).
-  //
-  // A value's unbalanced backtick can still end a match early and so shadow a
-  // later span the template authored alone; that span renders as its own text,
-  // which the agent reads, and nothing the value carries runs.
-  const matches = [...raw.matchAll(INLINE_EXEC_RE)].filter(
-    (m) => !readsData(m.index!, m.index! + m[0].length, substituted.dataRegions),
+  const scan = dataShadowedScan(raw, substituted.dataRegions);
+  const matches = [...scan.text.matchAll(INLINE_EXEC_RE)].filter(
+    (m) => !scan.readsData(m.index!, m.index! + m[0].length),
   );
   if (matches.length === 0) return raw;
 
@@ -791,11 +857,13 @@ async function evaluateInlineExec(
 
   // Replace by walking the original string with computed offsets — multiple
   // matches with the same text would otherwise alias on naive String.replace.
+  // A match that reads no region holds no shadow, so its scan offsets map back
+  // to a run of stage 1's own bytes of the same length.
   let out = "";
   let cursor = 0;
   for (let i = 0; i < matches.length; i++) {
     const m = matches[i]!;
-    const start = m.index!;
+    const start = scan.rawOffset(m.index!);
     out += raw.slice(cursor, start) + (results[i] as Extract<InlineExecOutcome, { ok: true }>).replacement;
     cursor = start + m[0].length;
   }
