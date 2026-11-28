@@ -77,6 +77,7 @@ import {
   trimRenderedPrompts,
 } from "../src/renderedPrompts.ts";
 import {
+  DEFAULT_PENDING_REL,
   defaultStateRoot,
   invocationsPath,
   loopLockPath,
@@ -127,6 +128,8 @@ import type {
   WorktreeSetupContext,
 } from "../src/Phase.ts";
 import {
+  CORE_ENTRY_FIELDS,
+  DEFAULT_MAX_ENTRY_DEPTH,
   entryFileName,
   parsePendingQueue,
   TAG_MAX_LENGTH,
@@ -5085,6 +5088,182 @@ describe("Dispatcher — a preview's grace comes off the chain it loaded", () =>
     expect(preview.phaseName).toBe("plan");
     expect(preview.prompt).toContain("dummy prompt");
     expect(dispatcher.agentKillGraceMs).toBe(DECLARED_GRACE_MS);
+  });
+});
+
+/**
+ * The other three per-tick rebinds `render` takes off the chain it just
+ * loaded, beside the grace above: the queue directory the ledger read
+ * descends (`Chain.pendingDir`), the extension that parse composes
+ * (`Chain.entryExtension`), and the depth cap it judges the forest against
+ * (`Chain.maxEntryDepth`). All three reach the read through `ledgerCtx`, and
+ * a preview missing any of them answers off the engine's own defaults — a
+ * pickable set out of a directory this chain's tick never reads, a strict
+ * core parse over entries it declared fields for, a cap it narrowed.
+ *
+ * Each case is the contrast, not the value: the queue on disk is one queue,
+ * and what differs between the two renders over it is the declaration alone
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ */
+describe("Dispatcher — a preview's queue read comes off the chain it loaded", () => {
+  /**
+   * Write `entries` as one JSON file each under `<repo>/.flume/<rel>` and
+   * commit them: every read a preview acts on resolves the committed tip
+   * (spec/pending.md, *Dispatch reads come from the tip, not the tree*), and
+   * the queue directory is the one thing these cases vary, so the fixture
+   * takes it rather than `writePending`'s hardcoded default.
+   */
+  async function commitQueueAt(
+    rel: string,
+    entries: PendingEntry[],
+  ): Promise<void> {
+    const dir = join(fx.repo, ".flume", ...rel.split("/"));
+    await mkdir(dir, { recursive: true });
+    for (const entry of entries) {
+      await writeFile(
+        join(dir, entryFileName(entry.tag)),
+        JSON.stringify(entry, null, 2) + "\n",
+        "utf8",
+      );
+    }
+    await exec("git", ["add", "-A", "--", `.flume/${rel}`], { cwd: fx.repo });
+    await exec("git", ["commit", "-q", "-m", `test: queue at ${rel}`], {
+      cwd: fx.repo,
+    });
+  }
+
+  /**
+   * A fanout `build` phase declaring nothing under the state root writable,
+   * so an unparseable queue refuses the read rather than taking the repair
+   * carve-out (`readPendingForDecision`, `src/pendingLedger.ts`): the two
+   * cases below whose dropped rebind shows up as a parse want the refusal,
+   * not a phase run over an empty queue.
+   */
+  const buildPhase = (): Phase =>
+    makePhase({
+      name: "build",
+      concurrency: "fanout",
+      writablePaths: ["src/**"],
+      gates: [],
+    });
+
+  const previewing = (chain: Chain): Dispatcher =>
+    new Dispatcher({
+      chainLoader: staticLoader(chain),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent: {
+        name: "never-invoked",
+        async invoke() {
+          throw new Error("render invokes nothing");
+        },
+      },
+      log: silent,
+    });
+
+  it("a preview reads its pickable set out of the queue directory the chain declares", async () => {
+    /** Relocated, and not a runtime-ignored name, so git tracks it. */
+    const DECLARED = "queue";
+    expect(DECLARED).not.toBe(DEFAULT_PENDING_REL);
+
+    // One entry in the directory this chain declares, and one in the default
+    // the engine resolves with no declaration — disjoint by tag and by files,
+    // so a preview reading the wrong directory reports the wrong entry rather
+    // than refusing over an empty one.
+    await commitQueueAt(DECLARED, [makeEntry("RELOCATED", ["src/relocated.ts"])]);
+    await commitQueueAt(DEFAULT_PENDING_REL, [
+      makeEntry("DEFAULTED", ["src/defaulted.ts"]),
+    ]);
+
+    const declared = await previewing({
+      phases: [buildPhase()],
+      humanOnly: [],
+      pendingDir: DECLARED,
+    }).render({ phase: "build" });
+
+    expect(declared.pickable.map((e) => e.tag)).toEqual(["RELOCATED"]);
+    expect(declared.entry?.tag).toBe("RELOCATED");
+
+    // The contrast, over the same two committed directories: a chain
+    // declaring none reads the default and reports the other entry. Both
+    // sides are populated, so neither verdict is an absence.
+    const defaulted = await previewing({
+      phases: [buildPhase()],
+      humanOnly: [],
+    }).render({ phase: "build" });
+
+    expect(defaulted.pickable.map((e) => e.tag)).toEqual(["DEFAULTED"]);
+    expect(defaulted.entry?.tag).toBe("DEFAULTED");
+  });
+
+  it("a preview parses the queue under the entry extension the chain declares", async () => {
+    /** One chain-declared field, on the one entry in the queue. */
+    const extension = {
+      risk: { schema: z.enum(["high", "low"]), hint: `"high|low"` },
+    };
+    expect(CORE_ENTRY_FIELDS).not.toContain("risk");
+
+    await commitQueueAt(DEFAULT_PENDING_REL, [
+      { ...makeEntry("RICH", ["src/rich.ts"]), risk: "high" },
+    ]);
+
+    const preview = await previewing({
+      phases: [buildPhase()],
+      humanOnly: [],
+      entryExtension: extension,
+    }).render({ phase: "build" });
+
+    // The entry resolved, and resolved carrying the declared field as the
+    // chain's own schema accepted it — which is the parse having been composed
+    // from that declaration and not from bare core.
+    expect(preview.entry?.tag).toBe("RICH");
+    expect(preview.entry?.risk).toBe("high");
+
+    // The contrast: the bare-core parse refuses this very entry, because core
+    // is strict. So the resolution above is the extension's, and the queue is
+    // not one any parse would have accepted.
+    await expect(
+      previewing({ phases: [buildPhase()], humanOnly: [] }).render({
+        phase: "build",
+      }),
+    ).rejects.toThrow(realPendingParseFailure);
+  });
+
+  it("a preview reads the queue at the max entry depth the chain declares", async () => {
+    /** Narrower than the engine's own cap, and above the floor a load admits. */
+    const DECLARED_DEPTH = 2;
+    expect(DECLARED_DEPTH).toBeLessThan(DEFAULT_MAX_ENTRY_DEPTH);
+
+    // A goal, an epic under it, and the work entry under that: three deep,
+    // counted from the root — inside the engine's default cap and one past the
+    // chain's.
+    await commitQueueAt(DEFAULT_PENDING_REL, [
+      { ...makeEntry("DEPTH-GOAL", []), kind: "group" },
+      { ...makeEntry("DEPTH-EPIC", []), kind: "group", parent: "DEPTH-GOAL" },
+      {
+        ...makeEntry("DEPTH-WORK", ["src/depth.ts"]),
+        parent: "DEPTH-EPIC",
+      },
+    ]);
+
+    // Non-vacuity and the contrast in one read: under no declared cap this
+    // queue resolves and offers its one work entry, so the refusal below is
+    // the declaration's and not a queue nothing would parse.
+    const uncapped = await previewing({
+      phases: [buildPhase()],
+      humanOnly: [],
+    }).render({ phase: "build" });
+    expect(uncapped.pickable.map((e) => e.tag)).toEqual(["DEPTH-WORK"]);
+
+    // The same queue under the chain's own cap: refused exactly where that
+    // chain's tick would refuse it, naming the chain it was too deep for.
+    await expect(
+      previewing({
+        phases: [buildPhase()],
+        humanOnly: [],
+        maxEntryDepth: DECLARED_DEPTH,
+      }).render({ phase: "build" }),
+    ).rejects.toThrow(`maxEntryDepth (${DECLARED_DEPTH})`);
   });
 });
 
