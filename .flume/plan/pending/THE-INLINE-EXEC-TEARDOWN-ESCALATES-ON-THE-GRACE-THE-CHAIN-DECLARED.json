@@ -26,7 +26,7 @@
       },
       {
         "path": "docs/CHAIN-AUTHORING.md",
-        "description": "the `killGraceMs` bullet, the same stale half"
+        "description": "the `killGraceMs` passages — the knob list and the bullet below it — the same stale half"
       },
       {
         "path": "tests/Prompt.test.ts",
@@ -40,7 +40,7 @@
     "path": "spec/chain.md",
     "section": "Supervisor policy is a chain-overridable default"
   },
-  "acceptance": "an inline-exec span torn down at its output cap escalates to SIGKILL on the chain's declared `killGraceMs`, and on the engine default only where the chain declared none, with the knob's own doc and the authoring page's bullet stating the grace as every teardown the engine escalates rather than the agent tree alone",
+  "acceptance": "an inline-exec span torn down at its output cap escalates to SIGKILL on the chain's declared `killGraceMs`, and on the engine default only where the chain declared none, with the knob's own doc and every passage of the authoring page that states the grace stating it as every teardown the engine escalates rather than the agent tree alone",
   "tests": [
     "an inline-exec cap overrun escalates on the grace the chain declared rather than the engine's default"
   ],
