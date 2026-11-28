@@ -84,9 +84,66 @@ that: B's bounded cost was luck, not design — the same stale render would have
 one, and a safety fix that waits 22 minutes for a wave to drain is a closed
 hole reopened by scheduling.
 
+## Measured since, and it moves the costs
+
+From `notes/A-DATA-VALUES-BACKTICK-SHADOWS-NO-TEMPLATE-AUTHORED-SPAN.md`, the
+note of the tick that shipped the fence's second half. Three corrections to
+what is written above, each traced on the tree this tick.
+
+**The stale engine is the wave child, not the supervisor.** The note names the
+supervisor as the process a build fix does not reach; that is the one actor
+the fix *does* reach. `defaultTickRunner` (`src/loopSupervisor.ts`) spawns
+every tick as `process.execPath` + `process.execArgv` + `process.argv[1]`, so
+a child launched from source re-reads `src/` off disk under `tsx` at its own
+spawn. What outlives a merge is the child itself: a wave is slot-driven, and
+each freed slot re-reads the queue, provisions from trunk *as it then stands*,
+and renders inside the process it started as (`src/waveTick.ts`). So the
+window is one wave's span, and the actor holding old code is the entity that
+keeps pulling new work into it. The framing above — "a wave in flight keeps
+that path open for every entry it still admits" — is the right one; the note's
+is not.
+
+**`headSha` cannot carry this, and the prior drain's reading of it is
+refuted.** 46277e36 declined to file on the ground that "the engine already
+reports what a retrying tick needs to discount a stale wave's refusal",
+reading `headSha`'s doc at `src/Prompt.ts` — "says which world the attempt was
+made in". Structurally it does not: a slot provisions from trunk as it then
+stands while its wave's engine stays at wave start, so the two diverge by
+construction in exactly this case. Field-measured here — the record's
+`headSha` was 97ccc8aa, which already carried the fence (1f6a3137), while the
+behavior that refused was pre-fence. A record can therefore name a tip holding
+the fix the engine that wrote it was missing, and `spec/loop.md`, *Every record
+is anchored* names the comparison a chain makes off that field — "bailed, and
+nothing has changed since" — which this case answers wrongly.
+
+**So B's residue is not one line.** The record was handed to the next build
+tick as a live wall; that tick spent its calls rendering the same shape on two
+trees to prove the wall was already closed, and wrote the note this section
+drains. B's cost is a wrong-and-confident refusal on a reported surface, paid
+by an agent span, not by a drain's line.
+
+**D — anchor a record to the invocation that wrote it.** New option, available
+under either A or B and cheapest beside B. The engine already holds the fact
+and already crosses it: `FLUME_TICK_ID` goes to every tick child
+(`src/loopSupervisor.ts`) and is stamped on the verdict, while the
+prior-attempt envelope carries `keyedAs`, `declaredAs`, `headSha`, `at` and
+nothing naming its writer's invocation (`src/Prompt.ts`). A reader comparing
+that against its own `FLUME_TICK_ID` settles "my run's wall or an earlier
+one's" in one read, where `headSha` cannot. This is `engineering.md`, *A fact
+the engine holds is reported*, and it is still the human's: *Every record is
+anchored* enumerates the two anchors and states the comparison, so a third one
+is a spec edit, not a derivation.
+
+Recommendation stands at **A**, with **D** as its complement — A closes the
+window, D makes the records written inside any window that stays open
+readable.
+
 ## What settles it
 
-A directed edit to `spec/loop.md`, *One tick is one fresh process* — either
-condition stated, or the class named as accepted with the reason. Autonomous
-phases cannot write `spec/`, and the harness hint cannot lead the spec, so
-nothing moves until the ruling lands.
+Directed edits to `spec/loop.md`, which no autonomous phase may write — and
+the harness hint cannot lead the spec, so nothing moves until the ruling
+lands.
+
+- *One tick is one fresh process* — either the condition stated (A), or the
+  class named as accepted with the reason (B).
+- *Every record is anchored* — a third anchor named, if D is taken.

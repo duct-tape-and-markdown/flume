@@ -35,15 +35,25 @@ told its spec sections arrive modified when they arrive intact.
    happens to a span that straddles the boundary — the engine skips it and
    shows the agent its command text, which is the behavior three cases pin
    (`tests/Prompt.test.ts`, the `PROMPT-DATA-KEYS` block).
-2. **Reword as in 1 and bound the truncation too.** The same scan is where a
-   value's unclosed backtick can end a match early and shadow a *later* span
-   the template authored alone, which then renders as text instead of running
-   (declared at the site in `evaluateInlineExec`, and filed this tick as
-   `A-DATA-VALUES-BACKTICK-SHADOWS-NO-TEMPLATE-AUTHORED-SPAN`). If the reword
-   states that a template-authored span is always evaluated or refuses, the
-   entry is the implementation of the sentence rather than a derivation from
-   stage 2 plus *Loud or nothing*. Cost: none beyond a clause, and it settles
-   what the engine owes the template.
+2. **Reword as in 1 and bound the truncation too — and the clause is now a
+   statement of fact, not a debt.** When this file was opened, the truncation
+   half was owed work: a value's unclosed backtick could end stage 2's match
+   early and shadow a *later* span the template authored alone, which then
+   rendered as text instead of running. That shipped at bf33d6e4
+   (`A-DATA-VALUES-BACKTICK-SHADOWS-NO-TEMPLATE-AUTHORED-SPAN`). Verified on
+   the tree this tick: stage 2 matches over a scratch text where each declared
+   region is one U+0000 (`dataShadowedScan`, `src/Prompt.ts`), so **which spans
+   match is a fact about the template alone and no byte a value carries can
+   shadow, extend, or close one**, and every match the template owns is
+   evaluated or refuses the render. The one arm that remains is the straddle: a
+   match that *reads* a declared region is skipped and shown to the agent as
+   its own command text, which the three `PROMPT-DATA-KEYS` cases pin. So the
+   clause states shipped behavior in two halves — a template-authored span
+   reading no declared value is evaluated or refuses; one that reads a declared
+   value is skipped and shown as text — and the reword is the section catching
+   up to the engine rather than the engine owing the section. Cost: still a
+   clause.
+
 3. **Restore the per-value edit in `src/` so the sentence stands.** Cost: it
    reintroduces exactly what the note refutes — the straddle is not fixable
    value-locally, so the per-value edit cannot deliver the property the
@@ -57,5 +67,7 @@ describes a mechanism that could not hold its own promise.
 This is a spec edit either way — a build tick cannot touch the spec locus, so
 the mechanism sentence stays wrong until a human rewords it.
 
-Source: plan-inbox drain of
-`.flume/plan/notes/NO-BYTE-OF-A-DECLARED-DATA-VALUE-RUNS-AS-AN-INLINE-EXEC-COMMAND.md`.
+Source: plan-inbox drains of
+`.flume/plan/notes/NO-BYTE-OF-A-DECLARED-DATA-VALUE-RUNS-AS-AN-INLINE-EXEC-COMMAND.md`
+and `.flume/plan/notes/A-DATA-VALUES-BACKTICK-SHADOWS-NO-TEMPLATE-AUTHORED-SPAN.md`
+(option 2's second half).
