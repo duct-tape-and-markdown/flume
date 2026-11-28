@@ -12,7 +12,11 @@ import {
   DEFAULT_TICK_BUDGET,
   MOUNT_DEAD_RE_READ_LEGS,
 } from "./loopSupervisor.js";
-import { STATE_ROOT_DIRNAME } from "./paths.js";
+import {
+  CHAIN_MODULE_NAME,
+  STATE_ROOT_DIRNAME,
+  STATE_ROOT_NAMES,
+} from "./paths.js";
 import { DEFAULT_LOG_VERDICTS } from "./tickVerdict.js";
 
 const SUBCOMMANDS = [
@@ -518,6 +522,52 @@ function exitCodeRow(
 }
 
 /**
+ * A path under the default state root, as a page *states* it.
+ *
+ * Joined with `/` and never the host's separator: these are paths the copy
+ * spells for an operator to read, `touch` and grep for, in the alphabet the
+ * docs and git already use — not paths this process composes for an fs call,
+ * which is the one thing `node:path` is for here
+ * (`.claude/rules/platform-facts.md`, *Windows MAX_PATH (~260 chars) breaks
+ * fs calls with no long component*). Which is why `DEFAULT_PENDING_REL`
+ * (`src/paths.ts`) is not read below even though a page states the queue it
+ * names: that one is joined for the fs calls that take it, so on win32 it
+ * would spell a page's `plan/pending/` with a backslash.
+ */
+function underRoot(...segments: readonly string[]): string {
+  return [STATE_ROOT_DIRNAME, ...segments].join("/");
+}
+
+/**
+ * The state-root paths and entry names the pages below state, each taken
+ * once off the engine's own names for the root and its entries
+ * ({@link STATE_ROOT_DIRNAME}, {@link STATE_ROOT_NAMES},
+ * {@link CHAIN_MODULE_NAME}) rather than spelled
+ * again per page (`.claude/rules/engineering.md`, *Derived state is computed,
+ * never restated beside its source*). A relocated root or a renamed entry
+ * re-renders every page that names it; the copies these replaced would each
+ * have gone on describing the layout the engine left.
+ *
+ * Every spelling a page states comes off one of these, the bare entry names
+ * included: the copy below is wrapped at the column an operator reads it at,
+ * and a dotted field access inside a sentence is wide enough to decide where
+ * that sentence breaks. A `_NAME` is the entry at the root's own level, for
+ * copy that has already said where it lives; the rest carry the root.
+ */
+const STOP_FLAG_NAME = STATE_ROOT_NAMES.stopFlag;
+const LOOP_LOCK_NAME = STATE_ROOT_NAMES.loopLock;
+const VERDICTS_LOG_NAME = STATE_ROOT_NAMES.tickVerdictsLog;
+const RENDERED_PROMPTS_NAME = STATE_ROOT_NAMES.renderedPrompts;
+const AWAKE_FLAG = `${underRoot(STATE_ROOT_NAMES.awake)}/<phase>`;
+const HELD_DIR = underRoot(STATE_ROOT_NAMES.held);
+const HELD_MARKER = `${HELD_DIR}/<phase>`;
+const STOP_FLAG = underRoot(STOP_FLAG_NAME);
+const LOOP_LOCK = underRoot(LOOP_LOCK_NAME);
+const RUN_END = underRoot(STATE_ROOT_NAMES.runEnd);
+const VERDICTS_LOG = underRoot(VERDICTS_LOG_NAME);
+const CHAIN_MODULE = underRoot(CHAIN_MODULE_NAME);
+
+/**
  * `flume tick`'s exit-code block. Each row states the causes it owns — the
  * refusals `tickVerb` (`src/cliTick.ts`) takes before a `TickOutcome`
  * exists, and the I/O row every verb shares — and the causes an arm of
@@ -555,7 +605,7 @@ function tickExitCodeBlock(): string {
       74,
       [
         "I/O error (EX_IOERR): the verdict history " +
-          "(`.flume/tick-verdicts.jsonl`) is present and unreadable — the " +
+          `(\`${VERDICTS_LOG}\`) is present and unreadable — the ` +
           "tick reads it before appending its own record, so its work has " +
           "already landed and it has printed its own summary; recording is " +
           "what failed and there is nothing to re-run. Naming the file and " +
@@ -582,20 +632,20 @@ Commands:
                       Run one tick of whichever phase is awake, or of the
                       named phase, awake or not.
   loop [--max N]      Run ticks until hibernation (default cap ${DEFAULT_TICK_BUDGET}).
-  wake <phase>        Mark <phase> awake (touch .flume/awake/<phase>).
-  sleep <phase>       Mark <phase> hibernating (remove .flume/awake/<phase>).
-  hold <phase>        Hold <phase>: remove .flume/awake/<phase> and write
-                      .flume/held/<phase>. A handoff's wake of a held phase is
+  wake <phase>        Mark <phase> awake (touch ${AWAKE_FLAG}).
+  sleep <phase>       Mark <phase> hibernating (remove ${AWAKE_FLAG}).
+  hold <phase>        Hold <phase>: remove ${AWAKE_FLAG} and write
+                      ${HELD_MARKER}. A handoff's wake of a held phase is
                       declined, and neither the supervisor nor a bare tick
                       runs it; tick --phase still does, and wake clears the
                       hold.
-  stop                Write .flume/stop and print what happens next: a live
+  stop                Write ${STOP_FLAG} and print what happens next: a live
                       supervisor finishes its in-flight tick then ends the
                       run; the next loop refuses to start until the flag is
                       removed. Idempotent. No unstop/resume verb —
                       removing the flag is the operator's own acknowledgement.
   log [-n N] [--json] Print the last N tick verdicts (default ${DEFAULT_LOG_VERDICTS}) from
-                      tick-verdicts.jsonl, oldest first — a human table by
+                      ${VERDICTS_LOG_NAME}, oldest first — a human table by
                       default, or --json for the records verbatim as JSONL.
   check               Validate the working tree's plan/pending/ — parse
                       plus fence arithmetic against the consumer (fanout)
@@ -628,12 +678,12 @@ const HELP_SUB: Record<Subcommand, string> = {
 
 Print baton state: awake phases (or "hibernating" if none), then, when any
 phase is held, the held phases on a line of their own ("held: <phase>,
-<phase>", read from .flume/held/; nothing held prints nothing extra), then,
-when .flume/loop.pid exists, supervisor liveness ("supervisor pid N live" or
-"loop.pid present, process dead — stale"; no pidfile prints nothing extra),
-then, when .flume/run-end.json exists, how the last run that ended under
+<phase>", read from ${HELD_DIR}/; nothing held prints nothing extra), then,
+when ${LOOP_LOCK} exists, supervisor liveness ("supervisor pid N live" or
+"${LOOP_LOCK_NAME} present, process dead — stale"; no pidfile prints nothing extra),
+then, when ${RUN_END} exists, how the last run that ended under
 this root ended ("last run end: <reason> at <instant>", the reason and time
-that run recorded; beside a stale loop.pid the line says the current run
+that run recorded; beside a stale ${LOOP_LOCK_NAME} the line says the current run
 died without recording an end instead, since a run a SIGKILL ended records
 nothing),
 then, when HEAD names a ref and a tip claim exists for it, its holder and
@@ -647,7 +697,7 @@ friction count (declared Chain.friction dir holding notes) and one line per
 pending entry gated on a capability the chain hasn't asserted, then, when a
 supervisor is live, what that run has spent on agents so far ("agent usage
 this run: <phase> ×N (...)", one entry per phase whose ticks invoked an
-agent at or after the instant loop.pid states the run took the lock; no live
+agent at or after the instant ${LOOP_LOCK_NAME} states the run took the lock; no live
 supervisor — a live run that has invoked none yet, or one whose lock states
 no instant (written by flume before 0.17) — prints nothing extra), then one
 line per goal standing ("goal <TAG>: work <TAG>, <TAG>, <TAG> and N more;
@@ -673,7 +723,7 @@ Exit codes:
   0   Every observation above succeeded — including "nothing to report" for
       each optional line.
 ${rootResolutionUsageRow(6)}
-  74  I/O error (EX_IOERR): loop.pid, the stop flag, the tip claim file, or
+  74  I/O error (EX_IOERR): ${LOOP_LOCK_NAME}, the stop flag, the tip claim file, or
       the verdict history the flow figures fold exists but could not be
       read (permission denied, a symlink loop, a directory standing at the
       path, a path too long for the platform, ...) — the presence probe
@@ -689,7 +739,7 @@ ${rootResolutionUsageRow(6)}
 `,
   tick: `Usage: flume tick [--phase <name>]
 
-Run one phase × one tick of whichever phase is awake. Loads .flume/chain.ts,
+Run one phase × one tick of whichever phase is awake. Loads ${CHAIN_MODULE},
 picks the next pending entry (for fanout phases) or runs the singleton phase,
 invokes the agent, and applies validation gates.
 
@@ -725,7 +775,7 @@ Exit codes:
       success (some ticks errored but at least one entry shipped; the
       completion summary names the errors).
   1   Harness error, another live loop holds the lock; also, the stop flag
-      (\`.flume/stop\`) is already present — the refusal names the path, and
+      (\`${STOP_FLAG}\`) is already present — the refusal names the path, and
       removing it is how the stop is acknowledged (docs/CLI.md, "flume
       stop"); also, HEAD is detached (checkout a branch first — the tip
       claim below keys on the ref); also, another process holds the tip
@@ -740,14 +790,14 @@ Exit codes:
       reached and the repeated signature. A single entry's failure alone does not
       abort: it quarantines that entry for the rest of the run while the
       others keep dispatching.
-      A graceful stop mid-run (\`.flume/stop\` written while the loop is
+      A graceful stop mid-run (\`${STOP_FLAG}\` written while the loop is
       already going) ends iteration after the in-flight tick finishes, but
       never changes this exit code — it stays decided by the run's totals.
-  74  I/O error (EX_IOERR): at start, the stop flag (\`.flume/stop\`)
+  74  I/O error (EX_IOERR): at start, the stop flag (\`${STOP_FLAG}\`)
       exists but could not be stat'd (permission denied, a symlink
       loop, ...). Refused rather than started — an unreadable flag is
       not an absent one. Naming the path and the underlying error. Also,
-      the lock file (\`.flume/loop.pid\`) exists but could not be read
+      the lock file (\`${LOOP_LOCK}\`) exists but could not be read
       (a directory at the path, permission denied, ...): a lock whose
       holder is unknown is not a free one, so the run refuses instead of
       claiming it.
@@ -775,8 +825,8 @@ Exit codes:
 `,
   wake: `Usage: flume wake <phase>
 
-Mark <phase> awake by touching .flume/awake/<phase>. The next tick will
-schedule that phase. Best-effort: loads .flume/chain.ts to check <phase>
+Mark <phase> awake by touching ${AWAKE_FLAG}. The next tick will
+schedule that phase. Best-effort: loads ${CHAIN_MODULE} to check <phase>
 against its declared phases; a chain that fails to load never blocks the
 wake, only a chain that loads and doesn't declare <phase> does.
 
@@ -789,8 +839,8 @@ ${sharedRootRow(6)}
 `,
   sleep: `Usage: flume sleep <phase>
 
-Mark <phase> hibernating by removing .flume/awake/<phase>. Best-effort:
-loads .flume/chain.ts to check <phase> against its declared phases; a chain
+Mark <phase> hibernating by removing ${AWAKE_FLAG}. Best-effort:
+loads ${CHAIN_MODULE} to check <phase> against its declared phases; a chain
 that fails to load never blocks the sleep, only a chain that loads and
 doesn't declare <phase> does.
 
@@ -803,8 +853,8 @@ ${sharedRootRow(6)}
 `,
   hold: `Usage: flume hold <phase>
 
-Hold <phase>, the operator's own end of the baton: remove .flume/awake/<phase>
-and write .flume/held/<phase>. While the hold stands, a handoff's wake of that
+Hold <phase>, the operator's own end of the baton: remove ${AWAKE_FLAG}
+and write ${HELD_MARKER}. While the hold stands, a handoff's wake of that
 phase is declined and reported on the tick verdict with its reason, and
 neither \`flume loop\`'s supervisor nor a bare \`flume tick\` runs the phase —
 \`flume tick --phase <phase>\` does, as the operator's own explicit action.
@@ -824,7 +874,7 @@ ${sharedRootRow(6)}
 `,
   stop: `Usage: flume stop
 
-Write <flumeDir>/stop and print what happens next: a live supervisor
+Write <flumeDir>/${STOP_FLAG_NAME} and print what happens next: a live supervisor
 finishes its in-flight tick — merge, park, verdict, and handoff run exactly
 as they would have — then releases the tip claim and the loop lock and ends
 the run; without a live supervisor, the next \`loop\` refuses to start until
@@ -844,7 +894,7 @@ ${sharedRootRow(6)}
 `,
   log: `Usage: flume log [-n N] [--json]
 
-Print the last N tick verdicts (default ${DEFAULT_LOG_VERDICTS}) from tick-verdicts.jsonl, oldest
+Print the last N tick verdicts (default ${DEFAULT_LOG_VERDICTS}) from ${VERDICTS_LOG_NAME}, oldest
 first. The human form is one fixed-format line per verdict, carrying only
 fields the record already holds: phase, committed, gate results, shipped
 tags, merge outcomes — facts only, never reclassified (park/bail vocabulary
@@ -853,13 +903,13 @@ verbatim as JSONL, one per line, for a supervising agent. Read-only: no
 baton flag is touched, no agent runs.
 
 Exit codes:
-  0   Success — including no tick-verdicts.jsonl on disk (prints nothing).
+  0   Success — including no ${VERDICTS_LOG_NAME} on disk (prints nothing).
   2   Usage: unknown or extra arguments, or -n is missing or not a decimal
       integer — the empty string, whitespace, a signed, fractional, hex or
       exponent literal, and a digit run past what a finite number holds are
       each refused rather than read as a count. No verdicts are read.
       ${rootResolutionUsageRefusal(6)}
-  74  I/O error (EX_IOERR): tick-verdicts.jsonl exists but could not be read
+  74  I/O error (EX_IOERR): ${VERDICTS_LOG_NAME} exists but could not be read
       (permission denied, a symlink loop, a directory in its place, ...).
       Refused rather than printed as an empty history — exit 0 over silence
       means the log is not there, never that it could not be opened. Naming
@@ -886,7 +936,7 @@ Exit codes:
   2    A stray trailing positional (\`check\` consumes none), checked before
        the chain load below; or the chain failed to load with the
        CJS-context refusal — the host repo's package.json (or the one
-       beside .flume/chain.ts) lacks "type": "module". Add it and re-run.
+       beside ${CHAIN_MODULE}) lacks "type": "module". Add it and re-run.
        ${rootResolutionUsageRefusal(7)}
   65   Data error (EX_DATAERR): an entry under plan/pending/ fails schema
        validation, or an entry declares a path outside the consumer
@@ -911,7 +961,7 @@ Two things differ from a tick, because no tick is running: the inline-exec
 spans evaluate in the primary checkout rather than a provisioned worktree,
 and the <prior-attempt> block is omitted — a render outside a tick has no
 attempt to carry, it is never reconstructed, and the output's first line
-says so. A tick's own record of what it sent stays in rendered-prompts/;
+says so. A tick's own record of what it sent stays in ${RENDERED_PROMPTS_NAME}/;
 there is no --out, stdout is the surface.
 
 Options:
@@ -928,7 +978,7 @@ Exit codes:
       --entry naming no entry in the queue at HEAD, or a fanout phase with
       nothing pickable and no --entry to scope it. Also: the chain failed to
       load with the CJS-context refusal — the host repo's package.json (or
-      the one beside .flume/chain.ts) lacks "type": "module".
+      the one beside ${CHAIN_MODULE}) lacks "type": "module".
       ${rootResolutionUsageRefusal(6)}
 ${renderRefusedRow(6)}
   69  Mount-dead (EX_UNAVAILABLE): the chain could not be brought up for any
@@ -954,7 +1004,7 @@ Exit codes:
       <name> names no file directly under the channel dir (including a name
       that would resolve outside it). Also: the chain failed to load with
       the CJS-context refusal — the host repo's package.json (or the one
-      beside .flume/chain.ts) lacks "type": "module".
+      beside ${CHAIN_MODULE}) lacks "type": "module".
       ${rootResolutionUsageRefusal(6)}
   69  Mount-dead (EX_UNAVAILABLE): the chain module could not load for any
       other reason. Nothing was read — fix the chain and re-run.
