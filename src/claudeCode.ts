@@ -187,6 +187,11 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
           // Set when the abort below fired, so 'close' knows the exit it is
           // seeing is the teardown's rather than the agent's own.
           let aborted = false;
+          // Set when that abort settled over a teardown that reached nothing,
+          // so the stream listeners below know the invocation they were
+          // reading for is over and whatever the orphaned tree writes next
+          // belongs to no one (`onAbort`).
+          let orphaned = false;
 
           // Wired by hand rather than through spawn's own `signal` option:
           // that option kills the direct child only and reports the abort as
@@ -217,14 +222,20 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
           // nothing*). Nothing of the agent's transcript is substituted — the
           // invocation reaches the dispatcher as the abort it decided, never
           // as a result read off output still being written — and the stream
-          // listeners stay attached (discarding what they read) so the pipes
-          // keep draining and the writer cannot wedge on a full one.
+          // listeners stay attached while discarding every chunk from the
+          // settlement on: attached is what keeps the pipes draining, so the
+          // orphan cannot wedge on a full one, and discarding is what keeps
+          // its bytes from reaching a caller already told this invocation
+          // aborted. Past that point neither capture grows and neither
+          // callback the caller handed in is called again; a chunk that was
+          // read before it is the agent's own and is forwarded as ever.
           const onAbort = (): void => {
             aborted = true;
             const delivered = terminateProcessTree(proc, {
               ...(killGraceMs !== undefined ? { graceMs: killGraceMs } : {}),
             });
             if (delivered) return;
+            orphaned = true;
             reject(
               abortError(
                 effective?.reason,
@@ -241,11 +252,13 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
           proc.stderr.setEncoding("utf8");
 
           proc.stdout.on("data", (chunk: string) => {
+            if (orphaned) return;
             stdout += chunk;
             onStdout?.(chunk);
           });
 
           proc.stderr.on("data", (chunk: string) => {
+            if (orphaned) return;
             stderr += chunk;
             onStderr?.(chunk);
           });

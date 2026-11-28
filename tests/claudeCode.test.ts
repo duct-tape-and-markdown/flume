@@ -596,6 +596,97 @@ describe("claudeCode — an aborted invocation takes its tree down", () => {
     });
   });
 
+  it("an agent abort that settled over a teardown reaching nothing forwards no further output to the invocation's stream callbacks", async () => {
+    await withPlatform("linux", async () => {
+      const kills = recordKills();
+      try {
+        const proc = fakeChildProcess();
+        spawnMock.mockReturnValueOnce(proc as never);
+        const ctrl = new AbortController();
+        const out: string[] = [];
+        const err: string[] = [];
+        let settled: unknown;
+        const result = claudeCode()
+          .invoke({
+            cwd: "/tmp",
+            prompt: "p",
+            signal: ctrl.signal,
+            onStdout: (c) => out.push(c),
+            onStderr: (c) => err.push(c),
+          })
+          .catch((e: unknown) => {
+            settled = e;
+          });
+
+        // The agent's own output, read while the invocation was still the
+        // caller's: non-vacuity for the discard below, which is about what
+        // stops arriving rather than about callbacks that never fired.
+        proc.stdout.emit("data", "agent-out");
+        proc.stderr.emit("data", "agent-err");
+        expect(out).toEqual(["agent-out"]);
+        expect(err).toEqual(["agent-err"]);
+
+        // The undelivered arm: `claude` is already reaped, so the teardown
+        // signals nothing and the abort settles on the spot.
+        proc.exitCode = 7;
+        ctrl.abort();
+        await settleTurn();
+        expect(kills.sent).toEqual([]);
+        expect(settled).toMatchObject({ name: "AbortError", code: "ABORT_ERR" });
+
+        // The grandchild that outlived the invocation keeps writing. On the
+        // pre-fix tree every chunk of it went on reaching the callbacks of a
+        // caller already told the tick aborted — the dispatcher printing an
+        // orphan's bytes after the tick had been decided
+        // (`.claude/rules/engineering.md`, *Loud or nothing*).
+        proc.stdout.emit("data", "orphan-out");
+        proc.stderr.emit("data", "orphan-err");
+        expect(out).toEqual(["agent-out"]);
+        expect(err).toEqual(["agent-err"]);
+
+        // Discarded, never detached: removing the listeners would pause the
+        // pipes and the orphan would wedge on a full one.
+        expect(proc.stdout.listenerCount("data")).toBe(1);
+        expect(proc.stderr.listenerCount("data")).toBe(1);
+        await result;
+      } finally {
+        kills.restore();
+      }
+    });
+  });
+
+  it("an agent abort whose teardown delivered its SIGTERM keeps forwarding the dying tree's output until its close", async () => {
+    await withPlatform("linux", async () => {
+      const kills = recordKills();
+      try {
+        const proc = fakeChildProcess();
+        spawnMock.mockReturnValueOnce(proc as never);
+        const ctrl = new AbortController();
+        const out: string[] = [];
+        const result = claudeCode()
+          .invoke({
+            cwd: "/tmp",
+            prompt: "p",
+            signal: ctrl.signal,
+            onStdout: (c) => out.push(c),
+          })
+          .catch(() => {});
+
+        ctrl.abort();
+        // The delivered arm, where the invocation has not settled yet: its
+        // output is still this caller's until the tree's 'close' comes.
+        expect(kills.sent).toEqual([`-${FAKE_PID} SIGTERM`]);
+        proc.stdout.emit("data", "dying-out");
+        expect(out).toEqual(["dying-out"]);
+
+        proc.emit("close", null, "SIGTERM");
+        await result;
+      } finally {
+        kills.restore();
+      }
+    });
+  });
+
   it("escalates to SIGKILL after the caller's declared grace when the tree ignores the SIGTERM", async () => {
     await withPlatform("linux", async () => {
       const kills = recordKills();
