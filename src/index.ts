@@ -185,6 +185,22 @@ export {
   type PriorAttemptRef,
 } from "./priorAttempts.js";
 
+// The two rules a chain composing an inline-exec span into a `promptArgs`
+// value needs, because the engine owns both ends of that grammar and a chain
+// that quoted by hand re-derived a narrower rule than the one the renderer
+// enforces (`.claude/rules/engineering.md`, *A fact the engine holds is
+// reported, never rediscovered*). `shellWord` is the fence that makes an
+// embedded path one word to the `sh` every span's command reaches, on every
+// host; `inlineExecSpan` composes the span and refuses a command the grammar
+// cannot carry at any fence, with `UncarryableSpanError` the wall it raises —
+// named so a chain reporting it off an `instanceof` does not read the prose
+// (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+export {
+  inlineExecSpan,
+  UncarryableSpanError,
+} from "./inlineExecSpan.js";
+export { shellWord } from "./shellWord.js";
+
 // The render seam crosses this boundary as types alone. Both halves — the
 // loader that turns a phase's `promptPath` into bytes and the renderer that
 // takes those bytes — ride `FlumeApi` (`api.readPhaseTemplate`,

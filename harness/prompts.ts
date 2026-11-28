@@ -60,7 +60,9 @@ import {
   type PendingEntry,
 } from "../src/PendingSchema.js";
 import { readFileLoudUnder } from "../src/fsProbe.js";
+import { inlineExecSpan } from "../src/inlineExecSpan.js";
 import { resolvePendingDir } from "../src/paths.js";
+import { shellWord } from "../src/shellWord.js";
 import { NO_COMMIT_MODES } from "../src/Prompt.js";
 
 import { citeLocus, resolveCiteSync } from "./citeResolver.js";
@@ -405,10 +407,11 @@ export function planSlicePromptArgs(
  *
  * The span is the package's own and has to run, so the key carrying it is
  * declared in {@link PLAN_SLICE_PROMPT_SPAN_KEYS} rather than among the data
- * keys. Both substitutions are quoted as the prompt file quoted them: the
- * queue path is one shell word inside double quotes, so a state root
- * carrying a space or a backslash reaches `sh` intact, and the tag words are
- * safe unquoted by the tag grammar alone ({@link claimedTagWords}).
+ * keys. The queue path reaches `sh` as one word through the engine's own
+ * fence (`shellWord`, `src/shellWord.ts`), and a state root the span grammar
+ * cannot carry at any fence refuses here rather than truncating the span
+ * ({@link inlineExecSpan}); the tag words are safe unfenced by the tag
+ * grammar alone ({@link claimedTagWords}).
  */
 function pendingNowBlock(
   stateRoot: string,
@@ -416,8 +419,8 @@ function pendingNowBlock(
 ): string {
   return block(
     "pending-now",
-    span(
-      `d="${resolvePendingDir(stateRoot)}"; ` +
+    inlineExecSpan(
+      `d=${shellWord(resolvePendingDir(stateRoot))}; ` +
         `test -d "$d" || { echo "queue directory absent: $d" >&2; exit 1; }; ` +
         `c=" ${claimedTagWords(claimed)} "; n=0; ` +
         `for f in "$d"/*.json; do test -e "$f" || break; n=$((n+1)); ` +
@@ -443,8 +446,8 @@ function pendingNowBlock(
 function planStateBlock(stateRoot: string, slice: PlanSlice): string {
   return block(
     "plan-state",
-    span(
-      `p="${planStatePath(stateRoot, slice)}"; ` +
+    inlineExecSpan(
+      `p=${shellWord(planStatePath(stateRoot, slice))}; ` +
         `test -e "$p" || { echo "(no plan state yet)"; exit 0; }; cat "$p"`,
     ),
   );
@@ -564,11 +567,6 @@ function backticked(items: readonly string[]): string {
  */
 function block(name: string, body: string): string {
   return `<${name}>\n${body}\n</${name}>`;
-}
-
-/** One inline-exec span, as a prompt carries it: `` !`cmd` ``. */
-function span(cmd: string): string {
-  return `!\`${cmd}\``;
 }
 
 /**

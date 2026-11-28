@@ -2342,8 +2342,17 @@ Notes:
 - **A `{{KEY}}` inside a span is shell text, not a shell word.** Placeholders
   are substituted before the span runs, and the renderer neither quotes nor
   escapes what it substitutes — the engine cannot know a value was meant as
-  one word. Quote it yourself (`` !`ls "{{PENDING_DIR}}"` ``), or a state
-  root carrying a space or a backslash word-splits before `sh` opens the file.
+  one word. A prompt file can only reach the weaker of the two fences:
+  `` !`ls "{{PENDING_DIR}}"` `` survives a space and a backslash, and still
+  reads a different directory for a state root carrying `$`, since `sh`
+  expands inside the double fence on every host. Where the value is yours to
+  compose, compose the **whole span** in the arg and fence each embedded word
+  with the engine's own rule — `shellWord(path)` inside `inlineExecSpan(cmd)`,
+  both from the root import. `shellWord` is the single fence, which suspends
+  every expansion `sh` performs; `inlineExecSpan` throws
+  `UncarryableSpanError` for a command carrying a backtick, which ends the
+  span early at any fence and would otherwise leave a prefix of the command
+  to run and resolve cleanly.
 - All inline-execs run in parallel; don't depend on ordering between them.
 - Output is capped at 4 MiB. A span that crosses the cap is torn down tree and
   all — `sh` forks the command it reads rather than becoming it — and that

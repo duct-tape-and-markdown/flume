@@ -338,8 +338,8 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
  *
  * It is also the word of this argv a win32 shell retry cannot carry, which
  * that retry refuses on rather than quotes: the fence this value would need
- * is the one `cmd.exe` applies over a batch shim, and `shellQuote`
- * (`src/budgetHook.ts`) is written for the shell the provider runs a hook's
+ * is the one `cmd.exe` applies over a batch shim, and `hostShellWord`
+ * (`src/shellWord.ts`) is written for the shell the provider runs a hook's
  * command in, which is not that shell. An invocation whose spawn needs the
  * shim fallback is told it cannot have both (`shimRetryRefusal`,
  * `src/spawnShim.ts`), and the remedy is a binary node can spawn directly or

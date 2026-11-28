@@ -39,6 +39,7 @@ import { readFile } from "node:fs/promises";
 import { toNamespacedPath } from "node:path";
 
 import { agentEndingWords, type AgentEnding } from "./Agent.js";
+import { INLINE_EXEC_RE } from "./inlineExecSpan.js";
 import type { Phase } from "./Phase.js";
 import { entryWriteScope, oneLinePath, phasePromptPath } from "./paths.js";
 import type { PendingEntry } from "./PendingSchema.js";
@@ -46,7 +47,6 @@ import { spawnProcessTree, terminateProcessTree } from "./processTree.js";
 import { thrownMessage } from "./thrown.js";
 
 const PLACEHOLDER_RE = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
-const INLINE_EXEC_RE = /!\s*`([^`]+)`/g;
 
 /**
  * Output cap for one inline-exec span. `spawn` has no `maxBuffer` (unlike

@@ -26,6 +26,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readBudgetLine, type BudgetReading } from "./budgetLine.js";
+import { hostShellWord } from "./shellWord.js";
 import { thrownMessage } from "./thrown.js";
 
 /**
@@ -205,6 +206,12 @@ export function parseBudgetArgs(argv: string[]): BudgetDeclaration {
  * package exports one entry for both conditions, so the two answer the same
  * file. The answer is handed over as a URL because an absolute win32 path on
  * that flag reads as a specifier with a drive-letter scheme.
+ *
+ * Every word of it is fenced for the shell the *provider* will run the
+ * command through, not for the engine's own `sh`: this string is handed to
+ * the provider's settings and never to `runInlineExec`
+ * (`hostShellWord`, `src/shellWord.ts`). `HOOK_MODULE_PATH` is a path this
+ * package never chose, so a space in it is two arguments unfenced.
  */
 export function budgetHookCommand(budget: BudgetDeclaration): string {
   validateBudget(budget);
@@ -220,24 +227,8 @@ export function budgetHookCommand(budget: BudgetDeclaration): string {
     HOOK_MODULE_PATH,
     ...budgetHookArgs(budget),
   ]
-    .map(shellQuote)
+    .map(hostShellWord)
     .join(" ");
-}
-
-/**
- * One argument as a shell reads it back. The provider runs a hook's command
- * through a shell, so a path carrying a space is two arguments unless it is
- * quoted, and `HOOK_MODULE_PATH` is a path this package never chose.
- *
- * Single quotes on posix and double quotes on win32 — the two shells differ
- * on which fence suspends interpretation, and win32 paths cannot carry the
- * quote character the double fence would need escaping for.
- */
-function shellQuote(arg: string): string {
-  if (/^[A-Za-z0-9_.,:=/@+-]+$/.test(arg)) return arg;
-  return process.platform === "win32"
-    ? `"${arg}"`
-    : `'${arg.replaceAll("'", `'\\''`)}'`;
 }
 
 /**

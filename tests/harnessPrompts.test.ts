@@ -61,6 +61,10 @@ import {
   entryFileName,
   parsePendingQueue,
 } from "../src/PendingSchema.ts";
+import {
+  INLINE_EXEC_RE,
+  UncarryableSpanError,
+} from "../src/inlineExecSpan.ts";
 import { resolvePendingDir } from "../src/paths.ts";
 import type { Phase } from "../src/Phase.ts";
 import {
@@ -84,9 +88,6 @@ const PROMPT_DIR = fileURLToPath(
 
 /** The engine's own placeholder grammar, as the renderer spells it. */
 const PLACEHOLDER = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
-
-/** Its inline-exec grammar, likewise — what stage 2 scans the file with. */
-const SPAN = /!\s*`([^`]+)`/g;
 
 /** A state root with the artifacts the slice prompts' inline-exec spans read. */
 let stateRoot: string;
@@ -431,7 +432,7 @@ function spanOpens(
   if (!raw.includes(`{{${key}}}`)) return false;
   const value = argv[key];
   if (value === undefined) return false;
-  return [...value.matchAll(SPAN)].some((m) => m[1]!.includes(at));
+  return [...value.matchAll(INLINE_EXEC_RE)].some((m) => m[1]!.includes(at));
 }
 
 /**
@@ -552,6 +553,105 @@ it("every package prompt's spans read their artifacts under a state root path ca
 
   await everyPromptReadsItsArtifactsUnder(root);
 }, SPAWN_BUDGET_MS);
+
+it("every package prompt's spans read their artifacts under a state root path carrying a dollar sign", async () => {
+  // A `$` followed by a name is a parameter expansion inside the double
+  // fence, which is what the composers used to reach for: the span opened a
+  // path whose name stopped at the dollar. `$` is an ordinary filename byte
+  // on every host the package runs on, so no leg of this case is platform-
+  // conditional.
+  const root = await mkTempDir("flume-prompts-dollar$d");
+  expect(root).toContain("$");
+
+  await everyPromptReadsItsArtifactsUnder(root);
+}, SPAWN_BUDGET_MS);
+
+// --------------------------------------------- the span composer's own fence
+
+/**
+ * The queue listing alone, under a root whose bytes mean something to `sh`.
+ *
+ * Narrower than {@link everyPromptReadsItsArtifactsUnder} on purpose: the
+ * queue is the artifact whose span *refuses* on absence, so a path the fence
+ * lost is a refused render here, while a guarded sibling answers the same
+ * loss with its placeholder and looks like a first tick
+ * (`harness/prompts.ts`, `planStateBlock`). Judging the two separately is
+ * what keeps the fence's verdict off the guard's.
+ */
+async function queueListingReadsUnder(root: string): Promise<void> {
+  await seed(root);
+  const queue = ARTIFACTS.find((a) => a.key === "PENDING_NOW")!;
+
+  // Non-vacuity: the loop below asserts nothing at all if no slice opens the
+  // queue span (`.claude/rules/engineering.md`, *A green verdict is proven
+  // non-vacuous*).
+  const readers = await promptsReadingEachArtifact(PLAN_SLICES, root);
+  expectEveryArtifactRead(readers, [queue]);
+
+  for (const name of readers.get(queue.key)!) {
+    const rendered = await render(name, root);
+    expect({ name, read: rendered.includes(queue.sentinel) }).toEqual({
+      name,
+      read: true,
+    });
+  }
+}
+
+it("a plan slice's queue listing reads the queue under a state root whose path carries a space", async () => {
+  const root = await mkTempDir("flume prompts queue-space-");
+  expect(root).toContain(" ");
+
+  await queueListingReadsUnder(root);
+}, SPAWN_BUDGET_MS);
+
+it("a plan slice's queue listing reads the queue under a state root whose path carries a dollar sign", async () => {
+  const root = await mkTempDir("flume-prompts-queue-dollar$d");
+  expect(root).toContain("$");
+
+  await queueListingReadsUnder(root);
+}, SPAWN_BUDGET_MS);
+
+/**
+ * The other half of the composer's rule: a state root the span grammar cannot
+ * carry at any fence. `INLINE_EXEC_RE` ends a command at the first backtick,
+ * so a path carrying one truncates the span and leaves a *prefix* of the
+ * composer's command to run and resolve cleanly — a confident wrong answer
+ * rather than a failure (`.claude/rules/engineering.md`, *Loud or nothing*),
+ * and the reason the composer refuses where no quoting could help.
+ *
+ * Nothing is planted on disk: the refusal is the composer's, before any fs
+ * call reaches the path, and the case asserts that ordering by never making
+ * the directory.
+ */
+it("a composed span refuses a state root whose path the span grammar cannot carry", () => {
+  expect(PLAN_SLICES.length).toBeGreaterThan(0);
+
+  const carryable = join(stateRoot, "carryable");
+  const uncarryable = join(stateRoot, "back`tick");
+
+  for (const slice of PLAN_SLICES) {
+    // The refusal is the byte's, not a blanket verdict on every root: the
+    // same composer over a root the grammar carries composes its spans.
+    expect(() => planSlicePromptArgs(slice, carryable, [])).not.toThrow();
+
+    let raised: unknown;
+    try {
+      planSlicePromptArgs(slice, uncarryable, []);
+    } catch (err) {
+      raised = err;
+    }
+    // The path and not a verdict about it, so a chain whose state root is
+    // the offending value can see which value it was
+    // (`.claude/rules/engine-boundary.md`).
+    expect({
+      slice,
+      refused: raised instanceof UncarryableSpanError,
+      namesRoot:
+        raised instanceof UncarryableSpanError &&
+        raised.command.includes(uncarryable),
+    }).toEqual({ slice, refused: true, namesRoot: true });
+  }
+});
 
 // ------------------------------------------------- guarded spans: the fork
 
