@@ -7,16 +7,17 @@
  * whatever that value carries, and quotes it when a line cannot hold it
  * (`oneLinePath`, `src/paths.ts`). A reader of a declaration has to *refuse*
  * one, naming the file to repair, because the render downstream of it states
- * one value per line and nothing can recover what it was handed
- * (`DeclaredPath`, `src/PendingSchema.ts`). A second copy of the predicate
- * beside either is how a renderer comes to quote what no reader refuses, or a
- * reader to refuse what no renderer would have quoted
- * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ * one value per line and nothing can recover what it was handed — a path an
+ * entry declares, at the queue read (`DeclaredPath`, `src/PendingSchema.ts`),
+ * and a glob a fence declares, at the chain load (`src/chainLoad.ts`). A
+ * second copy of the predicate beside either is how a renderer comes to quote
+ * what no reader refuses, or a reader to refuse what no renderer would have
+ * quoted (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  *
- * It holds no path rule, reads no disk and imports nothing, so both of those
- * modules reach it without a cycle — load-bearing, since `src/paths.ts`
- * imports `src/PendingSchema.ts` and a home in either would be a home one of
- * them cannot import.
+ * It holds no path rule, reads no disk and imports nothing, so every one of
+ * those modules reaches it without a cycle — load-bearing, since
+ * `src/paths.ts` imports `src/PendingSchema.ts` and a home in either would be
+ * a home one of them cannot import.
  */
 
 /**

@@ -417,6 +417,31 @@ describe("this repo's chain is the harness factory applied to its declaration (s
 });
 
 /**
+ * Write a one-phase chain whose fence fields are the caller's literal — the
+ * fixture both fence-refusal families below drive the real loader over, since
+ * each refuses a glob on the same two lists through the same load.
+ */
+async function chainWithFence(
+  prefix: string,
+  fields: string,
+): Promise<string> {
+  const cfg = await mkTempDir(`flume-cfg-fence-${prefix}-`);
+  await writeFile(join(cfg, "prompt.md"), "dummy\n", "utf8");
+  await writeFile(
+    join(cfg, "chain.ts"),
+    `export default () => ({ chain: { phases: [{ name: "build", ` +
+      `description: "", promptPath: "prompt.md", concurrency: "fanout", ` +
+      `${fields}, gates: [], handoff: () => [] }], humanOnly: [] } });\n`,
+    "utf8",
+  );
+  return cfg;
+}
+
+function fencePaths(cfg: string): FlumePaths {
+  return { repoRoot: cfg, configDir: cfg, flumeDir: cfg };
+}
+
+/**
  * A fence is matched by `matchesAny`, whose only wildcards are `*` and `**`
  * (spec/pending.md, *The entry-scoped write guard is opt-in, and off by
  * default*). The two spellings every other glob dialect reads as operators —
@@ -432,27 +457,6 @@ describe("this repo's chain is the harness factory applied to its declaration (s
  * reds on.
  */
 describe("Chain load — a fence glob in a foreign dialect is refused (spec/pending.md 'The entry-scoped write guard is opt-in, and off by default')", () => {
-  /** Write a one-phase chain whose fence fields are the caller's literal. */
-  async function chainWithFence(
-    prefix: string,
-    fields: string,
-  ): Promise<string> {
-    const cfg = await mkTempDir(`flume-cfg-fence-dialect-${prefix}-`);
-    await writeFile(join(cfg, "prompt.md"), "dummy\n", "utf8");
-    await writeFile(
-      join(cfg, "chain.ts"),
-      `export default () => ({ chain: { phases: [{ name: "build", ` +
-        `description: "", promptPath: "prompt.md", concurrency: "fanout", ` +
-        `${fields}, gates: [], handoff: () => [] }], humanOnly: [] } });\n`,
-      "utf8",
-    );
-    return cfg;
-  }
-
-  function fencePaths(cfg: string): FlumePaths {
-    return { repoRoot: cfg, configDir: cfg, flumeDir: cfg };
-  }
-
   it("a writablePaths glob opening with ! is refused at chain load, naming the glob", async () => {
     const cfg = await chainWithFence(
       "negation",
@@ -534,6 +538,108 @@ describe("Chain load — a fence glob in a foreign dialect is refused (spec/pend
       await rm(negation, { recursive: true, force: true });
       await rm(alternation, { recursive: true, force: true });
     }
+  });
+});
+
+/**
+ * The harness block states a fence one glob per line — `  - <glob>` — and
+ * states exactly the globs the write guard enforces, so it can neither quote
+ * nor escape what it was handed (spec/prompt.md, *The harness block*). A
+ * declared glob carrying a line break therefore renders as two fence lines,
+ * the second of which nothing enforces; one carrying whitespace at either end
+ * renders as a line the reader cannot recover it from, the indent absorbing a
+ * leading space and nothing showing a trailing one. Either way the tick is
+ * shown a glob the guard does not hold, while the glob it does hold matches
+ * no path git reports — every write lands outside the tick's own fence.
+ *
+ * `blockLineHolds` (`src/blockLine.ts`) is the one test of that, shared with
+ * the queue read that refuses a declared path over it (`DeclaredPath`,
+ * `src/PendingSchema.ts`) and the renderer that quotes a reported path over
+ * it (`oneLinePath`, `src/paths.ts`). Driven through the real loader over a
+ * real `chain.ts`, like the dialect family above, so a refusal this file pins
+ * is one a commit actually reds on.
+ */
+describe("Chain load — a fence glob no line of the harness block can hold is refused (spec/prompt.md 'The harness block')", () => {
+  /** Load the chain `fields` declares, cleaning its fixture up after. */
+  async function loadWithFence(prefix: string, fields: string): Promise<Chain> {
+    const cfg = await chainWithFence(prefix, fields);
+    try {
+      return (await loadChainModule(fencePaths(cfg))).chain;
+    } finally {
+      await rm(cfg, { recursive: true, force: true });
+    }
+  }
+
+  /** `writablePaths: [...]`, each glob a literal of the caller's. */
+  function writable(globs: readonly string[]): string {
+    return `writablePaths: ${JSON.stringify(globs)}`;
+  }
+
+  /** A scoped phase whose channel paths are the caller's literals. */
+  function channel(globs: readonly string[]): string {
+    return (
+      `writablePaths: ["**"], scopeWritesToEntry: true, ` +
+      `entryChannelPaths: ${JSON.stringify(globs)}`
+    );
+  }
+
+  it("a writablePaths glob carrying a line break is refused at chain load, naming the glob", async () => {
+    // The glob verbatim beside the field, because the fix is to edit that
+    // line — and quoted, since the refusal is a line of block text itself and
+    // spells the break rather than taking it. The sibling glob stays in the
+    // list, so what is refused is the break and not a list the load would
+    // have refused anyway.
+    await expect(
+      loadWithFence("break-writable", writable(["src/**", "src/two\nlines/**"])),
+    ).rejects.toThrow(/writablePaths glob "src\/two\\nlines\/\*\*"/);
+    // `\r` folds with `\n`: a lone carriage return breaks the line for enough
+    // readers to be the same defect, and no fence needs one.
+    await expect(
+      loadWithFence("return-writable", writable(["src/two\rlines/**"])),
+    ).rejects.toThrow(/writablePaths glob "src\/two\\rlines\/\*\*"/);
+  });
+
+  it("a channel path carrying a line break is refused at chain load, naming the glob", async () => {
+    // The channel half of the union the effective fence renders, so a glob
+    // the block cannot state cannot reach the fence through the field the
+    // ceiling listing does not carry.
+    await expect(
+      loadWithFence("break-channel", channel(["notes/two\nlines/*.md"])),
+    ).rejects.toThrow(/entryChannelPaths glob "notes\/two\\nlines\/\*\.md"/);
+  });
+
+  it("a writablePaths glob carrying whitespace at either end is refused at chain load, naming the glob", async () => {
+    // Both ends, since the line's own edges are the delimiter and each edge
+    // loses its byte to a different reader: the block's indent absorbs the
+    // leading space, nothing at all shows the trailing one.
+    await expect(
+      loadWithFence("leading-writable", writable([" leading/**"])),
+    ).rejects.toThrow(/writablePaths glob " leading\/\*\*"/);
+    await expect(
+      loadWithFence("trailing-writable", writable(["trailing/** "])),
+    ).rejects.toThrow(/writablePaths glob "trailing\/\*\* "/);
+    // And the accepting leg: whitespace a line holds is no defect, so an
+    // ordinary glob — interior space and all — still loads, and the refusal
+    // is the fringe rather than the space.
+    expect(
+      (await loadWithFence("interior-ok", writable(["docs/a b/*.md"])))
+        .phases[0]!.writablePaths,
+    ).toEqual(["docs/a b/*.md"]);
+  });
+
+  it("a channel path carrying whitespace at either end is refused at chain load, naming the glob", async () => {
+    await expect(
+      loadWithFence("leading-channel", channel([" notes/*.md"])),
+    ).rejects.toThrow(/entryChannelPaths glob " notes\/\*\.md"/);
+    await expect(
+      loadWithFence("trailing-channel", channel(["notes/*.md "])),
+    ).rejects.toThrow(/entryChannelPaths glob "notes\/\*\.md "/);
+    // The accepting leg on this half too: a channel list the block can state
+    // loads, so the scoped fixture is not what refuses.
+    expect(
+      (await loadWithFence("channel-ok", channel(["notes/*.md"]))).phases[0]!
+        .entryChannelPaths,
+    ).toEqual(["notes/*.md"]);
   });
 });
 
@@ -633,6 +739,20 @@ describe("Chain load — a partitionIgnore glob in a foreign dialect is refused 
     const ignore = ["pnpm-lock.yaml", "docs/**", "docs/{draft}/*.md"];
 
     const chain = await loadWithIgnore("ordinary", ignore);
+
+    expect(chain.supervisorPolicy?.partitionIgnore).toEqual(ignore);
+  });
+
+  it("a partitionIgnore glob a line cannot hold loads, since no block renders it", async () => {
+    // The scope boundary of the fence's line refusal, spelled rather than
+    // inherited: that refusal exists because the harness block states a fence
+    // one glob per line (spec/prompt.md, *The harness block*), and this field
+    // reaches no rendering at all — the engine validates what its mechanics
+    // consume (`.claude/rules/engine-boundary.md`, *Capability vs
+    // convention*), and here that is the matcher alone.
+    const ignore = ["two\nlines.lock", " fringed.lock "];
+
+    const chain = await loadWithIgnore("unspellable", ignore);
 
     expect(chain.supervisorPolicy?.partitionIgnore).toEqual(ignore);
   });

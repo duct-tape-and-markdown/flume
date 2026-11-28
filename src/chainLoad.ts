@@ -21,6 +21,7 @@ import { pathToFileURL } from "node:url";
 import { tsImport } from "tsx/esm/api";
 
 import type { Agent } from "./Agent.js";
+import { blockLineHolds } from "./blockLine.js";
 import {
   assertPositiveCount,
   type CountedValue,
@@ -264,9 +265,54 @@ function validateNoDeadDeclarations(chain: Chain): void {
 }
 
 /**
- * Refuse a declared glob written in a dialect this engine does not read
- * (spec/pending.md, *The entry-scoped write guard is opt-in, and off by
- * default*). Every glob list a chain declares is matched by `matchesAny`
+ * The refusal a glob earns that no line of the harness block can hold as it
+ * is (spec/prompt.md, *The harness block*), or `undefined` for one a line
+ * holds.
+ *
+ * The block states a fence one glob per line — `  - <glob>` — and must state
+ * exactly the globs the guard enforces, so it can neither quote nor escape
+ * what it was handed. A glob carrying `\n` or `\r` therefore renders as two
+ * fence lines, the second of which nothing enforces. One carrying whitespace
+ * at either end renders as a line the reader cannot recover it from: the
+ * block's indent absorbs a leading space and nothing shows a trailing one.
+ * Either way the tick reads a fence naming a glob the guard does not hold,
+ * while the glob it does hold compiles (`globToRegex`, `src/paths.ts`) to one
+ * matching no path git ever reports — so every write the tick makes lands
+ * outside its own fence, and the fence it was shown would have admitted them.
+ *
+ * `blockLineHolds` (`src/blockLine.ts`) is the test, the one the queue read's
+ * `DeclaredPath` (`src/PendingSchema.ts`) refuses a declared path over and
+ * the one `oneLinePath` (`src/paths.ts`) quotes a reported path over; a
+ * second copy here is how a load comes to refuse what no renderer would have
+ * quoted (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ * The sentence sits at this load rather than beside `foreignGlobRefusal`
+ * (`src/paths.ts`), where the matcher's own facts live, because what the
+ * block does with such a glob is this site's spec cite and no matcher's
+ * fact — a second refuser over the same predicate moves it.
+ */
+function unspellableGlobRefusal(glob: string): string | undefined {
+  if (blockLineHolds(glob)) return undefined;
+  return (
+    `${JSON.stringify(glob)} carries a line break or whitespace at either ` +
+    `end, and the harness block states a fence one glob per line: this one ` +
+    `renders as a line the tick reads back as a different glob — a break as ` +
+    `a second line nothing enforces, a fringe space as a line the block's ` +
+    `indent absorbs. The glob the guard enforces is the declared spelling, ` +
+    `which matches no path git reports. Spell it as one line, with no ` +
+    `leading or trailing whitespace.`
+  );
+}
+
+/**
+ * Refuse a declared glob the engine's own surfaces cannot carry: one written
+ * in a dialect this engine does not read, and one no line of the fence it
+ * will be rendered on can hold ({@link unspellableGlobRefusal}). Both are
+ * decidable from the declaration alone, and both leave a fence that enforces
+ * something other than what its author wrote, so both are refused here rather
+ * than at the tick that reads the fence.
+ *
+ * **The dialect** (spec/pending.md, *The entry-scoped write guard is opt-in,
+ * and off by default*). Every glob list a chain declares is matched by `matchesAny`
  * (`src/paths.ts`) — regex specials escaped, `*` and `**` the only wildcards
  * — so a leading `!` or a `{…,…}` alternation compiles to a literal and the
  * glob matches nothing any commit will ever touch. What the spelling means
@@ -290,27 +336,47 @@ function validateNoDeadDeclarations(chain: Chain): void {
  * A list the engine reads by a different rule (a phase name, a literal
  * directory) is not here: this refusal follows the matcher, never the shape
  * of the value.
+ *
+ * **The line, for the lists the harness block renders.** `rendered` is that
+ * fact per list: the fence a tick is shown states `writablePaths` and —
+ * where the phase narrows — `entryChannelPaths`, so a glob either of them
+ * cannot spell on one line is refused too. `partitionIgnore` reaches no
+ * rendering, so a line's shape is nothing it has to clear, and the engine
+ * validates only what its mechanics consume
+ * (`.claude/rules/engine-boundary.md`, *Capability vs convention*). Both
+ * refusals take the same walk over the same lists, so a list added to either
+ * field inherits whichever of them its rendering earns rather than being the
+ * one that was forgotten.
  */
-function validateGlobDialect(chain: Chain): void {
-  const lists: { field: string; globs: string[] }[] = [
+function validateDeclaredGlobs(chain: Chain): void {
+  const lists: { field: string; globs: string[]; rendered: boolean }[] = [
     ...chain.phases.flatMap((phase) => [
       {
         field: `phase '${phase.name}' declares the writablePaths`,
         globs: phase.writablePaths,
+        rendered: true,
       },
       {
+        // Rendered on a scoped tick, which is the only tick that reaches a
+        // declared channel at all: a channel without `scopeWritesToEntry` is
+        // already refused above, so a list that gets here is one the
+        // effective fence states.
         field: `phase '${phase.name}' declares the entryChannelPaths`,
         globs: phase.entryChannelPaths ?? [],
+        rendered: true,
       },
     ]),
     {
       field: "the chain declares the supervisorPolicy.partitionIgnore",
       globs: chain.supervisorPolicy?.partitionIgnore ?? [],
+      rendered: false,
     },
   ];
-  for (const { field, globs } of lists) {
+  for (const { field, globs, rendered } of lists) {
     for (const glob of globs) {
-      const refusal = foreignGlobRefusal(glob);
+      const refusal =
+        foreignGlobRefusal(glob) ??
+        (rendered ? unspellableGlobRefusal(glob) : undefined);
       if (refusal) throw new Error(`${field} glob ${refusal}`);
     }
   }
@@ -545,7 +611,7 @@ export async function loadChainModule(
   validatePendingDirDeclaration(chain);
   validateCountedDeclarations(chain);
   validateNoDeadDeclarations(chain);
-  validateGlobDialect(chain);
+  validateDeclaredGlobs(chain);
   // The last declaration this load decides, and the only one whose check is
   // also its answer: evaluating `Chain.worktreesBase` is what refuses an
   // unusable base, so the value rides the loaded module from here and no

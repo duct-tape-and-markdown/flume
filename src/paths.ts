@@ -101,7 +101,8 @@ export function gitPath(path: string): string {
  * Both arms are one test, `blockLineHolds` (`src/blockLine.ts`), which states
  * why a line's own edges are its delimiter and which this renderer shares
  * with the readers that *refuse* a value they were declared rather than
- * quoting one they were handed (`DeclaredPath`, `src/PendingSchema.ts`).
+ * quoting one they were handed (`DeclaredPath`, `src/PendingSchema.ts`; the
+ * fence globs a chain declares, `src/chainLoad.ts`).
  *
  * JSON's string form, and only for a path a line cannot hold as it is: an
  * ordinary path comes back unchanged, so an ordinary listing pays nothing and
