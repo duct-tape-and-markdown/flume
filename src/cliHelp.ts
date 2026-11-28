@@ -17,7 +17,6 @@ import {
   DEFAULT_PENDING_REL,
   STATE_ROOT_DIRNAME,
   STATE_ROOT_NAMES,
-  gitPath,
 } from "./paths.js";
 import { DEFAULT_LOG_VERDICTS } from "./tickVerdict.js";
 
@@ -531,9 +530,9 @@ function exitCodeRow(
  * docs and git already use — not paths this process composes for an fs call,
  * which is the one thing `node:path` is for here
  * (`.claude/rules/platform-facts.md`, *Windows MAX_PATH (~260 chars) breaks
- * fs calls with no long component*). A name the engine already composed for
- * an fs call is folded rather than declined: {@link PENDING_DIR} is the one
- * the pages reach for.
+ * fs calls with no long component*). The owners' own names answer in that
+ * alphabet already, so a page takes one off its owner rather than respelling
+ * it: {@link PENDING_DIR} is the one the pages reach for.
  */
 function underRoot(...segments: readonly string[]): string {
   return [STATE_ROOT_DIRNAME, ...segments].join("/");
@@ -575,15 +574,16 @@ const CHAIN_MODULE = underRoot(CHAIN_MODULE_NAME);
  * beside its source*) — so a relocated or renamed default re-renders every
  * page that names it.
  *
- * Folded, because that default is composed for the fs calls that take it and
- * so arrives in the host's alphabet on win32, where a page states paths in
- * git's (see {@link underRoot}). `gitPath` is the fold the engine ships for
- * exactly that, so one name reaches both kinds of consumer.
+ * Taken unfolded: the default answers in git's alphabet at its owner, which
+ * is the alphabet a page states paths in (see {@link underRoot}), so there is
+ * no host separator here to convert. A fold at this page would be the second
+ * place the default's alphabet is decided, and the first one that stopped
+ * agreeing with `flume check`.
  *
  * Stated bare, without the state root {@link underRoot} prepends: the copy
  * that names it has already said which tree it is under.
  */
-const PENDING_DIR = gitPath(DEFAULT_PENDING_REL);
+const PENDING_DIR = DEFAULT_PENDING_REL;
 
 /**
  * `flume tick`'s exit-code block. Each row states the causes it owns — the

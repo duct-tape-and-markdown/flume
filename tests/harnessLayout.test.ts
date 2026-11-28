@@ -185,12 +185,16 @@ it("each plan slice's fence admits its own state file and no sibling's", () => {
 it("the queue's fence path is the engine's resolved queue directory, in git's alphabet", () => {
   // One spelling for three readers — the plan fence, the adoption verb's
   // written line, and the gate that reads the queue at a commit. The engine's
-  // resolver is the only place `plan/pending` is named, and this is the
-  // fold that puts its answer in the alphabet a pathspec and a fence glob are
-  // compared in.
-  expect(queueDir(STATE_ROOT)).toBe(
-    `${STATE_ROOT}/${gitPath(DEFAULT_PENDING_REL)}`,
-  );
+  // default is the only place `plan/pending` is named, and `queueDir`'s fold
+  // is what puts the resolver's host-composed answer in the alphabet a
+  // pathspec and a fence glob are compared in.
+  //
+  // The expected side is the engine's name taken **unfolded**, which is what
+  // makes this the windows lane's pin on the default's own alphabet
+  // (`DEFAULT_PENDING_REL`, `src/paths.ts`): a default composed with
+  // `node:path` again would arrive here as `plan\pending` and red, where
+  // folding both sides would compare two converted copies and pass.
+  expect(queueDir(STATE_ROOT)).toBe(`${STATE_ROOT}/${DEFAULT_PENDING_REL}`);
 
   // The fence line is the glob, so an entry file is admitted and the
   // directory's own sidecars are not.

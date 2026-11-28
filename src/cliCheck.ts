@@ -48,6 +48,13 @@ export async function checkVerb(
   // copy. The listing under it is read through the engine's own
   // (`readQueueOnDisk`, `src/pendingLedger.ts`), so this verb and the gate
   // cannot disagree about which files are entries.
+  //
+  // Every report line below names the relative form, taken off its owner
+  // in the alphabet that owner states it in: git's for the default
+  // (`DEFAULT_PENDING_REL`, `src/paths.ts`), and a declared `pendingDir`
+  // exactly as its author typed it. No fold here — a verb that spelled the
+  // default's alphabet a second time is how this report came to name
+  // `plan\pending` on win32 while its own help page named `plan/pending`.
   const pendingRel = chain.pendingDir ?? DEFAULT_PENDING_REL;
   const pendingDir = resolvePendingDir(flumeDir, chain.pendingDir);
   let files: QueueFile[] | null;

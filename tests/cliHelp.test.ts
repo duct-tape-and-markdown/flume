@@ -3705,10 +3705,10 @@ async function stateRootVocabulary(): Promise<StateRootVocabulary> {
       engine: [
         ...Object.values(STATE_ROOT_NAMES),
         CHAIN_MODULE_NAME,
-        // Folded, because this one is joined for the fs calls that take it
-        // and so arrives in the host's alphabet on win32 — the same fold the
-        // pages' own spelling takes (`PENDING_DIR`, `src/cliHelp.ts`).
-        gitPath(DEFAULT_PENDING_REL),
+        // Unfolded: this one answers in git's alphabet at its owner, which is
+        // the alphabet the page states it in — the same name the pages' own
+        // spelling takes (`PENDING_DIR`, `src/cliHelp.ts`).
+        DEFAULT_PENDING_REL,
       ],
       harness: [
         SESSIONS_REL,
@@ -3797,9 +3797,14 @@ it("no state-root path the CLI help pages render is spelled as a literal in thei
  * skeleton and capture dir (`harness/layout.ts`, `SESSIONS_REL`,
  * `harness/ignores.ts`) — each read off the table rather than listed here.
  *
- * Folded, because a name the engine composed for the fs calls that take it
- * arrives in the host's alphabet on win32, where a page states paths in git's
- * (`PENDING_DIR`, `src/cliHelp.ts`).
+ * Every owner states its names in git's alphabet already (`underStateRoot`,
+ * `harness/layout.ts`; `DEFAULT_PENDING_REL`, `src/paths.ts`), which is the
+ * alphabet a page states paths in (`PENDING_DIR`, `src/cliHelp.ts`), so the
+ * fold here is this scan's own normalization and not a conversion any name
+ * needs today. It stays because the alternative is silent: `unmistakableName`
+ * keys a multi-segment name on `/`, so an owner that went back to composing
+ * one with `node:path` would drop out of the judged set on the windows lane
+ * rather than red in it.
  */
 const OWNED_NAMES: readonly string[] = [
   ...Object.values(STATE_ROOT_NAMES),

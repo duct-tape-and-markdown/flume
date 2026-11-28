@@ -22,7 +22,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join, relative, win32 } from "node:path";
+import { delimiter, dirname, join, relative, sep, win32 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
@@ -5361,6 +5361,60 @@ describe("flume check (spec/cli.md §Subcommand surface)", () => {
       await repo.cleanup();
     }
   }, SPAWN_BUDGET_MS);
+
+  // The default is the one queue name this verb *composes* rather than
+  // quotes: a declared `pendingDir` is reported as its author typed it (the
+  // case above), so the undeclared queue is the only one that can reach an
+  // operator in the host's alphabet while the help page, docs/CLI.md and
+  // `pendingGate` all state it in git's. Reachable on win32 alone — a
+  // `node:path` join of the two segments *is* `plan/pending` on every POSIX
+  // host, so there the two alphabets are one string and no fixture can tell
+  // them apart (`spec/cli.md`, *win32 is a supported host*).
+  it.runIf(process.platform === "win32")(
+    "flume check names the engine's default queue directory in git's alphabet",
+    async () => {
+      const repo = await makeScratchRepo("flume-cli-repo-", "main");
+      try {
+        await writeRepoConfig(repo.dir, fanoutCheckChainSrc(["src/**"]));
+
+        // The alphabet is the claim, so the name the lines below are read for
+        // is independent of what the verb prints: it carries no host
+        // separator, which on win32 is the whole of `plan\pending`.
+        expect(DEFAULT_PENDING_REL).not.toContain(sep);
+
+        // The absent arm, which names the queue before any entry exists...
+        const absent = await runCli(repo.dir, ["check"]);
+        expect(absent.code).toBe(0);
+        expect(absent.out).toContain(`${DEFAULT_PENDING_REL} absent`);
+
+        // ...and the pass line, the one an operator reads most. Both arms
+        // carry the verb's own queue name, so a reported spelling this host
+        // composed reds here rather than on an operator's screen.
+        await writeCheckPending(repo.dir, [
+          {
+            tag: "CLEAN",
+            gate: { kind: "open" },
+            dependsOnForks: [],
+            files: {
+              new: [],
+              edit: [
+                { path: "src/a.ts", description: "inside build's writablePaths" },
+              ],
+              retire: [],
+            },
+          },
+        ]);
+        const clean = await runCli(repo.dir, ["check"]);
+        expect(clean.code).toBe(0);
+        expect(clean.out).toContain(
+          `${DEFAULT_PENDING_REL} valid (1 entries), fence check passed`,
+        );
+      } finally {
+        await repo.cleanup();
+      }
+    },
+    SPAWN_BUDGET_MS,
+  );
 
   it("exits 0 when the queue directory is absent — nothing to check", async () => {
     const repo = await makeScratchRepo("flume-cli-repo-", "main");

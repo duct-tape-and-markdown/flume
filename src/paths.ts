@@ -852,8 +852,20 @@ export function invocationsPhaseOf(name: string): string | undefined {
  * relative to the state root (spec/pending.md "The pending queue"). Callers
  * that resolve against a state root want {@link resolvePendingDir}; this is
  * for the ones that report the relative form to an operator.
+ *
+ * **Spelled in git's alphabet**, which is the alphabet every consumer of the
+ * relative form wants: a page an operator reads, `flume check`'s report, a
+ * gate's offending-path line. The one consumer that wants a host path takes
+ * it through {@link resolvePendingDir}, whose `join` normalizes the tail —
+ * so the name is stated once, here, rather than joined here and folded back
+ * at each reporter (`.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*). It is also the spelling a chain *declares* — the form
+ * `validatePendingDirDeclaration` (`src/chainLoad.ts`) states back to a chain
+ * author — so the default and a declared `pendingDir` reach a reporter in one
+ * alphabet instead of two, and no reporter has to remember which of them it
+ * is holding.
  */
-export const DEFAULT_PENDING_REL = join("plan", "pending");
+export const DEFAULT_PENDING_REL = "plan/pending";
 
 /**
  * The queue directory a state root actually reads: the chain's declared
@@ -861,6 +873,12 @@ export const DEFAULT_PENDING_REL = join("plan", "pending");
  * resolved against `stateRoot`. Every consumer of the queue — the
  * dispatcher, `flume check`, `flume status` — resolves it here, so an
  * undeclared queue is the same absolute directory on all of them.
+ *
+ * The one place the queue's name crosses into the host's alphabet, which is
+ * what `join` is for: the default above is stated with forward slashes and a
+ * declared `pendingDir` arrives however its author typed it, and `join`
+ * normalizes either tail for the fs calls and the `relative`-based
+ * comparisons that take this answer.
  */
 export function resolvePendingDir(stateRoot: string, declared?: string): string {
   return join(stateRoot, declared ?? DEFAULT_PENDING_REL);
