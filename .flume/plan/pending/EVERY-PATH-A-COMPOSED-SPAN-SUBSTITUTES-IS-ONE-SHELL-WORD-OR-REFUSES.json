@@ -1,0 +1,49 @@
+{
+  "tag": "EVERY-PATH-A-COMPOSED-SPAN-SUBSTITUTES-IS-ONE-SHELL-WORD-OR-REFUSES",
+  "gate": { "kind": "open" },
+  "files": {
+    "new": [
+      {
+        "path": "src/shellWord.ts",
+        "description": "the engine's one shell-word rule, if lifting it out of budgetHook.ts takes a leaf of its own"
+      }
+    ],
+    "edit": [
+      {
+        "path": "harness/prompts.ts",
+        "description": "the two span composers (:420, :447) and the quoting claim above each"
+      },
+      {
+        "path": "src/budgetHook.ts",
+        "description": "`shellQuote`, the rule the engine already holds and keeps module-private"
+      },
+      {
+        "path": "src/index.ts",
+        "description": "the export surface the package reads the rule off"
+      },
+      {
+        "path": "tests/harnessPrompts.test.ts",
+        "description": "the span composers' cases, where the two new ones land"
+      }
+    ]
+  },
+  "summary": "a composed span embeds the state root in double quotes, so a path carrying `$`, a backtick or a quote reads another directory or truncates the span, and nothing refuses",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "acceptance": "every path a composed inline-exec span substitutes reaches `sh` as the one word the composer meant, and a path the span grammar itself cannot carry refuses at the composer rather than truncating the span",
+  "tests": [
+    "a plan slice's queue listing reads the queue under a state root whose path carries a dollar sign",
+    "a composed span refuses a state root whose path the span grammar cannot carry"
+  ],
+  "pins": [
+    "a plan slice's queue listing reads the queue under a state root whose path carries a space"
+  ],
+  "notes": "Probed this tick: `sh` expands `$b` to empty and substitutes a backtick inside double quotes. `INLINE_EXEC_RE` (`src/Prompt.ts:49`) ends a match at the first backtick, so `span` (`:570`) truncates and a partial command runs — which shell quoting cannot fix, hence the refusal half. The rule the engine holds is `shellQuote` (`src/budgetHook.ts:236`), module-private, so the package re-derived a narrower double-quote form and documents it as safe for \"a space or a backslash\".",
+  "interface": {
+    "changes": "a consumer composing an inline-exec span in a prompt arg spells an embedded path through the engine's own shell-word rule instead of its own quoting",
+    "hides": "which fence suspends interpretation on this host, and which bytes the span grammar cannot carry at any quoting",
+    "rejected": "leaving the rule private to src/budgetHook.ts and quoting at each composer — the shape that produced the narrower form this entry fixes"
+  }
+}
