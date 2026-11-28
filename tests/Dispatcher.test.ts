@@ -142,6 +142,7 @@ import {
   type PlatformPreemptAttempt,
   type PriorAttempt,
 } from "../src/Prompt.ts";
+import { DEFAULT_KILL_GRACE_MS } from "../src/processTree.ts";
 import { loopExitCode } from "../src/cliVerdict.ts";
 import * as git from "../src/git.ts";
 import { liveForeignClaimPid } from "../src/tipVerify.ts";
@@ -5033,6 +5034,57 @@ describe("Dispatcher — the stop signal and kill grace reach the agent invocati
     expect(seen).toBeDefined();
     expect("signal" in seen!).toBe(false);
     expect("killGraceMs" in seen!).toBe(false);
+  });
+});
+
+/**
+ * The same `supervisorPolicy.killGraceMs` (spec/chain.md, *Supervisor policy
+ * is a chain-overridable default*), read on the preview path. `render` loads a
+ * chain of its own and starts process trees of its own — an inline-exec span
+ * the template opens, torn down when it passes its output cap — so the grace
+ * it reports is the one the chain it just loaded declares, never the engine
+ * default the constructor bound with no chain in hand. What the escalation
+ * then does with that number is `tests/Prompt.test.ts`'s subject; what this
+ * case reads is which number the preview hands it.
+ */
+describe("Dispatcher — a preview's grace comes off the chain it loaded", () => {
+  it("a preview reports the chain's declared agent kill grace rather than the constructor's fallback", async () => {
+    /** Declared small, and distinct from the fallback's own number. */
+    const DECLARED_GRACE_MS = 321;
+    expect(DECLARED_GRACE_MS).not.toBe(DEFAULT_KILL_GRACE_MS);
+
+    const chain: Chain = {
+      phases: [makePhase({ name: "plan", concurrency: "singleton" })],
+      humanOnly: [],
+      supervisorPolicy: { killGraceMs: DECLARED_GRACE_MS },
+    };
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader(chain),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent: {
+        name: "never-invoked",
+        async invoke() {
+          throw new Error("render invokes nothing");
+        },
+      },
+      log: silent,
+    });
+
+    // What the constructor bound, before anything loaded a chain: the engine
+    // default — and so the number a preview that reported the constructor's
+    // binding would still be naming afterwards. The contrast is the case: a
+    // chain declaring the default would read green on both sides.
+    expect(dispatcher.agentKillGraceMs).toBe(DEFAULT_KILL_GRACE_MS);
+
+    const preview = await dispatcher.render({ phase: "plan" });
+
+    // Non-vacuity: the preview resolved, so the read below is taken past the
+    // chain load the rebind rides and not past a refusal that never reached
+    // it.
+    expect(preview.phaseName).toBe("plan");
+    expect(preview.prompt).toContain("dummy prompt");
+    expect(dispatcher.agentKillGraceMs).toBe(DECLARED_GRACE_MS);
   });
 });
 
