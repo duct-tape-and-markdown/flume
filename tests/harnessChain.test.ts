@@ -1349,10 +1349,11 @@ it("a substituted value carrying an inline-exec span reaches the agent inert", a
   );
 
   // And through the phase the factory returned, the same value renders: the
-  // command text reaches the agent, and no span the engine would scan does.
+  // span reaches the agent byte for byte — opener included, since nothing is
+  // inserted into a declared value — and the render that resolved over a
+  // command this tree has no binary for is what proves it never ran.
   const rendered = await render(build);
-  expect(rendered).toContain(COMMAND);
-  expect(rendered).not.toMatch(new RegExp(`!\\s*\`${COMMAND}`));
+  expect(rendered).toContain(SPAN);
 }, SPAWN_BUDGET_MS);
 
 it("each returned phase runs the handoff the declaration names for it, else the package's default", () => {

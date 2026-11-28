@@ -299,9 +299,8 @@ export function harnessChain(options: HarnessChainOptions): Chain {
         ...window.args(ctx),
       }),
       // Every value this phase substitutes that it did not author is declared
-      // here, so the engine neutralizes the inline-exec spans in all of them
-      // before its own scan reads them as commands (`spec/prompt.md`, *The
-      // render pipeline*). Read off the producers that build the map above,
+      // here, so the engine's own scan runs no inline-exec span that reads one
+      // of them (`spec/prompt.md`, *The render pipeline*). Read off the producers that build the map above,
       // never spelled again here — and `PLAN_SLICE_PROMPT_SPAN_KEYS` is
       // deliberately absent: those two values are the package's own blocks,
       // and the queue listing inside one of them has to run.

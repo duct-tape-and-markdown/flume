@@ -191,7 +191,7 @@ export function promptPath(name: PromptName): string {
  * engine's renderer scans substituted text for inline-exec spans
  * (`spec/prompt.md`, *The render pipeline*), so a value that merely quotes
  * the span grammar would run as a command; a phase naming these in
- * `Phase.promptDataKeys` makes the engine neutralize them before that scan.
+ * `Phase.promptDataKeys` makes the engine run no span that reads them.
  *
  * The list is the producer's return type, not a second copy of it — a key
  * added below without being named here fails the typecheck at the literal,
@@ -316,9 +316,8 @@ export function sharedPromptArgs(
  * of the shared ones.
  *
  * Declared here for the reason {@link SHARED_PROMPT_DATA_KEYS} is: a phase
- * hands these to the engine as data so the renderer neutralizes them before
- * its inline-exec scan reads them as commands (`spec/prompt.md`, *The render
- * pipeline*).
+ * hands these to the engine as data so the renderer runs no inline-exec span
+ * that reads them (`spec/prompt.md`, *The render pipeline*).
  */
 export const PLAN_SLICE_PROMPT_DATA_KEYS = [
   "PLAN_STATE_SHAPE",
@@ -334,11 +333,11 @@ export type PlanSlicePromptArg = (typeof PLAN_SLICE_PROMPT_DATA_KEYS)[number];
  * declare as data: each carries an inline-exec span the package authored and
  * needs run.
  *
- * The engine neutralizes every span in a declared data key's value before
- * stage 2 scans it (`spec/prompt.md`, *The render pipeline*), which is the
- * right answer for content the package did not author and the wrong one for
- * the prompt's own listing — a neutralized span shows a plan tick the command
- * text where the queue should be. Spelled as its own roster rather than left
+ * The engine runs no span that reads a declared data key's value
+ * (`spec/prompt.md`, *The render pipeline*), which is the right answer for
+ * content the package did not author and the wrong one for the prompt's own
+ * listing — an unrun span shows a plan tick the command text where the queue
+ * should be. Spelled as its own roster rather than left
  * off the data list silently, so a phase composing `promptDataKeys` says
  * which keys it is deliberately not neutralizing, and a key that ends up in
  * both lists is a defect something can read.

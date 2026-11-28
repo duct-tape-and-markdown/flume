@@ -49,18 +49,6 @@ const PLACEHOLDER_RE = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
 const INLINE_EXEC_RE = /!\s*`([^`]+)`/g;
 
 /**
- * What a declared data key's inline-exec span is broken with: a zero-width
- * space (U+200B) wedged between the bang and the whitespace-then-backtick the
- * grammar admits. U+200B is outside `INLINE_EXEC_RE`'s `\s` class, so the span
- * stops matching, and it renders as nothing, so the command text the value
- * quotes reaches the agent exactly as its author wrote it. Deliberately not a
- * deletion or a placeholder: the value is content the prompt exists to show,
- * and dropping it would be the silent degradation `.claude/rules/engineering.md`
- * *Loud or nothing* names.
- */
-const SPAN_BREAK = "​";
-
-/**
  * Output cap for one inline-exec span. `spawn` has no `maxBuffer` (unlike
  * `execFile`), so the cap is enforced by hand: overrun kills the child and
  * rejects rather than truncating silently.
@@ -555,9 +543,10 @@ export async function readPhaseTemplate(
 /**
  * Render a phase's prompt for one tick from the template bytes it was handed
  * ({@link readPhaseTemplate}): substitute `{{KEY}}`
- * placeholders from `args` — with the spans in every key the phase declared
- * in {@link Phase.promptDataKeys} neutralized first — evaluate `` !`cmd` ``
- * inline-exec blocks in `cwd`, prepend the optional `<prior-attempt>` block, then prepend the
+ * placeholders from `args` — noting where the values of the keys the phase
+ * declared in {@link Phase.promptDataKeys} landed — evaluate every
+ * `` !`cmd` `` inline-exec span in `cwd` that reads none of those bytes,
+ * prepend the optional `<prior-attempt>` block, then prepend the
  * `<harness>` block describing writable paths and gates. Returns the
  * fully-rendered prompt ready to feed an Agent. Block order in the result:
  * `<harness>` first, then `<prior-attempt>` (if any), then the task body —
@@ -567,11 +556,12 @@ export async function renderPrompt(opts: RenderOptions): Promise<string> {
   const raw = opts.template;
   // FLUME_DIR is reserved and dispatcher-authoritative: merge it last so a
   // chain-supplied arg of the same name cannot shadow the resolved root.
-  const args = {
-    ...neutralizeDataArgs(opts.args, opts.phase.promptDataKeys),
-    FLUME_DIR: opts.flumeDir,
-  };
-  const withArgs = substitutePlaceholders(raw, args);
+  const args = { ...opts.args, FLUME_DIR: opts.flumeDir };
+  const withArgs = substitutePlaceholders(
+    raw,
+    args,
+    opts.phase.promptDataKeys,
+  );
   const withExec = await evaluateInlineExec(
     withArgs,
     opts.cwd,
@@ -637,10 +627,42 @@ export class MissingPlaceholderRenderError extends RenderRefusal {
   }
 }
 
+/**
+ * A half-open `[start, end)` slice of stage 1's output that one declared data
+ * value occupies — content the phase did not author
+ * ({@link Phase.promptDataKeys}), at the offsets it landed on.
+ *
+ * The fence is stated over offsets rather than over the values themselves
+ * because **half a span is not a span**: a value carrying a bare `` !` `` the
+ * template closes, or a bare backtick closing a span the template opened,
+ * becomes an executable span only once stage 1 has set the two halves side by
+ * side — which is after every per-value edit can see it. A region keeps the
+ * whole straddle in view, and costs the value nothing: no byte of it is
+ * rewritten on the way to the agent (spec/prompt.md, *The render pipeline*).
+ */
+interface DataRegion {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** Stage 1's output, with the regions its declared data values occupy. */
+interface SubstitutedTemplate {
+  readonly text: string;
+  readonly dataRegions: readonly DataRegion[];
+}
+
+/**
+ * Stage 1: every `{{KEY}}` replaced by its arg, and the span of the output
+ * each declared data key's value took. Built by walking the template rather
+ * than through `String.replace` because the offsets are the point — nothing
+ * downstream can recover them from the finished text, since the engine
+ * neither delimits nor marks what it substituted.
+ */
 function substitutePlaceholders(
   raw: string,
   args: Record<string, string>,
-): string {
+  dataKeys: readonly string[] | undefined,
+): SubstitutedTemplate {
   const missing = new Set<string>();
   for (const [, key] of raw.matchAll(PLACEHOLDER_RE)) {
     if (!(key! in args)) missing.add(key!);
@@ -648,36 +670,40 @@ function substitutePlaceholders(
   if (missing.size > 0) {
     throw new MissingPlaceholderRenderError([...missing].sort());
   }
-  return raw.replace(PLACEHOLDER_RE, (_, key: string) => args[key]!);
+
+  const declared = new Set(dataKeys ?? []);
+  const dataRegions: DataRegion[] = [];
+  let text = "";
+  let cursor = 0;
+  for (const m of raw.matchAll(PLACEHOLDER_RE)) {
+    const value = args[m[1]!]!;
+    text += raw.slice(cursor, m.index!);
+    // An empty value contributes no byte, so it fences nothing: a zero-width
+    // region would read as a region and stop a span the template wrote alone.
+    if (declared.has(m[1]!) && value.length > 0) {
+      dataRegions.push({ start: text.length, end: text.length + value.length });
+    }
+    text += value;
+    cursor = m.index! + m[0].length;
+  }
+  return { text: text + raw.slice(cursor), dataRegions };
 }
 
 /**
- * Every value whose key the phase declared in {@link Phase.promptDataKeys},
- * with its inline-exec spans made inert; every other value is passed through
- * untouched. Applied to the values rather than to stage 1's output, which is
- * the same text either way — `substitutePlaceholders` never rescans what it
- * substituted, so a span can only reach stage 2 through the value it was
- * carried in.
+ * Whether the inline-exec span at `[start, end)` reads any byte a declared
+ * data value contributed — the whole of what stage 2 asks of stage 1's
+ * regions, and the reason the match is tested rather than its command alone:
+ * a span whose opener came from the value is the value running, whichever
+ * side of it the command text sits on. Both sides are half-open, so
+ * adjacency is not an overlap — a span ending exactly where a data value
+ * begins commands none of it.
  */
-function neutralizeDataArgs(
-  args: Record<string, string>,
-  dataKeys: readonly string[] | undefined,
-): Record<string, string> {
-  if (dataKeys === undefined || dataKeys.length === 0) return args;
-  const declared = new Set(dataKeys);
-  const out: Record<string, string> = { ...args };
-  for (const key of Object.keys(out)) {
-    if (declared.has(key)) out[key] = neutralizeInlineExec(out[key]!);
-  }
-  return out;
-}
-
-/** One value's spans, each opener broken by {@link SPAN_BREAK}. */
-function neutralizeInlineExec(value: string): string {
-  return value.replace(
-    INLINE_EXEC_RE,
-    (match) => `!${SPAN_BREAK}${match.slice(1)}`,
-  );
+function readsData(
+  start: number,
+  end: number,
+  dataRegions: readonly DataRegion[],
+): boolean {
+  return dataRegions.some((r) => r.start < end && start < r.end);
 }
 
 /** One inline-exec span that failed to resolve — its command text and stderr. */
@@ -721,12 +747,23 @@ type InlineExecOutcome =
   | { ok: false; match: string; cmd: string; stderr: string };
 
 async function evaluateInlineExec(
-  raw: string,
+  substituted: SubstitutedTemplate,
   cwd: string,
   killGraceMs: number | undefined,
 ): Promise<string> {
-  // Collect all matches first so we can run them in parallel.
-  const matches = [...raw.matchAll(INLINE_EXEC_RE)];
+  const raw = substituted.text;
+  // Collect all matches first so we can run them in parallel — minus every
+  // span that reads a declared data value, which is left standing as the text
+  // it already is. Skipped, never rewritten: the command text is what the
+  // prompt exists to show the agent, and a span that never runs cannot refuse
+  // the render either (spec/prompt.md, *The render pipeline*).
+  //
+  // A value's unbalanced backtick can still end a match early and so shadow a
+  // later span the template authored alone; that span renders as its own text,
+  // which the agent reads, and nothing the value carries runs.
+  const matches = [...raw.matchAll(INLINE_EXEC_RE)].filter(
+    (m) => !readsData(m.index!, m.index! + m[0].length, substituted.dataRegions),
+  );
   if (matches.length === 0) return raw;
 
   const results: InlineExecOutcome[] = await Promise.all(

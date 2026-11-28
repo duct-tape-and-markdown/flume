@@ -988,10 +988,11 @@ export interface Phase {
    * entry, a diff. The render pipeline substitutes values and then scans the
    * substituted text for inline-exec spans (`spec/prompt.md`, *The render
    * pipeline*), so by default a value that merely quotes the span grammar
-   * runs as a command. Naming its key here makes the engine neutralize every
-   * span in that value before the scan: the command text still reaches the
-   * agent, the sigil no longer fires, and an unresolvable span in the quoted
-   * content can no longer refuse the tick.
+   * runs as a command. Naming its key here makes the engine run no span that
+   * reads a byte of that value — whichever side of the span the prompt file
+   * supplied: the value reaches the agent byte for byte, nothing it carries
+   * fires, and an unresolvable span in the quoted content can no longer
+   * refuse the tick.
    *
    * The pass-through stays the default for every undeclared key — the chain
    * says which values are data and the engine enforces it, rather than the
