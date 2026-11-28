@@ -30,12 +30,17 @@ import {
   helpPageFor,
 } from "../src/cliHelp.ts";
 import {
+  CHAIN_MODULE_NAME,
+  DEFAULT_PENDING_REL,
   STATE_ROOT_DIRNAME,
   awakeDir,
+  gitPath,
   STATE_ROOT_NAMES,
   loopLockPath,
   stopFlagPath,
 } from "../src/paths.ts";
+import { harnessInit } from "../harness/index.ts";
+import { SESSIONS_REL } from "../harness/ignores.ts";
 import { entryFileName, type PendingEntry } from "../src/PendingSchema.ts";
 import { goalRows } from "../src/queueGoals.ts";
 import {
@@ -83,9 +88,13 @@ import {
   sectionOf,
   sentencesNamingExitCode,
 } from "./helpers/docSections.ts";
-import { topLevelCommandNames } from "./helpers/shippedHelp.ts";
-import { mkFixtureRoot } from "./helpers/fixtureRoot.ts";
-import { makeScratchRepo } from "./helpers/scratchRepo.ts";
+import {
+  shippedHelpPages,
+  topLevelCommandNames,
+} from "./helpers/shippedHelp.ts";
+import { mkFixtureRoot, mkTempDir } from "./helpers/fixtureRoot.ts";
+import { commitInto, makeScratchRepo } from "./helpers/scratchRepo.ts";
+import { expectNoFindings } from "./helpers/repoProgram.ts";
 import { STAMP_SOURCE } from "./helpers/stampedLine.ts";
 import {
   SPAWN_BUDGET_MS,
@@ -3555,4 +3564,198 @@ describe("the Goals row's two prose copies against the row goalRows renders (THE
       ],
     });
   });
+});
+
+/**
+ * THE-CLI-SURFACES-STATE-ROOT-SPELLINGS-RESOLVE-AGAINST-THE-ENGINES-OWN-RECORD
+ * — the CLI's two prose surfaces spell the state root's layout between them:
+ * `docs/CLI.md` names paths under it throughout, and the help pages render
+ * them from the engine's own names (`underRoot`, `src/cliHelp.ts`). The
+ * composer closed the half that drifts loudest — a renamed entry re-renders
+ * every page naming it — and left both halves of the claim unheld: a page
+ * could go on stating a path nothing writes, and a page's source could go
+ * back to spelling one, with every lane green either way.
+ *
+ * Two pins, one scan. The page's spellings are read against the vocabulary
+ * the layout's **owners** declare — the engine's path record plus its names
+ * for a path outside that record (`CHAIN_MODULE_NAME`,
+ * `DEFAULT_PENDING_REL`), and the package's session capture dir
+ * (`SESSIONS_REL`) beside whatever adoption really writes under the root. The
+ * adoption half is driven, never listed: `harnessInit` over a temporary
+ * repository reports the files it wrote, so a skeleton file renamed there
+ * reds here rather than leaving the page describing the adoption the package
+ * left (`.claude/rules/engineering.md`, *A seam gate reads what the real
+ * writer wrote*).
+ *
+ * The bound, declared rather than left implicit. The resolution runs one
+ * direction only — a name the page never states is nobody's defect, and the
+ * page is under no obligation to document the whole runtime footprint. The
+ * literal scan's subject is the modules that hold help text, which is where
+ * `shippedHelpPages` (`tests/helpers/shippedHelp.ts`) reads every page the
+ * scan beside it renders from; a page composed in a module named by neither
+ * and re-exported through `helpPageFor` would render into that scan and out
+ * of this one.
+ */
+
+/**
+ * The state root's own name as a fragment of the scan's pattern — read off
+ * the engine rather than spelled, and escaped, since the default name opens
+ * with a regex metacharacter.
+ */
+const STATE_ROOT_IN_PATTERN = STATE_ROOT_DIRNAME.replace(
+  /[.*+?^${}()|[\]\\]/g,
+  "\\$&",
+);
+
+/** One path segment as these surfaces spell one, a `<placeholder>` included. */
+const STATED_SEGMENT = "[A-Za-z0-9._<>-]+";
+
+/**
+ * Every state-root-relative path a passage spells under the default root —
+ * `` `.flume/stop` `` as `stop`, `.flume/plan/state/plan-derive.json` as its
+ * three segments, the root alone as nothing at all.
+ *
+ * The separator is markdown's and the help pages', never the host's: these
+ * are paths a surface states for an operator to read (`underRoot`,
+ * `src/cliHelp.ts`). Backticks are not required — the page states some of
+ * these inside a shell transcript, where nothing is backticked, and a
+ * spelling is a spelling wherever a reader meets it. A trailing `/` or
+ * sentence `.` is dropped: it closes the prose, not the path.
+ */
+function stateRootPathsIn(prose: string): string[] {
+  const pattern = new RegExp(
+    `${STATE_ROOT_IN_PATTERN}/(${STATED_SEGMENT}(?:/${STATED_SEGMENT})*)`,
+    "g",
+  );
+  const named = new Set<string>();
+  for (const match of prose.matchAll(pattern)) {
+    const rel = (match[1] ?? "").replace(/[./]+$/, "");
+    if (rel !== "") named.add(rel);
+  }
+  return [...named].sort();
+}
+
+/** The state-root layout's owners, each as the names it holds. */
+interface StateRootVocabulary {
+  /** The engine's path record, plus its names for a path outside it. */
+  readonly engine: readonly string[];
+  /** The package's own: its capture dir, and what adoption writes. */
+  readonly harness: readonly string[];
+}
+
+/**
+ * Both owners' names, each taken from the owner. The engine's come off its
+ * table; the package's come off a real adoption, whose `written` list is
+ * state-root-relative and slash-joined already (`HarnessInitResult`,
+ * `harness/init.ts`).
+ */
+async function stateRootVocabulary(): Promise<StateRootVocabulary> {
+  const repoRoot = await mkTempDir("flume-cli-state-root-names-");
+  try {
+    // A committed repository, because the cursor seed is part of what the
+    // page states: adopting a tree standing at no commit writes no plan state
+    // at all, and those files would be missing from `written` with every line
+    // below still green (`.claude/rules/engineering.md`, *A seam gate reads
+    // what the real writer wrote*).
+    await commitInto(repoRoot, { "README.md": "seed\n" });
+    const adoption = await harnessInit({ repoRoot });
+    expect(adoption.planState).toEqual({
+      kind: "seeded",
+      tip: expect.any(String),
+    });
+
+    const prefix = `${adoption.stateRoot}/`;
+    expectNoFindings(
+      adoption.written.filter((path) => !path.startsWith(prefix)),
+    );
+    return {
+      engine: [
+        ...Object.values(STATE_ROOT_NAMES),
+        CHAIN_MODULE_NAME,
+        // Folded, because this one is joined for the fs calls that take it
+        // and so arrives in the host's alphabet on win32 — which is why
+        // `underRoot` (`src/cliHelp.ts`) declines to read it at all.
+        gitPath(DEFAULT_PENDING_REL),
+      ],
+      harness: [
+        SESSIONS_REL,
+        ...adoption.written.map((path) => path.slice(prefix.length)),
+      ],
+    };
+  } finally {
+    await rm(repoRoot, { recursive: true, force: true });
+  }
+}
+
+it("every state-root name docs/CLI.md states resolves against the path record the engine holds", async () => {
+  const stated = stateRootPathsIn(await readCliDoc());
+  // Vacuity pin: the page's spellings are the judged subject, and a scan that
+  // extracted none would resolve every one of nothing.
+  expect(stated.length).toBeGreaterThan(0);
+
+  const vocabulary = await stateRootVocabulary();
+  /**
+   * Whether `names` reaches a stated path, and the relations are exhaustive.
+   * It is one of the names; or it sits under one, which is how a page states
+   * the per-phase leaf under a directory the owner names (`awake/<phase>`); or a
+   * name sits under *it*, which is how a page states a directory its owner
+   * only ever named a file inside of (`plan/state/`, written one cursor file
+   * per slice). An unrelated sibling of a held name is none of them.
+   */
+  const held =
+    (names: readonly string[]) =>
+    (path: string): boolean =>
+      names.some(
+        (name) =>
+          path === name ||
+          path.startsWith(`${name}/`) ||
+          name.startsWith(`${path}/`),
+      );
+
+  const engineHeld = stated.filter(held(vocabulary.engine));
+  const harnessHeld = stated.filter(held(vocabulary.harness));
+  // Both owners are exercised. A half of the vocabulary nothing on the page
+  // reaches is a half this pin says nothing about, and the page states the
+  // engine's runtime layout and the adoption's skeleton alike.
+  expect(
+    engineHeld,
+    "the page states no path the engine's record holds",
+  ).not.toEqual([]);
+  expect(
+    harnessHeld,
+    "the page states no path the package writes",
+  ).not.toEqual([]);
+
+  expectNoFindings(
+    stated
+      .filter((path) => !engineHeld.includes(path) && !harnessHeld.includes(path))
+      .map((path) => `${STATE_ROOT_DIRNAME}/${path}`),
+  );
+});
+
+it("no state-root path the CLI help pages render is spelled as a literal in their own source", async () => {
+  const rendered = shippedHelpPages().flatMap((page) =>
+    stateRootPathsIn(page.text).map((path) => `${page.name}: ${path}`),
+  );
+  // Vacuity pin: these pages really do state paths under the root, so the
+  // empty verdict below is a composer reading the engine's names rather than
+  // a scan that could not have found a literal in the first place. The same
+  // reader the pin above proves populated over the page, run here over what
+  // the composer rendered.
+  expect(
+    rendered,
+    "no help page states a path under the state root",
+  ).not.toEqual([]);
+
+  const spelled: string[] = [];
+  for (const module of ["src/cliHelp.ts", "harness/cliHelp.ts"]) {
+    const source = await readFile(
+      fileURLToPath(new URL(`../${module}`, import.meta.url)),
+      "utf8",
+    );
+    for (const path of stateRootPathsIn(source)) {
+      spelled.push(`${module}: ${STATE_ROOT_DIRNAME}/${path}`);
+    }
+  }
+  expectNoFindings(spelled);
 });
