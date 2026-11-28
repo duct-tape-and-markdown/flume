@@ -1,0 +1,32 @@
+{
+  "tag": "A-COMMENT-STATING-A-PAGE-OWNED-PLATFORM-FACT-CITES-ITS-SOURCE",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/worktrees.ts",
+        "description": "`WORKTREE_DIRNAME_MAX`'s doc, which restates the git worktree-path refusal whole — the sub-MAX_PATH wall, `core.longpaths`, the prefix that cannot reach it — and cites nothing"
+      },
+      {
+        "path": "src/PendingSchema.ts",
+        "description": "`NAME_MAX`'s doc, which restates the page's cross-filesystem claim and cites nothing"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "two src/ docs restate a platform fact the page owns and name no source at the claim: the measurement reads as the engine's own, traceable to nothing a reader can check",
+  "per": {
+    "path": ".claude/rules/collaboration.md",
+    "section": "External facts are cited or probed, never remembered"
+  },
+  "acceptance": "each doc points at the `platform-facts.md` section that owns its fact rather than restating the measurement, keeping the local decision it states — the chosen 48-character bound and its room to spare, and why the ceiling sits in the schema where both sides of the bound reach it — so neither states an external claim with no source at the point of claim",
+  "tests": [],
+  "pins": [],
+  "laneTests": [],
+  "notes": "860e6422's three ruled facts are THE-RULED-PLATFORM-FACTS-SHRINK-THEIR-CODE-COMMENTS-TO-POINTERS's; these are a different pair, disjoint files, same shrink shape. No new arm: a `(page.md, *Section*)` pair is resolved tree-wide by tests/commentCitations.test.ts, so the cite the shrink adds is held on landing. Both page sections carry no source either — that half is the human's, parked this tick."
+}
