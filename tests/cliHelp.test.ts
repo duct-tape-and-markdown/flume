@@ -3611,6 +3611,30 @@ const STATE_ROOT_IN_PATTERN = STATE_ROOT_DIRNAME.replace(
 const STATED_SEGMENT = "[A-Za-z0-9._<>-]+";
 
 /**
+ * The modules that hold the help text, each with its own source — the
+ * subject every literal scan below shares, which is why they read it from
+ * one place (`.claude/rules/engineering.md`, *A module is one job*).
+ *
+ * This list is where the scans' declared bound sits: a page composed in a
+ * module named by neither and re-exported through `helpPageFor` renders into
+ * the readers that walk `shippedHelpPages` and out of these.
+ */
+async function helpModuleSources(): Promise<[string, string][]> {
+  const modules = ["src/cliHelp.ts", "harness/cliHelp.ts"];
+  return await Promise.all(
+    modules.map(
+      async (module): Promise<[string, string]> => [
+        module,
+        await readFile(
+          fileURLToPath(new URL(`../${module}`, import.meta.url)),
+          "utf8",
+        ),
+      ],
+    ),
+  );
+}
+
+/**
  * Every state-root-relative path a passage spells under the default root —
  * `` `.flume/stop` `` as `stop`, `.flume/plan/state/plan-derive.json` as its
  * three segments, the root alone as nothing at all.
@@ -3673,8 +3697,8 @@ async function stateRootVocabulary(): Promise<StateRootVocabulary> {
         ...Object.values(STATE_ROOT_NAMES),
         CHAIN_MODULE_NAME,
         // Folded, because this one is joined for the fs calls that take it
-        // and so arrives in the host's alphabet on win32 — which is why
-        // `underRoot` (`src/cliHelp.ts`) declines to read it at all.
+        // and so arrives in the host's alphabet on win32 — the same fold the
+        // pages' own spelling takes (`PENDING_DIR`, `src/cliHelp.ts`).
         gitPath(DEFAULT_PENDING_REL),
       ],
       harness: [
@@ -3748,13 +3772,35 @@ it("no state-root path the CLI help pages render is spelled as a literal in thei
   ).not.toEqual([]);
 
   const spelled: string[] = [];
-  for (const module of ["src/cliHelp.ts", "harness/cliHelp.ts"]) {
-    const source = await readFile(
-      fileURLToPath(new URL(`../${module}`, import.meta.url)),
-      "utf8",
-    );
+  for (const [module, source] of await helpModuleSources()) {
     for (const path of stateRootPathsIn(source)) {
       spelled.push(`${module}: ${STATE_ROOT_DIRNAME}/${path}`);
+    }
+  }
+  expectNoFindings(spelled);
+});
+
+it("the queue directory the CLI help pages state comes off the engine's own default rather than a literal in their source", async () => {
+  // The default as a page states it: the fold is the shipped one, so this
+  // reader is looking for the spelling a page really carries on this host
+  // (`PENDING_DIR`, `src/cliHelp.ts`).
+  const stated = gitPath(DEFAULT_PENDING_REL);
+
+  // Vacuity pin: the pages that name the queue are the judged subject, and a
+  // scan over pages none of which states it would resolve nothing. The
+  // state-root scan beside this one cannot stand in: these pages spell the
+  // queue bare, without the root that scan keys on.
+  expect(
+    shippedHelpPages()
+      .filter((page) => page.text.includes(stated))
+      .map((page) => page.name),
+    "no help page states the queue directory",
+  ).not.toEqual([]);
+
+  const spelled: string[] = [];
+  for (const [module, source] of await helpModuleSources()) {
+    for (const [at, line] of source.split("\n").entries()) {
+      if (line.includes(stated)) spelled.push(`${module}:${at + 1}`);
     }
   }
   expectNoFindings(spelled);

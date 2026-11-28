@@ -14,8 +14,10 @@ import {
 } from "./loopSupervisor.js";
 import {
   CHAIN_MODULE_NAME,
+  DEFAULT_PENDING_REL,
   STATE_ROOT_DIRNAME,
   STATE_ROOT_NAMES,
+  gitPath,
 } from "./paths.js";
 import { DEFAULT_LOG_VERDICTS } from "./tickVerdict.js";
 
@@ -529,10 +531,9 @@ function exitCodeRow(
  * docs and git already use — not paths this process composes for an fs call,
  * which is the one thing `node:path` is for here
  * (`.claude/rules/platform-facts.md`, *Windows MAX_PATH (~260 chars) breaks
- * fs calls with no long component*). Which is why `DEFAULT_PENDING_REL`
- * (`src/paths.ts`) is not read below even though a page states the queue it
- * names: that one is joined for the fs calls that take it, so on win32 it
- * would spell a page's `plan/pending/` with a backslash.
+ * fs calls with no long component*). A name the engine already composed for
+ * an fs call is folded rather than declined: {@link PENDING_DIR} is the one
+ * the pages reach for.
  */
 function underRoot(...segments: readonly string[]): string {
   return [STATE_ROOT_DIRNAME, ...segments].join("/");
@@ -566,6 +567,23 @@ const LOOP_LOCK = underRoot(LOOP_LOCK_NAME);
 const RUN_END = underRoot(STATE_ROOT_NAMES.runEnd);
 const VERDICTS_LOG = underRoot(VERDICTS_LOG_NAME);
 const CHAIN_MODULE = underRoot(CHAIN_MODULE_NAME);
+
+/**
+ * The queue directory the pages below state, off the engine's own default
+ * ({@link DEFAULT_PENDING_REL}) rather than spelled again per page
+ * (`.claude/rules/engineering.md`, *Derived state is computed, never restated
+ * beside its source*) — so a relocated or renamed default re-renders every
+ * page that names it.
+ *
+ * Folded, because that default is composed for the fs calls that take it and
+ * so arrives in the host's alphabet on win32, where a page states paths in
+ * git's (see {@link underRoot}). `gitPath` is the fold the engine ships for
+ * exactly that, so one name reaches both kinds of consumer.
+ *
+ * Stated bare, without the state root {@link underRoot} prepends: the copy
+ * that names it has already said which tree it is under.
+ */
+const PENDING_DIR = gitPath(DEFAULT_PENDING_REL);
 
 /**
  * `flume tick`'s exit-code block. Each row states the causes it owns — the
@@ -647,7 +665,7 @@ Commands:
   log [-n N] [--json] Print the last N tick verdicts (default ${DEFAULT_LOG_VERDICTS}) from
                       ${VERDICTS_LOG_NAME}, oldest first — a human table by
                       default, or --json for the records verbatim as JSONL.
-  check               Validate the working tree's plan/pending/ — parse
+  check               Validate the working tree's ${PENDING_DIR}/ — parse
                       plus fence arithmetic against the consumer (fanout)
                       phase's declared fence — without spending an agent.
   render <phase> [--entry <tag>]
@@ -691,7 +709,7 @@ the state root that holder took the tip for ("tip claimed by pid N for <state
 root>" — or "a state root it did not state", where the claim names none — or
 "tip claim present, process dead — stale"; a detached HEAD or no claim file
 prints nothing extra), then the pending entry count
-from plan/pending/ ("pending: N"; "pending: 0" if absent; "pending:
+from ${PENDING_DIR}/ ("pending: N"; "pending: 0" if absent; "pending:
 unparsable" if present but malformed), then, when the chain loads, a
 friction count (declared Chain.friction dir holding notes) and one line per
 pending entry gated on a capability the chain hasn't asserted, then, when a
@@ -918,7 +936,7 @@ Exit codes:
 `,
   check: `Usage: flume check
 
-Validate the working tree's plan/pending/ without spending an agent:
+Validate the working tree's ${PENDING_DIR}/ without spending an agent:
 the real parse (the same decode a tick's resolution takes, against the
 loaded chain's declared entryExtension) plus fence arithmetic for every
 entry — declared paths against the consumer (fanout-concurrency) phase's
@@ -928,7 +946,7 @@ gates never run — only the engine's own parse + fence mechanics.
 
 Exit codes:
   0    Three routes: the queue parses clean and every entry's declared
-       files survive the consumer phase's fence; plan/pending/ is
+       files survive the consumer phase's fence; ${PENDING_DIR}/ is
        absent (nothing to check); or the chain declares no fanout phase, so
        there is no consumer and no fence — the parse still runs and the
        output says "no fanout phase declared; fence not checked", never a
@@ -938,13 +956,13 @@ Exit codes:
        CJS-context refusal — the host repo's package.json (or the one
        beside ${CHAIN_MODULE}) lacks "type": "module". Add it and re-run.
        ${rootResolutionUsageRefusal(7)}
-  65   Data error (EX_DATAERR): an entry under plan/pending/ fails schema
+  65   Data error (EX_DATAERR): an entry under ${PENDING_DIR}/ fails schema
        validation, or an entry declares a path outside the consumer
        phase's fence.
        Naming the offending entry (and paths, for a fence violation).
   69   Mount-dead (EX_UNAVAILABLE): the chain module could not load for any
        other reason. Nothing was checked — fix the chain and re-run.
-  74   I/O error (EX_IOERR): plan/pending/ exists but could not be read
+  74   I/O error (EX_IOERR): ${PENDING_DIR}/ exists but could not be read
        (permission denied, a path too long for the platform, …). Naming
        the underlying error.
        ${readOnlyRootRefusal(7)}
