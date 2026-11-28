@@ -1,0 +1,36 @@
+{
+  "tag": "THE-SHIP-LOCK-WAIT-ENDS-RATHER-THAN-STARVING-BEHIND-A-RELEASING-HOLDER",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "contractTouching": true,
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/waitLock.ts",
+        "description": "the wait-and-reclaim guard both common-dir locks share, whose wait has no turn order"
+      },
+      {
+        "path": "tests/waitLock.test.ts",
+        "description": "beside the guard's own wait and reclaim cases"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "an operator's `flume exclusive` starves while a wave merges span after span: the releasing holder re-acquires before a 250ms-polling waiter wakes",
+  "per": {
+    "path": "spec/loop.md",
+    "section": "The ship lock and the worktree lock — sibling ticks take turns at git"
+  },
+  "acceptance": "a wait-and-reclaim guard's turns go in arrival order — a holder that releases and re-acquires waits behind a waiter already waiting — so an operator's `flume exclusive` lands its command mid-run as that section states rather than only after `flume stop`, and a waiter whose process died holds nobody up",
+  "tests": [
+    "a wait-lock acquire waits behind a waiter that arrived before it rather than taking the lock its own release just freed",
+    "a wait-lock acquire that passes a dead waiter's standing claim removes it rather than leaving it to hold the next acquire"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Measured 2026-11-27, maxParallel 2: an exclusive waited 20:37 to past 21:04 and got the lock only after `flume stop`. Structural, not a race — `mergeTail` chains `drainWaiting` back-to-back in one process (src/waveTick.ts:492) and each drain re-acquires microseconds after releasing (src/waveMerge.ts:648, :851) while a waiter sleeps DEFAULT_POLL_MS 250. Fix at the shared guard: `acquireShipLock` needs no change and the worktree lock gains the same turn order."
+}
