@@ -56,6 +56,8 @@ Execute the assigned entry. Implement completely — no placeholders, no stubs.
 
 One commit on this worktree's branch, prefixed `build:`. Imperative mood. Body explains why; no spec restatement.
 
+The commit runs the repository's own hooks. Keeping them from running, whatever the spelling, is never this tick's to choose: a hook is the repository's own check, nothing the harness reads afterward records whether a commit's hooks ran, and a hook that refuses your commit names what to fix.
+
 The gates the `<harness>` block names run automatically. If any fails, your commit is reverted and the entry stays in pending.
 
 Do NOT touch the pending queue — the harness updates it after the merge.
