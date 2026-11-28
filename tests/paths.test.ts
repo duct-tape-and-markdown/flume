@@ -948,6 +948,40 @@ describe("oneLinePath — one reported path, one line of block text", () => {
       expect(JSON.parse(spelled)).toBe(path);
     }
   });
+
+  it("a reported path carrying whitespace at either end comes back as one recoverable line", () => {
+    // A line of block text puts no delimiter around the path it holds, so the
+    // path's own edges are the delimiter — and a block writer indents and
+    // strips. `indentBlock` (`src/Prompt.ts`) is the shipped one: it trims the
+    // block's trailing whitespace and prefixes two spaces, so of
+    // `["ok.ts", " leading.ts", "trailing .ts "]` the raw rendering reads
+    // `  ok.ts` / `   leading.ts` / `  trailing .ts` — three paths, two of
+    // them files the span never touched.
+    const fringed = [
+      " leading.ts",
+      "trailing .ts ",
+      "\ttab-led.ts",
+      "tab-tailed.ts\t",
+      " both ends.ts ",
+    ];
+    // Non-vacuity, and the defect in one line: every case here is a path a
+    // line's edges would eat, which is what makes the spelling below a claim.
+    for (const path of fringed) expect(path.trim()).not.toBe(path);
+
+    for (const path of fringed) {
+      const spelled = oneLinePath(path);
+      // One line, and a line whose own edges carry no part of the path: the
+      // indent cannot absorb a leading byte and a trailing strip cannot take
+      // one, so the bytes come back whatever the block does to the line.
+      expect(spelled).not.toMatch(/[\n\r]/);
+      expect(spelled.trim()).toBe(spelled);
+      expect(JSON.parse(spelled)).toBe(path);
+    }
+
+    // The interior is untouched: an ordinary path still comes back as itself,
+    // the spelling a reader can paste, spaces inside it included.
+    expect(oneLinePath("docs/a b/c.md")).toBe("docs/a b/c.md");
+  });
 });
 
 // STATE-ROOT-REL-IS-REPORTED-IN-GITS-ALPHABET, per spec/chain.md "What a gate

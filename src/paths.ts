@@ -93,12 +93,21 @@ export function gitPath(path: string): string {
  * touch is named nowhere. No listing has to refuse such a path or drop it:
  * there is a spelling that holds the whole of it on one line.
  *
- * JSON's string form, and only for a path that would break the line: an
+ * Whitespace at either end of such a path is the same defect without the
+ * break. A line of block text carries no delimiter around the path it holds,
+ * so its own edges are the delimiter: a leading space is indistinguishable
+ * from the block's indent, and a trailing one from no trailing one at all —
+ * and a block writer is free to strip it, as the prior-attempt renderer's
+ * indenter does. Either way the reader recovers a path the span never
+ * touched, confidently, which is the degradation this spelling refuses to
+ * pass on (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * JSON's string form, and only for a path a line cannot hold as it is: an
  * ordinary path comes back unchanged, so an ordinary listing pays nothing and
- * keeps the spelling a reader can paste, while a line-breaking one arrives
- * quoted and escaped — one line, the bytes still recoverable. `\r` folds with
- * `\n`: a lone carriage return breaks a line for enough readers to be the
- * same defect, and no git-reported path needs one.
+ * keeps the spelling a reader can paste, while a path that breaks the line or
+ * runs into its edges arrives quoted and escaped — one line, the bytes still
+ * recoverable. `\r` folds with `\n`: a lone carriage return breaks a line for
+ * enough readers to be the same defect, and no git-reported path needs one.
  *
  * Beside {@link gitPath} because it is the same kind of rule and lands for the
  * same reason — a reported path's spelling decided once at the engine's
@@ -106,7 +115,7 @@ export function gitPath(path: string): string {
  * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  */
 export function oneLinePath(path: string): string {
-  return /[\n\r]/.test(path) ? JSON.stringify(path) : path;
+  return /^\s|\s$|[\n\r]/.test(path) ? JSON.stringify(path) : path;
 }
 
 /**
