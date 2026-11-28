@@ -64,7 +64,7 @@ Engineering: **Safe**, **Fast**, **Reliable.** Chain-config gates (tsc, vitest, 
 - **Every check lives at the most deterministic layer that can express it** — type, then test/pin, then gate, then prose. Prose is a queue for promotion, not an archive. See .claude/rules/engineering.md.
 - **A fix ships the test that would have caught it** — one that fails on the pre-fix tree. A fix aimed at a described symptom instead of a reproduced one is a guess.
 - Build phase commits per pending entry directly to `main` after green validation.
-- NEVER force-push, amend pushed commits, or `--no-verify`.
+- NEVER force-push, amend pushed commits, or keep a repo's hooks from running — `--no-verify`, `-c core.hooksPath=…`, or any other spelling.
 - NEVER modify files when asked to investigate — investigate and report.
 - Search the codebase before implementing — don't assume not implemented.
 - Never silently fill a gap in a spec — challenge it.

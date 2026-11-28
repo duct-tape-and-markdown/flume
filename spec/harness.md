@@ -136,6 +136,13 @@ neutralizes inline-exec spans in all of them before it scans
 (`spec/prompt.md`, *The render pipeline*): what a prompt quotes reaches the
 agent inert, whoever wrote it.
 
+Build's prompt states that a commit runs the repository's own hooks. Keeping
+them from running, by `--no-verify`, a `core.hooksPath` override, or any other
+spelling, is never a tick's to choose: a hook is the consumer's own check, the
+engine cannot stop an agent from overriding git's config on its command line,
+and no commit records afterward whether its hooks ran. Prose is the only rung
+that holds it, so it is stated as the class, never as a list of spellings.
+
 
 ### The entry extension
 
@@ -454,7 +461,12 @@ a TypeScript module, because some of its fields are values with behavior (the
 runner, the resolver, a handoff override, a lane's title reader, and the
 worktree base) — validated by the package's strict schema at chain
 load; an unknown field or a missing required
-one refuses the load naming the field and the valid set.
+one refuses the load naming the field and the valid set. The module's default
+export is the declaration: that is what the package reads where it loads the
+module itself, as the `rails` gate does, and a module with no default export
+is refused there. The consumer's own `chain.ts` imports the value however it
+likes, and the skeleton `flume-harness init` writes exports it under a name
+as well, for that import.
 
 **One declaration, one effort, one checkout.** A repository running a loop
 declares once. A repository running several efforts at once gives each one a
