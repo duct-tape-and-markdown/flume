@@ -159,18 +159,23 @@ async function registeredWorktrees(repo: string): Promise<string[]> {
  * provisioning's occupied-path judgment read the same file, and a second
  * spelling is how one of them comes to read a name the writer never wrote
  * (`.claude/rules/engineering.md`, *A module is one job*).
+ *
+ * The one trailing newline comes off and nothing else does, which is what the
+ * writer appends: a root whose path carries whitespace at either end is a
+ * legal directory, and a helper that trimmed would hand every case below the
+ * neighbouring name instead of the one on disk.
  */
 async function stampAt(path: string): Promise<string | undefined> {
   const { stdout } = await exec("git", ["rev-parse", "--absolute-git-dir"], {
     cwd: path,
   });
+  let text: string;
   try {
-    return (
-      await readFile(join(stdout.trim(), "flume-state-root"), "utf8")
-    ).trim();
+    text = await readFile(join(stdout.trim(), "flume-state-root"), "utf8");
   } catch {
     return undefined;
   }
+  return text.endsWith("\n") ? text.slice(0, -1) : text;
 }
 
 describe("worktrees — one lifecycle over one directory tree", () => {
@@ -1544,6 +1549,99 @@ describe("worktrees — the startup sweep removes on the stamp provisioning mint
     expect(await flumeBranches(fx.repo)).toEqual(["flume/unstamped"]);
     // Named once for the whole run, not once per directory.
     const named = log.warnings.filter((w) => w.includes(unstamped));
+    expect(named).toHaveLength(1);
+    expect(named[0]).toContain("no stamp from this state root");
+  });
+
+  /**
+   * A state root whose path carries whitespace at one end, declared and
+   * never created. The fringe is the whole subject, and a directory the
+   * filesystem may spell its own way is not: `canonicalDir`
+   * (`src/pathIdentity.ts`) answers off the two names when neither resolves,
+   * so stating the names keeps the case about the stamp's own round trip on
+   * every host. The base is declared, so nothing is composed beneath the
+   * root either.
+   */
+  function fringedRoot(name: string, log: Logger, base: string): WorktreeContext {
+    return {
+      repoRoot: fx.repo,
+      flumeDir: `${join(fx.repo, name)} `,
+      stateRootRel: `${name} `,
+      log,
+      declaredWorktreesBase: base,
+    };
+  }
+
+  it("a worktree stamped under a state root whose path ends in a space reads back as that root's own", async () => {
+    const { base } = twoRoots(silent);
+    const fringe = fringedRoot(".flume-fringe", silent, base);
+    const ref = await head();
+
+    // What a crashed run of that root leaves: a registered worktree at the
+    // path the next tick on this tag computes, stamped by the real writer
+    // (`.claude/rules/engineering.md`, *A seam gate reads what the real
+    // writer wrote*) — the read below is provisioning's own, over the bytes
+    // provisioning put there.
+    const stale = await createWorktree("STAMP-FRINGE-ROOT", ref, fringe);
+    await writeFile(join(stale.path, "crashed.txt"), "residue\n");
+
+    // Vacuity pin (`.claude/rules/engineering.md`, *A green verdict is proven
+    // non-vacuous*), in the direction the title claims: the root really does
+    // end in a space after `resolve`, the tree really is registered, and the
+    // stamp on disk really carries that spelling.
+    expect(resolve(fringe.flumeDir).endsWith(" ")).toBe(true);
+    expect(existsSync(join(stale.path, "crashed.txt"))).toBe(true);
+    expect(await registeredWorktrees(fx.repo)).toContain(stale.path);
+    expect(await stampAt(stale.path)).toBe(resolve(fringe.flumeDir));
+
+    const wt = await createWorktree("STAMP-FRINGE-ROOT", ref, fringe);
+
+    // Its own residue, reclaimed: the stamp read back as this root's rather
+    // than as a neighbour's, so the tick cleared the path instead of
+    // refusing to touch a directory it provisioned itself.
+    expect(wt.path).toBe(stale.path);
+    expect(existsSync(join(stale.path, "crashed.txt"))).toBe(false);
+    expect(await registeredWorktrees(fx.repo)).toContain(wt.path);
+    expect(await flumeBranches(fx.repo)).toEqual([wt.branch]);
+    expect(await stampAt(wt.path)).toBe(resolve(fringe.flumeDir));
+  });
+
+  it("the startup sweep removes no worktree stamped by a state root whose path differs from its own only by fringe whitespace", async () => {
+    const log = collectingLogger();
+    const { base } = twoRoots(log);
+    const ref = await head();
+
+    // Two roots over one repository, one byte apart at the end of their
+    // paths, provisioning into one base — the placement a shared
+    // `FLUME_WORKTREES_DIR` produces, where each root reads the other's
+    // trees in its own registry.
+    const neighbour = fringedRoot(".flume-pair", log, base);
+    const own: WorktreeContext = {
+      ...neighbour,
+      flumeDir: join(fx.repo, ".flume-pair"),
+      stateRootRel: ".flume-pair",
+    };
+
+    // The neighbour's live tree, stamped by the real writer.
+    const theirs = await createWorktree("SWEEP-FRINGE-NEIGHBOUR", ref, neighbour);
+
+    // Vacuity pin, in the direction the title claims: the tree is registered
+    // under the base this sweep reads, its stamp names the neighbour, and the
+    // two roots differ by exactly the one trailing space.
+    expect(await registeredWorktrees(fx.repo)).toContain(theirs.path);
+    expect(await stampAt(theirs.path)).toBe(resolve(neighbour.flumeDir));
+    expect(`${resolve(own.flumeDir)} `).toBe(resolve(neighbour.flumeDir));
+    expect(await flumeBranches(fx.repo)).toEqual([theirs.branch]);
+
+    await sweepStaleWorktrees(own);
+
+    // Left standing, directory and branch alike, and named once: the stamp
+    // says another root provisioned it, which is the one answer that destroys
+    // nothing.
+    expect(existsSync(theirs.path)).toBe(true);
+    expect(await registeredWorktrees(fx.repo)).toContain(theirs.path);
+    expect(await flumeBranches(fx.repo)).toEqual([theirs.branch]);
+    const named = log.warnings.filter((w) => w.includes(theirs.path));
     expect(named).toHaveLength(1);
     expect(named[0]).toContain("no stamp from this state root");
   });

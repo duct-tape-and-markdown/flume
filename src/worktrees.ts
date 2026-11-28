@@ -192,6 +192,23 @@ const BRANCH_FIELD = "branch refs/heads/";
 const STATE_ROOT_STAMP = "flume-state-root";
 
 /**
+ * The one byte {@link stampWorktree} appends past the state root it writes,
+ * and so the one byte {@link stampVerdict} takes back off — the whole of the
+ * difference between what is on disk and what the stamp says. Spelled once
+ * for both sides, because the two sides disagreeing about the fringe is the
+ * defect this constant exists to make unspellable: a reader that trimmed
+ * whitespace instead read a state root whose path carries a space at either
+ * end as a *neighbour's* root, and both readers of the verdict destroy a
+ * directory on that answer (`.claude/rules/engineering.md`, *Loud or
+ * nothing*).
+ *
+ * A path carrying the byte itself is still round-tripped, because only the
+ * final one is taken off: the file a root at `a\nb` stamps holds two lines
+ * and reads back as `a\nb`.
+ */
+const STAMP_TERMINATOR = "\n";
+
+/**
  * Record which state root provisioned the worktree at `worktreePath` — the
  * evidence {@link sweepStaleWorktrees} removes on (`spec/worktrees.md`,
  * *Startup sweep — a dead wave's residue is removed at the next start*),
@@ -230,7 +247,7 @@ export async function stampWorktree(
   const adminDir = await git.absoluteGitDir(worktreePath);
   await writeFile(
     namespacedJoin(adminDir, STATE_ROOT_STAMP),
-    `${resolve(flumeDir)}\n`,
+    `${resolve(flumeDir)}${STAMP_TERMINATOR}`,
     "utf8",
   );
 }
@@ -252,10 +269,14 @@ export async function stampWorktree(
  * otherwise read as a sibling checkout's, and every tree it provisioned
  * becomes residue neither reader will ever reclaim. What
  * {@link stampWorktree} writes is unchanged: the fold decides identity, not
- * what goes on disk.
+ * what goes on disk. What the read takes off the file before the fold sees it
+ * is the one terminator the writer appended and nothing else
+ * ({@link STAMP_TERMINATOR}), so the two sides of this seam hold the same
+ * bytes for every path a root can have.
  *
  * Every failure reads as "no stamp": an admin directory git will not name, an
- * absent or unreadable file, a file holding nothing. None of them is this
+ * absent or unreadable file, a file holding nothing past the terminator the
+ * writer appends ({@link STAMP_TERMINATOR}). None of them is this
  * root's evidence, and both callers' verdict on all of them is identical —
  * leave the directory standing and say so. The refusal is the floor here,
  * not a degradation: the one action a missing stamp permits is the one that
@@ -273,7 +294,13 @@ async function stampVerdict(
   } catch {
     return { names: undefined, isOwn: false };
   }
-  const stamp = text.trim();
+  // Exactly what the writer appended, never a trim: a state root whose path
+  // carries whitespace at either end is a legal directory, and a reader that
+  // took the fringe off recovered a neighbouring root's name confidently —
+  // the degradation that ends in a live sibling's worktree removed.
+  const stamp = text.endsWith(STAMP_TERMINATOR)
+    ? text.slice(0, -STAMP_TERMINATOR.length)
+    : text;
   if (stamp.length === 0) return { names: undefined, isOwn: false };
   return {
     names: stamp,
