@@ -1,0 +1,34 @@
+{
+  "tag": "A-REPORT-EXIT-DISAGREEMENT-NAMES-WHAT-VITEST-REFUSED-OVER",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "harness/vitestRunner.ts",
+        "description": "the reading flags every spawn appends, and the disagreement refusal that quotes the run"
+      },
+      {
+        "path": "tests/harnessRunner.test.ts",
+        "description": "beside the disagreement case over `UNHANDLED_TEST`"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a green-report/non-zero-exit refusal says what failed is outside the report and names nothing: under the json reporter alone vitest's unhandled-error account reaches neither stream",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "The runner interface"
+  },
+  "acceptance": "the refusal a green report over a non-zero exit raises carries vitest's own account of what it refused over — the error and the file it originated in — so a build tick's revert names a site, and the case reds under the json reporter alone",
+  "tests": [
+    "a report-over-exit disagreement's refusal names the unhandled error vitest reported"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Measured this tick, vitest 2.1.9, `UNHANDLED_TEST`'s body in a solo project: under `--reporter=json` alone both streams carry only `JSON report written`; adding a second reporter (`dot`) puts vitest's `Unhandled Errors` block — the error, the originating file, the last test — on stderr, which `lastOutput` already quotes. Field cost: a build span reverted over a rejection nobody could locate (A-BATCH-SPANS-LANDED-ON-SHA..., 2026-11-27)."
+}

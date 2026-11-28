@@ -1,0 +1,41 @@
+{
+  "tag": "A-VERBATIM-MOVE-WITHIN-THE-POSTURE-PAGE-SET-CHANGES-NO-PHRASE",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "harness/gitRange.ts",
+        "description": "`changedLines`, read one diff per path, with no cancellation across the set"
+      },
+      {
+        "path": "harness/sweepWindow.ts",
+        "description": "the phrase-delta block, the one caller that holds the whole page set"
+      },
+      {
+        "path": "tests/harnessWindows.test.ts",
+        "description": "beside the phrase-delta cases"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the phrase delta diffs each posture page alone, so a line moved word for word between pages renders as changed on both and files every standing violation of it",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "The sweep procedure"
+  },
+  "acceptance": "a line the window's range moved verbatim within the posture page set renders in the phrase delta on neither page — a page the range deleted standing on the deleting side — while a line reworded as it moves still renders as changed",
+  "tests": [
+    "a line moved verbatim between two posture pages renders in the phrase delta on neither page",
+    "a posture page deleted and its lines added on another renders no phrase delta for the moved lines"
+  ],
+  "pins": [
+    "a line reworded as it moves between posture pages renders in the phrase delta as changed"
+  ],
+  "laneTests": [],
+  "notes": "Verified: `changedLines` runs one diff per path and the caller unions the touched pages, so nothing cancels across them. A page the range deleted is already on the deleting side — `rangeCommits` reads `--name-only`, so a deleted path is in the union while the declaration still names it. Out of scope: a page the declaration itself dropped in the same window, whose deleting side needs the declaration at the cursor. `git diff -M` misses a split."
+}
