@@ -1,0 +1,43 @@
+{
+  "tag": "A-CHAIN-DECLARED-FENCE-GLOB-CARRYING-A-LINE-BREAK-IS-REFUSED-AT-THE-LOAD",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/chainLoad.ts",
+        "description": "the load-time glob validation pass, which already walks every list this reaches"
+      },
+      {
+        "path": "src/paths.ts",
+        "description": "`oneLinePath`'s own line-break test, the predicate this shares rather than re-derives; the seam this shares with A-REPORTED-PATHS-FRINGE-WHITESPACE-SURVIVES-ITS-LISTING"
+      },
+      {
+        "path": "src/PendingSchema.ts",
+        "description": "`DeclaredPath`'s refine, the sibling detection already performing it"
+      },
+      {
+        "path": "tests/chain.test.ts",
+        "description": "beside the foreign-dialect chain-load family"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a chain-declared fence glob carrying a line break renders an unindented second line nothing enforces — ceiling, unscoped fence and effective fence alike — and no load refuses it",
+  "per": {
+    "path": "spec/prompt.md",
+    "section": "The harness block"
+  },
+  "acceptance": "a glob the harness block renders one per line is refused at the chain load when it carries `\\n` or `\\r`, naming the field and the glob as the dialect refusal beside it does, through the detection the entry schema already performs rather than a second spelling; an ordinary list still loads, and a list the block never renders is untouched",
+  "tests": [
+    "a writablePaths glob carrying a line break is refused at chain load, naming the glob",
+    "a channel path carrying a line break is refused at chain load, naming the glob"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Measured this tick through the real render: a `\\n` glob in `writablePaths` renders an unindented second line in both the unscoped fence and the outer ceiling, and one in `entryChannelPaths` does the same inside the effective fence; `foreignGlobRefusal` admits all three. The note's \"no obvious home\" is refuted — `validateGlobDialect` (`src/chainLoad.ts`) already walks these lists at the load, tests/chain.test.ts:434 its family. `partitionIgnore` is unrendered, so out."
+}
