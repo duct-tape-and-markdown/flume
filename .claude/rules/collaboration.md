@@ -27,8 +27,9 @@ bind both actors.
 A claim about a tool's real behavior — Claude Code, node, pnpm, git, vitest,
 an API — is an external fact, whichever actor writes it: a spec sentence, an
 entry's `why`, a code comment, a `platform-facts.md` section. It carries its
-source at the point of claim: a doc URL, an issue, or a probe on this host
-naming the version. A fact that cannot be cited is probed before it is
+source at the point of claim: a doc URL, an issue, or a probe naming the
+version — on this host, or on a declared CI lane, cited by the lane and the run
+that showed it, since a lane run is reproducible by anyone holding the run. A fact that cannot be cited is probed before it is
 encoded, or surfaced as unverified. A probe that contradicts a written fact
 is a finding against that fact.
 

@@ -457,6 +457,18 @@ that produces the contradiction (`UNHANDLED_TEST`,
 `tests/harnessRunner.test.ts`) stops producing it and its case reds with
 nothing wrong in the runner.
 
+The report is also the wrong place to look for **what** vitest refused
+over: under `--reporter=json` alone the unhandled-error account is in no
+field of the report and on neither stream, which carry `JSON report
+written` and nothing else. So the status read above is enough to refuse and
+not enough to name a site, and a refusal that quotes the run needs a second
+reporter beside the JSON one: the quietest that prints the `Unhandled
+Errors` block, on stderr, writing no file of its own (`dot`). Measured on
+vitest 2.1.9, and held by the case that asserts the absence off the real
+writer. This half expires on its own trigger: a vitest that prints the block
+under the JSON reporter alone makes the appended reporter dead weight, and
+that case reds there.
+
 ## stream-json assistant events carry per-message usage
 
 `claude -p --output-format stream-json --verbose` emits each `assistant`
