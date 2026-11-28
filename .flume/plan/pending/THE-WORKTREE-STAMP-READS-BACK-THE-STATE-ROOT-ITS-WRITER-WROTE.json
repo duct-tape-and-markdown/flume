@@ -1,0 +1,29 @@
+{
+  "tag": "THE-WORKTREE-STAMP-READS-BACK-THE-STATE-ROOT-ITS-WRITER-WROTE",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/worktrees.ts",
+        "description": "`stampWorktree`'s trailing newline and `stampVerdict`'s whitespace trim, the pair that loses a fringe byte"
+      },
+      {
+        "path": "tests/worktrees.test.ts",
+        "description": "the stamp and startup-sweep cases"
+      }
+    ]
+  },
+  "summary": "the worktree stamp's reader trims more than its writer wrote, so a state root carrying fringe whitespace reads as a neighbour's and both destroying readers act on it",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "acceptance": "a state root whose path carries whitespace at either end stamps and reads back as itself, so the startup sweep and an occupied-path clear both leave a neighbouring root's registered worktree standing",
+  "tests": [
+    "a worktree stamped under a state root whose path ends in a space reads back as that root's own",
+    "the startup sweep removes no worktree stamped by a state root whose path differs from its own only by fringe whitespace"
+  ],
+  "notes": "Probed on disk this tick: the writer puts `${resolve(flumeDir)}\\n` (:233), the reader takes `text.trim()` (:276), so a root at `…/flume ` stamps `…/flume ` and reads `…/flume` — `canonicalDir` then answers two directories. Both readers of the verdict destroy on it: the sweep's `removeWorktree` and `createWorktree`'s clear of an occupied path. Stripping exactly the one newline the writer appends is the whole fix and keeps every stamp on disk readable; `blockLineHolds` would refuse a legal path."
+}

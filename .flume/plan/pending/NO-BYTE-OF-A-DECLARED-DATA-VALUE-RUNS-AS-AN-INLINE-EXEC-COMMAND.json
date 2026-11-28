@@ -1,0 +1,31 @@
+{
+  "tag": "NO-BYTE-OF-A-DECLARED-DATA-VALUE-RUNS-AS-AN-INLINE-EXEC-COMMAND",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "src/Prompt.ts",
+        "description": "the value-local neutralizer and the stage-2 scan it is meant to bound"
+      },
+      {
+        "path": "src/Phase.ts",
+        "description": "`promptDataKeys`, whose doc states the property as a per-value neutralization"
+      },
+      {
+        "path": "tests/Prompt.test.ts",
+        "description": "the PROMPT-DATA-KEYS cases, every one of which carries a whole span inside the value"
+      }
+    ]
+  },
+  "summary": "a declared data key's value still runs as a command when the template supplies the span's other half, so quoted file content executes and can refuse the tick",
+  "per": {
+    "path": "spec/prompt.md",
+    "section": "The render pipeline"
+  },
+  "acceptance": "no byte of a declared data key's value reaches an inline-exec command, whichever side of the span the template supplied; the command text still reaches the agent verbatim and no such value can refuse the render",
+  "tests": [
+    "a declared data key's value carrying a bare span opener does not run against a backtick the template supplies",
+    "a declared data key's value cannot close an inline-exec span the template opened"
+  ],
+  "notes": "Probed through the real renderer this tick. Template `Entry: {{DATA}}` + backtick with value `note !`+backtick+`id -un` ran `id -un` and substituted its output; template `Run !`+backtick+`echo {{DATA}}` with value `hi`+backtick ran `echo hi`; a third arm refused the render outright. `neutralizeDataArgs` (src/Prompt.ts:662) claims a span 'can only reach stage 2 through the value it was carried in' — the straddle is the counterexample, and it matches only whole spans."
+}

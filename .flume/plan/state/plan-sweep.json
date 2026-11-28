@@ -1,22 +1,7 @@
 {
-  "sweptThrough": "85c0c0d90cf9d4aa876aab5c4c018dff2c87e8f3",
+  "sweptThrough": "bf3f83931a7cee978973948fe3bf415c36ce4d86",
   "rotation": {
-    "kind": "open",
-    "covered": [
-      "harness/cliHelp.ts",
-      "harness/prompts/plan-sweep.md",
-      "harness/sweepWindow.ts",
-      "src/blockLine.ts",
-      "src/chainLoad.ts",
-      "src/claudeCode.ts",
-      "src/cliCheck.ts",
-      "src/cliLoop.ts",
-      "src/cliTick.ts",
-      "src/entryClaims.ts",
-      "src/paths.ts",
-      "src/pidClaim.ts",
-      "src/processTree.ts"
-    ]
+    "kind": "closed"
   },
-  "retiredThrough": "a2cb424c750b5dfcb6f0b6b18e373b21ef6945e2"
+  "retiredThrough": "bf3f83931a7cee978973948fe3bf415c36ce4d86"
 }
