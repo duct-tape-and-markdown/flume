@@ -334,6 +334,64 @@ describe("parsePendingQueue — rejects malformed entries", () => {
     }
   });
 
+  // Whitespace at either end is the same defect without the break. The fence
+  // render indents each path two spaces and nothing delimits its tail, so the
+  // reader recovers a path the entry never declared, while `globToRegex`
+  // (`src/paths.ts`) compiles the spelling as declared and matches no path git
+  // reports — every write the tick makes then lands outside its own fence
+  // (.claude/rules/engineering.md § Loud or nothing).
+  it("a declared path carrying edge whitespace is a queue parse error", () => {
+    const offenders = [
+      { field: "files.new.0.path", path: " src/a.ts" },
+      { field: "files.new.0.path", path: "src/a.ts " },
+      { field: "files.edit.0.path", path: "\tsrc/c.ts" },
+      { field: "files.retire.0", path: "src/e.ts\u00a0" },
+    ] as const;
+
+    // Vacuity floor: each offending spelling carries a fringe and no break, and
+    // the same queue with the fringe trimmed off parses — so the refusal below
+    // is the fringe's doing and not the fixture's shape.
+    expect(offenders).toHaveLength(4);
+    for (const { path } of offenders) {
+      expect(path).toMatch(/^\s|\s$/);
+      expect(path).not.toMatch(/[\n\r]/);
+      const trimmed = parseQueue([
+        {
+          ...baseEntry,
+          gate: { kind: "open" },
+          files: {
+            new: [{ path: path.trim(), description: "the trimmed spelling" }],
+            edit: [],
+            retire: [],
+          },
+        },
+      ]);
+      expect(trimmed.ok, `trimmed ${JSON.stringify(path)} refused`).toBe(true);
+    }
+
+    for (const { field, path } of offenders) {
+      const files = {
+        new: [{ path: "src/foo.ts", description: "the foo" }],
+        edit: [{ path: "src/bar.ts", description: "tweak bar" }],
+        retire: ["src/baz.ts"],
+      };
+      if (field === "files.new.0.path") files.new[0]!.path = path;
+      else if (field === "files.edit.0.path") files.edit[0]!.path = path;
+      else files.retire[0] = path;
+
+      const result = parseQueue([
+        { ...baseEntry, gate: { kind: "open" }, files },
+      ]);
+      expect(result.ok, `${field} accepted ${JSON.stringify(path)}`).toBe(false);
+      expect(result.entries).toEqual([]);
+      const err = result.errors.find((e) => e.path === field);
+      expect(err, `no refusal at ${field}: ${JSON.stringify(result.errors)}`).toBeDefined();
+      // The producer is told which file to open, as the line-break arm does.
+      expect(err!.file).toBe("EXAMPLE-TAG.json");
+      expect(err!.message).toMatch(/whitespace at either end/);
+    }
+  });
+
   it("a declared path carrying a line break is refused through the chain-less read too", () => {
     const result = parseQueueLoose([
       {
@@ -2549,7 +2607,7 @@ describe("renderSchemaForPrompt", () => {
         "dependsOnForks": [ "fork-slug", ... ],               // optional; foundational forks this rests on — not picked until the chain resolves every one. Omit if none.
         "kind": "work" | "step" | "group",                    // optional, default "work"; "work" is the dispatch unit and the only kind selection picks, "step" is part of a work entry and ships in its session, "group" organizes and leaves the queue with its last descendant. Omit for work.
         "parent": "OTHER-TAG",                                // optional; the entry this one is part of, by tag — one parent, so the queue is a forest. Omit for a root. Judged over the whole queue: a parent names an entry in it; a work entry's parent is a group; a step entry's parent is its work entry or another of its steps; a group entry's parent is a group; a chain of parents is at most 4 deep, counted from a root — a listing breaking any of these is refused whole.
-        "files": {                                            // EVERY path the work legitimately touches — tests and incidentals included. Enforced on fanout: a scoped tick may write ONLY these paths ∪ the phase's channel paths; an under-declared entry trips the write guard. Every path here is one line: a path carrying a line break is refused, because the fence a scoped tick is shown states one path per line.
+        "files": {                                            // EVERY path the work legitimately touches — tests and incidentals included. Enforced on fanout: a scoped tick may write ONLY these paths ∪ the phase's channel paths; an under-declared entry trips the write guard. Every path here is one line, and the line's own edges are its delimiter: a path carrying a line break, or whitespace at either end, is refused, because the fence a scoped tick is shown states one path per line and a reader recovers neither spelling from it.
           "new":  [ { "path": "...", "description": "..." } ],
           "edit": [ { "path": "...", "description": "..." } ],
           "retire": [ "path", ... ]
@@ -2633,6 +2691,26 @@ describe("renderSchemaForPrompt", () => {
         files: {
           new: [],
           edit: [{ path: "src/a\nsrc/b", description: "two lines" }],
+          retire: [],
+        },
+      },
+    ]);
+    expect(refused.ok).toBe(false);
+    expect(refused.errors.some((e) => e.path === "files.edit.0.path")).toBe(true);
+  });
+
+  // The fringe arm of the same refusal, driven the same way: the hint a producer
+  // reads and the parse that judges it, together.
+  it("the rendered `files` hint states the edge-whitespace refusal the parse takes", () => {
+    const line = hintLineFor(renderSchemaForPrompt(), "files");
+    expect(line).toMatch(/whitespace at either end/);
+    const refused = parseQueue([
+      {
+        ...baseEntry,
+        gate: { kind: "open" },
+        files: {
+          new: [],
+          edit: [{ path: "src/a.ts ", description: "a trailing space" }],
           retire: [],
         },
       },

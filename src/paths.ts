@@ -17,7 +17,8 @@
  * and need nothing beyond `node:path`, so the CLI, the dispatcher and the
  * baton can all reach them without a cycle. The module's
  * only other imports keep that property: `Phase` is type-only and erased,
- * and `PendingSchema` reaches no further than zod.
+ * `PendingSchema` reaches no further than zod, and `blockLine`
+ * (`src/blockLine.ts`) imports nothing at all.
  */
 
 import { createHash } from "node:crypto";
@@ -30,6 +31,7 @@ import {
   toNamespacedPath,
 } from "node:path";
 
+import { blockLineHolds } from "./blockLine.js";
 import type { Phase } from "./Phase.js";
 import { declaredPaths, type PendingEntry } from "./PendingSchema.js";
 
@@ -94,13 +96,12 @@ export function gitPath(path: string): string {
  * there is a spelling that holds the whole of it on one line.
  *
  * Whitespace at either end of such a path is the same defect without the
- * break. A line of block text carries no delimiter around the path it holds,
- * so its own edges are the delimiter: a leading space is indistinguishable
- * from the block's indent, and a trailing one from no trailing one at all —
- * and a block writer is free to strip it, as the prior-attempt renderer's
- * indenter does. Either way the reader recovers a path the span never
- * touched, confidently, which is the degradation this spelling refuses to
- * pass on (`.claude/rules/engineering.md`, *Loud or nothing*).
+ * break — a block writer is free to strip it, as the prior-attempt renderer's
+ * indenter does, and the reader then recovers a path the span never touched.
+ * Both arms are one test, `blockLineHolds` (`src/blockLine.ts`), which states
+ * why a line's own edges are its delimiter and which this renderer shares
+ * with the readers that *refuse* a value they were declared rather than
+ * quoting one they were handed (`DeclaredPath`, `src/PendingSchema.ts`).
  *
  * JSON's string form, and only for a path a line cannot hold as it is: an
  * ordinary path comes back unchanged, so an ordinary listing pays nothing and
@@ -115,7 +116,7 @@ export function gitPath(path: string): string {
  * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  */
 export function oneLinePath(path: string): string {
-  return /^\s|\s$|[\n\r]/.test(path) ? JSON.stringify(path) : path;
+  return blockLineHolds(path) ? path : JSON.stringify(path);
 }
 
 /**
