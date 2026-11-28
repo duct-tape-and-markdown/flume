@@ -14,14 +14,23 @@
  * now" and wait for its turn to end (spec/loop.md, *The ship lock and the
  * worktree lock — sibling ticks take turns at git*).
  *
+ * **Turns here are turns**: an acquirer that has to wait plants a standing
+ * claim of its own beside the lock file, and no acquirer creates the lock
+ * while a live standing claim that arrived before it stands. Without that
+ * queue, waiting is first-come-first-*woken*: a holder that releases and
+ * re-acquires in the same breath — which is what a merge stage carrying span
+ * after span does — wins every race against a waiter asleep until its next
+ * poll, and an operator's `flume exclusive` can wait out a whole run for a
+ * lock that is free microseconds at a time.
+ *
  * Nothing here knows which resource it is guarding: the caller names the
  * file and the phrase the wait announces itself with. Composing the two
  * git-common-dir guards on top — `acquireShipLock` and the worktree lock —
  * is `src/git.ts`'s, which is where the common dir is resolved.
  */
 
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdir, readdir, unlink, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import type { Logger } from "./log.js";
@@ -29,6 +38,7 @@ import { namespacedJoin } from "./paths.js";
 import {
   atMostOnceDrop,
   livePidClaimAt,
+  type PidClaim,
   renderPidClaim,
 } from "./pidClaim.js";
 
@@ -42,9 +52,101 @@ import {
  * lock and the worktree lock — sibling ticks take turns at git*), so a chain
  * has nothing to key a policy off. The value trades a wait's tail latency
  * against the probe's cost, and at one merge span per tick the lock is
- * uncontended anyway.
+ * uncontended anyway. It is not what decides who goes next — the standing
+ * claims below are ({@link waitLockTurnsDir}) — so a slow poll costs a turn
+ * latency and never a turn.
  */
 const DEFAULT_POLL_MS = 250;
+
+/**
+ * Where the acquirers waiting for the lock file at `path` state their turns:
+ * one file per waiting acquirer, each the same pid-and-instant statement the
+ * lock file itself carries (`renderPidClaim`, `src/pidClaim.ts`), so a
+ * waiter's death is read by the same liveness probe as a holder's.
+ *
+ * A directory beside the lock rather than a field inside it, because the
+ * queue has to be writable by a process that does *not* hold the lock —
+ * which is every process in it. Exported so the suite can plant a turn the
+ * real writer cannot: a dead waiter's, which needs a pid minted outside the
+ * host's range rather than harvested (`.claude/rules/platform-facts.md`, *A
+ * reaped pid returns to the host's allocation pool*).
+ *
+ * The order is the filename's, and the name leads with the arrival instant
+ * in zero-padded epoch milliseconds, so byte order is arrival order. A
+ * foreign name sorts somewhere and is read like any other claim: live, it
+ * holds its place; dead or unparsable, the next acquirer past it removes it.
+ */
+export function waitLockTurnsDir(path: string): string {
+  return `${path}.waiting`;
+}
+
+/** A standing claim this acquirer planted, and where it stands. */
+interface StandingTurn {
+  /** The filename, which is this turn's place in the order. */
+  readonly name: string;
+  /** The file to withdraw when the turn is taken or abandoned. */
+  readonly path: string;
+}
+
+/**
+ * Tie-break within one millisecond of one process, so two acquires in one
+ * process never compose the same turn name. Concurrent in-process acquires
+ * of one lock still wait on each other's live pid — which is why the merge
+ * stage serializes its spans before they reach the lock (`src/waveTick.ts`).
+ */
+let turnSeq = 0;
+
+/** Plant this acquirer's turn in `dir`, stamped with the instant it arrived. */
+async function plantStandingTurn(dir: string): Promise<StandingTurn> {
+  const at = new Date();
+  const name = `${String(at.getTime()).padStart(14, "0")}-${process.pid}-${turnSeq++}`;
+  const path = join(dir, name);
+  await mkdir(namespacedJoin(dir), { recursive: true });
+  await writeFile(namespacedJoin(path), renderPidClaim(process.pid, at), {
+    flag: "wx",
+  });
+  return { name, path };
+}
+
+/** Withdraw a standing turn. Already gone is already the outcome asked for. */
+async function withdrawStandingTurn(path: string): Promise<void> {
+  try {
+    await unlink(namespacedJoin(path));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+  }
+}
+
+/**
+ * The holder of the earliest live turn in `dir` that is not `mine`, or `null`
+ * when this acquirer's own turn is the earliest one standing.
+ *
+ * Every dead turn it passes is removed on the way: a waiter whose process
+ * died states a turn nobody will take, and left standing it would hold the
+ * lock shut for as long as the file lasts. Turns at or after `mine` are not
+ * read at all — they arrived later, so nothing about them can be this
+ * acquirer's business.
+ */
+async function turnAhead(
+  dir: string,
+  mine: string | undefined,
+): Promise<PidClaim | null> {
+  let names: string[];
+  try {
+    names = await readdir(namespacedJoin(dir));
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw err;
+  }
+  for (const name of names.sort()) {
+    if (name === mine) return null;
+    const path = join(dir, name);
+    const waiter = await livePidClaimAt(path);
+    if (waiter !== null) return waiter;
+    await withdrawStandingTurn(path);
+  }
+  return null;
+}
 
 /** A held wait-lock, and the one way to give it up. */
 export interface WaitLock {
@@ -62,30 +164,37 @@ export interface WaitLock {
 
 /**
  * Take `path` as a wait-and-reclaim lock, returning once this process holds
- * it.
+ * it — and once every acquirer that arrived before it has had its turn.
  *
- * Exclusive-create (`wx`) is the whole arbitration: the loser of a race gets
- * `EEXIST` and reads the winner's statement rather than deciding anything
- * from timing. On `EEXIST` the recorded holder is probed with the same
- * signal-0 liveness check every other guard in the engine uses
+ * Exclusive-create (`wx`) is the whole arbitration *for the lock file*: the
+ * loser of a race gets `EEXIST` and reads the winner's statement rather than
+ * deciding anything from timing. On `EEXIST` the recorded holder is probed
+ * with the same signal-0 liveness check every other guard in the engine uses
  * (`livePidClaimAt`, `src/pidClaim.ts`):
  *
- * - **live** — wait. Sleep `pollMs` and try again, re-probing each round so
- *   a holder that dies mid-wait is reclaimed by the next pass rather than
+ * - **live** — wait. Plant this acquirer's turn ({@link waitLockTurnsDir}) if
+ *   it has none yet, sleep `pollMs` and try again, re-probing each round so a
+ *   holder that dies mid-wait is reclaimed by the next pass rather than
  *   waited on forever.
  * - **dead, or a statement naming no usable pid** — reclaim: unlink and
  *   retry the create. A concurrent reclaimer may win the unlink race, so the
  *   retry's own `EEXIST` re-probes rather than assuming this call won.
+ *
+ * The create is only reached when no earlier live turn stands, so the queue
+ * — not the poll — is what decides who goes next, and a holder releasing and
+ * re-acquiring joins the back of it like any other arrival. The turn is
+ * withdrawn the moment the lock is held, so a turn on disk is always an
+ * acquirer still waiting for one.
  *
  * The wait is unbounded by design. A holder is a sibling tick of this same
  * run, bounded by that tick's own timeout, and its death is what the
  * liveness probe reads — so there is no deadline here that would not be
  * either a duplicate of the tick timeout or a reclaim over a live writer.
  *
- * The wait is announced once per holder rather than once per poll: a spin of
- * identical lines is how a log stops being read. A holder that changes
- * because the first one finished and a third tick got in ahead of this one
- * announces again, because that is a different fact.
+ * The wait is announced once per thing waited on rather than once per poll: a
+ * spin of identical lines is how a log stops being read. A holder or an
+ * earlier turn that changes — the first one finished and a third tick is
+ * ahead of this one now — announces again, because that is a different fact.
  */
 export async function acquireWaitLock(opts: {
   /** The lock file to create. Its parent is created if absent. */
@@ -100,38 +209,89 @@ export async function acquireWaitLock(opts: {
   const { path, label, log } = opts;
   const pollMs = opts.pollMs ?? DEFAULT_POLL_MS;
   const target = namespacedJoin(path);
+  const turns = waitLockTurnsDir(path);
   await mkdir(namespacedJoin(dirname(path)), { recursive: true });
-  let announced: number | undefined;
-  for (;;) {
-    try {
-      await writeFile(target, renderPidClaim(process.pid, new Date()), {
-        flag: "wx",
-      });
-      break;
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-      const holder = await livePidClaimAt(path);
-      if (holder !== null) {
-        if (announced !== holder.pid) {
-          announced = holder.pid;
-          log.info(
-            `[flume] waiting for ${label} held by pid ${holder.pid} (${path})`,
-          );
-        }
+  let mine: StandingTurn | undefined;
+  let announced: string | undefined;
+  /** Say what this acquirer is waiting on, once per distinct answer. */
+  const announce = (what: string, line: string): void => {
+    if (announced === what) return;
+    announced = what;
+    log.info(line);
+  };
+  try {
+    for (;;) {
+      const ahead = await turnAhead(turns, mine?.name);
+      if (ahead !== null) {
+        mine ??= await plantStandingTurn(turns);
+        announce(
+          `turn ${ahead.pid}`,
+          `[flume] waiting for ${label} behind the turn of pid ${ahead.pid} (${path})`,
+        );
         await sleep(pollMs);
         continue;
       }
-      // Reclaim. Loud or nothing (`.claude/rules/engineering.md`): only
-      // ENOENT — another reclaimer won the race — is swallowed, so an
-      // EACCES becomes an error here instead of spinning this loop forever.
       try {
-        await unlink(target);
-      } catch (unlinkErr) {
-        if ((unlinkErr as NodeJS.ErrnoException).code !== "ENOENT") {
-          throw unlinkErr;
+        await writeFile(target, renderPidClaim(process.pid, new Date()), {
+          flag: "wx",
+        });
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+        const holder = await livePidClaimAt(path);
+        if (holder !== null) {
+          mine ??= await plantStandingTurn(turns);
+          announce(
+            `holder ${holder.pid}`,
+            `[flume] waiting for ${label} held by pid ${holder.pid} (${path})`,
+          );
+          await sleep(pollMs);
+          continue;
         }
+        // Reclaim. Loud or nothing (`.claude/rules/engineering.md`): only
+        // ENOENT — another reclaimer won the race — is swallowed, so an
+        // EACCES becomes an error here instead of spinning this loop forever.
+        try {
+          await unlink(target);
+        } catch (unlinkErr) {
+          if ((unlinkErr as NodeJS.ErrnoException).code !== "ENOENT") {
+            throw unlinkErr;
+          }
+        }
+        continue;
+      }
+      const lock: WaitLock = { path, release: atMostOnceDrop(target) };
+      if (mine !== undefined) {
+        // The turn is spent: this acquirer holds the lock, and a turn left
+        // standing beside it would queue every later acquirer behind a wait
+        // that already ended. Taken here rather than on the way out, so a
+        // withdrawal that fails gives the lock back instead of leaving one
+        // held by a caller that never received it.
+        try {
+          await withdrawStandingTurn(mine.path);
+        } catch (err) {
+          lock.release();
+          throw err;
+        }
+        mine = undefined;
+      }
+      return lock;
+    }
+  } finally {
+    if (mine !== undefined) {
+      // Abandoned mid-wait — a throw out of the probe, the reclaim or the
+      // sleep. The turn names a live pid and sorts ahead of every later
+      // arrival, so left standing it holds the lock shut for the rest of this
+      // process's life. The withdrawal rides the unwind, so its own failure
+      // is said on the log rather than thrown over the error that caused it
+      // (`.claude/rules/engineering.md`, *Loud or nothing*).
+      try {
+        await withdrawStandingTurn(mine.path);
+      } catch (err) {
+        log.warn(
+          `[flume] could not withdraw this acquirer's turn for ${label} ` +
+            `(${mine.path}): ${String(err)}`,
+        );
       }
     }
   }
-  return { path, release: atMostOnceDrop(target) };
 }

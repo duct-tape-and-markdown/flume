@@ -25,7 +25,7 @@
  */
 
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -39,7 +39,11 @@ import {
 } from "../src/git.ts";
 import type { Logger } from "../src/log.ts";
 import { parsePidClaim, renderPidClaim } from "../src/pidClaim.ts";
-import { acquireWaitLock } from "../src/waitLock.ts";
+import {
+  acquireWaitLock,
+  type WaitLock,
+  waitLockTurnsDir,
+} from "../src/waitLock.ts";
 import { deadPid } from "./helpers/deadPid.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
@@ -182,6 +186,154 @@ describe("acquireWaitLock — the release drops the file its own acquire created
       expect(await holderAt(path)).toBe(process.pid);
 
       later.release();
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+/**
+ * The turn order. A wait that is only a poll is first-come-first-*woken*: the
+ * holder that releases and re-acquires in one breath — what a merge stage
+ * carrying span after span does — beats every waiter asleep until its next
+ * probe, and an operator's `flume exclusive` waits out the run for a lock
+ * that was free microseconds at a time (spec/loop.md, *The ship lock and the
+ * worktree lock — sibling ticks take turns at git*).
+ *
+ * So the subject here is *who goes next*, which no single acquirer's disk
+ * verdict can show: the two cases read the order two acquirers resolved in,
+ * and the queue they resolved out of (`waitLockTurnsDir`, `src/waitLock.ts`).
+ */
+describe("acquireWaitLock — turns go in arrival order", () => {
+  it("a wait-lock acquire waits behind a waiter that arrived before it rather than taking the lock its own release just freed", async () => {
+    const dir = await mkTempDir("flume-wait-lock-turn-order-");
+    const path = join(dir, "flume", "some.lock");
+    const log = recording();
+    const taken: string[] = [];
+    const acquires: Promise<WaitLock>[] = [];
+    /** One acquirer, recording the order it got its turn in. */
+    const take = (who: string): Promise<WaitLock> => {
+      const pending = acquireWaitLock({
+        path,
+        label: "the ship lock",
+        log,
+        pollMs: 5,
+      }).then((lock) => {
+        taken.push(who);
+        return lock;
+      });
+      acquires.push(pending);
+      return pending;
+    };
+
+    try {
+      const held = await acquireWaitLock({
+        path,
+        label: "the ship lock",
+        log,
+        pollMs: 5,
+      });
+      const waiter = take("waiter");
+
+      // The waiter is really waiting before the hand-off below, not racing
+      // it: its announcement is what says it reached the wait rather than the
+      // create, and the turn it planted behind that line is what the
+      // re-acquire has to see. Absent this sync the case would prove only
+      // that two acquires resolved in some order.
+      await waitFor(`the waiter's wait line for the lock at ${path}`, () =>
+        log.lines.find((l) => l.includes("waiting for the ship lock")),
+      );
+      expect(taken).toEqual([]);
+
+      // Released and re-taken in the same breath, which is the shape that
+      // starves a waiter: the lock file is free for the microseconds between
+      // these two statements and for no poll of anybody else's.
+      held.release();
+      const reacquire = take("reacquire");
+
+      const first = await Promise.race([
+        waiter.then(() => "waiter"),
+        reacquire.then(() => "reacquire"),
+      ]);
+      expect(
+        first,
+        "the releasing holder took the lock ahead of a waiter already waiting",
+      ).toBe("waiter");
+
+      const w = await waiter;
+      // Non-vacuity: a turn taken is a lock file this process really holds,
+      // not merely a promise that settled.
+      expect(await holderAt(path)).toBe(process.pid);
+      // And the re-acquire is behind it, still waiting — the ordering, not
+      // just the first winner.
+      expect(taken).toEqual(["waiter"]);
+
+      w.release();
+      const r = await reacquire;
+      expect(taken).toEqual(["waiter", "reacquire"]);
+      expect(await holderAt(path)).toBe(process.pid);
+      // A turn on disk is an acquirer still waiting for one: both of these
+      // were taken, so the queue is empty rather than holding the next
+      // acquirer behind two waits that already ended.
+      expect(await readdir(waitLockTurnsDir(path))).toEqual([]);
+      r.release();
+    } finally {
+      // Every acquire this case started settles before the fixture goes: an
+      // acquirer still polling a directory this removes throws out of its
+      // loop with nobody left to await it. Freeing the lock file first is
+      // what lets a case that failed mid-wait settle at all.
+      await rm(path, { force: true });
+      for (const pending of acquires) {
+        await pending.then((lock) => lock.release()).catch(() => {});
+      }
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a wait-lock acquire that passes a dead waiter's standing claim removes it rather than leaving it to hold the next acquire", async () => {
+    const dir = await mkTempDir("flume-wait-lock-dead-turn-");
+    try {
+      const path = join(dir, "flume", "some.lock");
+      const turns = waitLockTurnsDir(path);
+      // A waiter that died holding its place. Stated the way the real writer
+      // states one — the same claim the lock file carries — over a pid minted
+      // outside the host's range, since a harvested one can name a live
+      // process by the time it is read (`.claude/rules/platform-facts.md`,
+      // *A reaped pid returns to the host's allocation pool*). Where it sorts
+      // is beside the point: the acquirer below has planted no turn of its
+      // own, so every turn standing is one it has to pass.
+      const stale = deadPid();
+      const abandoned = join(turns, "a-waiter-that-died");
+      await mkdir(turns, { recursive: true });
+      await writeFile(
+        abandoned,
+        renderPidClaim(stale, new Date("2020-01-01T00:00:00.000Z")),
+        "utf8",
+      );
+      // Non-vacuity: the claim this case is about is on disk before the
+      // acquire reads it. Absent here the verdict below would be about a
+      // file nothing ever wrote.
+      expect(existsSync(abandoned)).toBe(true);
+      const log = recording();
+
+      const lock = await acquireWaitLock({
+        path,
+        label: "the ship lock",
+        log,
+        pollMs: 5,
+      });
+
+      expect(
+        existsSync(abandoned),
+        "a dead waiter's turn outlived the acquire that passed it",
+      ).toBe(false);
+      // And it held nobody up on the way: a wait line here would say this
+      // acquire queued behind a turn nobody was ever going to take.
+      expect(log.lines).toEqual([]);
+      expect(await holderAt(path)).toBe(process.pid);
+
+      lock.release();
       expect(existsSync(path)).toBe(false);
     } finally {
       await rm(dir, { recursive: true, force: true });
