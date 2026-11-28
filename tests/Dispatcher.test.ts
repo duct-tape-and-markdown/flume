@@ -28908,7 +28908,17 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     entries: PendingEntry[];
     mergeBatch: number;
     gates: Gate[];
-    agent: Record<string, (cwd: string) => Promise<number | void>>;
+    /**
+     * Each slot's agent body, by worktree slug. The engine's own log lines so
+     * far are the second argument, so a body that must finish *after* a
+     * sibling's span is already queued waits on the line the engine writes as
+     * it queues it (`offerAttempt`, `src/waveMerge.ts`) rather than on the
+     * sibling's agent returning, which is a different moment.
+     */
+    agent: Record<
+      string,
+      (cwd: string, lines: readonly string[]) => Promise<number | void>
+    >;
     /** How many of this wave's spans must be waiting before the lock is freed. */
     release: number;
   }): Promise<{ outcome: TickOutcome; lines: string[]; preHead: string }> {
@@ -28954,7 +28964,14 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
       chainLoader: staticLoader(chain),
       repoRoot: fx.repo,
       configDir: fx.configDir,
-      agent: fanoutAgent(opts.agent),
+      agent: fanoutAgent(
+        Object.fromEntries(
+          Object.entries(opts.agent).map(([slug, body]) => [
+            slug,
+            (cwd: string) => body(cwd, lines),
+          ]),
+        ),
+      ),
       log,
       maxParallel: 4,
     });
@@ -29322,6 +29339,90 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
       expect(reachable).toContain(row.headSha);
   });
 
+  it("a batched ship commit's subject names its tags in the order of the pick commits beneath it", async () => {
+    // Which sibling finishes first is a race between agents and the engine
+    // owes no order among a batch's spans, so neither side of the comparison
+    // below may name one. What the engine does owe is the *relation*: the
+    // tags the ledger subject names, in the order of the commits it sits on.
+    // Both sequences are therefore read off this run's own log.
+    //
+    // The arming is from the agent side: SUBJECT-A's body does not commit
+    // until SUBJECT-Z's span is already waiting on the planted lock, so this
+    // run's pick order is the reverse of the tags' sorted spelling. That is
+    // what makes a sorted subject — the alternative the ruling rejected — a
+    // different value every time rather than the same one half the time.
+    const { outcome } = await batchedWave({
+      entries: [
+        makeEntry("SUBJECT-Z", ["src/subject-z.ts"]),
+        makeEntry("SUBJECT-A", ["src/subject-a.ts"]),
+      ],
+      mergeBatch: 2,
+      release: 2,
+      // No `afterMerge` gate: the batch is at the declared width with no
+      // reader to misread it, and the subject is the only observable this
+      // case asks for.
+      gates: [],
+      agent: {
+        "subject-z": shipsFile("SUBJECT-Z", "src/subject-z.ts", "z\n"),
+        "subject-a": async (cwd, lines) => {
+          await waitFor("SUBJECT-Z's span waiting on the ship lock", () =>
+            lines.find((l) => l.includes("SUBJECT-Z is done")),
+          );
+          await shipsFile("SUBJECT-A", "src/subject-a.ts", "a\n")(cwd);
+        },
+      },
+    });
+
+    // Before the verdict: the wait this case's agent body held ended on its
+    // event rather than its ceiling, or the order it arms is whatever the
+    // race happened to produce (`runAgentBody`,
+    // `tests/helpers/dispatcherFixture.ts`).
+    expectNoFindings(blownWaitsInAgentBodies());
+    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
+      "SUBJECT-A",
+      "SUBJECT-Z",
+    ]);
+    // One ledger commit for the pair, which is what makes the subject on top
+    // of the log the batch's own rather than one span's.
+    expect(outcome.result?.ledgerCommitShas).toHaveLength(1);
+    expect(readPendingFromDisk(fx.repo)).toEqual([]);
+
+    const { stdout: log } = await exec(
+      "git",
+      ["log", "--format=%s", "-n", "3"],
+      { cwd: fx.repo },
+    );
+    const subjects = log.trim().split("\n");
+    expect(subjects).toHaveLength(3);
+    // Bottom-up: the picks in the order they were applied, under the one
+    // ledger commit on top.
+    const picked = subjects
+      .slice(1)
+      .reverse()
+      .map((subject) => {
+        const tag = /^build\((.+)\): ship$/.exec(subject)?.[1];
+        // Loud rather than a comparison against nothing: a commit beneath the
+        // ledger commit that is not one of this batch's picks means the slice
+        // is reading some bystander's subject.
+        if (tag === undefined) throw new Error(`not a pick commit: ${subject}`);
+        return tag;
+      });
+    // Non-vacuity, three ways: the candidate carried two spans and not one,
+    // they were this wave's two distinct entries, and the sequence they were
+    // picked in is not its own sorted spelling — so there is an order for the
+    // subject to be wrong about.
+    expect(picked).toHaveLength(2);
+    expect([...picked].sort()).toEqual(["SUBJECT-A", "SUBJECT-Z"]);
+    expect(picked).not.toEqual([...picked].sort());
+
+    // The claim: the subject's tag sequence, element for element, is the
+    // sequence of the picks it sits on.
+    const prefix = "chore(flume): ship ";
+    const ledger = subjects[0] ?? "";
+    expect(ledger.slice(0, prefix.length)).toBe(prefix);
+    expect(ledger.slice(prefix.length).split(", ")).toEqual(picked);
+  });
+
   it("a batch whose fast-forward meets a moved trunk is carried again onto the tip the writer left", async () => {
     // The batch's one gate run is the window: the candidate is cut, both
     // spans are picked onto it, and trunk has not yet fast-forwarded to it.
@@ -29387,9 +29488,12 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     );
     // The shape, not the sequence: the two picks and the tags the ledger
     // subject names sit in the order the agents happened to finish in
-    // (`offerAttempt`, `src/waveMerge.ts`), so each is read as a set. What
-    // the carry decides is the layering — the operator's commit at the
-    // bottom, both picks re-applied above it, one ledger commit on top.
+    // (`offerAttempt`, `src/waveMerge.ts`), which this case does not arm, so
+    // each is read as a set here — the subject against the picks beneath it
+    // is the sibling case "a batched ship commit's subject names its tags in
+    // the order of the pick commits beneath it". What the carry decides is
+    // the layering — the operator's commit at the bottom, both picks
+    // re-applied above it, one ledger commit on top.
     const subjects = log.trim().split("\n");
     expect(subjects).toHaveLength(4);
     expect(subjects.at(-1)).toBe("docs: an operator's own commit");
