@@ -1,0 +1,34 @@
+{
+  "tag": "A-REPORTED-PATHS-FRINGE-WHITESPACE-SURVIVES-ITS-LISTING",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/paths.ts",
+        "description": "`oneLinePath`, which quotes a line break and nothing else"
+      },
+      {
+        "path": "tests/paths.test.ts",
+        "description": "beside the line-break cases"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a reported path carrying whitespace at either end is listed as a path the span never touched: `trailing .ts ` renders `trailing .ts`, and ` leading.ts` is indistinguishable from the indent",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "acceptance": "a path the engine lists in block text is recoverable from its line whatever whitespace it carries at either end, so the blamed-path and touched-path blocks name the path the span touched, while an ordinary path still comes back unchanged and every page byte-shape pin holds",
+  "tests": [
+    "a reported path carrying whitespace at either end comes back as one recoverable line"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Measured this tick through the real renderer: `failingFiles: [\"ok.ts\", \" leading.ts\", \"trailing .ts \"]` renders `  ok.ts` / `   leading.ts` / `  trailing .ts`. `indentBlock` (src/Prompt.ts:910) trims the block's trailing whitespace and its own two-space indent absorbs a leading one. Fix at `oneLinePath` (src/paths.ts:108), the one rule at the reporting edge, so no renderer is edited and nothing re-decides what a line can carry."
+}
