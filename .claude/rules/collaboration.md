@@ -22,6 +22,16 @@ bind both actors.
   note (`.flume/plan/notes/<TAG>.md`), plan into `questions/` — naming what
   was checked.
 
+## External facts are cited or probed, never remembered
+
+A claim about a tool's real behavior — Claude Code, node, pnpm, git, vitest,
+an API — is an external fact, whichever actor writes it: a spec sentence, an
+entry's `why`, a code comment, a `platform-facts.md` section. It carries its
+source at the point of claim: a doc URL, an issue, or a probe on this host
+naming the version. A fact that cannot be cited is probed before it is
+encoded, or surfaced as unverified. A probe that contradicts a written fact
+is a finding against that fact.
+
 ## Inform before parking
 
 Before a question is logged, the asking agent checks the solution landscape,
