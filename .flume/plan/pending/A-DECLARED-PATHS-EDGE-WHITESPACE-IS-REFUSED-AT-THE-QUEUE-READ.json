@@ -1,0 +1,39 @@
+{
+  "tag": "A-DECLARED-PATHS-EDGE-WHITESPACE-IS-REFUSED-AT-THE-QUEUE-READ",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "src/PendingSchema.ts",
+        "description": "`DeclaredPath`'s refine and doc, and the `files` hint the rendered schema states; the seam this shares with A-CHAIN-DECLARED-FENCE-GLOB-CARRYING-A-LINE-BREAK-IS-REFUSED-AT-THE-LOAD"
+      },
+      {
+        "path": "src/paths.ts",
+        "description": "`oneLinePath`'s fringe predicate, the one detection this shares rather than re-spells; the same seam"
+      },
+      {
+        "path": "tests/PendingSchema.test.ts",
+        "description": "the line-break refusal family and the rendered-hint agreement case, both of which the widened refusal extends"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a declared path with edge whitespace parses: the fence then states a glob no reader can see and the matcher no real path matches, so every write the tick makes reverts",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "acceptance": "a declared path carrying whitespace at either end is refused at the read of its own entry file, naming the file to repair as the line-break arm does, through the one predicate `oneLinePath` already spells rather than a second copy of it, homed so the share closes no import cycle; and the rendered `files` hint states the widened refusal the parse takes",
+  "tests": [
+    "a declared path carrying edge whitespace is a queue parse error",
+    "the rendered `files` hint states the edge-whitespace refusal the parse takes"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Measured: `globToRegex` (src/paths.ts:258) compiles ` src/a.ts` to `^ src/a\\.ts$`, which no git-reported path matches, while `  - ${p}` (`effectiveFenceLines`) renders it as indent plus path. The predicate is `oneLinePath`'s (src/paths.ts:118), so JS `\\s` decides the fringe — tab, VT, U+00A0 included, deliberate per the shipped note. `src/paths.ts` imports `PendingSchema`, so a shared home cannot import back. Family at tests/PendingSchema.test.ts:297."
+}
