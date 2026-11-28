@@ -2743,6 +2743,61 @@ it("a line reworded as it moves between posture pages renders in the phrase delt
   ]);
 });
 
+/**
+ * The spec locus is one corpus too, and the retired-claim delta is the
+ * changed-line set's deleting half (`deletedLines`,
+ * `harness/gitRange.ts`) rather than a
+ * second diff of its own: a claim lifted word for word from one locus page
+ * to another is retired from neither, so no tick is handed a sentence to
+ * hunt the domain for while the corpus still states it a page away
+ * (`spec/harness.md`, *The frontier is read off git*). The claim the same
+ * commit genuinely retired is retired as readily as ever.
+ */
+it("a line moved verbatim between two locus pages renders in the retired-claim delta on neither page", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "spec/loop.md": "# Loop\n\nA moving claim.\nAn old claim.\n",
+      "spec/chain.md": "# Chain\n\nA settled claim.\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit({ "src/a.ts": "export const a = 2;\n" }, "build: bump a");
+  commit(
+    {
+      "spec/loop.md": "# Loop\n\nA new claim.\n",
+      "spec/chain.md": "# Chain\n\nA settled claim.\nA moving claim.\n",
+    },
+    "spec: move a claim and retire another",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: the range really does carry both halves of the move,
+  // each under its own locus page and so each in reach of a reader that
+  // drew one diff per path — so the moved line's absence below is the
+  // cancellation and not a fixture that moved nothing.
+  expect(git("diff", "-U0", `${base}..HEAD`, "--", "spec/loop.md")).toContain(
+    "\n-A moving claim.",
+  );
+  expect(git("diff", "-U0", `${base}..HEAD`, "--", "spec/chain.md")).toContain(
+    "\n+A moving claim.",
+  );
+
+  // The retirement is the whole delta: the page that only gained the moved
+  // line is absent, and the page that lost it reports the claim it did
+  // retire and not the one it handed on.
+  expect(retiredDelta(rendered)).toEqual([
+    "=== deleted from spec/loop.md ===",
+    "-An old claim.",
+  ]);
+});
+
 it("the retired-claim delta carries a deleted line that begins with two dashes", () => {
   commit(
     {

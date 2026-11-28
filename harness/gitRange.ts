@@ -489,8 +489,10 @@ function pairedMoves(pages: readonly ChangedPage[]): Map<string, number> {
 
 /**
  * The lines `cursor..HEAD` deleted from `paths` — {@link changedLines}' `-`
- * half, so the two never read one diff two ways, and a claim the range moved
- * verbatim to another path in the set is retired from neither.
+ * half, so the two never read one diff two ways and the moves that set
+ * cancels stay cancelled here: pinned by `tests/harnessWindows.test.ts`'s
+ * "a line moved verbatim between two locus pages renders in the
+ * retired-claim delta on neither page".
  */
 export function deletedLines(
   cwd: string,
