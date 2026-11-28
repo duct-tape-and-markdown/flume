@@ -357,8 +357,10 @@ entry slug whose worktree provisioning failed, abort after three consecutive
 identical failure signatures, how many phase ticks the supervisor runs at once
 (`spec/loop.md`, *Baton — presence wakes, absence hibernates*), fanout batch
 width, how many finished spans of one wave a merge carries, the per-invocation wall-clock cap, the per-child deadline on every process the engine runs on a gate's behalf, the paths the fanout partition
-ignores, and the grace a signalled tick gives its agent tree before `SIGKILL`
-(`spec/loop.md`, *The loop lock and the tip claim*) — ships as **defaults, not
+ignores, and the grace every process tree the engine tears down gets between its
+signal and `SIGKILL` — a signalled tick's agent tree (`spec/loop.md`, *The loop lock
+and the tip claim*), a gate child past its deadline, a render's inline exec past its
+output cap — ships as **defaults, not
 behavior** (`superviseLoop`, `quarantineScope ?? "run"`, `abortThreshold ?? 3`,
 `maxTicks ?? 1`; `runFanout`, `maxParallel ?? 4` and `mergeBatch ?? 1`; `tickTimeoutMs` and
 `gateTimeoutMs` default unset — no cap; `partitionIgnore` default `[]`; `killGraceMs ?? 5000`). A chain
@@ -385,7 +387,7 @@ time, which is the serial loop.
   `chain.supervisorPolicy?.maxParallel ?? this.maxParallel`; `tickTimeoutMs`
   the same shape against `DispatcherOptions.tickTimeoutMs`; `partitionIgnore`
   handed to the partition, `spec/pending.md` *Fanout partition*;
-  `killGraceMs` read by the tick process that signals its agent, under a loop
+  `killGraceMs` read by the tick process that tears down the tree, under a loop
   and bare alike — the supervisor signals its child and holds no grace of its
   own). None accumulates run-scoped state, so there is nothing a mid-run
   change would corrupt — the per-tick chain reload governs.
