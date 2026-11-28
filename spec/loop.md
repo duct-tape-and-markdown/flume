@@ -243,8 +243,18 @@ the tip; these say which of that run's ticks is touching git right now. Under a
   for the one command, same shape, same wait, same reclaim. Provisioning holds it
   for seconds; the agent, the chain's `setupWorktree`, and the gates run outside it.
 
-Both live in the common dir so every linked worktree sees one file, and both are
-engine-created, engine-consumed, and engine-released, with one exception:
+Waiters on either lock are served in arrival order. A waiter plants a pid-and-instant
+turn under `<git-common-dir>/flume/<lock>.waiting/` and withdraws it once served, and
+no acquirer takes the lock while a live turn that arrived before its own stands; a turn
+whose pid is dead is passed over by the same liveness probe. So a tick that releases the
+lock and takes it again for its next span queues behind a waiter already there, and a
+wait ends at the merge in flight rather than at the end of a run. Ties between turns
+stamped at one instant break the same way in every process. The engine never prunes
+the turn directory, since pruning it would race an arriving waiter.
+
+Both live in the common dir so every linked worktree sees one file. Each lock is
+engine-created, engine-consumed, and engine-released, and each turn is planted and
+withdrawn by its waiter, with one exception:
 `flume exclusive -- <command>` takes the ship lock — waiting as a sibling tick would —
 runs the command with it held, releases it, and exits with the command's code. It is
 how an operator lands a commit on trunk mid-run, a merged remote change or a hand
