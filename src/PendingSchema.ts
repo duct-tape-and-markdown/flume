@@ -29,9 +29,40 @@ import { thrownMessage } from "./thrown.js";
 
 // ---------- atoms ----------
 
+/**
+ * A path an entry declares it will touch. Non-empty, and refused when it
+ * carries a line break.
+ *
+ * Every render of the declared set states one path per line: the scoped fence
+ * a tick is shown (`effectiveFenceLines`, `src/Prompt.ts`) and the violation
+ * listing the write guard reports both spell `  - <path>`, and the fence
+ * render must keep stating exactly the globs the matcher enforces, so it can
+ * neither quote nor escape what it was handed. A declared path holding `\n`
+ * or `\r` therefore renders as two fence lines, the second of which nothing
+ * enforces, and the tick reads a fence it cannot satisfy. The same path is a
+ * partition key and a pathspec downstream, neither of which can spell it
+ * either.
+ *
+ * So it is refused here, at the read of the entry's own file, where the
+ * producer is told which file to repair (`.claude/rules/engineering.md`, *Loud
+ * or nothing*) — the refusal `renderPidClaim` (`src/pidClaim.ts`) already
+ * takes over a state root that would be written as a line no reader expects.
+ *
+ * `observedFiles` is deliberately not this atom: those paths arrive as git
+ * reported them, a path on disk may legitimately carry a newline, and the
+ * engine states what it observed one line per path (`oneLinePath`,
+ * `src/paths.ts`) rather than refusing an observation it did not author.
+ */
+const DeclaredPath = z
+  .string()
+  .min(1)
+  .refine((path) => !/[\n\r]/.test(path), {
+    error: "a declared path cannot carry a line break",
+  });
+
 /** A path + free-text description. Used for new/edit; retire is path-only. */
 const FileChange = z.object({
-  path: z.string().min(1),
+  path: DeclaredPath,
   description: z.string().min(1),
 });
 
@@ -192,7 +223,7 @@ const PendingEntryCore = z.strictObject({
     files: z.object({
       new: z.array(FileChange).default([]),
       edit: z.array(FileChange).default([]),
-      retire: z.array(z.string().min(1)).default([]),
+      retire: z.array(DeclaredPath).default([]),
     }),
     /**
      * Dispatcher-maintained: actual paths a merge-reverted attempt touched,
@@ -1446,7 +1477,7 @@ export function renderSchemaForPrompt(
   "dependsOnForks": [ "fork-slug", ... ],               // optional; foundational forks this rests on — not picked until the chain resolves every one. Omit if none.
   "kind": "work" | "step" | "group",                    // optional, default "work"; "work" is the dispatch unit and the only kind selection picks, "step" is part of a work entry and ships in its session, "group" organizes and leaves the queue with its last descendant. Omit for work.
   "parent": "OTHER-TAG",                                // optional; the entry this one is part of, by tag — one parent, so the queue is a forest. Omit for a root. Judged over the whole queue: a parent names an entry in it; ${forestRules} — a listing breaking any of these is refused whole.
-  "files": {                                            // EVERY path the work legitimately touches — tests and incidentals included. Enforced on fanout: a scoped tick may write ONLY these paths ∪ the phase's channel paths; an under-declared entry trips the write guard.
+  "files": {                                            // EVERY path the work legitimately touches — tests and incidentals included. Enforced on fanout: a scoped tick may write ONLY these paths ∪ the phase's channel paths; an under-declared entry trips the write guard. Every path here is one line: a path carrying a line break is refused, because the fence a scoped tick is shown states one path per line.
     "new":  [ { "path": "...", "description": "..." } ],
     "edit": [ { "path": "...", "description": "..." } ],
     "retire": [ "path", ... ]

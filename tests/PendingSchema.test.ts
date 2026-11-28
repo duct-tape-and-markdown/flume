@@ -288,6 +288,68 @@ describe("parsePendingQueue — rejects malformed entries", () => {
     expect(result.errors[0]!.message).toMatch(/summary/);
   });
 
+  // Every render of an entry's declared set — the scoped fence a tick is shown
+  // and the write guard's violation listing — states one path per line, and the
+  // fence render must keep spelling the globs the matcher enforces rather than
+  // quoting them. A path carrying a line break would therefore state a second
+  // fence line nothing enforces, so the queue read refuses it instead
+  // (.claude/rules/engineering.md § Loud or nothing).
+  it("a declared path carrying a line break is a queue parse error", () => {
+    const offenders = [
+      { field: "files.new.0.path", path: "src/a\nsrc/b" },
+      { field: "files.new.0.path", path: "src/a\rsrc/b" },
+      { field: "files.edit.0.path", path: "src/c\r\nsrc/d" },
+      { field: "files.retire.0", path: "src/e\nsrc/f" },
+    ] as const;
+
+    // Vacuity floor: each offending spelling is actually a line break, and the
+    // same queue minus the break parses — so the refusal below is the break's,
+    // not some other defect in the fixture.
+    expect(offenders).toHaveLength(4);
+    for (const { path } of offenders) {
+      expect(path).toMatch(/[\n\r]/);
+    }
+    expect(parseQueue([{ ...baseEntry, gate: { kind: "open" } }]).ok).toBe(true);
+
+    for (const { field, path } of offenders) {
+      const files = {
+        new: [{ path: "src/foo.ts", description: "the foo" }],
+        edit: [{ path: "src/bar.ts", description: "tweak bar" }],
+        retire: ["src/baz.ts"],
+      };
+      if (field === "files.new.0.path") files.new[0]!.path = path;
+      else if (field === "files.edit.0.path") files.edit[0]!.path = path;
+      else files.retire[0] = path;
+
+      const result = parseQueue([
+        { ...baseEntry, gate: { kind: "open" }, files },
+      ]);
+      expect(result.ok, `${field} accepted ${JSON.stringify(path)}`).toBe(false);
+      expect(result.entries).toEqual([]);
+      const err = result.errors.find((e) => e.path === field);
+      expect(err, `no refusal at ${field}: ${JSON.stringify(result.errors)}`).toBeDefined();
+      // The producer is told which file to open, not an index into the queue.
+      expect(err!.file).toBe("EXAMPLE-TAG.json");
+      expect(err!.message).toMatch(/line break/);
+    }
+  });
+
+  it("a declared path carrying a line break is refused through the chain-less read too", () => {
+    const result = parseQueueLoose([
+      {
+        ...baseEntry,
+        gate: { kind: "open" },
+        files: {
+          new: [],
+          edit: [{ path: "src/a\nsrc/b", description: "two lines" }],
+          retire: [],
+        },
+      },
+    ]);
+    expect(result.ok).toBe(false);
+    expect(result.errors.some((e) => e.path === "files.edit.0.path")).toBe(true);
+  });
+
   it("rejects an entry file holding an array rather than one entry", () => {
     const result = parsePendingQueue([
       {
@@ -2487,7 +2549,7 @@ describe("renderSchemaForPrompt", () => {
         "dependsOnForks": [ "fork-slug", ... ],               // optional; foundational forks this rests on — not picked until the chain resolves every one. Omit if none.
         "kind": "work" | "step" | "group",                    // optional, default "work"; "work" is the dispatch unit and the only kind selection picks, "step" is part of a work entry and ships in its session, "group" organizes and leaves the queue with its last descendant. Omit for work.
         "parent": "OTHER-TAG",                                // optional; the entry this one is part of, by tag — one parent, so the queue is a forest. Omit for a root. Judged over the whole queue: a parent names an entry in it; a work entry's parent is a group; a step entry's parent is its work entry or another of its steps; a group entry's parent is a group; a chain of parents is at most 4 deep, counted from a root — a listing breaking any of these is refused whole.
-        "files": {                                            // EVERY path the work legitimately touches — tests and incidentals included. Enforced on fanout: a scoped tick may write ONLY these paths ∪ the phase's channel paths; an under-declared entry trips the write guard.
+        "files": {                                            // EVERY path the work legitimately touches — tests and incidentals included. Enforced on fanout: a scoped tick may write ONLY these paths ∪ the phase's channel paths; an under-declared entry trips the write guard. Every path here is one line: a path carrying a line break is refused, because the fence a scoped tick is shown states one path per line.
           "new":  [ { "path": "...", "description": "..." } ],
           "edit": [ { "path": "...", "description": "..." } ],
           "retire": [ "path", ... ]
@@ -2554,6 +2616,29 @@ describe("renderSchemaForPrompt", () => {
     }
     expect(line).toContain("default");
     expect(line).toContain("the only kind selection picks");
+  });
+
+  // The hint is the only statement of the schema a producer reads, so a
+  // refusal the parse takes and the hint never states judges a producer by a
+  // schema it was never shown (.claude/rules/engineering.md § A seam gate reads
+  // what the real writer wrote): the rendered hint and the real parse are
+  // driven together here.
+  it("the rendered `files` hint states the line-break refusal the parse takes", () => {
+    const line = hintLineFor(renderSchemaForPrompt(), "files");
+    expect(line).toMatch(/line break/);
+    const refused = parseQueue([
+      {
+        ...baseEntry,
+        gate: { kind: "open" },
+        files: {
+          new: [],
+          edit: [{ path: "src/a\nsrc/b", description: "two lines" }],
+          retire: [],
+        },
+      },
+    ]);
+    expect(refused.ok).toBe(false);
+    expect(refused.errors.some((e) => e.path === "files.edit.0.path")).toBe(true);
   });
 
   it("the retire hint advertises a path only, never a non-path alternative (.claude/rules/engineering.md § A seam gate reads what the real writer wrote)", () => {
