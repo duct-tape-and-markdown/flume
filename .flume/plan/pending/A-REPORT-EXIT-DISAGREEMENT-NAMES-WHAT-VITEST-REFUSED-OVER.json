@@ -30,5 +30,5 @@
   ],
   "pins": [],
   "laneTests": [],
-  "notes": "Measured this tick, vitest 2.1.9, `UNHANDLED_TEST`'s body in a solo project: under `--reporter=json` alone both streams carry only `JSON report written`; adding a second reporter (`dot`) puts vitest's `Unhandled Errors` block — the error, the originating file, the last test — on stderr, which `lastOutput` already quotes. Field cost: a build span reverted over a rejection nobody could locate (A-BATCH-SPANS-LANDED-ON-SHA..., 2026-11-27)."
+  "notes": "Measured, vitest 2.1.9, `UNHANDLED_TEST`'s body in a solo project: under `--reporter=json` alone both streams carry only `JSON report written`; a second reporter (`dot`) puts vitest's `Unhandled Errors` block — the error, the originating file, the last test — on stderr, which `lastOutput` already quotes. Field cost twice on one entry: 31 `[vitest-worker]: Timeout calling \"onTaskUpdate\"` errors, 30 in one file, reverted spans nobody could locate (A-BATCH-SPANS-LANDED-ON-SHA..., 2026-11-27)."
 }

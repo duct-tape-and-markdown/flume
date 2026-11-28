@@ -1,0 +1,28 @@
+{
+  "tag": "THE-EXIT-CODE-SPACE-IS-DRIVEN-ONCE-RATHER-THAN-ONCE-PER-READER",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "tests/cliHelp.test.ts",
+        "description": "`driveExitCodes` and its six callers, four of which re-drive one space"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "four cases re-drive `tickExitCode`'s whole outcome space from scratch — 359s of one fast-lane file's 431s, paid once per merge under the ship lock",
+  "per": {
+    "path": "spec/worktrees.md",
+    "section": "The default test lane must stay fast"
+  },
+  "acceptance": "each exit-code space the help-page seam reads is driven once and shared by every case that reads it, each case still pinning its own non-vacuity off the real drive's own `spanned` and `returned`, no case moved to the integration lane, and the commit body naming the file's measured wall clock before and after",
+  "tests": [],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Measured this tick at load ~8: the file is 431-459s, and four `driveTickExitCodes()` callers (tests/cliHelp.test.ts:435, :473, :553, :594) hold 359s of it — 109.8s, 101.9s, 74.8s, 72.8s, against ~72s for the other 49 cases. The drive is a pure cartesian product over `TICK_OUTCOME_SPACE`, so sharing it is the sanctioned cache (`engineering.md`, *Derived state is computed, never restated beside its source*): one home, nothing to invalidate. `driveLoopExitCodes()` has two callers, same shape."
+}
