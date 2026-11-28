@@ -1,6 +1,10 @@
 {
   "tag": "EVERY-PATH-A-COMPOSED-SPAN-SUBSTITUTES-IS-ONE-SHELL-WORD-OR-REFUSES",
-  "gate": { "kind": "open" },
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
     "new": [
       {
@@ -25,7 +29,8 @@
         "path": "tests/harnessPrompts.test.ts",
         "description": "the span composers' cases, where the two new ones land"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "a composed span embeds the state root in double quotes, so a path carrying `$`, a backtick or a quote reads another directory or truncates the span, and nothing refuses",
   "per": {
@@ -40,10 +45,23 @@
   "pins": [
     "a plan slice's queue listing reads the queue under a state root whose path carries a space"
   ],
+  "laneTests": [],
   "notes": "Probed this tick: `sh` expands `$b` to empty and substitutes a backtick inside double quotes. `INLINE_EXEC_RE` (`src/Prompt.ts:49`) ends a match at the first backtick, so `span` (`:570`) truncates and a partial command runs — which shell quoting cannot fix, hence the refusal half. The rule the engine holds is `shellQuote` (`src/budgetHook.ts:236`), module-private, so the package re-derived a narrower double-quote form and documents it as safe for \"a space or a backslash\".",
   "interface": {
     "changes": "a consumer composing an inline-exec span in a prompt arg spells an embedded path through the engine's own shell-word rule instead of its own quoting",
     "hides": "which fence suspends interpretation on this host, and which bytes the span grammar cannot carry at any quoting",
     "rejected": "leaving the rule private to src/budgetHook.ts and quoting at each composer — the shape that produced the narrower form this entry fixes"
-  }
+  },
+  "observedFiles": [
+    ".flume/plan/notes/EVERY-PATH-A-COMPOSED-SPAN-SUBSTITUTES-IS-ONE-SHELL-WORD-OR-REFUSES.md",
+    "docs/CHAIN-AUTHORING.md",
+    "harness/prompts.ts",
+    "src/Prompt.ts",
+    "src/budgetHook.ts",
+    "src/claudeCode.ts",
+    "src/flumeApi.ts",
+    "src/inlineExecSpan.ts",
+    "src/shellWord.ts",
+    "tests/harnessPrompts.test.ts"
+  ]
 }
