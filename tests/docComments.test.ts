@@ -196,6 +196,41 @@ it("`ShipContext.repoRoot`'s doc names a batched merge's shared candidate rather
 });
 
 /**
+ * `GateBatchSpan` ships from `src/index.ts`, so `landedOnSha`'s block is the
+ * hover text a batching gate reads before it measures a span's *before*. The
+ * batch's spans are picked in order onto one candidate (`spec/worktrees.md`,
+ * "Batched merges") and the pick reads that candidate's tip
+ * (`pickSpanRange`, `src/mergeSpan.ts`), so a lead calling the value a trunk
+ * tip holds for the first span alone, is refuted by the block's own next
+ * sentence, and sends the author to read trunk at a sha only the candidate
+ * ever carried.
+ *
+ * Read as the lead span alone rather than over the block whole, so the claim
+ * turns on the phrase a hover reads first rather than on the trunk tip the
+ * rest of the block names truthfully (`.claude/rules/posture-sweep.md`, *A
+ * negative assertion over a whole rendered artifact*).
+ */
+it("`GateBatchSpan.landedOnSha`'s doc names the candidate tip a span's pick went onto rather than a trunk tip", () => {
+  const doc = docProse(docCommentFor(srcText("Gate.ts"), "landedOnSha"));
+
+  // Vacuity: this is `GateBatchSpan`'s block rather than either other
+  // `landedOnSha` the module declares, judged by what only the per-span one
+  // states.
+  expect(
+    doc,
+    "`GateBatchSpan.landedOnSha`'s doc no longer defers to `GateContext.landedOnSha` per span",
+  ).toContain("{@link GateContext.landedOnSha}, per span");
+
+  const lead = doc.split(" — ")[0] ?? "";
+  expect(lead, "`GateBatchSpan.landedOnSha`'s doc states no lead before its cross-link").not.toBe(
+    "",
+  );
+  expect(lead).toContain("candidate tip");
+  expect(lead).toContain("this span's own pick went onto");
+  expect(lead).not.toMatch(/trunk/i);
+});
+
+/**
  * `GatePhase` ships from `src/index.ts`, so its lead-in block is the first
  * hover text a chain author reads about gate placement — one rung above
  * `docs/CHAIN-AUTHORING.md`, which states the same thing. A singleton tick

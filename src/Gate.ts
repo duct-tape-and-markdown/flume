@@ -185,9 +185,11 @@ export interface GateBatchSpan {
   /** The sha this span started from — {@link GateContext.baseSha}, per span. */
   baseSha: string;
   /**
-   * The trunk tip this span landed onto — {@link GateContext.landedOnSha},
-   * per span. The batch's picks are sequential, so each span's value is the
-   * tip its own pick went onto rather than the tip the batch started from.
+   * The candidate tip this span's own pick went onto —
+   * {@link GateContext.landedOnSha}, per span. The batch's picks are
+   * sequential onto one candidate, so only the first span's value is the
+   * trunk tip that candidate was cut at; every later span's is the tip its
+   * predecessor's pick left, which trunk never held on its own.
    */
   landedOnSha: string;
   /** The span's own changed paths, the range its own two shas bound. */
