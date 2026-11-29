@@ -1695,11 +1695,11 @@ describe("writablePathsGate — the fence seam, both sides real", () => {
 });
 
 /**
- * A gate's own children under `Chain.supervisorPolicy.gateTimeoutMs`
- * (`src/Phase.ts`): every spawn the engine makes while a gate invocation is
- * in flight is held to the chain's declared deadline, and a child that
- * reaches it loses the invocation rather than merely failing its own spawn
- * (`src/gateDeadline.ts`).
+ * A gate invocation under `Chain.supervisorPolicy.gateTimeoutMs`
+ * (`src/Phase.ts`): every spawn the engine makes while that invocation is in
+ * flight arms the chain's declared deadline, and the invocation loses at the
+ * first of those armings to fire rather than merely failing the spawn that
+ * armed it (`src/gateDeadline.ts`).
  *
  * Driven through `runGate` (`src/gateRun.ts`), because that is where the
  * scope is opened: calling `shellGate(...).run` directly enters no scope and

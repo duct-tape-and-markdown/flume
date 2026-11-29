@@ -1085,8 +1085,9 @@ export class Dispatcher {
     // read as `entryExtension` and `pendingDir` below, and what
     // `agentKillGraceMs` reports to a caller that has no chain of its own.
     this.bounds = resolveAgentBounds(chain.supervisorPolicy, this.tickTimeoutMs);
-    // The deadline every child this tick's gates run is held to, read at the
-    // same point and off the same block as the bounds above.
+    // The deadline every gate invocation this tick makes is held to — armed
+    // by every child those gates run — read at the same point and off the
+    // same block as the bounds above.
     this.gateBounds = resolveGateBounds(chain.supervisorPolicy);
     // Pending parses compose core + the chain's declared entry extension —
     // remembered here because every ledger read (`src/pendingLedger.ts`) runs

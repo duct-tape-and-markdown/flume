@@ -103,10 +103,11 @@ const DEFAULT_CAPTURE_CAP = 16 * 1024 * 1024;
  * than holding the tick open with nothing in any log
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
- * A git child started inside a gate invocation is held to that gate's
- * declared deadline (`src/gateDeadline.ts`) — a gate reaching git through
- * the API is the engine running a child on that gate's behalf, and one that
- * never returns stalls the tick exactly as a stalled gate command does.
+ * A git child started inside a gate invocation arms that gate's declared
+ * deadline (`src/gateDeadline.ts`) — a gate reaching git through the API is
+ * the engine running a child on that gate's behalf, and one that never
+ * returns stalls the tick exactly as a stalled gate command does. What the
+ * deadline it armed bounds is the gate invocation, not this call.
  * Outside a gate, and under a chain declaring no deadline, the call is
  * byte-identical to the bare spawn.
  *

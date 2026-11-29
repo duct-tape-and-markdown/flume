@@ -1,7 +1,7 @@
 /**
  * spawnShim — what every spawn in this package settles before the child
  * runs: the win32 `.cmd`-shim retry, the end of the stdin the spawn opened,
- * and the gate deadline a child started inside a gate invocation is held to.
+ * and the gate deadline a child started inside a gate invocation arms.
  * Held in one place so no site that spawns spells any of them for itself
  * (`.claude/rules/engineering.md`, "The fix lands at the mechanism").
  * Sibling to `fsProbe.ts`: nothing beyond `node:child_process` and the two

@@ -23,14 +23,15 @@ import { withGateCheckouts, type WorktreeContext } from "./worktrees.js";
 
 /**
  * What a gate run needs from whoever is running it: the worktree context its
- * checkouts are scoped by, the deadline its children are held to, and the
+ * checkouts are scoped by, the deadline the invocation is held to, and the
  * logger a throw is narrated to.
  */
 export interface GateRunScope {
   readonly worktreeCtx: WorktreeContext;
   /**
-   * What the tick's chain declared about the children the engine runs on this
-   * gate's behalf (`Chain.supervisorPolicy.gateTimeoutMs`, `src/Phase.ts`).
+   * What the tick's chain declared about this gate invocation — the deadline
+   * it is held to, armed by every child the engine runs on the gate's behalf
+   * (`Chain.supervisorPolicy.gateTimeoutMs`, `src/Phase.ts`).
    * Stated by every caller rather than optional on this type: a leg that
    * omitted it would run a chain's declared deadline over nothing and read
    * as compliant.
@@ -77,12 +78,13 @@ interface TimedGateResult {
  * It is also the one place a chain's declared **gate deadline** is opened
  * over (`src/gateDeadline.ts`): every child the engine spawns while this
  * invocation is in flight — the gate's own command, a shipped runner's tool
- * spawn, the git a gate drives through the API — is held to it, and a child
- * that reaches it loses the invocation with a refusal naming the deadline
- * and the command. That refusal arrives here as a throw, so a timed-out gate
- * is recorded as the failure above rather than needing a verdict field of
- * its own. The scope is inside the reclamation below, so a deadline reached
- * mid-checkout still unwinds through it.
+ * spawn, the git a gate drives through the API — arms it, and the invocation
+ * loses at the first of those armings to fire, with a refusal naming the
+ * deadline and the command whose spawn armed it. What the deadline bounds is
+ * this call, not that child. That refusal arrives here as a throw, so a
+ * timed-out gate is recorded as the failure above rather than needing a
+ * verdict field of its own. The scope is inside the reclamation below, so a
+ * deadline reached mid-checkout still unwinds through it.
  *
  * It is also the one **reclamation** point for what a gate checked out:
  * `withGateCheckouts` (`src/worktrees.ts`) scopes the invocation, and any

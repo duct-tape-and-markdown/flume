@@ -116,9 +116,10 @@ export interface AttemptContext {
   /** What the tick's chain declared about how long an agent invocation runs. */
   readonly bounds: AgentBounds;
   /**
-   * What it declared about the children the engine runs on a gate's behalf
-   * — read by the afterCommit loop below through `runGate`
-   * (`src/gateRun.ts`), whose `GateRunScope` this context stands in as.
+   * What it declared about each gate invocation — the deadline it is held
+   * to, armed by every child the engine runs on that gate's behalf — read by
+   * the afterCommit loop below through `runGate` (`src/gateRun.ts`), whose
+   * `GateRunScope` this context stands in as.
    */
   readonly gateBounds: GateBounds;
   /** The tick's own teardown signal, reaching the agent process it started. */

@@ -4795,14 +4795,14 @@ describe("Dispatcher — supervisorPolicy.tickTimeoutMs overrides the per-invoca
 /**
  * SUPERVISORPOLICY-GATETIMEOUTMS — `Chain.supervisorPolicy.gateTimeoutMs`
  * (`src/Phase.ts`) joins `tickTimeoutMs` above as a per-tick
- * chain-overridable default, bounding the children the engine runs on a
- * gate's behalf rather than the agent invocation
- * (`src/gateDeadline.ts`). There is no `DispatcherOptions` fallback beneath
- * it, so the only thing that can put a cap over a gate is the tick's own
- * resolved chain — which is what this case reads: the same gate under the
- * same dispatcher fails or passes on the chain's word alone.
+ * chain-overridable default, bounding a gate invocation — armed by every
+ * child the engine runs on that gate's behalf — rather than the agent
+ * invocation (`src/gateDeadline.ts`). There is no `DispatcherOptions`
+ * fallback beneath it, so the only thing that can put a cap over a gate is
+ * the tick's own resolved chain — which is what this case reads: the same
+ * gate under the same dispatcher fails or passes on the chain's word alone.
  */
-describe("Dispatcher — supervisorPolicy.gateTimeoutMs bounds a gate's children (SUPERVISORPOLICY-GATETIMEOUTMS)", () => {
+describe("Dispatcher — supervisorPolicy.gateTimeoutMs bounds a gate invocation (SUPERVISORPOLICY-GATETIMEOUTMS)", () => {
   /** A gate whose child outlives any deadline a case here declares. */
   const sleeper = () =>
     shellGate({

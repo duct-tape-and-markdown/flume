@@ -191,10 +191,11 @@ export function signalProcessTree(
  * Defaults to {@link DEFAULT_KILL_GRACE_MS}; the dispatcher forwards a
  * chain's `supervisorPolicy.killGraceMs` (`src/Phase.ts`) here through the
  * agent invocation it bounds (`src/claudeCode.ts`), through the gate
- * deadline it bounds a gate's own children with (`src/gateDeadline.ts`),
- * which states the child reach because `execFile` gave its child no group to
- * signal, and through the prompt render it bounds an inline-exec span's cap
- * overrun with (`src/Prompt.ts`).
+ * deadline it bounds a gate invocation with (`src/gateDeadline.ts`) — where
+ * the grace goes to the child whose spawn armed the deadline that fired, at
+ * the child reach because `execFile` gave that child no group to signal —
+ * and through the prompt render it bounds an inline-exec span's cap overrun
+ * with (`src/Prompt.ts`).
  */
 export function terminateProcessTree(
   child: ChildProcess,
