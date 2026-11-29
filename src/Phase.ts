@@ -1415,22 +1415,27 @@ export interface Chain {
      */
     tickTimeoutMs?: number;
     /**
-     * Wall-clock timeout, in milliseconds, on **each child the engine runs on
-     * a gate's behalf** — a gate's declared command, a shipped runner's tool
-     * spawn, the provisioning a base run lays down, and every git invocation
-     * a gate drives through the API. Read per tick off the tick's own
-     * resolved chain, the same scope as `tickTimeoutMs` above.
+     * Wall-clock deadline, in milliseconds, on **a gate invocation**, armed
+     * by every child the engine runs on that gate's behalf — a gate's
+     * declared command, a shipped runner's tool spawn, the provisioning a
+     * base run lays down, and every git invocation a gate drives through the
+     * API. Read per tick off the tick's own resolved chain, the same scope as
+     * `tickTimeoutMs` above.
      *
-     * A child that reaches it is signalled SIGTERM, SIGKILLed `killGraceMs`
-     * later, and its gate fails the way a gate that threw does, naming the
-     * deadline and the command (`src/gateDeadline.ts`). The refusal belongs
+     * A gate that has not settled by the deadline loses there, and the child
+     * whose spawn armed it is signalled SIGTERM and SIGKILLed `killGraceMs`
+     * later; the gate fails the way a gate that threw does, naming the
+     * deadline and that command (`src/gateDeadline.ts`). The refusal belongs
      * to the invocation rather than to the spawn, so a gate that reports its
      * command's non-zero exit as a verdict cannot absorb it.
      *
-     * That failure arrives once the signalled child has ended, so a child
-     * sitting on its SIGTERM delays it by up to `killGraceMs`: the gate
-     * never returns over a process the engine signalled and left running in
-     * the directory the gate ran in.
+     * What breaches is the gate's state, not the child's: a child that
+     * exited inside the deadline while a reparented writer kept the captured
+     * pipe open loses the gate exactly as one that never exits does — the
+     * case a chain declares a deadline for. And the refusal arrives at the
+     * deadline rather than at the signalled child's exit, so the gate can
+     * return while that child is still in the directory it ran in, bounded
+     * by the SIGKILL above and waited on by nothing.
      *
      * Default unset: **no cap**, as the per-invocation one is. The engine
      * supplies no number, because a tick runs without one
@@ -1438,10 +1443,12 @@ export interface Chain {
      * harness package declares a generous one for the consumers that adopt it
      * (`harness/chain.ts`).
      *
-     * A ceiling, never a budget: it bounds each child on its own, so a gate
-     * that runs several may take longer than this in total, and a value
-     * derived from one measured suite run has no headroom for the tick that
-     * runs two.
+     * Each spawn arms it afresh and no arming is dropped before the gate
+     * rules, so what a gate running several children in sequence is bounded
+     * by is this deadline measured from its *first* spawn — not a fresh
+     * ceiling per child. Size it where no healthy run of the whole gate can
+     * reach it; a value derived from one measured suite run has no headroom
+     * for the tick that runs two.
      */
     gateTimeoutMs?: number;
     /**

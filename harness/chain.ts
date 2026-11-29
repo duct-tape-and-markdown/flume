@@ -500,21 +500,20 @@ export function harnessChain(options: HarnessChainOptions): Chain {
 // ------------------------------------------------------------- the small
 
 /**
- * How long a child the engine runs on one of this package's gates may take
- * before the gate fails on the deadline
- * (`Chain.supervisorPolicy.gateTimeoutMs`, `src/Phase.ts`) — the one knob
- * this factory declares a value for rather than passing through, because the
- * engine declares none and a tick with no cap at all has no brake on a gate
- * whose child never exits.
+ * How long one of this package's gate invocations may take before it fails
+ * on the deadline (`Chain.supervisorPolicy.gateTimeoutMs`, `src/Phase.ts`) —
+ * the one knob this factory declares a value for rather than passing
+ * through, because the engine declares none and a tick with no cap at all
+ * has no brake on a gate that never settles.
  *
- * **A ceiling, not a budget.** Every gate this package ships runs a
- * consumer's own tooling — a typecheck, a suite, a judge's base run — on a
- * host it has never measured, and the deadline a chain wants is the one no
- * healthy run of that tooling can reach. Sized against the slowest leg
- * measured on this repository, an `afterMerge` batch at sixteen minutes,
- * with room for a host several times slower. A consumer whose own tooling is
- * slower still declares `supervisor.gateTimeoutMs` and this value steps
- * aside.
+ * **A bound on the whole gate, not a ceiling per child.** Every gate this
+ * package ships runs a consumer's own tooling — a typecheck, a suite, a
+ * judge's base run — on a host it has never measured, and the deadline a
+ * chain wants is the one no healthy run of that tooling can reach. Sized
+ * against the slowest gate measured on this repository, an `afterMerge`
+ * batch at sixteen minutes, with room for a host several times slower. A
+ * consumer whose own tooling is slower still declares
+ * `supervisor.gateTimeoutMs` and this value steps aside.
  */
 export const PACKAGE_GATE_TIMEOUT_MS = 90 * 60_000;
 

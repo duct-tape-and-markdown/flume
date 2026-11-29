@@ -1,7 +1,7 @@
 /**
- * gateDeadline — the wall clock every child the engine runs on a gate's
- * behalf is held to: the scope one gate invocation opens, and the bound a
- * spawn inside it takes.
+ * gateDeadline — the wall clock a gate invocation is held to, armed by every
+ * child the engine runs on that gate's behalf: the scope one invocation
+ * opens, and the bound a spawn inside it takes.
  *
  * The bound is **ambient rather than threaded** because the children are not
  * all the engine's own to name. A gate's declared command is
@@ -22,24 +22,33 @@
  * nothing*). The gate then fails exactly the way a gate that threw does
  * (`runGate`, `src/gateRun.ts`).
  *
- * **And it settles on the child's `exit`, never on the gate's promise.**
- * `execFile` resolves on `close`, which needs every writer on the captured
- * pipes to let go of them, and a grandchild holding the inherited stdout
- * outlives a signal addressed to the child alone — so a refusal that waited
- * for the gate's own promise is one a surviving writer could withhold
- * forever (`.claude/rules/engineering.md`, *Loud or nothing*). Racing the
- * gate against the deadline is what keeps the refusal off that clock.
+ * **And the deadline bounds the gate invocation, not the child it was armed
+ * over.** `execFile` resolves on `close`, which needs every writer on the
+ * captured pipes to let go of them, and a grandchild holding the inherited
+ * stdout outlives a signal addressed to the child alone — so an arming
+ * dropped at its own child's `exit`, or a refusal that waited for one, is a
+ * bound a surviving writer could withhold forever
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). An arming therefore
+ * outlives the child it watches and is dropped only when the gate rules
+ * ({@link GateDeadline.disarm}), and the refusal settles at the deadline
+ * itself: a gate that has not settled by then loses there, whether the child
+ * it signalled has exited, never exits, or exited inside the deadline while a
+ * reparented writer kept the pipe open — the case the deadline was declared
+ * for.
  *
- * The direct child's `exit` is a different wait, and the refusal does take
- * it: the teardown returns as soon as the SIGTERM is away
- * ({@link terminateProcessTree}), so rejecting beside it loses the gate
- * while the signalled child is still alive in the directory the gate ran
- * in — and whatever tears that directory down next is removing a tree a
- * live process still holds. That wait is bounded by the SIGKILL the same
- * timer armed, which is why it cannot become the hang above; it is the
- * disposition the sibling teardown at an inline-exec span's output cap
- * already ships (`src/Prompt.ts`), on the one mechanism both reach
- * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ * So the bound a gate running several children in sequence pays is the
+ * deadline measured from its *first* spawn, not a fresh one per child.
+ *
+ * **The cost, stated rather than left looking accidental.** The gate can lose
+ * while the child it just signalled is still alive in the directory the gate
+ * ran in, so whatever tears that directory down next may be removing a tree
+ * a live process still holds. Nothing downstream waits on that child; what
+ * bounds it is the SIGKILL the same teardown armed
+ * ({@link terminateProcessTree}), the disposition the sibling teardown at an
+ * inline-exec span's output cap already ships (`src/Prompt.ts`), on the one
+ * mechanism both reach (`.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*). The alternative is the hang above, and a bound a writer can
+ * withhold is not a bound.
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -66,8 +75,9 @@ import {
 const GATE_CHILD_REACH: SignalReach = "child";
 
 /**
- * What a chain declared about the children its gates run — the deadline each
- * is held to, and the grace one that reached it gets before the SIGKILL.
+ * What a chain declared about its gate invocations — the deadline each is
+ * held to, and the grace the child whose spawn armed a reached one gets
+ * before the SIGKILL.
  *
  * Both optional and read independently: an absent `timeoutMs` is **no cap**,
  * which is the shape `AgentBounds` (`src/tickAttempt.ts`) already takes for
@@ -81,11 +91,14 @@ export interface GateBounds {
 
 /**
  * The refusal a reached deadline raises, naming the deadline and the command
- * it bounded.
+ * whose spawn armed it.
  *
  * The command is the line the engine spawned, so an operator reading a gate
- * row knows which of a gate's children stalled — a gate runs more than one,
- * and "the gate timed out" names none of them.
+ * row knows which of a gate's children the clock was started by — a gate runs
+ * more than one, and "the gate timed out" names none of them. What the
+ * sentence claims is the gate's state, not the child's: the child may have
+ * exited inside the deadline and left the gate draining a pipe it no longer
+ * owns, which is a breach exactly as a child that never exits is.
  */
 function deadlineRefusal(
   command: string,
@@ -93,27 +106,28 @@ function deadlineRefusal(
   graceMs: number,
 ): Error {
   return new Error(
-    `\`${command}\` was still running ${timeoutMs}ms after the engine ` +
-      `started it, which is the gate deadline this chain declares ` +
-      `(supervisorPolicy.gateTimeoutMs). It was signalled SIGTERM and ` +
-      `SIGKILLed ${graceMs}ms later, and this gate fails as soon as that ` +
-      `child has gone rather than waiting on output that may never close.`,
+    `this gate had not settled ${timeoutMs}ms after the engine started ` +
+      `\`${command}\` for it, which is the gate deadline this chain ` +
+      `declares (supervisorPolicy.gateTimeoutMs). That child was signalled ` +
+      `SIGTERM and is SIGKILLed ${graceMs}ms later if it is still there, ` +
+      `and the gate fails here rather than waiting on an exit, or on ` +
+      `output, that may never arrive.`,
   );
 }
 
 /**
- * One gate invocation's deadline: the timers armed over its children, and the
- * refusal the first child to reach the deadline loses the invocation with.
+ * One gate invocation's deadline: the timers its children arm, and the
+ * refusal the first of them to fire loses the invocation with.
  *
  * The refusal is held as a rejected promise rather than a flag a caller polls
  * — the point of the deadline is that nothing downstream has to remember to
  * look (`.claude/rules/engineering.md`, *Loud or nothing*).
  */
 class GateDeadline {
-  /** Armed deadlines, by the child each bounds, cleared when the gate returns. */
+  /** Armed deadlines, one per child started under this gate, dropped when the gate rules. */
   private readonly armed = new Set<NodeJS.Timeout>();
   private breach: ((err: Error) => void) | undefined;
-  /** Rejects with {@link deadlineRefusal} when a child of this gate reaches the deadline. */
+  /** Rejects with {@link deadlineRefusal} when an arming of this gate reaches the deadline. */
   readonly breached: Promise<never>;
 
   constructor(
@@ -129,45 +143,31 @@ class GateDeadline {
    * Arm this gate's deadline over `spawned`'s child and hand the spawn back
    * unchanged, so the caller still reads whatever the child wrote.
    *
-   * The arming is cancelled at the child's own `exit`, so a child that
-   * finished inside the deadline leaves nothing to fire, and the escalation
-   * can never land on a pid that is no longer this child's
-   * (`.claude/rules/platform-facts.md`, *A reaped pid returns to the host's
-   * allocation pool*).
-   *
-   * A child that reaches the deadline loses the gate at its `exit` rather
-   * than at the signal, per the header: the gate must not return over a
-   * process it signalled and left running under the gate's own cwd.
+   * The arming outlives that child, per the header: only {@link disarm}
+   * drops it, so a child that finished inside the deadline still has the gate
+   * losing at the declared millisecond when the invocation is still draining
+   * a pipe a reparented writer holds open.
    */
   bound<T>(spawned: PromiseWithChild<T>, command: string): PromiseWithChild<T> {
     const { child } = spawned;
     const deadline = setTimeout(() => {
       this.armed.delete(deadline);
-      const refusal = deadlineRefusal(command, this.timeoutMs, this.graceMs);
-      // The teardown's boolean is exactly this caller's question — whether
-      // that `exit` is still owed ({@link terminateProcessTree}) — so the
-      // reaped-child predicate is read here and never re-derived beside it
+      // The teardown refuses a child node has already reported gone, reading
+      // `exitCode` and `signalCode` off the child rather than probing a pid
+      // the host is free to re-hand (`.claude/rules/platform-facts.md`, *A
+      // reaped pid returns to the host's allocation pool*), so an arming
+      // that outlives its child escalates over nothing: the hazard is held
+      // at the teardown, and no cancel here re-derives it
       // (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
-      // `false` is a child node has already reported gone: there is no
-      // second `exit` to ride, and the refusal settles on the decision
-      // itself rather than on an event that will never arrive
-      // (`.claude/rules/engineering.md`, *Loud or nothing*).
-      if (
-        terminateProcessTree(child, {
-          graceMs: this.graceMs,
-          reach: GATE_CHILD_REACH,
-        })
-      ) {
-        child.once("exit", () => this.breach?.(refusal));
-      } else {
-        this.breach?.(refusal);
-      }
+      // Its boolean is nothing this caller reads — the refusal is the
+      // deadline's own and settles on no event a child owns.
+      terminateProcessTree(child, {
+        graceMs: this.graceMs,
+        reach: GATE_CHILD_REACH,
+      });
+      this.breach?.(deadlineRefusal(command, this.timeoutMs, this.graceMs));
     }, this.timeoutMs);
     this.armed.add(deadline);
-    child.once("exit", () => {
-      clearTimeout(deadline);
-      this.armed.delete(deadline);
-    });
     return spawned;
   }
 
@@ -185,9 +185,9 @@ class GateDeadline {
 const inFlight = new AsyncLocalStorage<GateDeadline>();
 
 /**
- * Run `gate` under `bounds`, so every child a spawn door starts inside it is
- * held to the declared deadline — and the invocation loses to the first child
- * that reaches one.
+ * Run `gate` under `bounds`, so every child a spawn door starts inside it
+ * arms the declared deadline — and the invocation loses at the first of those
+ * deadlines it has not settled by.
  *
  * A chain declaring no deadline runs `gate` with no store entered at all, so
  * {@link underGateDeadline} finds nothing and every spawn is byte-identical

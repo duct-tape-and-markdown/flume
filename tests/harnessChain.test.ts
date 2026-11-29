@@ -1137,9 +1137,9 @@ it("the harness package declares a gate deadline for its consumers", () => {
     PACKAGE_GATE_TIMEOUT_MS,
   );
 
-  // A ceiling rather than a budget: the slowest leg measured on this
-  // repository is a sixteen-minute `afterMerge` batch, and a default at that
-  // number would kill the next healthy run on a slower host.
+  // A bound on the whole gate: the slowest one measured on this repository
+  // is a sixteen-minute `afterMerge` batch, and a default at that number
+  // would kill the next healthy run on a slower host.
   expect(PACKAGE_GATE_TIMEOUT_MS).toBeGreaterThan(3 * 16 * 60_000);
 
   // And a consumer that states its own overrides it, which is what makes

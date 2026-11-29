@@ -81,6 +81,7 @@ import type {
 
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { SPAWN_BUDGET_MS, exec } from "./helpers/subprocess.ts";
+import { waitFor } from "./helpers/waitFor.ts";
 
 // This file starts processes, so it declares the lane's one budget — cases
 // and hooks alike — once here rather than inheriting the runner's default
@@ -1802,16 +1803,16 @@ describe("shellGate under a chain-declared gate deadline", () => {
   });
 
   /**
-   * The ordering the refusal takes, read at the child the deadline signalled.
+   * The two halves of what the deadline bounds, read at the child itself.
    * The case above reaches that child only through `shellGate`, whose promise
-   * hands back a verdict and no handle, so these two drive the deadline's own
+   * hands back a verdict and no handle, so these drive the deadline's own
    * pair of doors — `withGateDeadline` around the invocation and
    * `underGateDeadline` over the spawn — which is exactly the pair every
    * spawn door in the engine composes (`src/spawnShim.ts`, `src/git.ts`),
    * over a real child of their own, spawned through this suite's one
    * capturing wrapper (`exec`, `tests/helpers/subprocess.ts`).
    */
-  it("a gate deadline's refusal arrives only after the killed child has exited", async () => {
+  it("a gate deadline's refusal arrives without waiting for the signalled child to exit", async () => {
     let child: ChildProcess | undefined;
     let endedAtRefusal: [number | null, NodeJS.Signals | null] | undefined;
 
@@ -1829,9 +1830,9 @@ describe("shellGate under a chain-declared gate deadline", () => {
     ).then(
       () => undefined,
       (err: Error) => {
-        // Read in the first microtask after the rejection, so a child reaped
-        // afterwards cannot green this: the `exit` event is a macrotask, and
-        // awaiting the refusal alone cannot have delivered one.
+        // Read in the first microtask after the rejection: an `exit` is a
+        // macrotask, and the microtask chain from the deadline's own `reject`
+        // to here cannot have let the event loop deliver one.
         endedAtRefusal = [child!.exitCode, child!.signalCode];
         return err;
       },
@@ -1844,14 +1845,71 @@ describe("shellGate under a chain-declared gate deadline", () => {
     expect(refusal?.message).toContain("150ms");
     expect(refusal?.message).toContain("gateTimeoutMs");
     expect(child).toBeDefined();
-    expect(child!.exitCode).not.toBe(0);
 
-    // Both null means node has not seen the child end: it was signalled and
-    // the gate lost anyway, leaving a live process holding `dir` open. One of
-    // them set means the child was reaped before the refusal surfaced, which
-    // is the whole claim — `signalCode` on a host that delivers the SIGTERM,
-    // an exit status on one that terminates instead.
-    expect(endedAtRefusal).not.toEqual([null, null]);
+    // Both null is node not having seen this child end: the gate lost at the
+    // declared millisecond, with the process it signalled still alive in the
+    // directory the gate ran in. Either one set would mean the refusal had
+    // ridden the child's `exit` — a wait a surviving writer on the captured
+    // pipe is free to make arbitrarily long.
+    expect(endedAtRefusal).toEqual([null, null]);
+
+    // And the signal was really delivered, so the live process the gate left
+    // behind is a bounded one: the sleeper ends on its SIGTERM rather than
+    // outliving this case's own budget.
+    await waitFor(
+      "the signalled sleeper's exit, after the gate had already lost",
+      () => (child!.exitCode ?? child!.signalCode) ?? undefined,
+    );
+  });
+
+  /**
+   * The breach the deadline was declared for: the child finishes inside it
+   * and the invocation goes on anyway, because `execFile` resolves on
+   * `close` and a reparented writer the command spawned still holds the
+   * captured pipe. That writer is stood in for by a gate that simply never
+   * settles — what is under test is whether the arming outlives its child's
+   * `exit`, not how a grandchild keeps a descriptor open, and the engine
+   * signals no grandchild either way (`GATE_CHILD_REACH`,
+   * `src/gateDeadline.ts`).
+   *
+   * The deadline is sized off the child rather than off the case: a `node`
+   * with an empty program measured at ~10ms on this host, so the exit lands
+   * inside this bound with room for a host fifty times slower, and the case
+   * pays the bound once.
+   */
+  it("a gate whose child exited inside the deadline still loses when the gate has not settled by it", async () => {
+    let refusal: Error | undefined;
+    let endedInside: [number | null, NodeJS.Signals | null] | undefined;
+
+    void withGateDeadline({ timeoutMs: 500, killGraceMs: 20 }, async () => {
+      const spawned = exec(process.execPath, ["-e", ""], { cwd: dir });
+      underGateDeadline(spawned, "quick");
+      await spawned;
+      endedInside = [spawned.child.exitCode, spawned.child.signalCode];
+      // From here the invocation is the surviving writer's shape: nothing
+      // left for it to settle on, and the declared deadline the only way out.
+      return new Promise<never>(() => {});
+    }).catch((err: Error) => {
+      refusal = err;
+    });
+
+    // Named rather than left to the runner's budget: a bound that let go at
+    // the child's `exit` leaves this gate with no refusal to arrive at all.
+    await waitFor(
+      "the gate deadline's refusal over an invocation whose child had exited",
+      () => refusal,
+    );
+
+    // Vacuity: the child exited on its own, cleanly, inside the deadline —
+    // so what lost the gate is the deadline over an invocation that never
+    // settled, and not the child's failure or the teardown's signal.
+    expect(endedInside).toEqual([0, null]);
+    expect(refusal?.message).toContain("500ms");
+    expect(refusal?.message).toContain("gateTimeoutMs");
+    // The row names the command whose spawn armed the clock, which is what
+    // tells an operator which of a gate's children the deadline was started
+    // by — the sentence's subject is the gate, its evidence is that child.
+    expect(refusal?.message).toContain("quick");
   });
 
   it("a gate deadline whose child is already gone refuses without waiting for an exit it will never see", async () => {
