@@ -88,6 +88,7 @@ import type {
 import { DEFAULT_MAX_ENTRY_DEPTH } from "../src/PendingSchema.ts";
 import type { PendingEntry } from "../src/PendingSchema.ts";
 import { renderPrompt, type PriorAttempt } from "../src/Prompt.ts";
+import { denyFile } from "./helpers/denial.ts";
 import { sectionOf } from "./helpers/docSections.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { stubRunner } from "./helpers/stubRunner.ts";
@@ -1194,6 +1195,29 @@ it("a marked step shipping on its own writes the stop flag", async () => {
   ]);
   expect(existsSync(stopFlag())).toBe(false);
   await rm(other);
+});
+
+it("a denied stop flag path makes the package's shipped throw rather than answer the marked span's tags", () => {
+  const build = phaseNamed(chainFor(), BUILD_PHASE);
+  const assigned = markedEntry("CONTRACT-TOUCHING");
+  const consult = (): readonly string[] | undefined =>
+    build.shipped?.(shipContext(assigned, ["src/index.ts"]));
+
+  // The write is unguarded on purpose, so the refusal is the consult's own
+  // throw and the merge is what reports it. Denied structurally — a
+  // directory where the flag's file goes, which fails the write at the open
+  // on every host and under every uid, where a permission bit would deny
+  // nothing on win32 (`tests/helpers/denial.ts`).
+  denyFile(stopFlag());
+  expect(consult).toThrow(stopFlag());
+  rmSync(stopFlag(), { recursive: true, force: true });
+
+  // The control: one fact changed — a writable state root under the same
+  // marked span — and the consult answers the tags it refused to answer
+  // above, so the throw is the denial's doing and not the fixture's.
+  expect(consult()).toEqual([assigned.tag]);
+  expect(existsSync(stopFlag())).toBe(true);
+  rmSync(stopFlag(), { force: true });
 });
 
 it("each returned phase names its prompt by an absolute path the package ships", () => {

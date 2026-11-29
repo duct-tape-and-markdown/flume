@@ -41,13 +41,15 @@
  * the run is the one a declaration cannot replace. Nothing about declaring a
  * handoff is a request to opt out of the package's own entry extension.
  *
- * The write is unguarded on purpose. A stop that failed silently is the
+ * The write is unguarded on purpose: a stop that failed silently is the
  * livelock this exists to prevent, wearing a green tick
- * (`.claude/rules/engineering.md`, *Loud or nothing*); the state root the
- * merge is landing under is the directory being written to, so a throw here
- * means something an operator needs to see. The merge's own consult reports
- * it — the span stays on the trunk, the entry stays queued, and the warning
- * names the throw (`consultShipped`, `src/waveMerge.ts`).
+ * (`.claude/rules/engineering.md`, *Loud or nothing*), and the directory
+ * written to is the state root the merge is already landing under, so a
+ * throw here is something an operator needs to see. Both halves of that
+ * refusal are pinned — a denied flag path throws out of the consult instead
+ * of answering its tags (`tests/harnessChain.test.ts`), and the merge reports
+ * the throw with the span on the trunk and the entry still queued
+ * (`consultShipped`, `src/waveMerge.ts`, `tests/Dispatcher.test.ts`).
  */
 
 import { writeFileSync } from "node:fs";
