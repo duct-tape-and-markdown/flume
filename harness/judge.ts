@@ -109,7 +109,10 @@ export interface LineVerdict {
    * statement that the file never got as far as a case (`runner.ts`,
    * `TestFailure.name`). Present only on a `base-uncollected` line, and the
    * fact a reader acts on: the line becomes judgeable when the file holding
-   * it loads against the base.
+   * it loads against the base. What the base run *said* about each is on
+   * {@link JudgeVerdict.baseFailures} — a file name alone does not say what
+   * would not load, and the base tree is gone by the time anything reads
+   * this.
    */
   readonly uncollectedAtBase?: readonly string[];
 }
@@ -180,17 +183,29 @@ export interface JudgeVerdict {
    */
   readonly ownFailingFiles: readonly string[];
   /**
-   * Every failure the base runs over {@link failingFiles} reported, in the
-   * order the bases were asked. Those runs happen exactly when the suite is
-   * red, `failingFiles` is populated, and {@link ownFailingFiles} is empty, so
-   * whether they happened is read off those rather than off a fourth field
-   * restating them (`.claude/rules/engineering.md`, *Derived state is
-   * computed, never restated beside its source*). Over a batch every distinct
-   * base is asked, and a failure at any one of them is enough: a file red
-   * before one of these spans existed is not a red the merge can be held to.
+   * Every failure a base run reported that answered **none** of the names
+   * that run was asked about, in the order the bases were asked. It is the
+   * only account of a base run anything downstream holds: the checkout it ran
+   * in is planted and reclaimed inside the gate, so a reason not carried here
+   * is a reason no reader can go back for.
    *
-   * Non-empty is the `base-red` outcome: the suite was failing before the
-   * spans this merge carried existed.
+   * Which base run produced it is read off {@link outcome} rather than off a
+   * field restating it (`.claude/rules/engineering.md`, *Derived state is
+   * computed, never restated beside its source*):
+   *
+   * - `base-red` — the red-suite leg, where the bases are asked about
+   *   {@link failingFiles} under no name at all, so every failure there
+   *   answers none. Those runs happen exactly when the suite is red,
+   *   `failingFiles` is populated, and {@link ownFailingFiles} is empty. Over
+   *   a batch every distinct base is asked, and a failure at any one of them
+   *   is enough: a file red before one of these spans existed is not a red
+   *   the merge can be held to.
+   * - `base-uncollected` — the `tests[]` leg, where the bases are asked about
+   *   the lines. A failure under a test name there is the answer the base
+   *   half wanted and is not reported here; a failure under **no** name is
+   *   the runner's statement that the file never reached a case
+   *   (`runner.ts`, `TestFailure.name`), which is why the lines that file
+   *   carries went unjudged and the one thing that says what would not load.
    */
   readonly baseFailures: readonly TestFailure[];
 }
@@ -335,6 +350,9 @@ const shortBases = (shas: readonly string[]): string =>
  * from a new one. Those lines are refused — `base-uncollected`, naming the
  * file — rather than ruled proven over a run that judged none of them
  * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ * The base run's own failure for that file rides the verdict with them: the
+ * checkout that produced it is reclaimed when the gate returns, so a reason
+ * left there is a reason nothing downstream can go back for.
  *
  * A `laneTests[]` line reaches no base run. Its case is one this host cannot
  * run, so the merged run is asked whether the case exists at all — skipped
@@ -516,6 +534,8 @@ export async function judgeNamedLines(
   // line, each over the union of the files those spans' lines were carried in
   // and asked about exactly those lines. The answer is written back onto the
   // span it belongs to, so no line is ruled from a sibling's base.
+  /** What those runs said about a file none of them could collect. */
+  const uncollectedFailures: TestFailure[] = [];
   for (const baseSha of bases) {
     const own = drafted.filter(
       (d) => d.span.baseSha === baseSha && d.span.tests.length > 0,
@@ -536,12 +556,15 @@ export async function judgeNamedLines(
       );
     }
     const atBase = await runner.runAtBase(names, files, baseSha, cwd);
-    // The files this base run never collected: a failure under no test name
-    // is the runner's statement that the file itself never reached a case
+    // This base run's collection reds: a failure under no test name is the
+    // runner's statement that the file itself never reached a case
     // (`runner.ts`, `TestFailure.name`), so nothing it holds was judged here.
-    const uncollected = new Set(
-      atBase.failures.filter((f) => f.name === undefined).map((f) => f.file),
-    );
+    // Kept whole rather than reduced to the file, because the message beside
+    // the file is the only account of why it would not load, and the tree
+    // that produced it is reclaimed when this gate returns.
+    const collectionReds = atBase.failures.filter((f) => f.name === undefined);
+    uncollectedFailures.push(...collectionReds);
+    const uncollected = new Set(collectionReds.map((f) => f.file));
     for (const d of own) {
       d.lines = d.lines.map((l): LineVerdict => {
         if (l.lane !== "tests") return l;
@@ -573,6 +596,7 @@ export async function judgeNamedLines(
         `${provedAt}: ${quote(greenOnBase)} — each names a behavior the entry did not introduce`,
       lines: ruled,
       ...observed,
+      baseFailures: uncollectedFailures,
     };
   }
 
@@ -587,6 +611,7 @@ export async function judgeNamedLines(
         `carrying file loads against the base`,
       lines: ruled,
       ...observed,
+      baseFailures: uncollectedFailures,
     };
   }
 
@@ -598,5 +623,6 @@ export async function judgeNamedLines(
       owedClause(ruled),
     lines: ruled,
     ...observed,
+    baseFailures: uncollectedFailures,
   };
 }

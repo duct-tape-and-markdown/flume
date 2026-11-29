@@ -332,6 +332,88 @@ describe("the judge", () => {
     ]);
   });
 
+  it("a base-uncollected verdict carries the base run's own failure for the file it could not collect", async () => {
+    const silenced = "the widget refuses a negative count";
+    const answered = "the gadget reports its own width";
+    const uncollected: TestFailure = {
+      file: "tests/widget.test.ts",
+      message: "Cannot find module '../src/shellWord.ts'",
+    };
+    /**
+     * The answer the base half exists to get, from the file that did collect:
+     * a red under a test name. Nothing has to go back for it, so it is not a
+     * reason the verdict carries.
+     */
+    const ran: TestFailure = {
+      file: "tests/gadget.test.ts",
+      name: `gadget > ${answered}`,
+      message: "expected 7 to be 9",
+    };
+    const { runner, asked } = fakeRunner(
+      {
+        passing: [
+          { fullName: `widget > ${silenced}`, file: uncollected.file },
+          { fullName: `gadget > ${answered}`, file: ran.file },
+        ],
+      },
+      { passing: [], failures: [uncollected, ran] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [silenced, answered],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: [...FOOTPRINT, ran.file],
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the merged suite was green, so the only run that failed here
+    // is the base one, and it happened — the ruling below is read off it.
+    expect(verdict.failures).toEqual([]);
+    expect(asked.runAtBase).toHaveLength(1);
+    expect(verdict.outcome).toBe("base-uncollected");
+
+    // What that run said, for the file it could not collect and for no other:
+    // the base checkout is reclaimed when the gate returns, so a verdict
+    // naming the file alone leaves the reason where nothing can read it.
+    expect(verdict.baseFailures).toEqual([uncollected]);
+  });
+
+  it("the judge gate's detail block names what the base run said about an uncollected file", async () => {
+    const line = "the widget refuses a negative count";
+    const uncollected: TestFailure = {
+      file: "tests/widget.test.ts",
+      message: "Cannot find module '../src/shellWord.ts'",
+    };
+    const { runner } = fakeRunner(
+      { passing: [{ fullName: `widget > ${line}`, file: uncollected.file }] },
+      { passing: [], failures: [uncollected] },
+    );
+
+    const result = await namedLinesGate(runner, () => undefined).run(
+      gateContext({ entry: entryNaming(line), touchedPaths: FOOTPRINT }),
+    );
+
+    // Vacuity: the judge ruled and refused, so the block read below is the one
+    // a retry is handed and not an empty detail beside a green row.
+    expect(result.skipped).toBeUndefined();
+    expect(result.ok).toBe(false);
+    expect(result.verdict).toBe("base-uncollected");
+
+    // The reason the carrying file would not load, marked as the base's own
+    // rather than folded into the merged tree's list — read off the detail
+    // lines rather than the whole block (`.claude/rules/posture-sweep.md`,
+    // *A negative assertion over a whole rendered artifact*).
+    expect(
+      (result.details ?? "").split("\n").filter((l) => l.startsWith("FAIL")),
+    ).toEqual([`FAIL AT BASE ${uncollected.file}: ${uncollected.message}`]);
+  });
+
   it("a base run whose named file failed under a test name of its own still rules its line proven", async () => {
     const line = "the widget refuses a negative count";
     const named: TestFailure = {
