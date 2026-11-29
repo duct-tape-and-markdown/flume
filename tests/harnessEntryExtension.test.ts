@@ -444,6 +444,37 @@ it("the rendered contract-touching hint names the contracts two tick children sh
   }
 });
 
+it("the rendered contract-touching hint names the execution and spawn bounds a ship can close", () => {
+  const extension = entryExtension();
+  const field = extension[CONTRACT_TOUCHING_FIELD];
+  if (field === undefined) {
+    throw new Error(`the package declares no "${CONTRACT_TOUCHING_FIELD}" field`);
+  }
+
+  // The declared hint reaching a prompt through the engine's own renderer,
+  // as the case above drives it: the phrases below are judged on what a plan
+  // tick actually reads, not on a string this file holds.
+  const rendered = renderSchemaForPrompt(extension);
+  expect(rendered).toContain(field.hint);
+
+  // The third class `spec/loop.md`, *One tick is one fresh process* names:
+  // not a contract two processes agree on, but a path by which the engine
+  // executes or spawns what it should not, closed by the ship.
+  expect(field.hint).toContain("executes or spawns what it should not");
+
+  // And the bounds that spell it, so the class is actionable rather than a
+  // phrase: a render's reach, a gate's spawn, how far that spawn is bounded.
+  for (const bound of ["what a render may run", "what a gate may spawn", "bound reaches"]) {
+    expect(field.hint).toContain(bound);
+  }
+
+  // The narrowing rides the same hint. Without it a tick reads "the engine
+  // executes" as covering every `src/` change and stops the run on each one,
+  // which is the hint over-firing rather than the rule.
+  expect(field.hint).toContain("alters no execution or spawn bound");
+  expect(field.hint).toContain("absorbed mid-run");
+});
+
 /**
  * A split suite's lanes, as a consumer's runner reports them: a name and
  * whether it runs, and nothing at all about what either holds.

@@ -191,15 +191,25 @@ export type LaneTest = z.output<typeof LaneTestsSchema>[number];
  * calls "marked contract-touching": an entry whose work changes a contract a
  * run already in flight cannot safely absorb.
  *
- * Two kinds of contract, one flag. One is supervisor-to-child — the
+ * Three classes, one flag. One is supervisor-to-child — the
  * claim-inheritance env, the verdict paths, the exit-code map — frozen on a
  * supervisor resident at its launch version and live on every child it
- * spawns. The other is child-to-child: a wave that refills outlasts merges,
+ * spawns. The second is child-to-child: a wave that refills outlasts merges,
  * so it runs the code it started on beside siblings spawned after one
  * changed it, and every path two children read and write as one — the entry
  * claims, the locks, the branch grammar — is a contract of the same kind. A
  * move of one of those leaves an older wave's claims invisible to a newer
- * drain, which is the second kind's shape of the same livelock.
+ * drain, which is the second class's shape of the same livelock.
+ *
+ * The third is not a contract two processes agree on but a bound the engine
+ * holds over itself: a ship that closes a path by which the engine executes
+ * or spawns what it should not — what a render may run, what a gate may
+ * spawn, how far a spawn's bound reaches. A wave that refills keeps that
+ * path open for every entry it still admits, so closing one ends the run
+ * too. Narrow on purpose: a change that alters no execution or spawn bound
+ * is absorbed mid-run, and a consumer running the installed engine never
+ * meets the class at all, since a merge to its trunk changes no code its
+ * wave runs.
  *
  * One spelling, two readers: the field declared below, and `handoff.ts`
  * reading it back off a shipped entry's reported extension. A string literal
@@ -373,9 +383,11 @@ function packageFields(context: ExtensionContext) {
      * The risk flag the package's default handoff acts on: shipping a marked
      * entry ends the run (`harness/handoff.ts`), because a run meeting its own
      * changed contract mid-flight is the livelock `spec/loop.md` documents.
-     * Both kinds of contract {@link CONTRACT_TOUCHING_FIELD} names arm it, and
-     * the hint carries both, because nothing but a plan tick's judgment sets
-     * this field and the hint is where that tick reads the rule.
+     * Every class {@link CONTRACT_TOUCHING_FIELD} names arms it, and the hint
+     * carries all of them, because nothing but a plan tick's judgment sets
+     * this field and the hint is where that tick reads the rule — the
+     * narrowing included, since a tick told only what to mark has no way to
+     * leave an ordinary change unmarked.
      *
      * Optional and unset by default, so a consumer whose plan never marks an
      * entry never meets the stop. Nothing reads the value but that handoff, so
@@ -383,7 +395,7 @@ function packageFields(context: ExtensionContext) {
      */
     [CONTRACT_TOUCHING_FIELD]: {
       schema: z.boolean().optional(),
-      hint: `true when the work changes a contract a run already in flight cannot absorb — one a resident loop supervisor and a fresh tick child must agree on (the claim-inheritance env, the verdict paths, the exit-code map), or one two tick children share, since a wave that refills runs the code it started on beside siblings spawned after a merge changed it: every path two children read and write as one — the entry claims, the locks, the branch grammar — is the second kind. Shipping one ends the run; omit otherwise`,
+      hint: `true when the work changes a contract a run already in flight cannot absorb — one a resident loop supervisor and a fresh tick child must agree on (the claim-inheritance env, the verdict paths, the exit-code map), or one two tick children share, since a wave that refills runs the code it started on beside siblings spawned after a merge changed it: every path two children read and write as one — the entry claims, the locks, the branch grammar — is the second kind. True too when the ship closes a path by which the engine executes or spawns what it should not — what a render may run, what a gate may spawn, how far a spawn's bound reaches — since a wave that refills keeps that path open for every entry it still admits. Narrow on purpose: a change that alters no execution or spawn bound is absorbed mid-run and goes unmarked. Shipping a marked entry ends the run; omit otherwise`,
     },
     /**
      * The interface the work intends, for an entry that adds to or changes
