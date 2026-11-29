@@ -983,6 +983,11 @@ describe("resolveStateDirs — the second state root in one checkout", () => {
  * predicate here (`.claude/rules/engineering.md`, *A seam gate reads what
  * the real writer wrote*), so the pair that stopped disagreeing would red
  * this beside the refusal itself.
+ *
+ * Every arm's subject is the root the *resolution* produced, never the value
+ * `FLUME_DIR` carried: the refusal reads that root and names it, and the two
+ * are one string only where `resolve` happens to be identity on the value —
+ * which it is for a rooted posix path on posix, and for nothing on win32.
  */
 describe("resolveStateDirs — a state root no block line can state", () => {
   /** The instant the guard writer is driven with; nothing reads it. */
@@ -994,9 +999,16 @@ describe("resolveStateDirs — a state root no block line can state", () => {
 
   it("a state root carrying a line break is refused where the roots resolve, naming the root and the byte", () => {
     // A posix path may hold a newline, and the claim's third line is block
-    // text: stated through, it leaves a line naming `/srv/dock` and a fourth
-    // line no reader of this statement expects.
-    const root = `/srv/dock\n${join("/srv", "other")}`;
+    // text: stated through, it leaves a line naming the root's first half and
+    // a fourth line no reader of this statement expects.
+    const typed = `/srv/dock\n${join("/srv", "other")}`;
+    // Every reading below is of the root the resolution produced, which is
+    // the root a verb would work under and so the one the refusal names. The
+    // operator's value is not that string wherever `resolve` re-spells it —
+    // a drive letter prepended, separators flipped — which moves both the
+    // string the message quotes and the index the break sits at.
+    const root = resolve(typed);
+    const breakAt = root.indexOf("\n");
 
     // The probed shape first, so the refusal below is pinned against the
     // misread it exists for and not against a predicate spelled twice.
@@ -1005,10 +1017,10 @@ describe("resolveStateDirs — a state root no block line can state", () => {
         .split("\n")
         .filter((line) => line !== ""),
     ).toHaveLength(4);
-    expect(roundTripped(root)).toBe("/srv/dock");
+    expect(roundTripped(root)).toBe(root.slice(0, breakAt));
     expect(roundTripped(root)).not.toBe(root);
 
-    const env: NodeJS.ProcessEnv = { FLUME_DIR: root };
+    const env: NodeJS.ProcessEnv = { FLUME_DIR: typed };
     let thrown: unknown;
     try {
       resolveStateDirs(env, repoRoot);
@@ -1022,19 +1034,21 @@ describe("resolveStateDirs — a state root no block line can state", () => {
     // byte itself with where it sits — an operator handed the path plainly
     // would be reading a sentence that ends early.
     expect(message).toContain(JSON.stringify(root));
-    expect(message).toContain(`${JSON.stringify("\n")} at index 9`);
+    expect(message).toContain(`${JSON.stringify("\n")} at index ${breakAt}`);
     // The var that produced this root is the one the remedy names.
     expect(message).toContain("FLUME_DIR");
 
     // Refused before the write-back, so neither root is published and
-    // nothing downstream composes a path from one.
-    expect(env.FLUME_DIR).toBe(root);
+    // nothing downstream composes a path from one. What stays in the env is
+    // the operator's own value, untouched.
+    expect(env.FLUME_DIR).toBe(typed);
     expect(env.FLUME_CONFIG_DIR).toBeUndefined();
     expect(env.FLUME_DIR_RESOLVED_FOR).toBeUndefined();
 
     // Non-vacuity: the same root with the break taken out resolves and
-    // round-trips, so the refusal is the byte's and not the path's.
-    const spellable = join("/srv", "dock");
+    // round-trips, so the refusal is the byte's and not the path's. Stated
+    // resolved, which is what `flumeDir` comes back as on every host.
+    const spellable = resolve(join("/srv", "dock"));
     expect(
       resolveStateDirs({ FLUME_DIR: spellable }, repoRoot).flumeDir,
     ).toBe(spellable);
@@ -1048,12 +1062,17 @@ describe("resolveStateDirs — a state root no block line can state", () => {
     // carries no leading fringe — and the refusal takes the shared predicate
     // rather than a copy narrowed to the arms that are
     // (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
-    const root = `${join("/srv", "dock")} `;
+    const typed = `${join("/srv", "dock")} `;
+    // The resolution's answer again, and the arm's premise is that the fringe
+    // survives it: `resolve` roots a path and folds its separators, and trims
+    // nothing off either end.
+    const root = resolve(typed);
+    expect(root.endsWith(" ")).toBe(true);
 
-    expect(roundTripped(root)).toBe(join("/srv", "dock"));
+    expect(roundTripped(root)).toBe(root.slice(0, -1));
     expect(roundTripped(root)).not.toBe(root);
 
-    const env: NodeJS.ProcessEnv = { FLUME_DIR: root };
+    const env: NodeJS.ProcessEnv = { FLUME_DIR: typed };
     let thrown: unknown;
     try {
       resolveStateDirs(env, repoRoot);
@@ -1071,7 +1090,8 @@ describe("resolveStateDirs — a state root no block line can state", () => {
     // A tab is fringe too, and so is a carriage return — the arms the one
     // predicate covers that a copy keyed on `\n` and a space would drop.
     for (const forged of [`${join("/srv", "dock")}\t`, `${join("/srv", "dock")}\r`]) {
-      expect(roundTripped(forged)).toBe(join("/srv", "dock"));
+      const forgedRoot = resolve(forged);
+      expect(roundTripped(forgedRoot)).toBe(forgedRoot.slice(0, -1));
       expect(() => resolveStateDirs({ FLUME_DIR: forged }, repoRoot)).toThrow(
         UnspellableStateRootError,
       );
@@ -1079,11 +1099,51 @@ describe("resolveStateDirs — a state root no block line can state", () => {
 
     // Non-vacuity in the direction the title claims: whitespace *inside* the
     // root is not fringe, so it resolves and round-trips as it is.
-    const interior = join("/srv", "two docks");
+    const interior = resolve(join("/srv", "two docks"));
     expect(
       resolveStateDirs({ FLUME_DIR: interior }, repoRoot).flumeDir,
     ).toBe(interior);
     expect(roundTripped(interior)).toBe(interior);
+  });
+
+  it("the unspellable state root refusal names the root the resolution produced, not the value FLUME_DIR carried", () => {
+    // The two arms above are driven with values `resolve` folds on win32 and
+    // leaves alone on posix, so neither can tell the two spellings apart
+    // here. This one is driven with a value the resolution rewrites on every
+    // host: a `..` segment it folds away, and the fringe byte behind it. The
+    // root it produces names a different directory than the typed value
+    // reads as, and carries the same byte at a different index.
+    const typed = "/srv/other/../dock ";
+    const root = resolve(typed);
+    expect(root).not.toBe(typed);
+    expect(root.length - 1).not.toBe(typed.length - 1);
+    expect(root.endsWith(" ")).toBe(true);
+
+    let thrown: unknown;
+    try {
+      resolveStateDirs({ FLUME_DIR: typed }, repoRoot);
+    } catch (err) {
+      thrown = err;
+    }
+
+    expect(thrown).toBeInstanceOf(UnspellableStateRootError);
+    const message = (thrown as Error).message;
+    // What the message states: the resolved root whole, and the byte at the
+    // index it sits at in *that* string.
+    expect(message).toContain(JSON.stringify(root));
+    expect(message).toContain(`${JSON.stringify(" ")} at index ${root.length - 1}`);
+    // And what it does not. Each negative is one exact spelling — the typed
+    // value quoted, and the typed value's own index for the same byte —
+    // against the engine's own sentence, which is this seam's whole output
+    // and quotes nothing it was not handed. An operator reading either would
+    // be sent to a directory the resolution had already folded away.
+    expect(message).not.toContain(JSON.stringify(typed));
+    expect(message).not.toContain(`at index ${typed.length - 1}`);
+
+    // The misread the refusal prevents, through the real pair, for this root
+    // too: the claim's reader recovers the neighbouring root one byte short.
+    expect(roundTripped(root)).toBe(root.slice(0, -1));
+    expect(roundTripped(root)).not.toBe(root);
   });
 
   it(
