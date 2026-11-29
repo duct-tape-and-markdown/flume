@@ -1,0 +1,23 @@
+{
+  "tag": "A-DENIED-STOP-WRITE-IS-THE-SHIP-CONSULTS-OWN-REFUSAL",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/harnessChain.test.ts",
+        "description": "the marked span's stop write over a denied flag path, beside the three cases that hold the writable root"
+      },
+      {
+        "path": "harness/contractStop.ts",
+        "description": "the unguarded-write paragraph, shrunk to a pointer at the pin"
+      }
+    ]
+  },
+  "summary": "nothing holds the stop write's unguarded refusal, so a guard added over it would ship the livelock wearing a green tick",
+  "per": { "path": "spec/harness.md", "section": "The default `handoff`" },
+  "acceptance": "a denied stop flag path makes the package's shipped throw rather than answer the marked span's tags, over the real consult",
+  "pins": [
+    "a denied stop flag path makes the package's shipped throw rather than answer the marked span's tags"
+  ],
+  "notes": "The section's new paragraph states the consequence; its engine half — a throwing `shipped` leaves the commit on trunk and the entry queued with a warning naming the throw — is pinned already (tests/Dispatcher.test.ts). The harness half is prose alone. Deny structurally: a directory at `stopFlagPath(flumeDir)`, the suite's EISDIR idiom, which denies on every host. The control is the writable root the file's marked-ship case already uses."
+}
