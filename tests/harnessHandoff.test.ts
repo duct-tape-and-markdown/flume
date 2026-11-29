@@ -25,7 +25,12 @@
  * flag through the engine's own `stopFlagPath` — the accessor the supervisor
  * reads the flag back through (`src/loopSupervisor.ts`). A literal `"stop"`
  * here would pin the tester's spelling of the name rather than the one the
- * two real sides share.
+ * two real sides share. What they assert is an **absence**: the write the
+ * mark earns rides build's per-span ship consult, whose deadline is the merge
+ * that lands the span rather than the result this module is handed once the
+ * wave has drained (`harness/contractStop.ts`, exercised in
+ * `tests/harnessChain.test.ts`). So the root a case hands over stays clean,
+ * and the control for every absence here is that suite's own write.
  */
 
 import { existsSync, rmSync } from "node:fs";
@@ -601,7 +606,7 @@ describe("the default handoff's reading of the engine's facts", () => {
   });
 });
 
-describe("the default handoff's stop after a contract-touching ship", () => {
+describe("the default handoff after a contract-touching ship", () => {
   let flumeDir: string;
 
   beforeEach(() => {
@@ -623,85 +628,53 @@ describe("the default handoff's stop after a contract-touching ship", () => {
       entries,
     });
 
-  it("the default handoff writes the stop flag after a contractTouching entry ships", () => {
+  /** The wave these cases are about: one marked entry, shipped clean. */
+  const marked = (): TickResult =>
+    wave(outcome({ tag: "CONTRACT", extension: { [CONTRACT_TOUCHING_FIELD]: true } }));
+
+  it("the default handoff writes no stop flag after a contract-touching ship", () => {
     const handoff = defaultHandoff(sliceSet());
-    const shipped = wave(
-      outcome({ tag: "CONTRACT", extension: { [CONTRACT_TOUCHING_FIELD]: true } }),
-    );
+    const shipped = marked();
 
-    // The flag is the tick's doing, not the fixture's: nothing wrote it into
-    // the fresh state root before the handoff ran.
-    expect(stopped()).toBe(false);
-
-    // The wake set is untouched — the queue still holds pickable work and
-    // build is still in the answer. The run ends at the supervisor's next
-    // tick boundary, with build awake for the relaunch.
-    expect(shipped.pickableAfter.length).toBeGreaterThan(0);
-    expect(handoff(shipped)).toEqual([BUILD_PHASE]);
-    expect(stopped()).toBe(true);
-  });
-
-  it("the default handoff writes no stop flag when no shipped entry is contractTouching", () => {
-    const handoff = defaultHandoff(sliceSet(refusalReader()));
-
-    // An unmarked ship: the ordinary wave, which must leave the loop running.
-    expect(handoff(wave(outcome({ tag: "PLAIN" })))).toEqual([BUILD_PHASE]);
-    expect(stopped()).toBe(false);
-
-    // Marked but never shipped — a park — is also "no shipped entry is
-    // contractTouching": the mark alone does not end the run, and this one
-    // routes to the inbox exactly as an unmarked park does, off the record
-    // the park left standing against an entry still in the queue.
-    const parked: TickResult = {
-      ...wave(
-        outcome({
-          tag: "CONTRACT",
-          shipped: false,
-          mergeOutcome: "not-shipped",
-          extension: { [CONTRACT_TOUCHING_FIELD]: true },
-        }),
-      ),
-      pendingAfter: [entry("CONTRACT")],
-      priorAttempts: store(record("CONTRACT", "not-shipped")),
-    };
-    expect(handoff(parked)).toEqual([INBOX_PHASE, BUILD_PHASE]);
-    expect(stopped()).toBe(false);
-
-    // The control for both: the same wave with the one fact changed does
-    // write the flag, so the absences above are the missing ship and the
-    // missing mark — not a handoff that never writes at all.
+    // The fact the old write keyed on is on this result and reads true, so
+    // the absence below is this module declining to write and not a fixture
+    // the mark never reached: the wave shipped a marked entry.
     expect(
-      handoff(wave(outcome({ tag: "CONTRACT", extension: { [CONTRACT_TOUCHING_FIELD]: true } }))),
-    ).toEqual([BUILD_PHASE]);
-    expect(stopped()).toBe(true);
+      (shipped.entries ?? []).filter(
+        (e) => e.shipped && e.extension[CONTRACT_TOUCHING_FIELD] === true,
+      ),
+    ).toHaveLength(1);
+
+    // The wake set is the whole of the answer. The run still ends — the stop
+    // went down at the merge that landed the span, which is the boundary a
+    // refilling slot reads it at (`contractStop.ts`,
+    // `tests/harnessChain.test.ts`) — and by the time this handoff runs the
+    // deadline it would have been writing for has long passed.
+    expect(handoff(shipped)).toEqual([BUILD_PHASE]);
+    expect(stopped()).toBe(false);
   });
 
-  it("a consumer's declared handoff still writes the stop flag", () => {
+  it("a consumer's declared handoff is the whole answer, with nothing beneath it", () => {
     const declared: Handoff = () => [];
     const handoff = resolveHandoff({
       phase: BUILD_PHASE,
       declared: { [BUILD_PHASE]: declared },
       slices: sliceSet(),
     });
-    const shipped = wave(
-      outcome({ tag: "CONTRACT", extension: { [CONTRACT_TOUCHING_FIELD]: true } }),
-    );
 
-    // The consumer's answer stands — no phase woken, which the package's own
-    // would never say over a queue with pickable work in it — and the write
-    // beneath it happened anyway: the mark is the package's entry extension,
-    // and declaring a handoff is not a request to opt out of it.
+    // Handed back itself, not wrapped: the package composes nothing over a
+    // declared handoff now that its floors live where a declaration cannot
+    // reach them — the chain's `refusesEntry` and build's `shipped`.
+    expect(handoff).toBe(declared);
+    expect(handoff(marked())).toEqual([]);
     expect(stopped()).toBe(false);
-    expect(handoff(shipped)).toEqual([]);
-    expect(stopped()).toBe(true);
   });
 
   it("a singleton slice's tick writes no stop flag", () => {
     const handoff = defaultHandoff(sliceSet(slice(DERIVE, true)));
 
-    // A plan slice reports no `entries` at all, so the mark has nowhere to
-    // be read from and the write is scoped to a fanout wave by that fact
-    // rather than by a branch on the phase name.
+    // A plan slice reports no `entries` at all — and nothing here reads them
+    // anyway, which is what the two cases above just established.
     const planned = tickResult({ flumeDir, phaseName: DERIVE, committed: true });
     expect(planned.entries).toBeUndefined();
     expect(handoff(planned)).toEqual([DERIVE]);

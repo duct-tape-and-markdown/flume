@@ -43,19 +43,15 @@
  * handed when it does. Both are "what does the next tick get", and both read
  * only facts the engine reported.
  *
- * **One write, beside the routing rather than inside it.** A wave that
- * shipped an entry marked {@link CONTRACT_TOUCHING_FIELD} leaves the stop
- * flag on disk ({@link stopAfterContractTouchingShip}) — the mechanization
- * `spec/loop.md`, *One tick is one fresh process*, points a chain at. It
- * never changes which phases the set names: the run ends at the next tick
- * boundary, and whatever this handoff woke is what the relaunched
- * supervisor picks up. It is the package's floor rather than its default, so
- * a consumer's own handoff runs beneath it too ({@link resolveHandoff}).
+ * **The wake set, and nothing on disk.** Routing is the whole of what this
+ * module does: it reads the facts a tick reported and names phases. The one
+ * write the package makes from a build tick's outcome — the stop flag a
+ * contract-touching ship leaves (`contractStop.ts`) — rides the per-span ship
+ * consult instead, because its deadline is the merge that lands the marked
+ * span and not the result the wave reports once every refill has already
+ * been handed the changed contract.
  */
 
-import { writeFileSync } from "node:fs";
-
-import { namespacedJoin, stopFlagPath } from "../src/paths.js";
 import type {
   PendingEntry,
   QueueParseFailure,
@@ -68,7 +64,6 @@ import {
   type HarnessPhase,
   type PlanSlice,
 } from "./declaration.js";
-import { CONTRACT_TOUCHING_FIELD } from "./entryExtension.js";
 import { isStandingRefusal } from "./standingRefusal.js";
 
 /**
@@ -223,40 +218,6 @@ export function defaultRefusesEntry(
 }
 
 /**
- * End the run when this tick shipped an entry the plan marked
- * contract-touching (`spec/loop.md`, *One tick is one fresh process*).
- *
- * A `flume loop` supervisor stays resident at its launch version while its
- * tick children re-read HEAD on every spawn, so a commit changing a
- * contract the two share is unsafe to absorb mid-run. The stop flag is the
- * documented operational answer, and this is that answer on existing
- * surface: the same file `flume stop` writes, read by the supervisor at the
- * same between-children boundary it re-reads the baton, so the in-flight
- * tick and the merge it is in the middle of complete untouched. The next
- * `loop` refuses over the flag until an operator removes it, which is the
- * relaunch the rule asks for.
- *
- * Keyed on the shipped entry's own reported `extension`, which is the only
- * place the mark survives: a shipped entry has left the queue, so nothing
- * else on the result still carries what it declared (`TickResult.entries`).
- * Singleton slices report no entries and so never write here — the mark, not
- * a branch on the phase name, is what scopes this to a fanout wave.
- *
- * The write is unguarded on purpose. A stop that failed silently is the
- * livelock this exists to prevent, wearing a green tick
- * (`.claude/rules/engineering.md`, *Loud or nothing*); the state root the
- * tick just ran out of is the directory being written to, so a throw here
- * means something an operator needs to see.
- */
-function stopAfterContractTouchingShip(result: TickResult): void {
-  const marked = (result.entries ?? []).some(
-    (entry) => entry.shipped && entry.extension[CONTRACT_TOUCHING_FIELD] === true,
-  );
-  if (!marked) return;
-  writeFileSync(namespacedJoin(stopFlagPath(result.flumeDir)), "");
-}
-
-/**
  * The set itself: every slice whose window is live, plus build while
  * anything is pickable. An empty answer is hibernation.
  *
@@ -318,8 +279,6 @@ function wakeSet(
  */
 export function defaultHandoff(slices: readonly HandoffSlice[]): Handoff {
   return (result: TickResult): string[] => {
-    stopAfterContractTouchingShip(result);
-
     // The parse failure is the decide-read's fact, so a tick that *repaired*
     // the queue still reports it and the set names the inbox once more. That
     // costs one declined tick — the next tick's `shouldRun` reads a queue
@@ -371,30 +330,6 @@ export interface ResolveHandoffOptions {
 }
 
 /**
- * A declared handoff under the package's floor: the one write the default
- * makes, and then the consumer's own answer about which phases wake.
- *
- * The wake set is the consumer's to replace; the stop write is not. A wave
- * that shipped an entry marked {@link CONTRACT_TOUCHING_FIELD} has to end
- * the run whoever schedules the phases after it — the reason the write
- * exists is a process still running against a contract that commit just
- * changed, supervisor or sibling child alike
- * ({@link stopAfterContractTouchingShip}), and that stays true when a
- * consumer names build's next phases itself. Nothing about declaring a
- * handoff is a request to opt out of the package's own entry extension.
- *
- * The per-entry refusal is this same floor on the other surface, installed
- * on the chain rather than on a phase (`chain.ts`) — which is why neither is
- * something a declaration can displace by replacing this one.
- */
-function beneathTheFloor(declared: Handoff): Handoff {
-  return (result: TickResult): string[] => {
-    stopAfterContractTouchingShip(result);
-    return declared(result);
-  };
-}
-
-/**
  * The handoff one phase runs with: the consumer's declared one when it
  * declared one for that phase, else the package's default.
  *
@@ -407,8 +342,13 @@ function beneathTheFloor(declared: Handoff): Handoff {
  * copying is exactly what the override exists to avoid (`spec/harness.md`,
  * *The default `handoff`*).
  *
- * What a declaration does not replace is the floor beneath it
- * ({@link beneathTheFloor}).
+ * **The whole decision, with nothing underneath it.** What a declaration
+ * cannot displace is the package's two floors, and neither of them is a
+ * handoff: the per-entry refusal is installed on the chain
+ * ({@link defaultRefusesEntry}, `chain.ts`), and the stop a
+ * contract-touching ship leaves is build's ship consult
+ * (`contractStop.ts`). So a declared handoff is handed straight back —
+ * routing was the only thing it was replacing.
  *
  * The default holds nothing a declaration has to satisfy: it names no slice
  * of its own and requires none present ({@link defaultHandoff}). So a
@@ -418,5 +358,5 @@ function beneathTheFloor(declared: Handoff): Handoff {
  */
 export function resolveHandoff(options: ResolveHandoffOptions): Handoff {
   const declared = options.declared?.[options.phase];
-  return declared ? beneathTheFloor(declared) : defaultHandoff(options.slices);
+  return declared ?? defaultHandoff(options.slices);
 }

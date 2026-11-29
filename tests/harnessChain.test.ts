@@ -25,7 +25,7 @@
  * called directly would prove the module and not the wiring.
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, sep } from "node:path";
@@ -45,6 +45,7 @@ import {
   parseDeclaration,
   type HarnessPhase,
 } from "../harness/declaration.ts";
+import { CONTRACT_TOUCHING_FIELD } from "../harness/entryExtension.ts";
 import { defaultHandoff, type Handoff } from "../harness/handoff.ts";
 import { consumerIgnores } from "../harness/ignores.ts";
 import { queueOrder } from "../harness/order.ts";
@@ -69,7 +70,11 @@ import { planSliceWindows } from "../harness/windows.ts";
 import type { ClaudeCodeOptions } from "../src/claudeCode.ts";
 import { entryDeclaredKey } from "../src/entryKey.ts";
 import { mergeBatchWidth } from "../src/gateBatch.ts";
-import { computeStateRootRel } from "../src/paths.ts";
+import {
+  computeStateRootRel,
+  namespacedJoin,
+  stopFlagPath,
+} from "../src/paths.ts";
 import { buildFlumeApi, type FlumeApi } from "../src/flumeApi.ts";
 import type { ShellGateReader } from "../src/builtinGates.ts";
 import type { Gate, GateContext, GateResult } from "../src/Gate.ts";
@@ -1077,6 +1082,118 @@ it("a commit writing a parked note and the entry's work is still a park", () => 
       shipContext(assigned, [park, notePath(STATE_ROOT, assigned.tag)]),
     ),
   ).toEqual([]);
+});
+
+/**
+ * The package's other floor (`spec/loop.md`, *One tick is one fresh
+ * process*): the stop flag a contract-touching ship leaves on disk.
+ *
+ * It is read here and not in `tests/harnessHandoff.test.ts` because its home
+ * is the per-span ship consult (`harness/contractStop.ts`): a freed slot
+ * refills from the live queue while the wave is still open and reads the flag
+ * as it goes (`refillRead`, `src/waveTick.ts`), so the deadline the mark
+ * carries is this merge rather than the result the wave reports at its end.
+ *
+ * Asked through the engine's own `stopFlagPath`, the accessor the supervisor
+ * and `flume stop` share, over the one state root every case in this file
+ * holds — so each case clears the flag on both sides of its verdict.
+ */
+const stopFlag = (): string => namespacedJoin(stopFlagPath(flumeDir));
+
+/** The entry a producer marked, otherwise the fixture's ordinary one. */
+const markedEntry = (tag: string): PendingEntry => ({
+  ...entry(tag),
+  [CONTRACT_TOUCHING_FIELD]: true,
+});
+
+it("the package's shipped writes the stop flag when its span ships a contract-touching entry", () => {
+  const chain = chainFor();
+  const build = phaseNamed(chain, BUILD_PHASE);
+  const assigned = markedEntry("CONTRACT-TOUCHING");
+  rmSync(stopFlag(), { force: true });
+
+  // The mark is a field this chain really declares, so the write below is
+  // keyed on something a producer could have written and the engine would
+  // have parsed — not on a key this case invented.
+  expect(Object.keys(chain.entryExtension ?? {})).toContain(
+    CONTRACT_TOUCHING_FIELD,
+  );
+  expect(existsSync(stopFlag())).toBe(false);
+
+  // The span ships, and the flag is on disk by the time the consult answers.
+  expect(build.shipped?.(shipContext(assigned, ["src/index.ts"]))).toEqual([
+    assigned.tag,
+  ]);
+  expect(existsSync(stopFlag())).toBe(true);
+  rmSync(stopFlag(), { force: true });
+});
+
+it("the package's shipped writes no stop flag when its span ships no marked entry", async () => {
+  const build = phaseNamed(chainFor(), BUILD_PHASE);
+  rmSync(stopFlag(), { force: true });
+
+  // An ordinary ship: the wave runs on, which is every tick that is not the
+  // one this floor exists for.
+  const plain = entry("PLAIN");
+  expect(plain[CONTRACT_TOUCHING_FIELD]).toBeUndefined();
+  expect(build.shipped?.(shipContext(plain, ["src/index.ts"]))).toEqual([
+    plain.tag,
+  ]);
+  expect(existsSync(stopFlag())).toBe(false);
+
+  // Marked but put down: the mark is not the deadline, landing the entry is.
+  // A park leaves the entry in the queue, so the contract the mark describes
+  // never reached the trunk and the next slot may still pull against it.
+  const parked = markedEntry("CONTRACT-TOUCHING");
+  const park = parkedNotePath(STATE_ROOT, parked.tag);
+  const onDisk = await plantRecord(parked, park, []);
+  expect(build.shipped?.(shipContext(parked, ["src/index.ts", park]))).toEqual(
+    [],
+  );
+  expect(existsSync(stopFlag())).toBe(false);
+  await rm(onDisk);
+
+  // The control for both absences: the one fact changed — the same marked
+  // entry, shipped — does write the flag.
+  expect(build.shipped?.(shipContext(parked, ["src/index.ts"]))).toEqual([
+    parked.tag,
+  ]);
+  expect(existsSync(stopFlag())).toBe(true);
+  rmSync(stopFlag(), { force: true });
+});
+
+it("a marked step shipping on its own writes the stop flag", async () => {
+  const build = phaseNamed(chainFor(), BUILD_PHASE);
+  const assigned = entry("SOME-ENTRY");
+  const [first, second] = stepsOf(assigned);
+  if (first === undefined || second === undefined) {
+    throw new Error("the fixture's decomposed entry carries two steps");
+  }
+  const steps = [{ ...first, [CONTRACT_TOUCHING_FIELD]: true }, second];
+  rmSync(stopFlag(), { force: true });
+
+  // The work entry carries no mark, and the commit finishes one step of two
+  // — so the entry stays queued and a sibling slot may still pull against
+  // the contract this step just changed. What ends the run is the mark on
+  // what shipped, wherever in the span it sits.
+  expect(assigned[CONTRACT_TOUCHING_FIELD]).toBeUndefined();
+  const note = notePath(STATE_ROOT, assigned.tag);
+  const onDisk = await plantRecord(assigned, note, [first.tag]);
+  expect(build.shipped?.(shipContext(assigned, ["src/index.ts", note], steps))).toEqual([
+    first.tag,
+  ]);
+  expect(existsSync(stopFlag())).toBe(true);
+  rmSync(stopFlag(), { force: true });
+
+  // And the unmarked step finishing alone leaves the loop running, so the
+  // verdict above is the mark's doing and not the partial ship's.
+  await rm(onDisk);
+  const other = await plantRecord(assigned, note, [second.tag]);
+  expect(build.shipped?.(shipContext(assigned, ["src/index.ts", note], steps))).toEqual([
+    second.tag,
+  ]);
+  expect(existsSync(stopFlag())).toBe(false);
+  await rm(other);
 });
 
 it("each returned phase names its prompt by an absolute path the package ships", () => {

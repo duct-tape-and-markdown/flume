@@ -56,6 +56,7 @@ import {
 import { constructGate } from "./declaredGates.js";
 import { entryExtension } from "./entryExtension.js";
 import { harnessGates, type GateEngine } from "./gates.js";
+import { stopAfterContractTouchingShip } from "./contractStop.js";
 import { defaultRefusesEntry, resolveHandoff } from "./handoff.js";
 import { namedLinesGate } from "./judgeGate.js";
 import { noteGlobs, planArtifacts } from "./layout.js";
@@ -415,14 +416,31 @@ export function harnessChain(options: HarnessChainOptions): Chain {
       // carries every sibling in the wave as well.
       const span = { touched: touchedPaths, tree: worktreePath };
       const kind = putDown(entry, span);
-      if (steps.length === 0) return kind === undefined ? [entry.tag] : [];
-      const named = new Set(finishedSteps(stateRoot, entry, span, kind));
+      // The steps the session named as done, read off the record it wrote —
+      // asked only of an entry that has steps, since a stepless one has no
+      // record leg to read and the expression below answers it anyway: it
+      // finishes nothing, `finished.length === steps.length` holds
+      // vacuously, and so a put-down ships nothing while anything else ships
+      // the entry whole.
+      const named =
+        steps.length === 0
+          ? new Set<string>()
+          : new Set(finishedSteps(stateRoot, entry, span, kind));
       const finished = steps
         .filter((step) => named.has(step.tag))
         .map((step) => step.tag);
-      return kind === undefined && finished.length === steps.length
-        ? [entry.tag, ...finished]
-        : finished;
+      const tags =
+        kind === undefined && finished.length === steps.length
+          ? [entry.tag, ...finished]
+          : finished;
+      // The package's other floor, and the merge is its deadline: a sibling
+      // slot refills from the live queue while this wave is still open, so a
+      // marked span's stop has to be on disk by the time this consult answers
+      // (`contractStop.ts`). Over the absolute state root rather than the
+      // repo-relative one the fences are composed in, because this is a write
+      // and not a pathspec.
+      stopAfterContractTouchingShip(api.paths.flumeDir, [entry, ...steps], tags);
+      return tags;
     },
     handoff: handoffFor(BUILD_PHASE),
     setupWorktree: setup,
