@@ -1,0 +1,26 @@
+{
+  "tag": "EVERY-WORD-A-COMPOSED-SPAN-EMBEDS-TAKES-THE-ENGINES-OWN-FENCE",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/prompts.ts",
+        "description": "the span that embeds its tag words unfenced (`pendingNowBlock`) and the renderer behind them (`claimedTagWords`)"
+      },
+      {
+        "path": "tests/harnessPrompts.test.ts",
+        "description": "the span's fencing case, and whatever byte-shape pin over the rendered span moves with it"
+      }
+    ]
+  },
+  "summary": "the queue listing's span fences its path with `shellWord` and embeds its tag words on another module's charset, so that fence holds by prose alone",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "The fix lands at the mechanism"
+  },
+  "acceptance": "every value `pendingNowBlock` embeds reaches `sh` through `shellWord`, and no renderer's correctness rests on `TAG_PATTERN`'s charset",
+  "tests": [
+    "the queue listing's span fences its claimed tag words with the engine's shell-word rule"
+  ],
+  "notes": "Holds today: `TAG_PATTERN` (`src/PendingSchema.ts`) admits `[A-Za-z0-9._()-]`, so no tag carries `$`, a quote or a backslash, and `claimedTagWords` says so in prose. That is the whole defence, across a module boundary, in the one composer already holding `shellWord` for its sibling value. Fencing moves the rendered bytes for every tag, so a byte-shape pin over the span moves with it; a backtick in a tag already refuses at `inlineExecSpan`."
+}
