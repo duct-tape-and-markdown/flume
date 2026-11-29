@@ -2328,8 +2328,9 @@ it("a declared command gate refuses a span whose touched path carries a newline"
  * The fringe the other half of the one block-line test covers
  * (`blockLineHolds`, `src/blockLine.ts`). A space at either end of a touched
  * path survives the join above and arrives as a line whose own edges the
- * child's read takes off — `while read -r path` splits on `IFS` — so the
- * command keys files on a path the span never touched, exactly as the
+ * child's read takes off (`.claude/rules/platform-facts.md`,
+ * *A POSIX shell's `read` strips a line's edges unless `IFS` is empty*), so
+ * the command keys files on a path the span never touched, exactly as the
  * newline case above does, and with nothing in the variable to show it
  * happened. Both arms are the writer's to refuse, which is why the refusal
  * takes the shared predicate rather than a copy narrowed to `\n`

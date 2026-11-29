@@ -177,12 +177,11 @@ function gateFacts(ctx: GateContext): Record<string, string> {
  * the span reaching here is real rather than hypothetical. The environment
  * has no second encoding to fall back to, and a gate reading the variable one
  * line at a time keys files on paths the span never touched either way: a
- * break arrives as two lines, and a fringe space is stripped by the read
- * itself: the `while read -r path` a gate command is written with splits the
- * line on `IFS` and hands back a path one byte shorter, since only an
- * `IFS= read -r` keeps a line's own edges (measured on this host, dash and
- * bash 5; POSIX leaves the field splitting to `IFS`). A confident wrong
- * answer where this one says what it could not hand over.
+ * break arrives as two lines, and a fringe space is taken off by the read
+ * itself, which hands the command a path one byte shorter than the one the
+ * span touched (`.claude/rules/platform-facts.md`,
+ * *A POSIX shell's `read` strips a line's edges unless `IFS` is empty*).
+ * A confident wrong answer where this one says what it could not hand over.
  *
  * Reported the way `writablePathsGate` reports its own violating paths
  * (`src/builtinGates.ts`): the raw paths on `failingFiles` for a chain
