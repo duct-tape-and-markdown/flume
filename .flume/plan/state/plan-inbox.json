@@ -1,9 +1,10 @@
 {
   "drainedRuns": {
     "windows": {
-      "run": "46199111458",
+      "run": "46215905569",
       "titles": [
-        "shellGate under a chain-declared gate deadline > a gate child that outlives the declared deadline is killed and its gate fails naming the deadline"
+        "resolveStateDirs — a state root no block line can state > a state root carrying a line break is refused where the roots resolve, naming the root and the byte",
+        "resolveStateDirs — a state root no block line can state > a state root carrying trailing whitespace is refused where the roots resolve"
       ]
     },
     "posix": {
