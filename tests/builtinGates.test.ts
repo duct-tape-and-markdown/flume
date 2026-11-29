@@ -23,6 +23,7 @@
 import type { ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -1723,6 +1724,28 @@ describe("shellGate under a chain-declared gate deadline", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  /**
+   * Where every child in this block runs — the host temp root, and never the
+   * fixture directory `afterEach` removes.
+   *
+   * A gate deadline settles its refusal at the declared millisecond whether or
+   * not the child it signalled has exited (`spec/chain.md`, *Supervisor policy
+   * is a chain-overridable default*), so a case here takes control back while
+   * its child is still being torn down — and a case reaching that child
+   * through `runGate` is handed a verdict and no handle, so it has nothing to
+   * wait on either. On win32 a directory a live process holds as its working
+   * directory cannot be removed, so with the gate spawning in `dir` the
+   * teardown failed `EBUSY: resource busy or locked, rmdir` while the case's
+   * own assertions passed (lane `windows`, run 46199111458).
+   *
+   * Only the spawn's cwd moves off the fixture: `dir` still composes every
+   * state-root path the site below carries, and no child here reads or writes
+   * a file — each is a `node -e` program whose whole job is to sleep or to
+   * exit. `tests/Prompt.test.ts` gives the writer its own teardown cannot
+   * reach the same disposition, there spelled `cd /`.
+   */
+  const childCwd = tmpdir();
+
   /** A child that outlives any deadline these cases declare, and exits on a signal. */
   const sleeper = () =>
     shellGate({
@@ -1751,10 +1774,14 @@ describe("shellGate under a chain-declared gate deadline", () => {
    * The merge a `shellGate` reads, in the tree a merge would have left
    * behind — a batch of one, since that is the only context shape `runGate`
    * hands a gate declaring `batches: true`.
+   *
+   * Its `cwd` is `childCwd` rather than the fixture: that field is the one
+   * thing `shellGate` takes off this site (`src/builtinGates.ts`), and what it
+   * takes it for is the directory it spawns its command in.
    */
   const at = (): BatchGateContext => {
     const site: GateSite = {
-      cwd: dir,
+      cwd: childCwd,
       repoRoot: dir,
       flumeDir: join(dir, ".flume"),
       stateRootRel: computeStateRootRel(dir, join(dir, ".flume")),
@@ -1822,7 +1849,7 @@ describe("shellGate under a chain-declared gate deadline", () => {
         const spawned = exec(
           process.execPath,
           ["-e", "setTimeout(() => {}, 60000)"],
-          { cwd: dir },
+          { cwd: childCwd },
         );
         child = spawned.child;
         await underGateDeadline(spawned, "sleeper");
@@ -1847,10 +1874,10 @@ describe("shellGate under a chain-declared gate deadline", () => {
     expect(child).toBeDefined();
 
     // Both null is node not having seen this child end: the gate lost at the
-    // declared millisecond, with the process it signalled still alive in the
-    // directory the gate ran in. Either one set would mean the refusal had
-    // ridden the child's `exit` — a wait a surviving writer on the captured
-    // pipe is free to make arbitrarily long.
+    // declared millisecond, with the process it signalled still alive — the
+    // live child this block's `childCwd` is chosen for. Either one set would
+    // mean the refusal had ridden the child's `exit` — a wait a surviving
+    // writer on the captured pipe is free to make arbitrarily long.
     expect(endedAtRefusal).toEqual([null, null]);
 
     // And the signal was really delivered, so the live process the gate left
@@ -1882,7 +1909,7 @@ describe("shellGate under a chain-declared gate deadline", () => {
     let endedInside: [number | null, NodeJS.Signals | null] | undefined;
 
     void withGateDeadline({ timeoutMs: 500, killGraceMs: 20 }, async () => {
-      const spawned = exec(process.execPath, ["-e", ""], { cwd: dir });
+      const spawned = exec(process.execPath, ["-e", ""], { cwd: childCwd });
       underGateDeadline(spawned, "quick");
       await spawned;
       endedInside = [spawned.child.exitCode, spawned.child.signalCode];
@@ -1913,7 +1940,7 @@ describe("shellGate under a chain-declared gate deadline", () => {
   });
 
   it("a gate deadline whose child is already gone refuses without waiting for an exit it will never see", async () => {
-    const finished = exec(process.execPath, ["-e", ""], { cwd: dir });
+    const finished = exec(process.execPath, ["-e", ""], { cwd: childCwd });
     await finished;
 
     // Node has delivered this child's `exit`, so there is no second one for a
