@@ -2347,12 +2347,21 @@ Notes:
   reads a different directory for a state root carrying `$`, since `sh`
   expands inside the double fence on every host. Where the value is yours to
   compose, compose the **whole span** in the arg and fence each embedded word
-  with the engine's own rule — `shellWord(path)` inside `inlineExecSpan(cmd)`,
-  both from the root import. `shellWord` is the single fence, which suspends
-  every expansion `sh` performs; `inlineExecSpan` throws
+  with the engine's own rule — `api.shellWord(path)` inside
+  `api.inlineExecSpan(cmd)`. Both ride the factory's `api`, which is where
+  you are when you compose a `promptArgs` value; the root import names the
+  same two for a helper declared outside the factory's scope, and
+  `UncarryableSpanError` only there, since the engine classes the refusal
+  itself. `api.shellWord` is the single fence, which suspends every expansion
+  `sh` performs — and it is the single fence on win32 too, because the fence
+  is keyed by the shell that *reads* the word and a span's command always
+  reaches `sh`. Do not key it on `process.platform`: the double fence that
+  would pick leaves `$name` and a backtick live.
+  `api.inlineExecSpan` throws
   `UncarryableSpanError` for a command carrying a backtick, which ends the
   span early at any fence and would otherwise leave a prefix of the command
-  to run and resolve cleanly.
+  to run and resolve cleanly; let it propagate out of `promptArgs` and the
+  tick classifies as `render-refused` with the agent never invoked.
 - All inline-execs run in parallel; don't depend on ordering between them.
 - Output is capped at 4 MiB. A span that crosses the cap is torn down tree and
   all — `sh` forks the command it reads rather than becoming it — and that

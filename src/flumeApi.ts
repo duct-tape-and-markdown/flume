@@ -72,6 +72,8 @@ import {
   renderPrompt,
   RenderRefusal,
 } from "./Prompt.js";
+import { inlineExecSpan } from "./inlineExecSpan.js";
+import { shellWord } from "./shellWord.js";
 import { setupWorktree } from "./setupWorktree.js";
 import { checkoutAt, readWorktreeRegistry } from "./worktrees.js";
 
@@ -204,6 +206,55 @@ export interface FlumeApi {
    */
   readPhaseTemplate: typeof readPhaseTemplate;
   renderPrompt: typeof renderPrompt;
+  /**
+   * The engine's own fence for one value inside an inline-exec span's
+   * command: the single quote, with an embedded quote spelled `'\''`
+   * (`shellWord`, `src/shellWord.ts`).
+   *
+   * What a chain composing a span into a `promptArgs` value reads instead of
+   * quoting by hand, at the surface where it composes one — the factory,
+   * whose only engine import is `import type`. The rule is keyed by the
+   * shell that **reads** the word, never by the host that composed it: the
+   * engine writes every span's command to a POSIX `sh` on every host it runs
+   * on (`runInlineExec`, `src/Prompt.ts`), so the fence is the single quote
+   * on win32 too. A chain respelling it reaches for `process.platform` and
+   * double-quotes there, where `$name` and a backtick are still live inside
+   * the double fence; a chain that declines to respell it reaches the weaker
+   * fence a prompt file can write — `` !`ls "{{KEY}}"` ``, which survives a
+   * space and reads a different directory for a value carrying `$`.
+   *
+   * Reported as a **rule**, not a policy: it answers a word, and which of a
+   * span's runs of text were meant as one word stays the chain's
+   * (`.claude/rules/engine-boundary.md`). The host-shell form is deliberately
+   * not here: that rule is keyed to the shell a *provider* hands a hook
+   * command to, which the engine composes and no chain spawns.
+   */
+  shellWord: typeof shellWord;
+  /**
+   * The engine's own span composer, and the wall past every fence: a span's
+   * command text is delimited by backticks and nothing escapes one, so a
+   * value carrying a backtick ends the match early and a *prefix* of the
+   * command runs and resolves cleanly (`inlineExecSpan`,
+   * `src/inlineExecSpan.ts`). The composer refuses rather than substituting
+   * that span (`.claude/rules/engineering.md`, *Loud or nothing*), raising
+   * `UncarryableSpanError` (`src/inlineExecSpan.ts`) with the command text as
+   * composed — the class the root import names for a chain that classifies it
+   * off an `instanceof` rather than off the message.
+   *
+   * A chain composing the whole span in an arg — which is the only way to
+   * reach {@link shellWord} at all, since a `{{KEY}}` the renderer
+   * substitutes *into* a prompt-authored span is shell text and never a
+   * shell word — passes it through this rather than wrapping its own
+   * backticks: the bound is the grammar's, the engine owns both ends of that
+   * grammar (the scanner stage 2 renders with is the same module), and a
+   * chain spelling the delimiters itself has no check on it at all.
+   *
+   * Reported as a **fact**: the span, or the refusal. What a refusal means
+   * for the tick stays the chain's — though a chain that lets it propagate
+   * out of a `promptArgs` hook gets the engine's own `render-refused`, with
+   * the agent never invoked (`.claude/rules/engine-boundary.md`).
+   */
+  inlineExecSpan: typeof inlineExecSpan;
   readTickVerdicts: typeof readTickVerdicts;
   readLatestVerdictsSync: typeof readLatestVerdictsSync;
   slugify: typeof slugify;
@@ -562,6 +613,8 @@ export function buildFlumeApi(paths: FlumePaths): FlumeApi {
     matchesAny,
     readPhaseTemplate,
     renderPrompt,
+    shellWord,
+    inlineExecSpan,
     readTickVerdicts,
     readLatestVerdictsSync,
     slugify,

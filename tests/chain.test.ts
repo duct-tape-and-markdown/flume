@@ -38,6 +38,11 @@ import {
   isDirectoryOrAbsentUnder,
 } from "../src/fsProbe.ts";
 import { readFileAtRef } from "../src/git.ts";
+import {
+  inlineExecSpan,
+  UncarryableSpanError,
+} from "../src/inlineExecSpan.ts";
+import { hostShellWord, shellWord } from "../src/shellWord.ts";
 import { gitPath, matchesAny, namespacedJoin } from "../src/paths.ts";
 import chainFactory from "../.flume/chain.ts";
 import { declaration } from "../.flume/declaration.ts";
@@ -141,6 +146,40 @@ describe("buildFlumeApi().namespacedJoin (.claude/rules/engineering.md 'A fact t
     // the source scan over `examples/` holds those chains to
     // (tests/namespacedFsPaths.test.ts).
     expect(api.namespacedJoin).toBe(namespacedJoin);
+  });
+});
+
+/**
+ * A chain composing an inline-exec span into a `promptArgs` value does it
+ * inside the factory, where its only engine import is `import type` — so both
+ * ends of that grammar have to ride `api` or the chain respells them
+ * (`.claude/rules/engineering.md`, *A fact the engine holds is reported, never
+ * rediscovered*). Identity is the claim in each case; the probes beside it say
+ * which rule it is, since the two fences differ only on the host a chain
+ * author is least likely to be running.
+ */
+describe("buildFlumeApi() — the inline-exec span grammar (.claude/rules/engineering.md 'A fact the engine holds is reported, never rediscovered')", () => {
+  it("the api a chain factory receives carries the engine's own shell-word fence", () => {
+    const api = buildFlumeApi(REPO_PATHS);
+    expect(api.shellWord).toBe(shellWord);
+    // The fence a span's command takes is keyed by the shell that reads it —
+    // always `sh` — never by the host that composed it, so the single quote
+    // is the answer on every platform. The host-shell form is the one that
+    // diverges, and it is deliberately off this surface: a chain reaching
+    // for it would double-quote a word `sh` reads, where `$name` stays live.
+    expect(api.shellWord("a $b c")).toBe("'a $b c'");
+    expect(api.shellWord).not.toBe(hostShellWord);
+  });
+
+  it("the api a chain factory receives carries the engine's own inline-exec span composer", () => {
+    const api = buildFlumeApi(REPO_PATHS);
+    expect(api.inlineExecSpan).toBe(inlineExecSpan);
+    // Identity, then the two halves of the grammar the chain would otherwise
+    // spell itself: the delimiters, and the one byte no fence repairs.
+    expect(api.inlineExecSpan(`ls ${api.shellWord("a b")}`)).toBe(
+      "!`ls 'a b'`",
+    );
+    expect(() => api.inlineExecSpan("ls `pwd`")).toThrow(UncarryableSpanError);
   });
 });
 

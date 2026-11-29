@@ -195,6 +195,12 @@ export {
 // cannot carry at any fence, with `UncarryableSpanError` the wall it raises —
 // named so a chain reporting it off an `instanceof` does not read the prose
 // (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+//
+// The first two are also on `FlumeApi`, which is where a `promptArgs` value is
+// composed; these are the copies a chain helper declared outside a factory's
+// scope reaches, and `UncarryableSpanError` is here alone, since a chain
+// letting the refusal propagate out of the hook gets the engine's own
+// `render-refused` without naming the class.
 export {
   inlineExecSpan,
   UncarryableSpanError,
