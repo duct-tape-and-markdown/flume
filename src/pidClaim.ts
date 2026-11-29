@@ -55,7 +55,6 @@ import { unlinkSync } from "node:fs";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-import { blockLineHolds } from "./blockLine.js";
 import { consoleLogger, type Logger } from "./log.js";
 import { loopLockPath, namespacedJoin } from "./paths.js";
 
@@ -91,25 +90,20 @@ export interface PidClaim {
  * when; `stateRoot` likewise, so no guard file carries a root this module
  * inferred (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
  *
- * A `stateRoot` no line of block text holds as it is — `blockLineHolds`
- * (`src/blockLine.ts`) — is refused rather than written, because the third
- * line is block text and the decode below reads it as such. A path may hold a
- * `\n` or `\r` on posix, and written through it would leave a third line
- * stating a root that is not the caller's and a fourth line no reader
- * expects; one carrying whitespace at either end is the same defect without
- * the break, since {@link parsePidClaim} trims the line it reads and hands
- * back a neighbouring root confidently
- * (`.claude/rules/engineering.md`, *Loud or nothing*).
- *
- * The test is the one every other writer and reader of a block line takes —
- * the reported path `oneLinePath` quotes (`src/paths.ts`), the declared path
- * `DeclaredPath` refuses (`src/PendingSchema.ts`), the declared glob the
- * chain load refuses (`src/chainLoad.ts`) — rather than a narrower copy of it
- * here, which is how this writer came to accept a root its own reader would
- * change (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
- * Refused, not quoted: the root is read back by {@link parsePidClaim}, whose
- * callers report it to an operator as the holder's own spelling, and a guard
- * has one root to state rather than a rendering to choose.
+ * The third line is block text and the decode below reads it as such, so a
+ * `stateRoot` no line holds as it is — a `\n` or `\r` inside it, whitespace
+ * at either end — would leave a statement this module's own reader changes:
+ * a line stating a root that is not the caller's, or a root
+ * {@link parsePidClaim} trims to a neighbouring one and hands back
+ * confidently. Nothing is refused here all the same. The root a guard states
+ * is the one the resolution reached, and the resolution refuses an
+ * unspellable one where the operator's value resolved, before any verb's
+ * work — `UnspellableStateRootError` (`src/cliStateDirs.ts`), on the shared
+ * predicate every other writer and reader of a block line takes
+ * (`blockLineHolds`, `src/blockLine.ts`). A second refusal at this write
+ * would be that one re-decided three layers down, where the only callers
+ * left are the ones it already passed
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  */
 export function renderPidClaim(
   pid: number,
@@ -117,14 +111,7 @@ export function renderPidClaim(
   stateRoot?: string,
 ): string {
   const head = `${pid}\n${at.toISOString()}\n`;
-  if (stateRoot === undefined) return head;
-  if (!blockLineHolds(stateRoot)) {
-    throw new Error(
-      `a guard claim's state root cannot carry a line break or whitespace ` +
-        `at either end: ${JSON.stringify(stateRoot)}`,
-    );
-  }
-  return `${head}${stateRoot}\n`;
+  return stateRoot === undefined ? head : `${head}${stateRoot}\n`;
 }
 
 /**

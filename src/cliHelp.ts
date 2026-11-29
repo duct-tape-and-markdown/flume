@@ -147,8 +147,9 @@ const READ_ONLY_ROOT_CLAUSE = rootClause(SHARED_ROOT_RESOLUTION_CAUSES);
 
 /**
  * The exit-`2` refusals the state root's **resolution** takes, labelled once
- * the way the `74` row's shared causes above are. Each is a pair of roots the
- * caller named that will not compose, raised where the roots resolve
+ * the way the `74` row's shared causes above are. Each is a root the caller
+ * named that the resolution will not use as given, raised where the roots
+ * resolve
  * (`StateRootResolutionError`, `src/cliStateDirs.ts`) and classified at one
  * arm of the CLI's dispatch — which runs before any verb reaches its own
  * argument checks, so every verb's `2` row carries them and no page states a
@@ -156,10 +157,11 @@ const READ_ONLY_ROOT_CLAUSE = rootClause(SHARED_ROOT_RESOLUTION_CAUSES);
  * the run never lies to CI*).
  *
  * These are refusals of the roots themselves rather than of anything on
- * disk: the causes above are a root that came back unusable, and these two
- * are a root that resolved fine and is the wrong one. A verb answers them
- * whether or not it has usage of its own to refuse, which is why `status`
- * carries a `2` row at all.
+ * disk: the causes above are a root that came back unusable, and these are a
+ * root that resolved fine and is the wrong one — the wrong directory, or one
+ * nothing downstream can state. A verb answers them whether or not it has
+ * usage of its own to refuse, which is why `status` carries a `2` row at
+ * all.
  *
  * Labelled rather than spelled as flat prose for the reason
  * {@link SHARED_ROOT_RESOLUTION_CAUSES} is: `docs/CLI.md` states these same
@@ -183,6 +185,18 @@ const ROOT_RESOLUTION_USAGE_CAUSES: readonly ExitCauseLabel[] = [
   {
     opening: "Or ",
     phrase:
+      "a resolved state root no line of block text can state — one carrying " +
+      "a line break, or whitespace at either end",
+    rest:
+      " — the tip claim states the root its holder resolved on one line, " +
+      "where a break would leave a line naming a root nobody resolved and a " +
+      "fringe byte comes off in the read, handing every reader of that line " +
+      "a neighbouring root. Refused where the roots resolve, naming the root " +
+      "and the offending byte, before anything on disk moves.",
+  },
+  {
+    opening: "Or ",
+    phrase:
       "a relocated state root resolved in a checkout that already holds " +
       "flume state of its own",
     rest:
@@ -195,7 +209,7 @@ const ROOT_RESOLUTION_USAGE_CAUSES: readonly ExitCauseLabel[] = [
 ];
 
 /**
- * The whole state-root clause a `2` row states — both refusals above, in the
+ * The whole state-root clause a `2` row states — every refusal above, in the
  * order the resolution takes them. Rendered into every verb's `2` row: the
  * resolution runs ahead of verb dispatch, so there is no verb whose process
  * answers ahead of it.
@@ -209,7 +223,7 @@ const ROOT_RESOLUTION_USAGE_CLAUSE =
  * can be usage-shaped.
  */
 const ROOT_RESOLUTION_ONLY_LEAD =
-  "Usage: this verb consumes no positional and takes no flag, so the two " +
+  "Usage: this verb consumes no positional and takes no flag, so the " +
   "refusals state-root resolution takes ahead of every verb are the whole " +
   "of this row.";
 

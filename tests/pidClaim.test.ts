@@ -17,7 +17,11 @@
  * The third line the tip claim adds is rendered and decoded here, beside the
  * lock's two, because the claim this file carries is that one guard's extra
  * statement costs the other's readers nothing; what that root *means* to a
- * refusal is the tip claim's suite.
+ * refusal is the tip claim's suite. A root this statement's own reader would
+ * change is refused where the roots resolve, before any verb's work reaches
+ * a guard (`UnspellableStateRootError`, `src/cliStateDirs.ts`), so what the
+ * writer does with one is that resolution's case and not this file's
+ * (`tests/cliStateDirs.test.ts`).
  *
  * The stake's half of the same statement — which file a release removes, how
  * many times, and on whose log it says it could not — is the stake's suite
@@ -134,98 +138,6 @@ describe("liveLoopClaim / liveLoopPid — the loop lock's two-line statement", (
     expect(parsePidClaim(two)?.stateRoot).toBeUndefined();
   });
 
-  it("renderPidClaim refuses a state root carrying a newline rather than writing a statement it would misread", async () => {
-    const at = new Date("2026-01-02T03:04:05.000Z");
-    // A posix path may hold a newline, and written through it would leave a
-    // third line naming a root nobody resolved — which the decode would then
-    // report as the holder's.
-    const forged = `/srv/dock\n${join("/srv", "other")}`;
-
-    expect(() => renderPidClaim(process.pid, at, forged)).toThrow(/line break/);
-    // Non-vacuity: the same root without the newline renders and round-trips,
-    // so the refusal is about the newline and not about the path.
-    expect(parsePidClaim(renderPidClaim(process.pid, at, "/srv/dock"))?.stateRoot).toBe(
-      "/srv/dock",
-    );
-  });
-
-  /**
-   * The three-line statement `renderPidClaim` would have written for `root`,
-   * composed by hand because the writer below refuses to compose it — which
-   * is what makes this the refusal's own fixture and not a second spelling of
-   * the writer (`.claude/rules/engineering.md`, *A seam gate reads what the
-   * real writer wrote*: refusal cases keep their hand-authored input). The
-   * head is the writer's own, byte for byte, so the decode under test reads
-   * line three off a statement it would otherwise have accepted.
-   */
-  const stated = (at: Date, root: string): string =>
-    `${process.pid}\n${at.toISOString()}\n${root}\n`;
-
-  /**
-   * The rest of what a line of block text cannot hold, which is the whole of
-   * what this writer's own reader changes. `parsePidClaim` trims line three,
-   * so a root the writer accepted with a fringe byte comes back as a
-   * neighbour — and the readers of that line state it to an operator as the
-   * holder's own spelling (`TipClaimHeldError`, `src/git.ts`;
-   * `src/cliStatus.ts`), where the two roots in a refusal are the whole point
-   * of the line. The write is the last point the caller's bytes still exist,
-   * so the test is the one every other writer and reader of a block line
-   * takes (`blockLineHolds`, `src/blockLine.ts`) rather than a narrower copy
-   * of it (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
-   *
-   * Each case pairs the writer's refusal with the real decode over the
-   * statement the writer would have produced, so what is pinned is the
-   * disagreement between the two sides and not a predicate restated here.
-   */
-  it("a guard claim refuses a state root carrying a carriage return", async () => {
-    const at = new Date("2026-01-02T03:04:05.000Z");
-    const root = join("/srv", "docks", "relocated");
-
-    // The probed shape: a trailing carriage return is fringe, so the decode
-    // trims it and the statement the writer would have written comes back as
-    // the neighbouring root — confidently, one byte from the caller's.
-    expect(() => renderPidClaim(process.pid, at, `${root}\r`)).toThrow(
-      /line break or whitespace/,
-    );
-    expect(parsePidClaim(stated(at, `${root}\r`))?.stateRoot).toBe(root);
-
-    // An interior one the decode hands back unchanged, and it is refused all
-    // the same: a lone carriage return ends line three for a reader that
-    // renders the file, so no operator reads the root the caller stated
-    // (`blockLineHolds`, `src/blockLine.ts`).
-    const interior = `/srv\rdocks`;
-    expect(() => renderPidClaim(process.pid, at, interior)).toThrow(
-      /line break or whitespace/,
-    );
-    expect(parsePidClaim(stated(at, interior))?.stateRoot).toBe(interior);
-
-    // Non-vacuity: the same root with no carriage return renders and
-    // round-trips unchanged, so the refusal is about the byte and not the
-    // path.
-    expect(parsePidClaim(renderPidClaim(process.pid, at, root))?.stateRoot).toBe(root);
-  });
-
-  it("a guard claim refuses a state root carrying whitespace at either end", async () => {
-    const at = new Date("2026-01-02T03:04:05.000Z");
-    const root = join("/srv", "docks", "relocated");
-
-    for (const forged of [` ${root}`, `${root} `, `\t${root}`, `${root}\t`]) {
-      expect(() => renderPidClaim(process.pid, at, forged)).toThrow(
-        /line break or whitespace/,
-      );
-      // The fringe the decode takes off: the statement the writer would have
-      // written comes back as the neighbouring root, confidently.
-      expect(parsePidClaim(stated(at, forged))?.stateRoot).toBe(root);
-    }
-
-    // Non-vacuity on the other side: a tab *inside* the root is not fringe,
-    // so it renders and round-trips as it is — the refusal is the line's
-    // edges, not whitespace anywhere.
-    const interior = join("/srv", "two\tdocks");
-    expect(parsePidClaim(renderPidClaim(process.pid, at, interior))?.stateRoot).toBe(
-      interior,
-    );
-  });
 });
 
 /**

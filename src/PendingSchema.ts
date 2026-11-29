@@ -52,8 +52,8 @@ import { thrownMessage } from "./thrown.js";
  *
  * So it is refused here, at the read of the entry's own file, where the
  * producer is told which file to repair (`.claude/rules/engineering.md`, *Loud
- * or nothing*) — the refusal `renderPidClaim` (`src/pidClaim.ts`) already
- * takes over a state root that would be written as a line no reader expects.
+ * or nothing*) — the refusal `resolveStateDirs` (`src/cliStateDirs.ts`)
+ * already takes over a state root no guard claim's line could state.
  *
  * `observedFiles` is deliberately not this atom: those paths arrive as git
  * reported them, a path on disk may legitimately carry a newline or a fringe

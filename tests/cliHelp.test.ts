@@ -1212,10 +1212,11 @@ describe("the state-root access refusal, per verb (CLI-VERB-PAGES-NAME-THE-STATE
 });
 
 /**
- * THE-VERB-PAGES-NAME-THE-ROOT-RESOLUTION-REFUSAL — the two refusals
- * state-root *resolution* takes, which are neither of the classes above: the
- * roots resolve fine and are the wrong pair, so the code is `2` rather than
- * `EX_IOERR`. Both are raised where the roots resolve
+ * THE-VERB-PAGES-NAME-THE-ROOT-RESOLUTION-REFUSAL — the refusals state-root
+ * *resolution* takes, which are neither of the classes above: the roots
+ * resolve fine and are the wrong ones — the wrong pair, or one nothing
+ * downstream can state — so the code is `2` rather than
+ * `EX_IOERR`. Each is raised where the roots resolve
  * (`StateRootResolutionError`, `src/cliStateDirs.ts`) and classified at one
  * arm of the CLI's dispatch, ahead of every verb's own argument checks — and
  * no verb's page named either, while `flume status` documented no `2` row at
@@ -1255,6 +1256,15 @@ describe("the state-root resolution refusals, per verb (THE-VERB-PAGES-NAME-THE-
       named: "an inherited cross-repo FLUME_DIR_RESOLVED_FOR stamp",
       evidence: "refusing to write there",
       env: (elsewhere) => ({ FLUME_DIR_RESOLVED_FOR: elsewhere }),
+    },
+    {
+      named: "a state root no line of block text can state",
+      evidence: "no line of block text holds a line break",
+      // The root the operator meant with a trailing space on it: the
+      // resolution reads its own bytes ahead of which directory it names, so
+      // this arm is the one it takes even though the checkout below holds
+      // flume state of its own too.
+      env: (elsewhere) => ({ FLUME_DIR: `${elsewhere} ` }),
     },
     {
       named: "a second state root in the checkout",
@@ -1358,13 +1368,13 @@ describe("the state-root resolution refusals, per verb (THE-VERB-PAGES-NAME-THE-
     expect(listed, "the ordinary exit fell off the page").toContain(clean);
   });
 
-  it("every verb's --help states both state-root resolution refusals among its exit-2 causes", () => {
+  it("every verb's --help states every state-root resolution refusal among its exit-2 causes", () => {
     // Vacuity: an unparsed listing would hold every read below over zero
     // verbs, and the named one is the page that carried no such row at all.
     expect(names.length).toBeGreaterThan(1);
     expect(names).toContain("status");
-    // The clause's own arms, since the title claims both: a clause that lost
-    // one would leave this green over the other.
+    // The clause's own arms, since the title claims every one: a clause that
+    // lost an arm would leave this green over the rest.
     expect(ROOT_RESOLUTION_USAGE_PHRASES).toHaveLength(
       ROOT_RESOLUTION_REFUSALS.length,
     );
@@ -1384,7 +1394,7 @@ describe("the state-root resolution refusals, per verb (THE-VERB-PAGES-NAME-THE-
     }
   });
 
-  it("docs/CLI.md states both state-root resolution refusals in every verb section's window for the code they take", async () => {
+  it("docs/CLI.md states every state-root resolution refusal in every verb section's window for the code they take", async () => {
     expect(names.length).toBeGreaterThan(1);
     const doc = await readCliDoc();
 

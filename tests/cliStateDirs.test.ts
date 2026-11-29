@@ -21,10 +21,12 @@ import {
   resolveRepoRoot,
   resolveStateDirs,
   SecondStateRootError,
+  UnspellableStateRootError,
 } from "../src/cliStateDirs.ts";
 import { Baton } from "../src/Baton.ts";
 import { EX_IOERR } from "../src/exitCodes.ts";
 import { STATE_ROOT_NAMES } from "../src/paths.ts";
+import { parsePidClaim, renderPidClaim } from "../src/pidClaim.ts";
 import { mkFixtureRoot, mkTempDir } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
 import {
@@ -959,6 +961,179 @@ describe("resolveStateDirs — the second state root in one checkout", () => {
           "refs/heads/",
         ]);
         expect(branches.trim()).toBe("refs/heads/main");
+      } finally {
+        await repo.cleanup();
+      }
+    },
+    SPAWN_BUDGET_MS,
+  );
+});
+
+/**
+ * A state root the tip claim's third line cannot spell (`spec/loop.md`, *The
+ * loop lock and the tip claim*). The claim states the root its holder
+ * resolved on one line of block text and its own decode trims that line, so
+ * a root carrying a break or a fringe byte comes back to the refusal that
+ * reads it — and to `flume status`'s claim row — as a neighbouring root,
+ * confidently. The refusal used to sit at that write, three layers down and
+ * past every verb's work; it sits where the operator's value resolves now.
+ *
+ * Each arm pins the misread it prevents through the real writer and the real
+ * reader — `renderPidClaim` into `parsePidClaim` — rather than restating the
+ * predicate here (`.claude/rules/engineering.md`, *A seam gate reads what
+ * the real writer wrote*), so the pair that stopped disagreeing would red
+ * this beside the refusal itself.
+ */
+describe("resolveStateDirs — a state root no block line can state", () => {
+  /** The instant the guard writer is driven with; nothing reads it. */
+  const at = new Date("2026-01-02T03:04:05.000Z");
+
+  /** What the claim's own writer-and-reader pair recovers for `root`. */
+  const roundTripped = (root: string): string | undefined =>
+    parsePidClaim(renderPidClaim(process.pid, at, root))?.stateRoot;
+
+  it("a state root carrying a line break is refused where the roots resolve, naming the root and the byte", () => {
+    // A posix path may hold a newline, and the claim's third line is block
+    // text: stated through, it leaves a line naming `/srv/dock` and a fourth
+    // line no reader of this statement expects.
+    const root = `/srv/dock\n${join("/srv", "other")}`;
+
+    // The probed shape first, so the refusal below is pinned against the
+    // misread it exists for and not against a predicate spelled twice.
+    expect(
+      renderPidClaim(process.pid, at, root)
+        .split("\n")
+        .filter((line) => line !== ""),
+    ).toHaveLength(4);
+    expect(roundTripped(root)).toBe("/srv/dock");
+    expect(roundTripped(root)).not.toBe(root);
+
+    const env: NodeJS.ProcessEnv = { FLUME_DIR: root };
+    let thrown: unknown;
+    try {
+      resolveStateDirs(env, repoRoot);
+    } catch (err) {
+      thrown = err;
+    }
+
+    expect(thrown).toBeInstanceOf(UnspellableStateRootError);
+    const message = (thrown as Error).message;
+    // The root, spelled so the byte inside it is visible at all, and the
+    // byte itself with where it sits — an operator handed the path plainly
+    // would be reading a sentence that ends early.
+    expect(message).toContain(JSON.stringify(root));
+    expect(message).toContain(`${JSON.stringify("\n")} at index 9`);
+    // The var that produced this root is the one the remedy names.
+    expect(message).toContain("FLUME_DIR");
+
+    // Refused before the write-back, so neither root is published and
+    // nothing downstream composes a path from one.
+    expect(env.FLUME_DIR).toBe(root);
+    expect(env.FLUME_CONFIG_DIR).toBeUndefined();
+    expect(env.FLUME_DIR_RESOLVED_FOR).toBeUndefined();
+
+    // Non-vacuity: the same root with the break taken out resolves and
+    // round-trips, so the refusal is the byte's and not the path's.
+    const spellable = join("/srv", "dock");
+    expect(
+      resolveStateDirs({ FLUME_DIR: spellable }, repoRoot).flumeDir,
+    ).toBe(spellable);
+    expect(roundTripped(spellable)).toBe(spellable);
+  });
+
+  it("a state root carrying trailing whitespace is refused where the roots resolve", () => {
+    // The same defect without the break: the decode trims line three, so the
+    // statement comes back as the neighbouring root one byte short. Only the
+    // trailing side is reachable here — a resolved root is absolute, so it
+    // carries no leading fringe — and the refusal takes the shared predicate
+    // rather than a copy narrowed to the arms that are
+    // (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+    const root = `${join("/srv", "dock")} `;
+
+    expect(roundTripped(root)).toBe(join("/srv", "dock"));
+    expect(roundTripped(root)).not.toBe(root);
+
+    const env: NodeJS.ProcessEnv = { FLUME_DIR: root };
+    let thrown: unknown;
+    try {
+      resolveStateDirs(env, repoRoot);
+    } catch (err) {
+      thrown = err;
+    }
+
+    expect(thrown).toBeInstanceOf(UnspellableStateRootError);
+    const message = (thrown as Error).message;
+    expect(message).toContain(JSON.stringify(root));
+    expect(message).toContain(`${JSON.stringify(" ")} at index ${root.length - 1}`);
+    expect(env.FLUME_CONFIG_DIR).toBeUndefined();
+    expect(env.FLUME_DIR_RESOLVED_FOR).toBeUndefined();
+
+    // A tab is fringe too, and so is a carriage return — the arms the one
+    // predicate covers that a copy keyed on `\n` and a space would drop.
+    for (const forged of [`${join("/srv", "dock")}\t`, `${join("/srv", "dock")}\r`]) {
+      expect(roundTripped(forged)).toBe(join("/srv", "dock"));
+      expect(() => resolveStateDirs({ FLUME_DIR: forged }, repoRoot)).toThrow(
+        UnspellableStateRootError,
+      );
+    }
+
+    // Non-vacuity in the direction the title claims: whitespace *inside* the
+    // root is not fringe, so it resolves and round-trips as it is.
+    const interior = join("/srv", "two docks");
+    expect(
+      resolveStateDirs({ FLUME_DIR: interior }, repoRoot).flumeDir,
+    ).toBe(interior);
+    expect(roundTripped(interior)).toBe(interior);
+  });
+
+  it(
+    "a verb handed an unspellable state root exits 2 before anything on disk moves",
+    async () => {
+      const repo = await makeScratchRepo("flume-unspellable-root-", "main");
+      try {
+        // The root the operator meant, awake, with an agent declared — so a
+        // verb that reached its work would provision a base, mint a branch
+        // and invoke that agent.
+        const meant = join(repo.dir, "state");
+        const marker = join(repo.dir, "agent-invoked");
+        await writeRepoConfig(repo.dir, markerAgentChainSrc(marker));
+        new Baton(meant).wake("probe");
+
+        const refused = await runCli(repo.dir, ["tick"], {
+          ...hermeticEnv(),
+          FLUME_DIR: `${meant} `,
+        });
+
+        expect(refused.code).toBe(2);
+        // The refusal's own sentence, so a verb that died on something else
+        // cannot be read as having taken this one.
+        expect(refused.out).toContain(JSON.stringify(`${meant} `));
+        expect(refused.out).toContain(JSON.stringify(" "));
+        // A sentence, not the raw-stack arm.
+        expect(refused.out).not.toContain("    at ");
+
+        // Nothing on disk moved: the root the verb was handed was never
+        // made, the root it would have worked under has no worktree base,
+        // git was never asked for the branch a tick mints, and the agent
+        // the chain declares was never reached.
+        expect(existsSync(`${meant} `)).toBe(false);
+        expect(existsSync(join(meant, STATE_ROOT_NAMES.worktrees))).toBe(false);
+        expect(existsSync(marker)).toBe(false);
+        const branches = await gitOut(repo.dir, [
+          "for-each-ref",
+          "--format=%(refname)",
+          "refs/heads/",
+        ]);
+        expect(branches.trim()).toBe("refs/heads/main");
+
+        // The fixture is live, which is what makes the absences above the
+        // refusal's work: the same verb over the root without the fringe
+        // byte reaches the agent.
+        await runCli(repo.dir, ["tick"], {
+          ...hermeticEnv(),
+          FLUME_DIR: meant,
+        });
+        expect(existsSync(marker)).toBe(true);
       } finally {
         await repo.cleanup();
       }

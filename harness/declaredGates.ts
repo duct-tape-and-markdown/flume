@@ -164,8 +164,9 @@ function gateFacts(ctx: GateContext): Record<string, string> {
  * writer and reader of a block line takes: the reported path `oneLinePath`
  * quotes (`src/paths.ts`), the declared path `DeclaredPath` refuses
  * (`src/PendingSchema.ts`), the declared glob the chain load refuses
- * (`src/chainLoad.ts`), the state root a guard claim refuses
- * (`renderPidClaim`, `src/pidClaim.ts`). A narrower copy here is how this
+ * (`src/chainLoad.ts`), the state root the resolution refuses before a guard
+ * claim states it (`resolveStateDirs`, `src/cliStateDirs.ts`). A narrower
+ * copy here is how this
  * writer comes to hand over a value its reader changes
  * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  *

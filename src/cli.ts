@@ -210,10 +210,10 @@ async function dispatch(): Promise<number> {
   try {
     ({ flumeDir, configDir } = resolveStateDirs(process.env, repoRoot));
   } catch (err) {
-    // Both of the resolution's refusals, at one arm: the inherited cross-repo
-    // stamp and the second state root in this checkout. Each is a pair of
-    // roots the caller named and the resolution will not compose, so each is
-    // the operator's sentence and exit 2, never a stack
+    // Every refusal the resolution takes, at one arm: roots that resolved
+    // fine and are the wrong ones — a pair the resolution will not compose,
+    // or one no line of block text can state — so each is the operator's
+    // sentence and exit 2, never a stack
     // (`StateRootResolutionError`, `src/cliStateDirs.ts`).
     if (err instanceof StateRootResolutionError) {
       operatorLog.error(`[flume] ${err.message}`);

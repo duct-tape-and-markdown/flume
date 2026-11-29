@@ -1,6 +1,6 @@
 /**
  * State-root and config-dir resolution — the `FLUME_DIR` / `FLUME_CONFIG_DIR`
- * arithmetic, the bay walk-up it resolves against, and the two refusals that
+ * arithmetic, the bay walk-up it resolves against, and the refusals that
  * arithmetic carries.
  *
  * Named for the two roots it resolves, because that is the whole job: one
@@ -12,6 +12,7 @@
 import { readdirSync } from "node:fs";
 import { resolve, dirname, basename } from "node:path";
 
+import { blockLineOffender } from "./blockLine.js";
 import { existsLoud, statLoud } from "./fsProbe.js";
 import { canonicalDir } from "./pathIdentity.js";
 import {
@@ -22,10 +23,11 @@ import {
 } from "./paths.js";
 
 /**
- * The family this module's refusals take: a pair of roots that will not
- * compose, thrown where they resolve and reported by the seam that asked for
- * them. One class at that seam's catch, so a refusal added here reaches the
- * operator as a sentence rather than through the CLI's raw-stack arm.
+ * The family this module's refusals take: roots that resolved fine and are
+ * the wrong ones — a pair that will not compose, or one nothing downstream
+ * can state — thrown where they resolve and reported by the seam that asked
+ * for them. One class at that seam's catch, so a refusal added here reaches
+ * the operator as a sentence rather than through the CLI's raw-stack arm.
  */
 export class StateRootResolutionError extends Error {}
 
@@ -85,6 +87,31 @@ export function resolveRepoRoot(cwd: string): string {
  * a branch the first root's tick holds, in a vocabulary naming neither root.
  */
 export class SecondStateRootError extends StateRootResolutionError {}
+
+/**
+ * A resolved state root no line of block text holds as it is —
+ * `blockLineOffender` (`src/blockLine.ts`): a line break inside it, or
+ * whitespace at either end.
+ *
+ * The tip claim states the root its holder resolved on its third line, so a
+ * refusal there names the root holding the tip beside the one refused
+ * (`spec/loop.md`, *The loop lock and the tip claim*). That line is block
+ * text and the claim's own decode reads it as such: a break leaves a third
+ * line stating a root nobody resolved and a fourth no reader expects, and a
+ * fringe byte comes off in the read, which hands every reader of that line —
+ * the claim refusal, `flume status`'s claim row — a neighbouring root
+ * confidently (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * Refused here rather than at that write, three layers down: the root is
+ * what the operator typed and every verb's work follows it, so a verb that
+ * provisioned a worktree base and minted a branch before the claim's write
+ * refused would have moved the disk under a root flume cannot state. The
+ * predicate is the shared one, never a copy narrowed to the arms a resolved
+ * root can reach — an absolute path carries no leading fringe, and the arm a
+ * narrowing drops is the arm the next caller hands it
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ */
+export class UnspellableStateRootError extends StateRootResolutionError {}
 
 /**
  * Whether the runtime-owned `name` under `bay` **holds** anything — the
@@ -185,6 +212,13 @@ function checkoutStateRootArtifact(repoRoot: string): string | undefined {
  * wrote itself (`.claude/rules/engineering.md`, *The fix lands at the
  * mechanism*).
  *
+ * Unspellable-root refusal: a resolved `flumeDir` no line of block text
+ * holds as it is throws {@link UnspellableStateRootError}, naming the root
+ * and the byte, ahead of every other reading here and so before anything on
+ * disk moves — the root the tip claim states on one line, refused where the
+ * operator's value resolved rather than three layers down at that claim's
+ * write (`spec/loop.md`, *The loop lock and the tip claim*).
+ *
  * Second-state-root refusal: a resolved `flumeDir` that is not the checkout's
  * own, in a checkout that already holds flume state of its own
  * ({@link checkoutStateRootArtifact}), throws {@link SecondStateRootError} —
@@ -252,6 +286,31 @@ export function resolveStateDirs(
   const own = defaultStateRoot(repoRoot);
   const flumeDir = env.FLUME_DIR ? resolve(env.FLUME_DIR) : own;
   const configDir = env.FLUME_CONFIG_DIR ? resolve(env.FLUME_CONFIG_DIR) : own;
+  // Ahead of every other reading of the root, because this one is about the
+  // root's own bytes rather than about which directory it names: a root
+  // nothing downstream can state is unusable whatever else resolves, and the
+  // second-root sentence below would quote it into a message carrying the
+  // break itself. No disk is read to decide it.
+  const offender = blockLineOffender(flumeDir);
+  if (offender !== undefined) {
+    // The remedy names the var that produced this root and no other: an
+    // unset `FLUME_DIR` sends the operator to a no-op, and the default root
+    // carries the checkout's own path, which is what there is to move.
+    const remedy = env.FLUME_DIR
+      ? `Point FLUME_DIR at a root carrying neither.`
+      : `Move this checkout to a path carrying neither, or point FLUME_DIR ` +
+        `at a root that does not.`;
+    throw new UnspellableStateRootError(
+      `state root ${JSON.stringify(flumeDir)} carries ` +
+        `${JSON.stringify(offender.byte)} at index ${offender.index}, and no ` +
+        `line of block text holds a line break or whitespace at either end. ` +
+        `The tip claim states the root its holder resolved on one line, so ` +
+        `this root cannot be stated: a break would leave a line naming a ` +
+        `root nobody resolved, and a fringe byte comes off in the read, ` +
+        `handing every reader of that line a neighbouring root. Refused ` +
+        `where the roots resolve, before anything on disk moves. ${remedy}`,
+    );
+  }
   // Folded on both sides where they differ, never decided on the raw
   // comparison alone: the refusal is about two directories, and the env
   // carries whichever spelling the operator typed. What is published below

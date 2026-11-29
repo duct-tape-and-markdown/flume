@@ -10,16 +10,20 @@
  * one value per line and nothing can recover what it was handed — a path an
  * entry declares, at the queue read (`DeclaredPath`, `src/PendingSchema.ts`),
  * and a glob a fence declares, at the chain load (`src/chainLoad.ts`). And a
- * writer onto a channel whose own reader is a line reader has to refuse at
- * the write, because by the read the bytes are already gone and quoting is
- * not open to it — the channel states one value per line to a consumer that
- * expects the value raw: a guard claim's state root, which its own decode
- * trims (`renderPidClaim`, `src/pidClaim.ts`), and the touched paths a
- * declared gate's command reads a line at a time
- * (`unspellableTouched`, `harness/declaredGates.ts`). A second copy of the
- * predicate beside any of them is how a renderer comes to quote what no
- * reader refuses, or a writer to accept what its reader changes
- * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ * value bound for a channel whose own reader is a line reader has to refuse
+ * before it is handed over, because by the read the bytes are already gone
+ * and quoting is not open to it — the channel states one value per line to a
+ * consumer that expects the value raw: the touched paths a declared gate's
+ * command reads a line at a time, refused at the write
+ * (`unspellableTouched`, `harness/declaredGates.ts`), and the state root a
+ * guard claim states on its third line, refused where the roots resolve
+ * (`resolveStateDirs`, `src/cliStateDirs.ts`) — one layer the operator typed
+ * it at rather than three down at the claim's write, since every verb's work
+ * follows that root and the claim's decode trims the line it reads it back
+ * off. A second copy of the predicate beside any of them is how a renderer
+ * comes to quote what no reader refuses, or a writer to accept what its
+ * reader changes (`.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*).
  *
  * It holds no path rule, reads no disk and imports nothing, so every one of
  * those modules reaches it without a cycle — load-bearing, since
@@ -46,5 +50,29 @@
  * own shape, and none is one a value that must survive the trip needs.
  */
 export function blockLineHolds(value: string): boolean {
-  return !/^\s|\s$|[\n\r]/.test(value);
+  return blockLineOffender(value) === undefined;
+}
+
+/**
+ * The byte of `value` a line of block text cannot hold, and where it sits —
+ * `undefined` exactly when {@link blockLineHolds}, which is defined through
+ * this and so cannot come to disagree with it.
+ *
+ * A refusal whose operator has to repair the value needs the byte named: the
+ * two readings this predicate refuses are invisible in a message that quotes
+ * the value plainly, a trailing space indistinguishable from none and a break
+ * reading as the end of the sentence. So the one place the regex lives hands
+ * back what it matched rather than a bare verdict a refusal would then
+ * re-derive beside it (`.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*).
+ *
+ * The leftmost offender, which is the whole of what a repair needs: a value
+ * carrying a second one is refused again on the next pass, and a listing of
+ * every byte is a report nothing here has a reader for.
+ */
+export function blockLineOffender(
+  value: string,
+): { readonly byte: string; readonly index: number } | undefined {
+  const found = /^\s|\s$|[\n\r]/.exec(value);
+  return found === null ? undefined : { byte: found[0], index: found.index };
 }
