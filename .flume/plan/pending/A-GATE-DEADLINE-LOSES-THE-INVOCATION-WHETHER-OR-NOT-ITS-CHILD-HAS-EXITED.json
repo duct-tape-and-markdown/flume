@@ -1,0 +1,36 @@
+{
+  "tag": "A-GATE-DEADLINE-LOSES-THE-INVOCATION-WHETHER-OR-NOT-ITS-CHILD-HAS-EXITED",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "src/gateDeadline.ts",
+        "description": "the arming cleared at the child's exit, and the refusal that waits for one"
+      },
+      {
+        "path": "src/Phase.ts",
+        "description": "the gateTimeoutMs hover text promising that wait"
+      },
+      {
+        "path": "docs/CHAIN-AUTHORING.md",
+        "description": "the same knob's ceiling-not-a-budget paragraph"
+      },
+      {
+        "path": "tests/builtinGates.test.ts",
+        "description": "the deadline cases, one of which pins the wait"
+      }
+    ]
+  },
+  "summary": "a gate deadline cleared at its child's exit lets the bound go on a reparented writer holding the pipe — the case it was declared for",
+  "per": {
+    "path": "spec/chain.md",
+    "section": "Supervisor policy is a chain-overridable default"
+  },
+  "acceptance": "a gate that has not settled by its deadline loses at it, whether the child it signalled has exited, never exits, or exited inside the deadline",
+  "tests": [
+    "a gate whose child exited inside the deadline still loses when the gate has not settled by it",
+    "a gate deadline's refusal arrives without waiting for the signalled child to exit"
+  ],
+  "contractTouching": true,
+  "notes": "Contract-touching per spec/loop.md, *One tick is one fresh process*: the ship closes how far a gate's bound reaches. The standing case pinning the opposite order goes with it; the reaped-pid hazard its clear guarded is already read off the teardown's boolean. Debt the spec accepts: a gate spawning two children concurrently leaves the sibling live on breach, and no gate does that today."
+}

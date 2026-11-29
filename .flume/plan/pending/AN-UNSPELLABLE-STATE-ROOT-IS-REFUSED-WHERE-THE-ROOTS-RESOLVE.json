@@ -1,0 +1,52 @@
+{
+  "tag": "AN-UNSPELLABLE-STATE-ROOT-IS-REFUSED-WHERE-THE-ROOTS-RESOLVE",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "src/cliStateDirs.ts",
+        "description": "the refusal's home, in the family the CLI maps to a sentence and exit 2"
+      },
+      {
+        "path": "src/pidClaim.ts",
+        "description": "the claim writer's own refusal comes off"
+      },
+      {
+        "path": "src/blockLine.ts",
+        "description": "the family taxonomy, which files that writer under refuse-at-the-write"
+      },
+      {
+        "path": "src/PendingSchema.ts",
+        "description": "its cite of that writer's refusal"
+      },
+      {
+        "path": "harness/declaredGates.ts",
+        "description": "its cite of that writer's refusal"
+      },
+      {
+        "path": "tests/cliStateDirs.test.ts",
+        "description": "the resolution's refusal cases"
+      },
+      {
+        "path": "tests/pidClaim.test.ts",
+        "description": "the writer's refusal cases come off"
+      },
+      {
+        "path": "tests/cli.test.ts",
+        "description": "a verb refusing before anything on disk moves"
+      }
+    ]
+  },
+  "summary": "a state root the tip claim's third line cannot spell is refused three layers down at the claim's write, not where the roots resolve",
+  "per": {
+    "path": "spec/loop.md",
+    "section": "The loop lock and the tip claim"
+  },
+  "acceptance": "a FLUME_DIR resolving to a root no block line holds refuses every verb where the roots resolve, naming the root and the offending byte, with nothing left at the claim's write",
+  "tests": [
+    "a state root carrying a line break is refused where the roots resolve, naming the root and the byte",
+    "a state root carrying trailing whitespace is refused where the roots resolve",
+    "a verb handed an unspellable state root exits 2 before anything on disk moves"
+  ],
+  "notes": "Subject is the resolved root — what the third line states — so the break and trailing-fringe arms are the reachable ones: an absolute path carries no leading fringe. Keep the shared predicate, never a copy narrowed to those arms. The writer's refusal moves rather than doubling, so the block-line family's three cites of it are re-homed in the same commit or stand green at a door that no longer refuses."
+}
