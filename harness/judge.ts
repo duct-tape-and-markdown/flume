@@ -70,6 +70,15 @@ export type LineLane = "tests" | "pins" | "laneTests";
  *   absence rules a behavior that may already have held proven
  *   (`.claude/rules/engineering.md`, *A green verdict is proven
  *   non-vacuous*).
+ * - `base-silent` — a `tests[]` line carried on the merged tree whose
+ *   carrying files the base run collected, and which no failure there named.
+ *   Red at the base is the answer the base half wants, and only a red under
+ *   the line's own name is one: a case the base run skipped, or one it
+ *   reported nothing about, is the base saying nothing about the behavior
+ *   rather than saying it was absent, and reading that silence as an absence
+ *   rules the line proven over a question nothing answered
+ *   (`.claude/rules/engineering.md`, *A green verdict is proven
+ *   non-vacuous*).
  */
 export type LineState =
   | "proven"
@@ -77,7 +86,8 @@ export type LineState =
   | "owed"
   | "unnamed"
   | "green-on-base"
-  | "base-uncollected";
+  | "base-uncollected"
+  | "base-silent";
 
 /** One line's verdict, and the files that decided it. */
 export interface LineVerdict {
@@ -119,8 +129,8 @@ export interface LineVerdict {
 
 /**
  * The judge's ruling over the whole entry. `proven` and `empty` are the two
- * outcomes that are not a refusal; the other five each name what was wrong
- * and leave in `lines` the evidence for it.
+ * outcomes that are not a refusal; every other one names what was wrong and
+ * leaves in `lines` the evidence for it.
  *
  * `empty` is its own outcome rather than a green one: a judge whose input set
  * collapsed to zero proved nothing, and reporting that as green is the false
@@ -135,10 +145,11 @@ export interface LineVerdict {
  * (`.claude/rules/engine-boundary.md`, *Routing rule (plan, build, and
  * interactive sessions)*).
  *
- * `base-uncollected` is the third refusal a base run produces, and the one
- * the span is still answerable for: the base ran, and the file carrying a
- * `tests[]` line never collected there, so the question the base half exists
- * to ask went unanswered rather than answered red.
+ * `base-uncollected` and `base-silent` are the base-run refusals the span is
+ * still answerable for: the base ran, and the question the base half exists to
+ * ask went unanswered rather than answered red — because the file carrying a
+ * `tests[]` line never collected there, or because it collected and no failure
+ * there carried the line's own name.
  */
 export type JudgeOutcome =
   | "proven"
@@ -147,7 +158,8 @@ export type JudgeOutcome =
   | "green-on-base"
   | "suite-failed"
   | "base-red"
-  | "base-uncollected";
+  | "base-uncollected"
+  | "base-silent";
 
 /** What the judge ruled, and every fact it ruled from. */
 export interface JudgeVerdict {
@@ -341,9 +353,14 @@ const shortBases = (shas: readonly string[]): string =>
  * asking a question whose answer changes nothing.
  *
  * A base run that fails is not a problem: red is the expectation there — but
- * only a red carrying a test name is an answer. A file the base could not
- * collect at all (it imports a symbol the entry introduced) ran no case under
- * any line it holds, so every one of those lines is absent there for the
+ * only a red carrying this line's own test name is an answer, and a base run
+ * that answered no name for a line proves nothing about it. A case the base
+ * skipped, and a carrying file whose other cases failed while the line's own
+ * never did, are both the base saying nothing: those lines are refused —
+ * `base-silent` — rather than ruled proven on the absence of a pass, which is
+ * what a line naming a behavior that already held looks like from here. A file
+ * the base could not collect at all (it imports a symbol the entry introduced)
+ * ran no case under any line it holds, so every one of those lines is absent there for the
  * file's reason rather than the behavior's. That is not conservative: the base
  * half exists to catch a line naming a behavior that already held, and a
  * collection red is precisely the observation that cannot tell such a line
@@ -565,6 +582,11 @@ export async function judgeNamedLines(
     const collectionReds = atBase.failures.filter((f) => f.name === undefined);
     uncollectedFailures.push(...collectionReds);
     const uncollected = new Set(collectionReds.map((f) => f.file));
+    // The names this base run answered under: the full name of every failure
+    // it attributed to a case. Red is the answer the base half asks for, and
+    // these are the only reds that are answers — a failure under no name is
+    // the file never reaching a case, handled above.
+    const answeredRed = atBase.failures.flatMap((f) => (f.name === undefined ? [] : [f.name]));
     for (const d of own) {
       d.lines = d.lines.map((l): LineVerdict => {
         if (l.lane !== "tests") return l;
@@ -576,9 +598,17 @@ export async function judgeNamedLines(
         // one of them failing to load, since the case under it may be the one
         // that never got to run.
         const blind = l.files.filter((file) => uncollected.has(file));
-        return blind.length > 0
-          ? { ...l, state: "base-uncollected", uncollectedAtBase: blind }
-          : { ...l, state: "proven" };
+        if (blind.length > 0)
+          return { ...l, state: "base-uncollected", uncollectedAtBase: blind };
+        // Those files collected, so what is left to prove the line is the
+        // base's own red under the line's name — matched the way a carrier is
+        // matched, by containment (`runner.ts`, `NamedResult`). No failure
+        // carrying it is a silence and not an absence, and the silence the
+        // run had every chance to break: a case the base skipped under this
+        // very name is the shape that reads as proof while proving nothing.
+        return answeredRed.some((name) => name.includes(l.line))
+          ? { ...l, state: "proven" }
+          : { ...l, state: "base-silent" };
       });
     }
   }
@@ -612,6 +642,27 @@ export async function judgeNamedLines(
       lines: ruled,
       ...observed,
       baseFailures: uncollectedFailures,
+    };
+  }
+
+  const silent = ruled.filter((l) => l.state === "base-silent");
+  if (silent.length > 0) {
+    return {
+      outcome: "base-silent",
+      // The silence named, and what would break it: the base ran the files,
+      // so a line it answered nothing for is one whose case did not fail
+      // there under its own name. No base failure rides this refusal — the
+      // ones that would have been the answer do not exist, and a collection
+      // red would have ruled `base-uncollected` above.
+      message:
+        `${silent.length} of ${tests.length} tests[] line(s) went unanswered at ` +
+        `${provedAt}: ${quote(silent)} — the base run collected the files carrying ` +
+        `each and reported no failure under the line's own name, so the base said ` +
+        `nothing about the behavior rather than that it was absent; a case the base ` +
+        `skips under that name is such a silence, and a case only another host runs ` +
+        `is a laneTests[] line`,
+      lines: ruled,
+      ...observed,
     };
   }
 

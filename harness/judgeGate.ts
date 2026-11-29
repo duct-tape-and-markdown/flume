@@ -6,8 +6,8 @@
  *
  * The ruling itself lives in `judge.ts` and the runner that observes it in
  * `runner.ts`; nothing here re-decides either. What this module owns is the
- * gate's own vocabulary: the skips and how each reads, the `base-red`
- * discriminant a refusal carries, and the detail block.
+ * gate's own vocabulary: the skips and how each reads, the discriminant each
+ * base-run refusal carries, and the detail block.
  */
 
 import type {
@@ -19,7 +19,12 @@ import type {
 } from "../src/Gate.js";
 
 import { LaneTestsSchema, NamedLinesSchema } from "./entryExtension.js";
-import { judgeNamedLines, type JudgeSpan, type JudgeVerdict } from "./judge.js";
+import {
+  judgeNamedLines,
+  type JudgeOutcome,
+  type JudgeSpan,
+  type JudgeVerdict,
+} from "./judge.js";
 import type { PutDownKind, PutDownPredicate } from "./putDown.js";
 import type { Runner, TestFailure } from "./runner.js";
 
@@ -65,6 +70,34 @@ interface SpanSkip {
   readonly skipped: string;
 }
 
+/**
+ * The discriminant each base-run refusal carries to the chain, and the one
+ * field the engine itself acts on where it belongs.
+ *
+ * A chain keying its retry policy on these is keying on the literals here:
+ * the engine copies `verdict` verbatim onto the tick verdict's gate row and
+ * onto the `gate-revert` prior-attempt record and reads it no further
+ * (`spec/chain.md`, *What a gate returns*). Each base run produces a refusal
+ * a retry acts differently on — a red base is a tree to wait out, a base that
+ * could not collect the carrying file is an entry no base run can answer
+ * until that file loads there, and a base that collected it and answered no
+ * name is an entry whose case the base declined to run. Only the first
+ * carries `blamesSpan`: the base was red before this span, so the failure is
+ * not the span's to be quarantined for, where the other two are the span's
+ * own shape.
+ *
+ * Keyed by outcome so a further refusal `judge.ts` rules is a row here rather
+ * than a branch appended to the result, and an outcome that is not a refusal
+ * is simply absent.
+ */
+const BASE_REFUSAL: Partial<
+  Record<JudgeOutcome, { readonly verdict: string; readonly blamesSpan?: false }>
+> = {
+  "base-red": { verdict: "base-red", blamesSpan: false },
+  "base-uncollected": { verdict: "base-uncollected" },
+  "base-silent": { verdict: "base-silent" },
+};
+
 /** The skip a span carrying no entry contributes: there is no entry to rule on. */
 const NO_ENTRY: SpanSkip = {
   message: "no entry on this span",
@@ -102,7 +135,12 @@ const said = (skips: readonly SpanSkip[], field: keyof SpanSkip): string =>
  * load is the span's own (`JudgeOutcome`, `harness/judge.ts`). What that run
  * said about the file rides the detail block, because the checkout it said it
  * in is reclaimed the moment this gate returns and the retry has nowhere else
- * to read it.
+ * to read it. A base run that collected those files and named no failure for
+ * the line refuses under `verdict: "base-silent"`, blamed the same way and
+ * told apart from the first because the repair is a different one: the line
+ * is answerable at a base that already runs its file, so what has to change
+ * is the case — a `tests[]` line whose case the base skips is a line naming
+ * no behavior this host proves.
  *
  * A suite that was already red at the span's base still refuses — an entry is
  * unjudgeable on a red tree either way — but the refusal carries
@@ -236,20 +274,10 @@ export function namedLinesGate(
         ok: false,
         message,
         details: details(verdict),
-        // A discriminant the engine copies verbatim and reads no further, so
-        // a chain keying its retry policy on the string is keying on this
-        // literal. Both base-run refusals carry one, because a retry acts
-        // differently on each: a red base is a tree to wait out, while a base
-        // that could not collect the carrying file is an entry whose lines no
-        // base run can answer until that file loads there. Only the first
-        // carries the one field the engine itself acts on — the base was red
-        // before this span, so the failure is not the span's to be
-        // quarantined for, where the second is the span's own shape.
-        ...(verdict.outcome === "base-red"
-          ? { verdict: "base-red", blamesSpan: false as const }
-          : verdict.outcome === "base-uncollected"
-            ? { verdict: "base-uncollected" }
-            : {}),
+        // The refusal's discriminant, and `blamesSpan` where it belongs
+        // ({@link BASE_REFUSAL}). A refusal that is not a base run's carries
+        // neither: the span is answerable and the chain has the message.
+        ...(BASE_REFUSAL[verdict.outcome] ?? {}),
         ...(verdict.failingFiles.length > 0
           ? { failingFiles: [...verdict.failingFiles] }
           : {}),

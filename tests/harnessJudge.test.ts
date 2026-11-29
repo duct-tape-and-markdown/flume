@@ -94,6 +94,18 @@ const answer = (suite: FakeSuite, names: readonly string[]): RunResult => {
   };
 };
 
+/**
+ * The base run's answer for a line the entry really introduced: the case ran
+ * there, under its own name, and failed. That is the one red the base half
+ * reads as an answer (`harness/judge.ts`, `LineState`), so every case whose
+ * subject is not the base's own silence states its base with these.
+ */
+const redAtBase = (fullName: string, file: string): TestFailure => ({
+  file,
+  name: fullName,
+  message: `expected the behavior ${JSON.stringify(fullName)} names, got the old one`,
+});
+
 const fakeRunner = (
   merged: FakeSuite,
   /**
@@ -166,7 +178,12 @@ describe("the judge", () => {
           { fullName: `widget > ${fresh}`, file: "tests/widget.test.ts" },
         ],
       },
-      { passing: [{ fullName: `widget > ${stale}`, file: "tests/widget.test.ts" }] },
+      {
+        // The stale line's case passes there; the fresh one's runs and fails,
+        // which is the answer that separates them.
+        passing: [{ fullName: `widget > ${stale}`, file: "tests/widget.test.ts" }],
+        failures: [redAtBase(`widget > ${fresh}`, "tests/widget.test.ts")],
+      },
     );
 
     const verdict = await judgeNamedLines(runner, {
@@ -455,6 +472,109 @@ describe("the judge", () => {
     ]);
   });
 
+  it("a tests[] line the base run skipped under its own name refuses rather than ruling proven", async () => {
+    const line = "the widget refuses a negative count";
+    const file = "tests/widget.test.ts";
+    const { runner, asked } = fakeRunner(
+      { passing: [{ fullName: `widget > ${line}`, file }] },
+      // The base collected the file and declined to run the case — a host
+      // gate the merged bytes carry, a `.skip` the span removed. The runner
+      // states that skip under the line's own name (`harness/runner.ts`,
+      // `NamedResult`), and a case that never ran failed nothing.
+      { passing: [], skipped: [`widget > ${line}`] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity, twice. The line was carried on the merged tree, so this is not
+    // a line without a test...
+    expect(verdict.lines.every((l) => l.files.length > 0)).toBe(true);
+    // ...and the base run happened, over the file holding it, so the ruling
+    // below is read off a run that had every chance to answer.
+    expect(asked.runAtBase).toEqual([
+      { names: [line], files: [file], baseSha: BASE_SHA, cwd: CWD },
+    ]);
+
+    // The base neither carried the line nor failed under it. Ruling that
+    // absence proven would prove the behavior on a case that did not run.
+    expect(verdict.outcome).toBe("base-silent");
+    expect(verdict.lines).toEqual([
+      { line, lane: "tests", state: "base-silent", files: [file] },
+    ]);
+    // Not the uncollected refusal's shape: the file loaded, so no base
+    // failure rides this one and nothing is owed a loadable file.
+    expect(verdict.baseFailures).toEqual([]);
+  });
+
+  it("a base run that names no failure for a carried line refuses with the silence named and the blame on the span", async () => {
+    const line = "the widget refuses a negative count";
+    /**
+     * The base run's own red, under a name that is not this line's: the file
+     * collected, its cases ran, and one of them failed. Red at the base is
+     * the answer the base half asks for, and a red under another name is not
+     * this line's answer.
+     */
+    const sibling: TestFailure = {
+      file: "tests/widget.test.ts",
+      name: "widget > renders",
+      message: "expected 7 to be 9",
+    };
+    const { runner, asked } = fakeRunner(
+      { passing: [{ fullName: `widget > ${line}`, file: sibling.file }] },
+      { passing: [], failures: [sibling] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the base run happened and reported a failure under a test
+    // name of its own, so the file collected — and that name does not carry
+    // the line, which is the whole of what this case turns on.
+    expect(asked.runAtBase).toHaveLength(1);
+    expect(sibling.name).not.toContain(line);
+    expect(verdict.baseFailures).toEqual([]);
+
+    expect(verdict.outcome).toBe("base-silent");
+    expect(verdict.lines).toEqual([
+      { line, lane: "tests", state: "base-silent", files: [sibling.file] },
+    ]);
+    // The silence named, in the one line a log carries: which line went
+    // unanswered, and that the base ran its file and failed nothing under it.
+    expect(verdict.message).toContain(JSON.stringify(line));
+    expect(verdict.message).toContain("no failure under the line's own name");
+
+    // And the blame stays on the span: the entry named a line whose case its
+    // own base runs without failing, which is the span's shape to fix and
+    // not a tree to wait out.
+    const result = await namedLinesGate(runner, () => undefined).run(
+      gateContext({ entry: entryNaming(line), touchedPaths: FOOTPRINT }),
+    );
+    expect(result.skipped).toBeUndefined();
+    expect(result.ok).toBe(false);
+    expect(result).not.toHaveProperty("blamesSpan");
+  });
+
   it("a laneTests line carried only by a skipped test reports owed rather than proven", async () => {
     const gated = "walls a worktree path only win32 refuses";
     const here = "the widget refuses a negative count";
@@ -465,7 +585,7 @@ describe("the judge", () => {
         // nothing it holds is laid over a base.
         skipped: [`worktrees > ${gated}`],
       },
-      { passing: [] },
+      { passing: [], failures: [redAtBase(`widget > ${here}`, "tests/widget.test.ts")] },
     );
 
     const verdict = await judgeNamedLines(runner, {
@@ -557,8 +677,12 @@ describe("the judge", () => {
         ],
       },
       // The base carries the pin too — and it makes no difference, because
-      // the judge never asks about it there.
-      { passing: [{ fullName: `docs > ${pin}`, file: "tests/docs.test.ts" }] },
+      // the judge never asks about it there. The `tests[]` line it is asked
+      // about fails there under its own name.
+      {
+        passing: [{ fullName: `docs > ${pin}`, file: "tests/docs.test.ts" }],
+        failures: [redAtBase(`widget > ${test}`, "tests/widget.test.ts")],
+      },
     );
 
     const verdict = await judgeNamedLines(runner, {
@@ -1058,6 +1182,48 @@ describe("the named-lines gate", () => {
     expect(result).not.toHaveProperty("blamesSpan");
   });
 
+  it("a refusal over a base that answered nothing carries its own verdict discriminant to the chain", async () => {
+    /** A base that collected the carrying file and skipped the case in it. */
+    const silentBase = (): Runner =>
+      fakeRunner(
+        { passing: [{ fullName: `widget > ${line}`, file: "tests/widget.test.ts" }] },
+        { passing: [], skipped: [`widget > ${line}`] },
+      ).runner;
+
+    const result = await namedLinesGate(silentBase(), finished).run(
+      gateContext({ entry: entryNaming(line), touchedPaths: ["src/widget.ts"] }),
+    );
+
+    // Vacuity: the judge ran and refused. A skipped gate carries `skipped`
+    // and none of the evidence below, so a green-over-nothing cannot read as
+    // this.
+    expect(result.skipped).toBeUndefined();
+    expect(result.ok).toBe(false);
+
+    // The discriminant the dispatcher copies verbatim onto the gate row and
+    // onto the `gate-revert` prior-attempt record: a retry reads which base
+    // run refused, and this one is answerable at a base that already runs the
+    // file.
+    expect(result.verdict).toBe("base-silent");
+    // Its own literal and not the red base's — the same gate over a base that
+    // was already red answers a different one, so the two are told apart
+    // where a retry reads them.
+    const red = await namedLinesGate(redBoth(), finished).run(
+      gateContext({ entry: entryNaming(line), touchedPaths: ["src/widget.ts"] }),
+    );
+    expect(red.verdict).toBe("base-red");
+    expect(result.verdict).not.toBe(red.verdict);
+    // Blamed, as every refusal but that one is.
+    expect(result).not.toHaveProperty("blamesSpan");
+    // And the line reaches the agent in its own state on the detail block,
+    // read off the lines rather than the whole block
+    // (`.claude/rules/posture-sweep.md`, *A negative assertion over a whole
+    // rendered artifact*).
+    expect(
+      (result.details ?? "").split("\n").filter((l) => l.startsWith("tests[] ")),
+    ).toEqual([`tests[] base-silent: ${JSON.stringify(line)} (tests/widget.test.ts)`]);
+  });
+
   it("hands the span's footprint to the judge, so a failing file the span touched carries no base-red", async () => {
     // The same runner and the same entry; only the span's touched paths
     // differ. Without the footprint reaching the judge, this would rule
@@ -1118,9 +1284,14 @@ describe("the judge over a batch", () => {
       { fullName: `dial > ${third}`, file: "tests/dial.test.ts" },
     ],
   };
+  /** Every one of those lines answered at the base: red under its own name. */
+  const RED_AT_BASE: FakeSuite = {
+    passing: [],
+    failures: MERGED.passing.map((p) => redAtBase(p.fullName, p.file)),
+  };
 
   it("the judge runs the suite once over a batch's merged tree", async () => {
-    const { runner, asked } = fakeRunner(MERGED, { passing: [] });
+    const { runner, asked } = fakeRunner(MERGED, RED_AT_BASE);
 
     const verdict = await judgeNamedLines(runner, {
       spans: [span([first]), span([second], { footprint: ["src/gauge.ts"] })],
@@ -1140,7 +1311,7 @@ describe("the judge over a batch", () => {
   });
 
   it("the judge builds one base tree per distinct base in a batch", async () => {
-    const { runner, asked } = fakeRunner(MERGED, { passing: [] });
+    const { runner, asked } = fakeRunner(MERGED, RED_AT_BASE);
 
     await judgeNamedLines(runner, {
       spans: [
@@ -1165,7 +1336,7 @@ describe("the judge over a batch", () => {
 
     // Non-vacuous the other way: the same three spans sharing one base build
     // one tree, so the count above is the distinct bases and not the spans.
-    const shared = fakeRunner(MERGED, { passing: [] });
+    const shared = fakeRunner(MERGED, RED_AT_BASE);
     await judgeNamedLines(shared.runner, {
       spans: [
         span([first]),
@@ -1182,16 +1353,21 @@ describe("the judge over a batch", () => {
       span([first]),
       span([second], { baseSha: OTHER_BASE, footprint: ["src/gauge.ts"] }),
     ];
-    const carried = (fullName: string, file: string): FakeSuite => ({
-      passing: [{ fullName, file }],
+    const WIDGET = { fullName: `widget > ${first}`, file: "tests/widget.test.ts" };
+    const GAUGE = { fullName: `gauge > ${second}`, file: "tests/gauge.test.ts" };
+    /** One base tree: the case it carries, and the one it answers red. */
+    const tree = (
+      carries: { readonly fullName: string; readonly file: string },
+      answers: { readonly fullName: string; readonly file: string },
+    ): FakeSuite => ({
+      passing: [carries],
+      failures: [redAtBase(answers.fullName, answers.file)],
     });
-    // Each base carries its *sibling's* line and never its own span's: a
-    // judge that asked the wrong tree would read both lines as already green
-    // there, which is the whole difference one base per entry buys.
+    // Each base carries its *sibling's* line and answers only its own span's:
+    // a judge that asked the wrong tree would read both lines as already
+    // green there, which is the whole difference one base per entry buys.
     const { runner, asked } = fakeRunner(MERGED, (baseSha) =>
-      baseSha === BASE_SHA
-        ? carried(`gauge > ${second}`, "tests/gauge.test.ts")
-        : carried(`widget > ${first}`, "tests/widget.test.ts"),
+      baseSha === BASE_SHA ? tree(GAUGE, WIDGET) : tree(WIDGET, GAUGE),
     );
 
     const verdict = await judgeNamedLines(runner, { spans, cwd: CWD });
@@ -1212,9 +1388,7 @@ describe("the judge over a batch", () => {
     // branched from it. Hand every base its own span's line and both come
     // back already green there.
     const own = fakeRunner(MERGED, (baseSha) =>
-      baseSha === BASE_SHA
-        ? carried(`widget > ${first}`, "tests/widget.test.ts")
-        : carried(`gauge > ${second}`, "tests/gauge.test.ts"),
+      baseSha === BASE_SHA ? { passing: [WIDGET] } : { passing: [GAUGE] },
     );
     const already = await judgeNamedLines(own.runner, { spans, cwd: CWD });
     expect(already.outcome).toBe("green-on-base");
@@ -1224,7 +1398,7 @@ describe("the judge over a batch", () => {
   });
 
   it("a base tree is laid over the union of the files the entries' lines name", async () => {
-    const { runner, asked } = fakeRunner(MERGED, { passing: [] });
+    const { runner, asked } = fakeRunner(MERGED, RED_AT_BASE);
 
     const verdict = await judgeNamedLines(runner, {
       spans: [span([first]), span([second], { footprint: ["src/gauge.ts"] })],
@@ -1309,7 +1483,13 @@ describe("the named-lines gate over a batch", () => {
           { fullName: `gauge > ${other}`, file: "tests/gauge.test.ts" },
         ],
       },
-      { passing: [] },
+      {
+        passing: [],
+        failures: [
+          redAtBase(`widget > ${line}`, "tests/widget.test.ts"),
+          redAtBase(`gauge > ${other}`, "tests/gauge.test.ts"),
+        ],
+      },
     );
     const parked: PendingEntry = { ...entryNaming(other), tag: "PARKED-ENTRY" };
     const ctx = batchGateContext(SITE, [
