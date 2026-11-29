@@ -98,6 +98,15 @@ flag after shipping an entry plan marked contract-touching — before any engine
 version-fence is considered; the condition that would justify the engine owning it
 is a second livelock despite the documented rule.
 
+The same stop follows a ship that closes a path by which the engine executes or
+spawns what it should not — what a render may run, what a gate may spawn or how far
+its bound reaches — wherever the engine runs from the tree it ships to. A wave that
+refills keeps that path open for every entry it still admits, so such a ship is
+marked contract-touching too. The class is narrow on purpose: an engine change that
+alters no execution or spawn bound is absorbed mid-run as before. A consumer running
+the installed engine never meets it, since a merge to its trunk changes no code its
+wave runs.
+
 One pair never splits across that skew: a tick renders its prompts from the
 templates it loaded with its chain, never from the tree a refilled slot was cut
 from, so the words an agent is handed and the code that filled them are always
@@ -176,7 +185,10 @@ other.
     resolved on the third, so a refusal names the root that holds the tip beside
     the one refused, and a second effort in one checkout reads as that rather
     than as a busy tip. A reader that needs only liveness still reads the first
-    line.
+    line. A state root the third line cannot spell as itself — one carrying a line
+    break, or whitespace at either end — is not a supported root: every verb refuses
+    it where the roots resolve, naming the root and the offending byte, before
+    anything on disk moves, rather than at the claim's write.
   - *Release:* the same `exit`/`SIGINT`/`SIGTERM` handlers that drop the loop lock,
     and before they drop it they take down the in-flight tick and everything it
     spawned. On POSIX the tick child runs in its own process group and the agent
@@ -664,9 +676,13 @@ dispatcher-owned `<prior-attempt>` block:
   read populates `TickContext.priorAttempts` for `shouldRun` and `promptArgs`, so a
   chain never opens the directory itself.
 - **Every record is anchored.** Each variant carries `headSha` — the trunk tip when the
-  record was written — and `at`, an ISO timestamp. A chain deciding "bailed, and nothing
-  has changed since" compares `headSha` to the tip, never the record file's mtime to a
-  commit time.
+  record was written — `at`, an ISO timestamp, and the tick id of the invocation that
+  wrote it (the `FLUME_TICK_ID` its verdict carries). A chain deciding "bailed, and
+  nothing has changed since" compares `headSha` to the tip, never the record file's
+  mtime to a commit time. `headSha` names the trunk the slot was cut from, not the code
+  that ran: a refilled wave runs the code it started on (*One tick is one fresh
+  process*), so a reader asking whether a refusal came from its own run's engine
+  compares the tick id instead.
 - **A gate-revert record carries the gate's own attribution, never an inferred one.**
   A gate that declares `blamesSpan: false` (`spec/chain.md`, *What a gate returns*)
   leaves a record with no blame on the entry; the engine infers nothing from
