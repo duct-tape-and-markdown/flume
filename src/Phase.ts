@@ -1427,6 +1427,11 @@ export interface Chain {
      * to the invocation rather than to the spawn, so a gate that reports its
      * command's non-zero exit as a verdict cannot absorb it.
      *
+     * That failure arrives once the signalled child has ended, so a child
+     * sitting on its SIGTERM delays it by up to `killGraceMs`: the gate
+     * never returns over a process the engine signalled and left running in
+     * the directory the gate ran in.
+     *
      * Default unset: **no cap**, as the per-invocation one is. The engine
      * supplies no number, because a tick runs without one
      * (`.claude/rules/engine-boundary.md`, *Surface, not prescription*); the

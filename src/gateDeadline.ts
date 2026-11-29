@@ -22,12 +22,24 @@
  * nothing*). The gate then fails exactly the way a gate that threw does
  * (`runGate`, `src/gateRun.ts`).
  *
- * **And it settles on its own clock, not the child's.** `execFile` resolves
- * on the child's `close`, which waits for the captured streams to close, so
- * a grandchild holding the inherited stdout keeps that promise pending after
- * the child it was spawned by is gone. Racing the gate against the deadline
- * is what makes the refusal arrive at the stated millisecond whatever the
- * pipes do.
+ * **And it settles on the child's `exit`, never on the gate's promise.**
+ * `execFile` resolves on `close`, which needs every writer on the captured
+ * pipes to let go of them, and a grandchild holding the inherited stdout
+ * outlives a signal addressed to the child alone — so a refusal that waited
+ * for the gate's own promise is one a surviving writer could withhold
+ * forever (`.claude/rules/engineering.md`, *Loud or nothing*). Racing the
+ * gate against the deadline is what keeps the refusal off that clock.
+ *
+ * The direct child's `exit` is a different wait, and the refusal does take
+ * it: the teardown returns as soon as the SIGTERM is away
+ * ({@link terminateProcessTree}), so rejecting beside it loses the gate
+ * while the signalled child is still alive in the directory the gate ran
+ * in — and whatever tears that directory down next is removing a tree a
+ * live process still holds. That wait is bounded by the SIGKILL the same
+ * timer armed, which is why it cannot become the hang above; it is the
+ * disposition the sibling teardown at an inline-exec span's output cap
+ * already ships (`src/Prompt.ts`), on the one mechanism both reach
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  */
 
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -84,8 +96,8 @@ function deadlineRefusal(
     `\`${command}\` was still running ${timeoutMs}ms after the engine ` +
       `started it, which is the gate deadline this chain declares ` +
       `(supervisorPolicy.gateTimeoutMs). It was signalled SIGTERM and ` +
-      `SIGKILLed ${graceMs}ms later, and this gate fails on the deadline ` +
-      `rather than waiting on a child that may never exit.`,
+      `SIGKILLed ${graceMs}ms later, and this gate fails as soon as that ` +
+      `child has gone rather than waiting on output that may never close.`,
   );
 }
 
@@ -122,16 +134,34 @@ class GateDeadline {
    * can never land on a pid that is no longer this child's
    * (`.claude/rules/platform-facts.md`, *A reaped pid returns to the host's
    * allocation pool*).
+   *
+   * A child that reaches the deadline loses the gate at its `exit` rather
+   * than at the signal, per the header: the gate must not return over a
+   * process it signalled and left running under the gate's own cwd.
    */
   bound<T>(spawned: PromiseWithChild<T>, command: string): PromiseWithChild<T> {
     const { child } = spawned;
     const deadline = setTimeout(() => {
       this.armed.delete(deadline);
-      terminateProcessTree(child, {
-        graceMs: this.graceMs,
-        reach: GATE_CHILD_REACH,
-      });
-      this.breach?.(deadlineRefusal(command, this.timeoutMs, this.graceMs));
+      const refusal = deadlineRefusal(command, this.timeoutMs, this.graceMs);
+      // The teardown's boolean is exactly this caller's question — whether
+      // that `exit` is still owed ({@link terminateProcessTree}) — so the
+      // reaped-child predicate is read here and never re-derived beside it
+      // (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+      // `false` is a child node has already reported gone: there is no
+      // second `exit` to ride, and the refusal settles on the decision
+      // itself rather than on an event that will never arrive
+      // (`.claude/rules/engineering.md`, *Loud or nothing*).
+      if (
+        terminateProcessTree(child, {
+          graceMs: this.graceMs,
+          reach: GATE_CHILD_REACH,
+        })
+      ) {
+        child.once("exit", () => this.breach?.(refusal));
+      } else {
+        this.breach?.(refusal);
+      }
     }, this.timeoutMs);
     this.armed.add(deadline);
     child.once("exit", () => {
