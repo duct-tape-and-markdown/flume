@@ -38,10 +38,14 @@ backslash reaches the command intact.
 The engine neither delimits nor escapes what it substitutes by default: whatever a value
 carries reaches the agent as prompt syntax, including text shaped like a structural block.
 A phase that substitutes content it did not author — a spec section, a queue entry, a
-diff — declares those keys as data (`Phase.promptDataKeys`), and the engine neutralizes
-every inline-exec span in those values before stage 2 scans, so file content can never
-execute. The pass-through stays the default for every undeclared key: the chain says
-which values are data, the engine enforces it.
+diff — declares those keys as data (`Phase.promptDataKeys`), and the engine fences
+where those values landed rather than editing them: a declared value reaches the agent
+byte for byte, as the file holds it, and no byte of it ever executes. Which spans stage
+2 finds is a fact about the template alone, so nothing a value carries can open, close,
+extend or hide a span. A span the template wrote that reads no declared value is
+evaluated or refuses the render; one whose text reads a declared value is skipped and
+shown to the agent as its own command text. The pass-through stays the default for
+every undeclared key: the chain says which values are data, the engine enforces it.
 
 Both structural blocks are **dispatcher-owned and structural** — there is no `{{token}}`
 for either in the prompt file, and no `promptArgs` key names, positions, or suppresses
