@@ -132,15 +132,18 @@ const said = (skips: readonly SpanSkip[], field: keyof SpanSkip): string =>
  * A base run that never collected the file carrying a `tests[]` line refuses
  * too, under `verdict: "base-uncollected"` and with blame left where it
  * falls: the base answered nothing about that line, and the file it could not
- * load is the span's own (`JudgeOutcome`, `harness/judge.ts`). What that run
- * said about the file rides the detail block, because the checkout it said it
- * in is reclaimed the moment this gate returns and the retry has nowhere else
- * to read it. A base run that collected those files and named no failure for
- * the line refuses under `verdict: "base-silent"`, blamed the same way and
- * told apart from the first because the repair is a different one: the line
- * is answerable at a base that already runs its file, so what has to change
- * is the case — a `tests[]` line whose case the base skips is a line naming
- * no behavior this host proves.
+ * load is the span's own (`JudgeOutcome`, `harness/judge.ts`). A base run that
+ * collected those files and named no failure for the line refuses under
+ * `verdict: "base-silent"`, blamed the same way and told apart from the first
+ * because the repair is a different one: the line is answerable at a base that
+ * already runs its file, so what has to change is the case — a `tests[]` line
+ * whose case the base skips is a line naming no behavior this host proves.
+ *
+ * Either refusal carries what that base run said under the names that
+ * answered no line — the collection red for a file that would not load, the
+ * run's own red beside a silence — on the detail block, because the checkout
+ * it said it in is reclaimed the moment this gate returns and the retry has
+ * nowhere else to read it.
  *
  * A suite that was already red at the span's base still refuses — an entry is
  * unjudgeable on a red tree either way — but the refusal carries
@@ -293,11 +296,12 @@ const rendered = (failure: TestFailure): string =>
 /**
  * Every fact the judge ruled from, one line each — the line verdicts the
  * agent has to act on, then the failures the suite reported, then whatever a
- * base run answered no name with (`JudgeVerdict.baseFailures`,
- * `harness/judge.ts`): the base's own red under a red suite, or the
- * collection failure that silenced a `base-uncollected` line. Each is
- * prefixed so the two runs are not one list a reader has to guess the halves
- * of.
+ * base run answered none of its names with (`JudgeVerdict.baseFailures`,
+ * `harness/judge.ts`): the base's own red under a red suite, the collection
+ * failure that silenced a `base-uncollected` line, or the red under a name no
+ * line carries that is all a `base-silent` refusal has to show of the run it
+ * read. Each is prefixed so the two runs are not one list a reader has to
+ * guess the halves of.
  *
  * Composed from the verdict's own fields rather than parsed back out of its
  * message: the judge reports facts precisely so a caller does not have to

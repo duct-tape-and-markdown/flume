@@ -512,18 +512,21 @@ describe("the judge", () => {
     expect(verdict.lines).toEqual([
       { line, lane: "tests", state: "base-silent", files: [file] },
     ]);
-    // Not the uncollected refusal's shape: the file loaded, so no base
-    // failure rides this one and nothing is owed a loadable file.
+    // And the account of that base run is empty because the run itself
+    // reported nothing: it collected the file, skipped the case, and failed
+    // neither under the line's name nor under any other. The silence is the
+    // whole of what there is to report, not a reason dropped on the way out.
     expect(verdict.baseFailures).toEqual([]);
   });
 
-  it("a base run that names no failure for a carried line refuses with the silence named and the blame on the span", async () => {
+  it("a base-silent refusal carries the base run's own failure under a name that answered no line", async () => {
     const line = "the widget refuses a negative count";
     /**
      * The base run's own red, under a name that is not this line's: the file
      * collected, its cases ran, and one of them failed. Red at the base is
      * the answer the base half asks for, and a red under another name is not
-     * this line's answer.
+     * this line's answer — so the line is silenced, and this failure is the
+     * only account of the run that silenced it.
      */
     const sibling: TestFailure = {
       file: "tests/widget.test.ts",
@@ -553,7 +556,6 @@ describe("the judge", () => {
     // the line, which is the whole of what this case turns on.
     expect(asked.runAtBase).toHaveLength(1);
     expect(sibling.name).not.toContain(line);
-    expect(verdict.baseFailures).toEqual([]);
 
     expect(verdict.outcome).toBe("base-silent");
     expect(verdict.lines).toEqual([
@@ -564,15 +566,29 @@ describe("the judge", () => {
     expect(verdict.message).toContain(JSON.stringify(line));
     expect(verdict.message).toContain("no failure under the line's own name");
 
-    // And the blame stays on the span: the entry named a line whose case its
-    // own base runs without failing, which is the span's shape to fix and
-    // not a tree to wait out.
+    // And what the base run itself said rides the verdict: the ruling is a
+    // silence, so this red under another name is the only evidence that run
+    // happened at all, and the checkout holding it is gone when the gate
+    // returns.
+    expect(verdict.baseFailures).toEqual([sibling]);
+
     const result = await namedLinesGate(runner, () => undefined).run(
       gateContext({ entry: entryNaming(line), touchedPaths: FOOTPRINT }),
     );
+    // And the blame stays on the span: the entry named a line whose case its
+    // own base runs without failing, which is the span's shape to fix and
+    // not a tree to wait out.
     expect(result.skipped).toBeUndefined();
     expect(result.ok).toBe(false);
     expect(result).not.toHaveProperty("blamesSpan");
+    // The account reaches the agent through the detail block, marked as the
+    // base's own rather than folded into the merged tree's list — read off
+    // the detail lines rather than the whole block
+    // (`.claude/rules/posture-sweep.md`, *A negative assertion over a whole
+    // rendered artifact*).
+    expect(
+      (result.details ?? "").split("\n").filter((l) => l.startsWith("FAIL")),
+    ).toEqual([`FAIL AT BASE ${sibling.file} × ${sibling.name}: ${sibling.message}`]);
   });
 
   it("a laneTests line carried only by a skipped test reports owed rather than proven", async () => {

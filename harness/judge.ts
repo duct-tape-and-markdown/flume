@@ -212,12 +212,18 @@ export interface JudgeVerdict {
    *   a batch every distinct base is asked, and a failure at any one of them
    *   is enough: a file red before one of these spans existed is not a red
    *   the merge can be held to.
-   * - `base-uncollected` — the `tests[]` leg, where the bases are asked about
-   *   the lines. A failure under a test name there is the answer the base
-   *   half wanted and is not reported here; a failure under **no** name is
-   *   the runner's statement that the file never reached a case
-   *   (`runner.ts`, `TestFailure.name`), which is why the lines that file
-   *   carries went unjudged and the one thing that says what would not load.
+   * - `green-on-base`, `base-uncollected`, `base-silent` and `proven` — the
+   *   `tests[]` leg, where the bases are asked about the lines, and every
+   *   outcome that leg rules reports what those runs said. A failure whose
+   *   test name carries one of the asked lines is the answer the base half
+   *   wanted and is not reported here. Every other failure answered no line,
+   *   in one of two shapes. Under **no** name: the runner's statement that
+   *   the file never reached a case (`runner.ts`, `TestFailure.name`), which
+   *   is why the lines that file carries went unjudged and the one thing
+   *   that says what would not load. Under a name no asked line carries: a
+   *   hook, a setup file, a sibling case in the very file a line is carried
+   *   in — the base's own red standing beside the silence, which on a
+   *   `base-silent` refusal is the only account of that run anything holds.
    */
   readonly baseFailures: readonly TestFailure[];
 }
@@ -324,6 +330,16 @@ const quoteUncollected = (lines: readonly LineVerdict[]): string =>
     )
     .join("; ");
 
+/**
+ * Whether one failure a base run reported answered a line that run was asked
+ * about: a red under a test name carrying the line, matched by containment
+ * the way a carrier is matched (`runner.ts`, `NamedResult`). Everything else
+ * — a failure under no name at all, a failure under a name no asked line
+ * carries — answered none of them.
+ */
+const answersALine = ({ name }: TestFailure, asked: readonly string[]): boolean =>
+  name !== undefined && asked.some((line) => name.includes(line));
+
 /** The clause a failure list contributes to a message: its first, or nothing. */
 const firstOf = (failures: readonly TestFailure[]): string => {
   const first = failures[0];
@@ -367,9 +383,12 @@ const shortBases = (shas: readonly string[]): string =>
  * from a new one. Those lines are refused — `base-uncollected`, naming the
  * file — rather than ruled proven over a run that judged none of them
  * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
- * The base run's own failure for that file rides the verdict with them: the
- * checkout that produced it is reclaimed when the gate returns, so a reason
- * left there is a reason nothing downstream can go back for.
+ * Whatever such a base run reported that answered none of the lines rides the
+ * verdict with them — the collection red that silenced a file, and equally
+ * the base's own red under a name no line carries, which is all a
+ * `base-silent` refusal has to show that the run happened at all. The
+ * checkout that produced either is reclaimed when the gate returns, so a
+ * reason left there is a reason nothing downstream can go back for.
  *
  * A `laneTests[]` line reaches no base run. Its case is one this host cannot
  * run, so the merged run is asked whether the case exists at all — skipped
@@ -551,8 +570,8 @@ export async function judgeNamedLines(
   // line, each over the union of the files those spans' lines were carried in
   // and asked about exactly those lines. The answer is written back onto the
   // span it belongs to, so no line is ruled from a sibling's base.
-  /** What those runs said about a file none of them could collect. */
-  const uncollectedFailures: TestFailure[] = [];
+  /** What those runs reported that answered none of the lines they were asked. */
+  const unansweredAtBase: TestFailure[] = [];
   for (const baseSha of bases) {
     const own = drafted.filter(
       (d) => d.span.baseSha === baseSha && d.span.tests.length > 0,
@@ -573,20 +592,23 @@ export async function judgeNamedLines(
       );
     }
     const atBase = await runner.runAtBase(names, files, baseSha, cwd);
-    // This base run's collection reds: a failure under no test name is the
-    // runner's statement that the file itself never reached a case
-    // (`runner.ts`, `TestFailure.name`), so nothing it holds was judged here.
-    // Kept whole rather than reduced to the file, because the message beside
-    // the file is the only account of why it would not load, and the tree
-    // that produced it is reclaimed when this gate returns.
-    const collectionReds = atBase.failures.filter((f) => f.name === undefined);
-    uncollectedFailures.push(...collectionReds);
-    const uncollected = new Set(collectionReds.map((f) => f.file));
-    // The names this base run answered under: the full name of every failure
-    // it attributed to a case. Red is the answer the base half asks for, and
-    // these are the only reds that are answers — a failure under no name is
-    // the file never reaching a case, handled above.
-    const answeredRed = atBase.failures.flatMap((f) => (f.name === undefined ? [] : [f.name]));
+    // This base run's failures, partitioned by whether each answered one of
+    // the names the run was asked about — matched by containment, the way a
+    // carrier is matched (`runner.ts`, `NamedResult`). A red under a line's
+    // own name is the answer the base half asks for and the only red that is
+    // one.
+    const answers = atBase.failures.filter((f) => answersALine(f, names));
+    // Everything else answered no line, and is kept whole: a failure under no
+    // test name is the runner's statement that the file itself never reached
+    // a case (`runner.ts`, `TestFailure.name`), and its message is the only
+    // account of why it would not load; a failure under a name no line
+    // carries is the base's own red beside the question, and the only account
+    // of a run that answered nothing. Either way the tree that produced it is
+    // reclaimed when this gate returns.
+    unansweredAtBase.push(...atBase.failures.filter((f) => !answersALine(f, names)));
+    const uncollected = new Set(
+      atBase.failures.flatMap((f) => (f.name === undefined ? [f.file] : [])),
+    );
     for (const d of own) {
       d.lines = d.lines.map((l): LineVerdict => {
         if (l.lane !== "tests") return l;
@@ -606,7 +628,7 @@ export async function judgeNamedLines(
         // carrying it is a silence and not an absence, and the silence the
         // run had every chance to break: a case the base skipped under this
         // very name is the shape that reads as proof while proving nothing.
-        return answeredRed.some((name) => name.includes(l.line))
+        return answers.some((f) => f.name?.includes(l.line))
           ? { ...l, state: "proven" }
           : { ...l, state: "base-silent" };
       });
@@ -626,7 +648,7 @@ export async function judgeNamedLines(
         `${provedAt}: ${quote(greenOnBase)} — each names a behavior the entry did not introduce`,
       lines: ruled,
       ...observed,
-      baseFailures: uncollectedFailures,
+      baseFailures: unansweredAtBase,
     };
   }
 
@@ -641,7 +663,7 @@ export async function judgeNamedLines(
         `carrying file loads against the base`,
       lines: ruled,
       ...observed,
-      baseFailures: uncollectedFailures,
+      baseFailures: unansweredAtBase,
     };
   }
 
@@ -651,9 +673,7 @@ export async function judgeNamedLines(
       outcome: "base-silent",
       // The silence named, and what would break it: the base ran the files,
       // so a line it answered nothing for is one whose case did not fail
-      // there under its own name. No base failure rides this refusal — the
-      // ones that would have been the answer do not exist, and a collection
-      // red would have ruled `base-uncollected` above.
+      // there under its own name.
       message:
         `${silent.length} of ${tests.length} tests[] line(s) went unanswered at ` +
         `${provedAt}: ${quote(silent)} — the base run collected the files carrying ` +
@@ -663,6 +683,15 @@ export async function judgeNamedLines(
         `is a laneTests[] line`,
       lines: ruled,
       ...observed,
+      // What that run did say, under names that answered no line of its own:
+      // a hook, a setup file, a sibling case in the very file a line is
+      // carried in. The silence is the ruling and this is the whole account
+      // of the run behind it — the base checkout is reclaimed when the gate
+      // returns, so a reason not carried here is one no reader can go back
+      // for (`.claude/rules/engineering.md`, *A fact the engine holds is
+      // reported, never rediscovered*). Empty where the base simply ran its
+      // cases green or skipped the one under the line.
+      baseFailures: unansweredAtBase,
     };
   }
 
@@ -674,6 +703,6 @@ export async function judgeNamedLines(
       owedClause(ruled),
     lines: ruled,
     ...observed,
-    baseFailures: uncollectedFailures,
+    baseFailures: unansweredAtBase,
   };
 }
