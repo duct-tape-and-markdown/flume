@@ -1,13 +1,15 @@
 /**
  * What a verb that may run a tick is handed before it starts: the loop
- * supervisor's env handoff decoded once, and the one `Dispatcher` this
- * process builds from it.
+ * supervisor's env handoff decoded once, who this invocation is, and the one
+ * `Dispatcher` this process builds from them.
  *
  * Its own file because the handoff is read by more than one verb and decoded
  * for all of them here — `flume tick` asks whether it takes a tip claim of
  * its own, and the dispatcher below is built from the other two facts the same
  * decode answers (`.claude/rules/engineering.md`, *A module is one job*).
  */
+
+import { randomUUID } from "node:crypto";
 
 import { claudeCode } from "./claudeCode.js";
 import { Dispatcher } from "./Dispatcher.js";
@@ -53,6 +55,48 @@ function decodeTipClaimHandoff(raw: string | undefined): TipClaimHandoff {
   return { kind: "supervised", pid: Number(raw) };
 }
 
+/**
+ * Who this invocation is — the identity its verdict states
+ * (`TickVerdict.tickId`, `src/tickVerdict.ts`) and every prior-attempt record
+ * it writes carries (spec/loop.md, *Every record is anchored*).
+ *
+ * One mint, here, because two surfaces state it and a second read would let
+ * them disagree: the verdict `flume tick` writes and the records the
+ * dispatcher built below writes are the two halves a reader joins, and a
+ * record naming an invocation no verdict names is worse than a record naming
+ * none.
+ *
+ * A loop-spawned child is handed its identity by the supervisor that started
+ * it (`FLUME_TICK_ID`, `defaultTickRunner`, `src/loopSupervisor.ts`), the only
+ * actor that can name a tick before it exists; a process with no supervisor
+ * mints its own. Present and empty is refused rather than read as absent, the
+ * same call {@link decodeTipClaimHandoff} makes on its own var: the writer
+ * emits the token it minted and nothing else, so an empty value is a hand on
+ * the var, and the reading that would let the process proceed — "no
+ * supervisor, mint my own" — is the one the operator can state outright by
+ * unsetting it (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+type TickIdentity =
+  | { kind: "identified"; tickId: string }
+  | { kind: "unnamed" };
+
+function decodeTickIdentity(raw: string | undefined): TickIdentity {
+  if (raw === undefined) return { kind: "identified", tickId: randomUUID() };
+  if (raw.length === 0) return { kind: "unnamed" };
+  return { kind: "identified", tickId: raw };
+}
+
+/** The operator's sentence for a var that names no invocation. */
+function tickIdentityRefusal(): string {
+  return (
+    `[flume] refuses: FLUME_TICK_ID is set and empty, so a tick in this ` +
+    `process would name no invocation — neither on its verdict nor on the ` +
+    `prior-attempt records it writes — the loop supervisor sets it to the ` +
+    `identity of the child it spawned (spec/loop.md, "The tick verdict — ` +
+    `one facts artifact"). Unset it to run a tick that mints its own.`
+  );
+}
+
 /** The operator's sentence for a handoff that names no pid. */
 function tipClaimHandoffRefusal(raw: string): string {
   return (
@@ -80,6 +124,13 @@ export interface CliVerbRun {
   readonly dispatcher: Dispatcher;
   /** Aborted by this process's teardown, reaching the agent a tick starts. */
   readonly stopTick: AbortController;
+  /**
+   * Who this invocation is ({@link TickIdentity}) — the identity the verdict a
+   * tick writes states, and the one the dispatcher above stamps on every
+   * prior-attempt record. Read here rather than minted per surface, so the
+   * record and the verdict of one run name one invocation.
+   */
+  readonly tickId: string;
   /**
    * `true` when no supervisor handed this process a claim — the bare tick
    * that acquires and releases one of its own around its single tick.
@@ -125,6 +176,15 @@ export function resolveRunContext(base: {
     log.error(tipClaimHandoffRefusal(tipClaimHandoff.raw));
     return { kind: "refused", exitCode: 1 };
   }
+  // Who this process is, decoded beside the handoff above and refused on the
+  // same terms ({@link decodeTickIdentity}) — ahead of the dispatcher, because
+  // the dispatcher is what stamps the identity onto the records a tick
+  // writes.
+  const identity = decodeTickIdentity(process.env.FLUME_TICK_ID);
+  if (identity.kind === "unnamed") {
+    log.error(tickIdentityRefusal());
+    return { kind: "refused", exitCode: 1 };
+  }
   // spec/loop.md "The loop lock and the tip claim": which pid the wave's own
   // tip-verify checks (`liveForeignClaimPid`, `src/tipVerify.ts`) treat as
   // this run's own rather than a foreign concurrent engine — a loop-spawned
@@ -161,6 +221,10 @@ export function resolveRunContext(base: {
     ownTipClaimPid,
     supervisedRun,
     stopSignal: stopTick.signal,
+    // The identity decoded above, so a record this dispatcher writes names
+    // the same invocation the verdict does (spec/loop.md, *Every record is
+    // anchored*).
+    tickId: identity.tickId,
     // The CLI's own stamp, in place of the engine's unstamped default
     // (`consoleLogger`, `src/log.ts`): a tick child's harness narration
     // reaches the operator through this dispatcher, interleaved with the
@@ -177,6 +241,7 @@ export function resolveRunContext(base: {
       log,
       dispatcher,
       stopTick,
+      tickId: identity.tickId,
       takesOwnTipClaim: tipClaimHandoff.kind === "bare",
     },
   };

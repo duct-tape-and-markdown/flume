@@ -52,7 +52,8 @@ import { thrownMessage } from "./thrown.js";
 
 /**
  * One `PriorAttempt` variant as a builder produces it: before
- * {@link PriorAttemptStore.write} stamps the `headSha`/`at` anchor, the `key`
+ * {@link PriorAttemptStore.write} stamps the `headSha`/`at`/`tickId` anchor,
+ * the `key`
  * keyspace, the `keyedAs` written identity and the `declaredAs` declaration
  * key. The one home for that key list — every arm of
  * {@link PriorAttemptDraft} and every `build*` return below is spelled
@@ -61,7 +62,7 @@ import { thrownMessage } from "./thrown.js";
  */
 type Unstamped<A extends PriorAttempt> = Omit<
   A,
-  "headSha" | "at" | "key" | "keyedAs" | "declaredAs"
+  "headSha" | "at" | "tickId" | "key" | "keyedAs" | "declaredAs"
 >;
 
 /**
@@ -366,7 +367,7 @@ export function priorAttemptRef(
  * The prior-attempt record directory, bound to one run's state root.
  *
  * A class rather than free functions taking `flumeDir` at every call: the
- * three values below are fixed for the life of a Dispatcher, and threading
+ * values below are fixed for the life of a Dispatcher, and threading
  * them through a dozen callsites is a dozen chances to pass the worktree's
  * root where the trunk's belongs (`write` in particular anchors on the
  * *trunk* tip, whichever worktree produced the record).
@@ -378,6 +379,19 @@ export class PriorAttemptStore {
     /** The *trunk* repo root — the tip {@link write} anchors a record on. */
     private readonly repoRoot: string,
     private readonly log: Logger,
+    /**
+     * Who this store's writer is — the identity the invocation holding it was
+     * handed or minted (`FLUME_TICK_ID`, `src/cliRunContext.ts`), stamped onto
+     * every record {@link write} produces. Told, never read from the
+     * environment here: a bare tick mints its own identity, so the env holds
+     * nothing on that run and a store reading it would name a different
+     * invocation from the verdict beside it
+     * (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+     *
+     * Absent for a store nobody named — a helper's, a chain's — whose records
+     * then carry no `tickId`, which the reader and the renderer both accept.
+     */
+    private readonly tickId?: string,
   ) {}
 
   /**
@@ -400,7 +414,10 @@ export class PriorAttemptStore {
    * written against, so a refusal keyed on that (`spec/harness.md`, *The
    * phases*) could neither stand nor lift decidably — the record is absent
    * rather than a comparison against `undefined`
-   * (`.claude/rules/engineering.md`, *Loud or nothing*).
+   * (`.claude/rules/engineering.md`, *Loud or nothing*). The anchor's
+   * `tickId` half is the one piece a record may omit and still decode — a
+   * pre-stamp engine's record, or one a store with no identity wrote — and
+   * is held to the envelope's shape only where it is present.
    *
    * A record whose stated keyspace disagrees with the directory it was found
    * in is the same class of undecodable: the two sides of its identity
@@ -439,6 +456,7 @@ export class PriorAttemptStore {
         key?: unknown;
         keyedAs?: unknown;
         declaredAs?: unknown;
+        tickId?: unknown;
       };
       if (
         rec &&
@@ -450,7 +468,17 @@ export class PriorAttemptStore {
         typeof rec.keyedAs === "string" &&
         rec.keyedAs.length > 0 &&
         (rec.key !== "entry" ||
-          (typeof rec.declaredAs === "string" && rec.declaredAs.length > 0))
+          (typeof rec.declaredAs === "string" && rec.declaredAs.length > 0)) &&
+        // Absent is a reading the type carries — a record a pre-stamp engine
+        // wrote, or one a store with no identity produced — so only a present
+        // value is held to the shape the envelope promises. Present and empty
+        // is refused rather than read as absent, the same call the mint in
+        // `src/cliRunContext.ts` makes on `FLUME_TICK_ID`: the writer stamps the
+        // identity it holds and nothing else, so an empty one is a hand on
+        // the file and the record it anchors cannot be joined to any run
+        // (`.claude/rules/engineering.md`, *Loud or nothing*).
+        (rec.tickId === undefined ||
+          (typeof rec.tickId === "string" && rec.tickId.length > 0))
       ) {
         const stated = rec as PriorAttempt;
         // The identity half of the agreement the keyspace half gets above,
@@ -614,12 +642,19 @@ export class PriorAttemptStore {
   }
 
   /**
-   * Stamps `headSha`/`at` (spec/loop.md "Every record is anchored") and the
+   * Stamps `headSha`/`at`/`tickId` (spec/loop.md "Every record is anchored")
+   * and the
    * writing ref's keyspace, key and declaration key onto whatever mode-specific
    * fields the caller built, so every one of the `build*` functions below stays ignorant of
    * the anchor rather than each re-reading the trunk tip itself. `repoRoot`,
    * never `key`'s worktree — the anchor is the *trunk* tip regardless of
    * which worktree produced the record.
+   *
+   * The identity is this store's ({@link PriorAttemptStore} constructor), one
+   * per invocation, rather than a per-write argument: every one of the dozen
+   * sites that write a record is inside one tick, and a value threaded
+   * through them is a dozen chances for two records of one run to name two
+   * invocations.
    */
   async write(ref: PriorAttemptRef, rec: PriorAttemptDraft): Promise<void> {
     const p = priorAttemptPath(this.flumeDir, ref);
@@ -636,6 +671,11 @@ export class PriorAttemptStore {
       ...(ref.declaredAs === undefined ? {} : { declaredAs: ref.declaredAs }),
       headSha: await git.revParse(this.repoRoot),
       at: new Date().toISOString(),
+      // Written only where this store was told one, so a record a store with
+      // no identity produced carries no field at all rather than a key
+      // naming nothing — which `read` would then have to decide about, and
+      // the renderer to word.
+      ...(this.tickId === undefined ? {} : { tickId: this.tickId }),
     };
     await mkdir(toNamespacedPath(dirname(p)), { recursive: true });
     await writeFile(

@@ -182,6 +182,25 @@ export interface PriorAttemptEnvelope {
   headSha: string;
   /** ISO timestamp alongside {@link headSha}. */
   at: string;
+  /**
+   * The invocation that wrote this record — the identity its own tick's
+   * verdict carries (`TickVerdict.tickId`, `src/tickVerdict.ts`),
+   * stamped by the writer (spec/loop.md "Every record is anchored").
+   *
+   * The anchor's other half answers a different question from
+   * {@link headSha}: the tip names the trunk the slot was cut from, and a
+   * refilled wave runs the code it started on, so a reader asking whether a
+   * refusal came from *its own run's* engine compares this rather than the
+   * tip. The verdict history carries the same id, which is what lets a
+   * reader join a record to the run that wrote it instead of pairing the two
+   * by tip and timestamp.
+   *
+   * Optional, as the verdict's own `tickId` is for this identity: a record a
+   * pre-stamp engine wrote still decodes, and a `PriorAttemptStore`
+   * constructed without an identity (a chain's own, a helper's) writes a
+   * record that names none rather than inventing one.
+   */
+  tickId?: string;
 }
 
 /**
@@ -1114,7 +1133,14 @@ function prependPriorAttemptBlock(
 function priorAttemptLines(prior: PriorAttempt): string[] {
   return [
     ...modeLines(prior),
-    `Recorded ${prior.at}, trunk tip ${prior.headSha}.`,
+    // The writing invocation rides the same line as the tip and the
+    // timestamp, because it is the same question asked a third way: which
+    // run left this. Omitted rather than spelled empty when the record names
+    // none — a record a pre-stamp engine wrote, or one a store with no
+    // identity produced — so the sentence never offers the retrying agent an
+    // invocation to compare against that nothing holds.
+    `Recorded ${prior.at}, trunk tip ${prior.headSha}` +
+      (prior.tickId === undefined ? "." : `, tick ${prior.tickId}.`),
   ];
 }
 

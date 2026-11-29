@@ -72,6 +72,10 @@ import {
   stakePidClaim,
 } from "../src/pidClaim.ts";
 import { DEFAULT_KILL_GRACE_MS } from "../src/processTree.ts";
+// The record path rule off the package surface, so the case locates a record
+// the way a chain does rather than composing a path of its own.
+import { priorAttemptPath } from "../src/priorAttempts.ts";
+import type { PriorAttempt } from "../src/Prompt.ts";
 import {
   appendInvocationRow,
   readInvocationRows,
@@ -6031,6 +6035,57 @@ describe("flume tick — the verdict names the invocation that wrote it (spec/lo
         expect(
           await readTickVerdict(flumeDir, "probe", "a-later-child"),
         ).toBeUndefined();
+      } finally {
+        await repo.cleanup();
+      }
+    },
+    SPAWN_BUDGET_MS,
+  );
+
+  it(
+    "a record a tick writes states the tick id its verdict carries",
+    async () => {
+      const repo = await makeScratchRepo("flume-tick-id-record-", "main");
+      try {
+        const marker = join(repo.dir, "agent-ran");
+        // An agent that exits clean without committing: the tick produces
+        // nothing the queue could consume, which is the `clean-exit` record
+        // this case reads (spec/loop.md, "Prior-outcome feedback to the
+        // retrying tick").
+        await writeRepoConfig(repo.dir, markerAgentChainSrc(marker));
+        const flumeDir = join(repo.dir, ".flume");
+        new Baton(flumeDir).wake("probe");
+
+        const handed = "supervisor-child-91c4";
+        const r = await runCli(repo.dir, ["tick"], {
+          ...hermeticEnv(),
+          FLUME_TICK_ID: handed,
+        });
+
+        // The tick really ran and really left a record, so neither side of
+        // the join below is an absent file reading as agreement
+        // (`.claude/rules/engineering.md`, *A green verdict is proven
+        // non-vacuous*).
+        expect(r.code).toBe(0);
+        expect(existsSync(marker)).toBe(true);
+        const recordPath = priorAttemptPath(flumeDir, {
+          key: "probe",
+          keyspace: "phase",
+        });
+        expect(existsSync(recordPath)).toBe(true);
+
+        // One identity across the two artifacts one invocation leaves: the
+        // record the dispatcher wrote and the verdict the verb wrote name the
+        // same tick, so a reader joins them by name rather than by pairing a
+        // tip against a timestamp (spec/loop.md, "Every record is anchored").
+        const record = JSON.parse(
+          await readFile(recordPath, "utf8"),
+        ) as PriorAttempt;
+        const verdict = JSON.parse(
+          await readFile(tickVerdictPath(flumeDir, "probe"), "utf8"),
+        ) as TickVerdict;
+        expect(record.tickId).toBe(handed);
+        expect(record.tickId).toBe(verdict.tickId);
       } finally {
         await repo.cleanup();
       }

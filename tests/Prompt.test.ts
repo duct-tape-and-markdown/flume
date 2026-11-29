@@ -946,9 +946,17 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
   );
 });
 
-describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (spec/loop.md 'Every record is anchored')", () => {
+describe("renderPrompt <prior-attempt> — headSha/at/tickId anchor on every variant (spec/loop.md 'Every record is anchored')", () => {
   const HEAD_SHA = "a".repeat(40);
   const AT = "2024-06-01T12:00:00.000Z";
+  /**
+   * The invocation every fixture below was written by — the third stamp of
+   * the anchor, beside the tip and the timestamp. A real one is a uuid the
+   * tick minted or the token its supervisor handed it; this one is spelled so
+   * the sentence under test names it rather than matching any sha-shaped
+   * value in the block.
+   */
+  const TICK_ID = "6b1d9e44-f0a2-4c88-91de-2a7c3f5b0e61";
   /** The identity every fixture below was written under; the block renders the anchor, not this. */
   const KEYED_AS = "rendered-entry";
   /** The declaration those fixtures were written against — envelope-optional, so only a maximal record carries it. */
@@ -982,6 +990,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
    */
   const SAMPLE_AT = "2026-03-04T11:22:31.004Z";
   const SAMPLE_HEAD_SHA = "9f2c1ab";
+  const SAMPLE_TICK_ID = "4f1c8a62-3d55-4a1e-9b70-2c6e8d4a7f13";
 
   /**
    * The record the authoring page's rendered sample stands for: a
@@ -1010,6 +1019,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     declaredAs: DECLARED_AS,
     headSha: SAMPLE_HEAD_SHA,
     at: SAMPLE_AT,
+    tickId: SAMPLE_TICK_ID,
   };
 
   /** The same record re-anchored onto the stamps every variant here shares. */
@@ -1017,6 +1027,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     ...sampleRecord,
     headSha: HEAD_SHA,
     at: AT,
+    tickId: TICK_ID,
   };
   const cleanExit: CleanExitAttempt = {
     mode: "clean-exit",
@@ -1028,6 +1039,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     keyedAs: KEYED_AS,
     headSha: HEAD_SHA,
     at: AT,
+    tickId: TICK_ID,
   };
   const platformPreempt: PlatformPreemptAttempt = {
     mode: "platform-preempt",
@@ -1036,6 +1048,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     keyedAs: KEYED_AS,
     headSha: HEAD_SHA,
     at: AT,
+    tickId: TICK_ID,
   };
   const renderRefused: RenderRefusedAttempt = {
     mode: "render-refused",
@@ -1044,6 +1057,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     keyedAs: KEYED_AS,
     headSha: HEAD_SHA,
     at: AT,
+    tickId: TICK_ID,
   };
   const tipMoved: TipMovedAttempt = {
     mode: "tip-moved",
@@ -1053,6 +1067,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     keyedAs: KEYED_AS,
     headSha: HEAD_SHA,
     at: AT,
+    tickId: TICK_ID,
   };
 
   const notShipped: NotShippedAttempt = {
@@ -1063,6 +1078,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     keyedAs: KEYED_AS,
     headSha: HEAD_SHA,
     at: AT,
+    tickId: TICK_ID,
   };
 
   /**
@@ -1078,6 +1094,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     "declaredAs",
     "headSha",
     "at",
+    "tickId",
   ];
 
   /** The fields one record carries beyond the envelope every variant shares. */
@@ -1141,7 +1158,7 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
   }, SPAWN_BUDGET_MS);
 
   it.each(variants)(
-    "%s: every prior-attempt mode's own fields reach the rendered block, alongside the anchor (headSha + at)",
+    "%s: every prior-attempt mode's own fields reach the rendered block, alongside the anchor (headSha + at + tickId)",
     async (_mode, prior) => {
       const out = await renderWithPrior(prior);
       const block = priorAttemptBlock(out);
@@ -1163,10 +1180,12 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
         ).toContain(line);
       }
 
-      // The anchor's half: inside the block, before the task body.
-      expect(block).toContain(`Recorded ${AT}, trunk tip ${HEAD_SHA}.`);
+      // The anchor's half — all three stamps, one line: inside the block,
+      // before the task body.
+      const anchor = `Recorded ${AT}, trunk tip ${HEAD_SHA}, tick ${TICK_ID}.`;
+      expect(block).toContain(anchor);
       const blockStart = out.indexOf("<prior-attempt>");
-      const anchorIdx = out.indexOf(`Recorded ${AT}, trunk tip ${HEAD_SHA}.`);
+      const anchorIdx = out.indexOf(anchor);
       const blockEnd = out.indexOf("</prior-attempt>");
       const bodyIdx = out.indexOf("task body");
       expect(blockStart).toBeGreaterThanOrEqual(0);
@@ -1176,6 +1195,39 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     },
     SPAWN_BUDGET_MS,
   );
+
+  it("a prior-attempt block names the tick that wrote the record it renders", async () => {
+    // Vacuity, both arms: the two fixtures differ in the one field this case
+    // is about, and the identity is nothing else in the block — not the tip,
+    // not the keyed identity — so the sentence below cannot pass on a value
+    // the record was already spending.
+    expect(cleanExit.tickId).toBe(TICK_ID);
+    expect(TICK_ID).not.toBe(HEAD_SHA);
+    expect(TICK_ID).not.toBe(KEYED_AS);
+
+    const named = priorAttemptBlock(await renderWithPrior(cleanExit));
+    // Beside the tip, on the anchor's one line: a reader comparing the
+    // identity to the run it is in reads it off the same sentence as the
+    // trunk the slot was cut from (spec/loop.md "Every record is anchored").
+    expect(named).toContain(
+      `Recorded ${AT}, trunk tip ${HEAD_SHA}, tick ${TICK_ID}.`,
+    );
+
+    // The field is envelope-optional, so the arm a record that names no
+    // writer takes is this case's too: the anchor ends at the tip rather
+    // than offering an invocation nothing holds.
+    const { tickId: _dropped, ...unnamed } = cleanExit;
+    const anonymous = priorAttemptBlock(await renderWithPrior(unnamed));
+    // The anchor line itself, whole — not a search of the block for the word
+    // (`.claude/rules/posture-sweep.md`, *A negative assertion over a whole
+    // rendered artifact*): the instruction prose around it is free to say
+    // "tick", and what this arm claims is that the sentence stating the
+    // stamps states only the two the record carries.
+    const anchorLine = anonymous
+      .split("\n")
+      .find((line) => line.startsWith("Recorded "));
+    expect(anchorLine).toBe(`Recorded ${AT}, trunk tip ${HEAD_SHA}.`);
+  }, SPAWN_BUDGET_MS);
 
   it("the prior-attempt block quotes the prior attempt's final message without naming a refused constraint", async () => {
     // Vacuity: the record under test actually carries a message to quote.
@@ -1491,23 +1543,28 @@ describe("renderPrompt <prior-attempt> — headSha/at anchor on every variant (s
     {
       ...cleanExit,
       declaredAs: DECLARED_AS,
+      tickId: TICK_ID,
     } satisfies Required<CleanExitAttempt>,
     {
       ...platformPreempt,
       declaredAs: DECLARED_AS,
+      tickId: TICK_ID,
       ending: { exitCode: 137 },
     } satisfies Required<PlatformPreemptAttempt>,
     {
       ...renderRefused,
       declaredAs: DECLARED_AS,
+      tickId: TICK_ID,
     } satisfies Required<RenderRefusedAttempt>,
     {
       ...tipMoved,
       declaredAs: DECLARED_AS,
+      tickId: TICK_ID,
     } satisfies Required<TipMovedAttempt>,
     {
       ...notShipped,
       declaredAs: DECLARED_AS,
+      tickId: TICK_ID,
       threw: "shipped predicate exploded",
       omittedPaths: 7,
     } satisfies Required<NotShippedAttempt>,

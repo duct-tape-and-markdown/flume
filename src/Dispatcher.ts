@@ -304,6 +304,25 @@ export interface DispatcherOptions {
    */
   ownTipClaimPid?: number;
   /**
+   * spec/loop.md "Every record is anchored": who this invocation is, as the
+   * verdict it writes states it (`TickVerdict.tickId`, `src/tickVerdict.ts`)
+   * — handed to a loop-spawned child by its supervisor and minted by a bare
+   * tick, decoded once where this dispatcher is built
+   * (`src/cliRunContext.ts`). Every prior-attempt record this dispatcher
+   * writes carries it, so a reader joins a record to the run that wrote it
+   * by name rather than by pairing a tip and a timestamp against the verdict
+   * history.
+   *
+   * Told, never read from the environment here: a bare tick mints its own,
+   * so the env holds nothing on that run and a dispatcher reading it would
+   * stamp a different invocation from the verdict beside it
+   * (.claude/rules/engine-boundary.md "Told, not inferred").
+   *
+   * Default: unset — the records carry no identity, which is what a caller
+   * that named none can honestly say about them.
+   */
+  tickId?: string;
+  /**
    * Override for the pending-ledger commit's message
    * (.claude/rules/engine-boundary.md "Capability vs convention").
    * `commitPendingUpdate` calls this with the tags shipped this wave (empty
@@ -804,6 +823,7 @@ export class Dispatcher {
       this.flumeDir,
       opts.repoRoot,
       this.log,
+      opts.tickId,
     );
     this.claims = new EntryClaimStore(opts.repoRoot);
     this.maxParallel = opts.maxParallel ?? DEFAULT_MAX_PARALLEL;

@@ -164,7 +164,11 @@ describe("priorAttempts — the record builders (spec/loop.md 'Prior-outcome fee
 
   it("PriorAttemptStore.read accepts a record for every mode the engine's prior-attempt mode roster names", async () => {
     const flumeDir = join(fx.repo, ".flume");
-    const store = new PriorAttemptStore(flumeDir, fx.repo, silent);
+    // Named, as a dispatcher's store is (`DispatcherOptions.tickId`,
+    // `src/Dispatcher.ts`): the identity is part of the anchor `write` stamps,
+    // so the round trip below judges it beside the tip and the timestamp.
+    const WRITER = "store-round-trip-0a91";
+    const store = new PriorAttemptStore(flumeDir, fx.repo, silent, WRITER);
     // A span with something in it: `snapshotReverted` writes no directory at
     // all over a range that touched nothing, which would make the existence
     // assertions below vacuous.
@@ -200,6 +204,9 @@ describe("priorAttempts — the record builders (spec/loop.md 'Prior-outcome fee
       expect(back!.headSha).toBe(head);
       expect(back!.key).toBe("phase");
       expect(Date.parse(back!.at)).not.toBeNaN();
+      // The anchor's third stamp: who wrote it (spec/loop.md "Every record is
+      // anchored"), told to the store once and carried by every mode.
+      expect(back!.tickId).toBe(WRITER);
       // Everything the builder itself said survives the round trip verbatim.
       expect(back).toMatchObject(draft as Record<string, unknown>);
     }
@@ -1782,6 +1789,42 @@ describe("priorAttempts — a record is keyed by the identity it was written und
 
     await expect(store.read(ref)).resolves.toBeUndefined();
     expect((await store.readAll()).size).toBe(0);
+  });
+
+  it("a prior-attempt record naming its writer with an empty tick id reads as no prior attempt", async () => {
+    const flumeDir = join(fx.repo, ".flume");
+    const store = new PriorAttemptStore(flumeDir, fx.repo, silent);
+    const ref: PriorAttemptRef = { key: "plan", keyspace: "phase" };
+    const p = priorAttemptPath(flumeDir, ref);
+    await mkdir(dirname(p), { recursive: true });
+
+    // Hand-authored, the sanctioned exception for a refusal case: the writer
+    // stamps the identity it holds and nothing else, so a present-and-empty
+    // one is a hand on the file. Absent is a reading the envelope carries —
+    // the case below — but a field naming nothing cannot be joined to any
+    // run, and reading it as absent would let a record claim an anchor it
+    // does not have (`.claude/rules/engineering.md`, *Loud or nothing*).
+    const anchored = {
+      mode: "clean-exit",
+      finalMessage: "parked: the entry needs a wider fence",
+      key: "phase",
+      keyedAs: "plan",
+      headSha: "0".repeat(40),
+      at: "2024-01-01T00:00:00.000Z",
+    };
+    await writeFile(p, JSON.stringify({ ...anchored, tickId: "" }));
+    expect(existsSync(p)).toBe(true);
+
+    await expect(store.read(ref)).resolves.toBeUndefined();
+    expect((await store.readAll()).size).toBe(0);
+
+    // The arm that proves the refusal is the empty identity's and not the
+    // record's: the same bytes with no `tickId` at all decode, which is what
+    // a record written before the engine stamped one does.
+    await writeFile(p, JSON.stringify(anchored));
+    const back = await store.read(ref);
+    expect(back?.mode).toBe("clean-exit");
+    expect(back?.tickId).toBeUndefined();
   });
 
   it("a prior-attempt record carrying no written identity reads as no prior attempt", async () => {

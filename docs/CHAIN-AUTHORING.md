@@ -2527,7 +2527,7 @@ Reverted change digest (git show --stat):
   build: wire prior-attempt persistence
    src/Dispatcher.ts | 48 ++++++++++++++++--
    1 file changed, 44 insertions(+), 4 deletions(-)
-Recorded 2026-03-04T11:22:31.004Z, trunk tip 9f2c1ab.
+Recorded 2026-03-04T11:22:31.004Z, trunk tip 9f2c1ab, tick 4f1c8a62-3d55-4a1e-9b70-2c6e8d4a7f13.
 </prior-attempt>
 ```
 
@@ -2539,10 +2539,20 @@ narration), and the `verdict` and `failingFiles` lines appear only when the
 gate authored them.
 
 **Every record is anchored.** Whatever the variant, it carries `headSha` — the
-trunk tip when the record was written — and `at`, an ISO timestamp, rendered
-as the block's last line. A chain deciding "it bailed, and nothing has changed
-since" compares `headSha` against the current tip, never the record file's
-mtime against a commit time.
+trunk tip when the record was written — `at`, an ISO timestamp, and `tickId`,
+the invocation that wrote it, rendered together as the block's last line. A
+chain deciding "it bailed, and nothing has changed since" compares `headSha`
+against the current tip, never the record file's mtime against a commit time.
+
+`headSha` names the trunk the slot was cut from, not the code that ran: a
+refilled wave runs the code it started on, so a predicate asking whether a
+refusal came from *this* run's engine compares `tickId` — the same identity
+that run's verdict carries, which is what joins the record to the run instead
+of pairing a tip and a timestamp — rather than the tip. It is absent wherever
+nothing named the writer: a record written before the engine stamped the
+identity, or one a `Dispatcher` constructed without a `tickId` produced. A
+predicate reading it treats absent as "some invocation this run cannot name"
+rather than as a mismatch.
 
 **A gate that authored a `verdict` keeps it on the record.** A `gate-revert`
 record carries the failing gate's `verdict` (above, §2) verbatim beside its
