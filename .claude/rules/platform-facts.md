@@ -233,6 +233,15 @@ with the flag in `process.argv`. So a fixture standing in for a tool as
 flags a runner appends are not led by a positional of their own, such as a
 subcommand. Measured on node 22.21 and 24.21.
 
+## A POSIX shell's `read` strips a line's edges unless `IFS` is empty
+
+`while read -r path` hands back each line with its leading and trailing `IFS`
+whitespace stripped, so `  a b  ` reads as `a b`; only `IFS= read -r` keeps a
+line's own edges. Probed on dash 0.5.12 and bash 5.2.21; POSIX leaves the
+splitting to `IFS`. So a one-value-per-line channel that a consumer's shell
+reads cannot carry a value with fringe whitespace: the writer refuses such a
+value rather than trusting the reader to recover it.
+
 ## MSYS2 corrupts non-ASCII in argv; use stdin
 
 `execFile("sh", ["-c", cmd])` fails for **any non-ASCII byte anywhere in
