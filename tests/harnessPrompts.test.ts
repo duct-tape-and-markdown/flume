@@ -66,6 +66,7 @@ import {
   UncarryableSpanError,
 } from "../src/inlineExecSpan.ts";
 import { resolvePendingDir } from "../src/paths.ts";
+import { shellWord } from "../src/shellWord.ts";
 import type { Phase } from "../src/Phase.ts";
 import {
   InlineExecRenderError,
@@ -1395,19 +1396,24 @@ const HELD_TAG = "HELD-BY-A-BUILD-TICK";
 const FREE_TAG = "FREE-FOR-THE-TAKING";
 
 /**
- * A state root whose queue carries both tags above — one file each, named by
+ * A state root whose queue carries the given tags — one file each, named by
  * the engine's own rule rather than by a `.json` spelled here
  * (`entryFileName`, `src/PendingSchema.ts`), since the listing's span keys
  * its mark off exactly that name.
  *
- * Two entries, because the claim is per entry: a listing holding only the
- * claimed one would pass a mark that rode every line.
+ * Two entries by default, because the claim is per entry: a listing holding
+ * only the claimed one would pass a mark that rode every line. A case over a
+ * tag of its own hands its own pair, so there is one seeding writer here and
+ * not a copy per case.
  */
-async function queueRoot(prefix: string): Promise<string> {
+async function queueRoot(
+  prefix: string,
+  tags: readonly string[] = [HELD_TAG, FREE_TAG],
+): Promise<string> {
   const root = await scratchRoot(prefix);
   const dir = resolvePendingDir(root);
   await mkdir(dir, { recursive: true });
-  for (const tag of [HELD_TAG, FREE_TAG]) {
+  for (const tag of tags) {
     await writeFile(join(dir, entryFileName(tag)), `{ "tag": "${tag}" }\n`);
   }
   return root;
@@ -1449,6 +1455,46 @@ it("a plan slice's queue listing marks an entry a build tick holds at that entry
   }
 }, SPAWN_BUDGET_MS);
 
+/**
+ * A claimed tag carrying bytes `sh` acts on: an expansion, a quote, and a
+ * space. No tag the schema admits spells one (`TAG_PATTERN`,
+ * `src/PendingSchema.ts`) — which is why the fence is the composer's and not
+ * the grammar's: the claimed set is the engine's read of names on the disk,
+ * and the two rules live in different modules.
+ */
+const SHELL_ACTIVE_TAG = "HELD$HOME'AND A SPACE";
+
+it("the queue listing's span fences its claimed tag words with the engine's shell-word rule", async () => {
+  const root = await queueRoot("flume-prompts-fenced-claim-", [
+    SHELL_ACTIVE_TAG,
+    FREE_TAG,
+  ]);
+  expect(PLAN_SLICES.length).toBeGreaterThan(0);
+
+  for (const name of PLAN_SLICES) {
+    // The fence read off the engine that owns it (`shellWord`,
+    // `src/shellWord.ts`), never a quoting spelled by this case: the word in
+    // the span is the word the engine's rule makes of that tag.
+    expect(
+      args(name, root, [SHELL_ACTIVE_TAG])["PENDING_NOW"],
+      `${name}: the claimed tag reaches the span unfenced`,
+    ).toContain(shellWord(SHELL_ACTIVE_TAG));
+
+    // And `sh` read it as one word. Three failures land on this one
+    // assertion: an unfenced quote exits the span non-zero and the render
+    // refuses outright, an unfenced `$HOME` marks neither line, and a tag
+    // split on its space marks whichever line that half names.
+    const rendered = await render(name, root, [SHELL_ACTIVE_TAG]);
+    expect({ name, headers: queueHeaders(rendered) }).toEqual({
+      name,
+      headers: [
+        `=== ${entryFileName(FREE_TAG)}`,
+        `=== ${entryFileName(SHELL_ACTIVE_TAG)} [in flight]`,
+      ].sort(),
+    });
+  }
+}, SPAWN_BUDGET_MS);
+
 it("a plan slice tick with nothing in flight renders no in-flight mark and no claimed block", async () => {
   const root = await queueRoot("flume-prompts-quiet-queue-");
   expect(PLAN_SLICES.length).toBeGreaterThan(0);
@@ -1457,11 +1503,11 @@ it("a plan slice tick with nothing in flight renders no in-flight mark and no cl
     // The producer's own empty answer, so the assertion is about what the
     // renderer put in the file rather than about a value this case invented.
     expect(args(name, root, [])["CLAIMED_ENTRIES"]).toBe("");
-    // And the listing's own membership test, handed the empty set: the tags
-    // reach the span through the block the slices share
-    // (`harness/prompts.ts`, `pendingNowBlock`), so the empty answer is read
-    // where the span carries it rather than from an arg of its own.
-    expect(args(name, root, [])["PENDING_NOW"]).toContain('c="  "');
+    // And the listing's own comparison, handed the empty set: the tags reach
+    // the span as its positional parameters through the block the slices
+    // share (`harness/prompts.ts`, `pendingNowBlock`), so the empty answer is
+    // read where the span carries it rather than from an arg of its own.
+    expect(args(name, root, [])["PENDING_NOW"]).toContain("set -- ;");
     const rendered = await render(name, root);
     expect({
       name,

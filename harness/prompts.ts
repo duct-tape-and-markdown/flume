@@ -373,7 +373,7 @@ export type PlanSliceSpanArg = (typeof PLAN_SLICE_PROMPT_SPAN_KEYS)[number];
  * ({@link claimedBlock}).
  *
  * It is rendered twice from that one value — the block a slice reads once,
- * and the bare tags the queue listing's own span marks its lines by
+ * and the fenced words the queue listing's own span marks its lines by
  * ({@link claimedTagWords}, which {@link pendingNowBlock} substitutes) —
  * because a prose block above a listing is not
  * where a drain decides on an entry: the line is. Two renderings of one
@@ -407,11 +407,11 @@ export function planSlicePromptArgs(
  *
  * The span is the package's own and has to run, so the key carrying it is
  * declared in {@link PLAN_SLICE_PROMPT_SPAN_KEYS} rather than among the data
- * keys. The queue path reaches `sh` as one word through the engine's own
- * fence (`shellWord`, `src/shellWord.ts`), and a state root the span grammar
- * cannot carry at any fence refuses here rather than truncating the span
- * ({@link inlineExecSpan}); the tag words are safe unfenced by the tag
- * grammar alone ({@link claimedTagWords}).
+ * keys. Every value it embeds — the queue path, and each tag the tick
+ * reported claimed ({@link claimedTagWords}) — reaches `sh` as one word
+ * through the engine's own fence (`shellWord`, `src/shellWord.ts`), and a
+ * value the span grammar cannot carry at any fence refuses here rather than
+ * truncating the span ({@link inlineExecSpan}).
  */
 function pendingNowBlock(
   stateRoot: string,
@@ -422,10 +422,11 @@ function pendingNowBlock(
     inlineExecSpan(
       `d=${shellWord(resolvePendingDir(stateRoot))}; ` +
         `test -d "$d" || { echo "queue directory absent: $d" >&2; exit 1; }; ` +
-        `c=" ${claimedTagWords(claimed)} "; n=0; ` +
+        `set -- ${claimedTagWords(claimed)}; n=0; ` +
         `for f in "$d"/*.json; do test -e "$f" || break; n=$((n+1)); ` +
         `b="\${f##*/}"; t="\${b%.json}"; m=""; ` +
-        `case "$c" in *" $t "*) m=" [in flight]" ;; esac; ` +
+        `for q in "$@"; do test "$q" = "$t" || continue; ` +
+        `m=" [in flight]"; break; done; ` +
         `printf '=== %s%s\\n' "$b" "$m"; cat "$f"; done; ` +
         `test "$n" -gt 0 || echo "(queue empty)"`,
     ),
@@ -534,21 +535,27 @@ function claimedBlock(claimed: readonly string[]): string {
 }
 
 /**
- * The same set as shell words: each tag as itself, space-separated, for the
- * membership test the queue listing's span runs over the file names it is
- * already printing.
+ * The same set as the positional parameters of the queue listing's span: each
+ * tag fenced as one word by the engine's own rule (`shellWord`,
+ * `src/shellWord.ts`), space-separated, for the per-word comparison the span
+ * runs against each file name it is already printing.
  *
- * Substituted into a double-quoted shell string, and safe there by the tag
- * grammar rather than by escaping: `TAG_PATTERN` (`src/PendingSchema.ts`)
- * admits `[A-Za-z0-9._()-]` alone, so no tag carries a space, a quote, a
- * backslash, or an expansion character. A grammar that widened to any of
- * those moves this renderer with it.
+ * **Fenced, not trusted.** The fence belongs to whatever composes shell text,
+ * and belongs there once (`.claude/rules/engineering.md`, *The fix lands at
+ * the mechanism*) — the sibling value in that span already takes it. A
+ * renderer leaning instead on what `TAG_PATTERN` (`src/PendingSchema.ts`)
+ * happens to admit would be sound only across a module boundary and only
+ * until that grammar widened, and the claimed set is read off names on the
+ * disk rather than off a validated entry. The comparison is per word for the
+ * same reason: a haystack delimited by spaces reads one tag carrying a space
+ * as two tags, which no quoting repairs.
  *
- * Empty for an empty set, so the span's test matches nothing and the listing
- * renders exactly as it did before claims existed.
+ * Empty for an empty set — `set --` with no words clears the parameters, so
+ * the span's comparison runs over nothing and the listing renders exactly as
+ * it did before claims existed.
  */
 function claimedTagWords(claimed: readonly string[]): string {
-  return claimed.join(" ");
+  return claimed.map(shellWord).join(" ");
 }
 
 /** A list as prompt prose: each item in backticks, comma-separated. */
