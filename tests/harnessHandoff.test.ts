@@ -26,9 +26,9 @@
  * reads the flag back through (`src/loopSupervisor.ts`). A literal `"stop"`
  * here would pin the tester's spelling of the name rather than the one the
  * two real sides share. What they assert is an **absence**: the write the
- * mark earns rides build's per-span ship consult, whose deadline is the merge
- * that lands the span rather than the result this module is handed once the
- * wave has drained (`harness/contractStop.ts`, exercised in
+ * mark earns rides build's per-span ship consult, which answers while the
+ * wave is still open rather than from the result this module is handed once
+ * the wave has drained (`harness/contractStop.ts`, exercised in
  * `tests/harnessChain.test.ts`). So the root a case hands over stays clean,
  * and the control for every absence here is that suite's own write.
  */
@@ -646,10 +646,10 @@ describe("the default handoff after a contract-touching ship", () => {
     ).toHaveLength(1);
 
     // The wake set is the whole of the answer. The run still ends — the stop
-    // went down at the merge that landed the span, which is the boundary a
-    // refilling slot reads it at (`contractStop.ts`,
-    // `tests/harnessChain.test.ts`) — and by the time this handoff runs the
-    // deadline it would have been writing for has long passed.
+    // went down at the ship consult inside that merge, ahead of the refill
+    // that reads it (`contractStop.ts`, `tests/harnessChain.test.ts`) — and
+    // by the time this handoff runs, every refill the write exists for has
+    // long since read the flag.
     expect(handoff(shipped)).toEqual([BUILD_PHASE]);
     expect(stopped()).toBe(false);
   });

@@ -1092,8 +1092,8 @@ it("a commit writing a parked note and the entry's work is still a park", () => 
  * It is read here and not in `tests/harnessHandoff.test.ts` because its home
  * is the per-span ship consult (`harness/contractStop.ts`): a freed slot
  * refills from the live queue while the wave is still open and reads the flag
- * as it goes (`refillRead`, `src/waveTick.ts`), so the deadline the mark
- * carries is this merge rather than the result the wave reports at its end.
+ * as it goes (`refillRead`, `src/waveTick.ts`), so the write has to beat that
+ * refill rather than wait for the result the wave reports at its end.
  *
  * Asked through the engine's own `stopFlagPath`, the accessor the supervisor
  * and `flume stop` share, over the one state root every case in this file
@@ -1142,9 +1142,10 @@ it("the package's shipped writes no stop flag when its span ships no marked entr
   ]);
   expect(existsSync(stopFlag())).toBe(false);
 
-  // Marked but put down: the mark is not the deadline, landing the entry is.
-  // A park leaves the entry in the queue, so the contract the mark describes
-  // never reached the trunk and the next slot may still pull against it.
+  // Marked but put down: the write keys on the tags the consult is answering
+  // with, never on the mark alone. A park leaves the entry in the queue, so
+  // the contract the mark describes was never carried and the next slot may
+  // still pull against it.
   const parked = markedEntry("CONTRACT-TOUCHING");
   const park = parkedNotePath(STATE_ROOT, parked.tag);
   const onDisk = await plantRecord(parked, park, []);

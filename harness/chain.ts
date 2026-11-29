@@ -433,10 +433,12 @@ export function harnessChain(options: HarnessChainOptions): Chain {
         kind === undefined && finished.length === steps.length
           ? [entry.tag, ...finished]
           : finished;
-      // The package's other floor, and the merge is its deadline: a sibling
-      // slot refills from the live queue while this wave is still open, so a
-      // marked span's stop has to be on disk by the time this consult answers
-      // (`contractStop.ts`). Over the absolute state root rather than the
+      // The package's other floor, and this consult is where it fires: a
+      // sibling slot refills from the live queue while this wave is still
+      // open, so a marked span's stop has to be on disk by the time this
+      // consult answers — before the fast-forward this candidate is still
+      // waiting on, which is why the flag can stand over a span that never
+      // lands (`contractStop.ts`). Over the absolute state root rather than the
       // repo-relative one the fences are composed in, because this is a write
       // and not a pathspec.
       stopAfterContractTouchingShip(api.paths.flumeDir, [entry, ...steps], tags);

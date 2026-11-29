@@ -1,7 +1,7 @@
 /**
  * The run's end after a contract-touching ship (`spec/loop.md`, *One tick is
- * one fresh process*) — the stop flag build's ship consult leaves on disk at
- * the merge that lands a marked span.
+ * one fresh process*) — the stop flag build's ship consult leaves on disk
+ * when the span it is answering for is shipping a marked entry.
  *
  * A `flume loop` supervisor stays resident at its launch version while its
  * tick children re-read HEAD on every spawn, so a commit changing a contract
@@ -13,18 +13,18 @@
  * refuses over the flag until an operator removes it, which is the relaunch
  * the rule asks for.
  *
- * **The deadline is the merge, not the wave's end.** What the stop protects is
- * every process still running against the contract the commit just changed —
- * the resident supervisor and each sibling child alike — and a fanout wave
- * refills a freed slot from the live queue, mid-wave, reading the flag off
- * disk as it goes (`refillRead`, `src/waveTick.ts`). So the deadline the mark
- * carries is the wave's own refill boundary: a write that waited for the
- * result the wave reports at its end would fire after every refill it exists
- * to stop had already been handed the changed contract, and a wave that keeps
- * finding pickable work can outlast many merges. The `shipped` consult
- * (`src/Phase.ts`) is the only per-span one the engine makes and it fires
- * inside the merge, which is why the write needs no engine surface of its
- * own.
+ * **The write fires at the ship consult, not at the wave's end.** What the
+ * stop protects is every process still running against the contract the
+ * commit just changed — the resident supervisor and each sibling child
+ * alike — and a fanout wave refills a freed slot from the live queue,
+ * mid-wave, reading the flag off disk as it goes (`refillRead`,
+ * `src/waveTick.ts`). So the boundary the write has to beat is the wave's own
+ * refill: a write that waited for the result the wave reports at its end
+ * would fire after every refill it exists to stop had already been handed the
+ * changed contract, and a wave that keeps finding pickable work can outlast
+ * many merges. The `shipped` consult (`src/Phase.ts`) is the only per-span
+ * one the engine makes and it fires inside the merge, which is why the write
+ * needs no engine surface of its own.
  *
  * **Keyed on the mark the producer declared, never on the shape of the
  * commit.** The field is the package's own entry extension
@@ -33,7 +33,23 @@
  * run is what plan said about the change rather than something inferred from
  * the paths it touched (`.claude/rules/engine-boundary.md`, *Told, not
  * inferred*). A span that put its work down ships nothing and so stops
- * nothing: the mark alone is not the deadline, landing the marked entry is.
+ * nothing: the tags the consult is answering with are what the mark is read
+ * against, never the mark on its own.
+ *
+ * **The consult answers on the candidate, so the flag can outrun the ship.**
+ * `shipped` is asked over the candidate, and the fast-forward that puts that
+ * candidate on trunk comes after it (`carryOntoCandidate`,
+ * `src/mergeSpan.ts`). That move can refuse — the checkout holds uncommitted
+ * work, or trunk moved under the cut — and the candidate is then dropped with
+ * everything written into it, the span shipping only if a later carry takes.
+ * So the flag can stand over a span that never ships, with its entry still
+ * queued. That over-stop is the accepted direction (`spec/harness.md`, *The
+ * default `handoff`*): the cost of a flag with nothing behind it is one
+ * relaunch, where waiting for the landing would hand the changed contract to
+ * every refill in between. The proceeding path is bounded by the refusal
+ * above (`.claude/rules/engineering.md`, *Loud or nothing*) — the next `loop`
+ * refuses over the flag, so the operator meets the stop and clears it rather
+ * than inheriting a flag nothing reads.
  *
  * **It is the package's floor, and no declaration displaces it.** A consumer
  * declares its own `handoff` and its own gates; `shipped` is the package's,

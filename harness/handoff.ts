@@ -47,9 +47,9 @@
  * module does: it reads the facts a tick reported and names phases. The one
  * write the package makes from a build tick's outcome — the stop flag a
  * contract-touching ship leaves (`contractStop.ts`) — rides the per-span ship
- * consult instead, because its deadline is the merge that lands the marked
- * span and not the result the wave reports once every refill has already
- * been handed the changed contract.
+ * consult instead, because it has to beat the wave's next refill and not the
+ * result the wave reports once every refill has already been handed the
+ * changed contract.
  */
 
 import type {
