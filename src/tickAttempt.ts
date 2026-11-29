@@ -488,7 +488,7 @@ export async function runAttempt(
       ref,
       label,
       entry,
-      verdict.failure!,
+      verdict.failure,
       spanTouchedPaths,
     );
     return {
@@ -703,6 +703,35 @@ async function invokeAgent(
   }
 }
 
+/**
+ * Every row the afterCommit gate loop ran, whichever way it ended — the
+ * record half of {@link GateLoopVerdict}, the same split {@link AttemptFacts}
+ * makes for the attempt as a whole.
+ */
+type GateLoopFacts = {
+  results: ReportedGateResult[];
+  /** One row per gate the loop actually ran, paired with `results`. */
+  timings: TickVerdictTiming[];
+};
+
+/**
+ * What {@link runAfterCommitGates} reached. `ok` discriminates, as it does on
+ * {@link resolvePromptArgs} and {@link consultShouldRun} and as `committed`
+ * does on {@link AttemptOutcome}: a refused loop always names the gate that
+ * refused it, so the revert path picks the row up without an assertion.
+ */
+type GateLoopVerdict =
+  | (GateLoopFacts & { ok: true })
+  | (GateLoopFacts & {
+      ok: false;
+      /**
+       * First failing gate — the same row `results` carries, so a
+       * prior-attempt record a caller persists from it cannot name a
+       * different failure than the verdict reports.
+       */
+      failure: ReportedGateResult;
+    });
+
 async function runAfterCommitGates(
   ctx: AttemptContext,
   phase: Phase,
@@ -734,16 +763,7 @@ async function runAfterCommitGates(
    * (`src/Gate.ts`).
    */
   spanTouchedPaths: readonly string[],
-): Promise<{
-  ok: boolean;
-  /** First failing gate — the same row `results` carries, so a prior-attempt
-   * record a caller persists from it cannot name a different failure than the
-   * verdict reports. */
-  failure?: ReportedGateResult;
-  results: ReportedGateResult[];
-  /** One row per gate the loop below actually ran, paired with `results`. */
-  timings: TickVerdictTiming[];
-}> {
+): Promise<GateLoopVerdict> {
   // Entry-scoped write guard (spec/pending.md, "The entry-scoped write
   // guard is opt-in, and off by default"). The whole decision — whether
   // this tick is scoped at all, and to which paths — is `entryWriteScope`
