@@ -1,0 +1,36 @@
+{
+  "tag": "A-BASE-UNCOLLECTED-REFUSAL-NAMES-WHAT-THE-BASE-RUN-SAID",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/judge.ts",
+        "description": "the base-uncollected return, which keeps the file and drops the failure it ruled from"
+      },
+      {
+        "path": "harness/judgeGate.ts",
+        "description": "the detail block, whose own doc claims every fact the judge ruled from"
+      },
+      {
+        "path": "tests/harnessJudge.test.ts",
+        "description": "the uncollected cases, which assert the file and never the reason"
+      }
+    ]
+  },
+  "summary": "a base-uncollected refusal names the file the base could not collect and not what it said, and the tree holding that answer is reclaimed with the gate",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A fact the engine holds is reported, never rediscovered"
+  },
+  "acceptance": "a base-uncollected verdict carries the base run's own failures for the files it could not collect, and the gate's detail block renders them beside the line",
+  "tests": [
+    "a base-uncollected verdict carries the base run's own failure for the file it could not collect",
+    "the judge gate's detail block names what the base run said about an uncollected file"
+  ],
+  "interface": {
+    "changes": "the verdict reports the base run's failures for the files it could not collect, where today it reports none",
+    "hides": "that the only account of why a carrying file would not load lived in a checkout the gate boundary reclaims",
+    "rejected": "leaving the reason to the retrying agent — the base tree is removed when the gate returns, so nothing downstream can re-read it"
+  },
+  "notes": "Measured: the judge keeps only `f.file` off the base failures and returns `baseFailures: []`, so the agent is told which file to make loadable and nothing about what did not load. The field's doc scopes itself to the red-suite leg — widening it or reporting beside it is build's call. The stand-in already carries the message the block should show."
+}

@@ -1,0 +1,30 @@
+{
+  "tag": "THE-GATE-DEADLINES-CITES-OUTSIDE-THE-SHIPS-FILES-FOLLOW-IT",
+  "gate": {
+    "kind": "blockedBy",
+    "tags": ["A-GATE-DEADLINE-LOSES-THE-INVOCATION-WHETHER-OR-NOT-ITS-CHILD-HAS-EXITED"]
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/gateRun.ts",
+        "description": "the bound's own field doc, stating what the chain declared about the gate's children"
+      },
+      {
+        "path": "harness/chain.ts",
+        "description": "the package's declared value, whose doc sizes the knob per child"
+      },
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the dispatcher case whose title and block name the children as the subject"
+      }
+    ]
+  },
+  "summary": "three sites outside the deadline ship's own files state the bound as per-child, the framing the ship inverts, and nothing re-reads them after",
+  "per": {
+    "path": "spec/chain.md",
+    "section": "Supervisor policy is a chain-overridable default"
+  },
+  "acceptance": "every doc and title naming the gate deadline's subject names the gate invocation, as the shipped behavior does",
+  "notes": "Found through the retired-claim pass, not the frontier: advancing that cursor closes the one channel that reads these lines. `harness/chain.ts`'s is what a consumer sizes the knob off, and the dispatcher title names a subject its body stops exercising. Blocked rather than seam-named: the parent is in flight and may not be re-scoped, and these read the behavior it lands."
+}
