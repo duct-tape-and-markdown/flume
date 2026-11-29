@@ -1,0 +1,43 @@
+{
+  "tag": "A-BASE-RUN-THAT-NEVER-COLLECTED-ITS-FILE-RULES-NO-TESTS-LINE-PROVEN",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/judge.ts",
+        "description": "the base-run ruling, which reads only `carried` today"
+      },
+      {
+        "path": "harness/judgeGate.ts",
+        "description": "the seam the ruling crosses to a gate verdict"
+      },
+      {
+        "path": "tests/harnessJudge.test.ts",
+        "description": "the stub-runner case for an uncollected carrying file"
+      },
+      {
+        "path": "harness/prompts/plan-discipline.md",
+        "description": "the judgeability condition, beside the one it already states"
+      }
+    ]
+  },
+  "summary": "the judge rules a tests[] line proven off a base run that never collected the file carrying it",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A green verdict is proven non-vacuous"
+  },
+  "acceptance": "a tests[] line whose carrying file produced a nameless failure at the base is refused rather than ruled proven, and the discipline page names the entry shape no base run can judge",
+  "tests": [
+    "a tests[] line whose carrying file never collected at the base is refused rather than ruled proven",
+    "the refusal names the line and the file the base run could not collect"
+  ],
+  "pins": [
+    "a base run whose named file failed under a test name of its own still rules its line proven"
+  ],
+  "interface": {
+    "changes": "JudgeOutcome gains the ruling a base run that could not collect its carrying file produces, and the judge gate reads it",
+    "hides": "that a red base run and a base run that never ran the case are two facts, not one",
+    "rejected": "reporting the line owed the way a laneTests[] line is — owed needs a proof surface elsewhere, and this shape has none"
+  },
+  "notes": "TestFailure.name is absent exactly on a collection error, so the runner already reports the fact and the judge reads only `carried`. The doc comment calls the collection red conservative; it is permissive for the one check the tests[] lane exists for. Field-traced on EVERY-PATH-A-COMPOSED-SPAN-SUBSTITUTES-IS-ONE-SHELL-WORD-OR-REFUSES, where both lines red at base by collection failure and were verified by hand."
+}
