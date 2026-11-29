@@ -182,7 +182,11 @@ refuses with `base-red` rather than blaming the span (`spec/chain.md`, *What
 a gate returns*). A base run that never collected the file carrying a line
 answered nothing for it: the judge refuses with `base-uncollected`, names that
 file on the line's verdict, and leaves the blame on the span, since the span
-named a line its base could not run. The judge speaks to the consumer's test runner through the
+named a line its base could not run. A base run that collected the line's file and answered nothing
+under the line's own name — a case it skipped, or one it reported nothing
+about — proves the line no better: the judge refuses with `base-silent`,
+carries that run's own reds under names no line carries, and leaves the blame
+on the span. The judge speaks to the consumer's test runner through the
 runner interface below and never assumes vitest. The judge accepts batches: over
 one it runs the suite once on the merged tree and proves each entry's `tests[]` red
 at that entry's own base, building one base tree per distinct base over the union
@@ -445,10 +449,15 @@ consult writes it as each span ships, keyed on the mark of anything the span
 ships, the work entry or a step, so a refilling wave stops at the ship rather
 than when it drains, and no consumer's declaration reaches it: a resident
 supervisor absorbing a contract its children no longer share is the same
-livelock whoever names the next phase. A stop write that fails reads as the
-consult declining the span: its commit stays on trunk, the entry stays queued
-with a warning naming the failure, and the next build tick finds the work
-already shipped.
+livelock whoever names the next phase. The consult runs on the candidate just
+before trunk fast-forwards to it, so the flag can stand for a span that then
+never lands: a fast-forward refused because trunk moved or the checkout holds
+uncommitted work leaves the flag with nothing shipped and the entry queued.
+That over-stop is the accepted direction, since nothing runs against a changed
+contract, and the operator removes the flag and relaunches. A stop write that
+fails reads as the consult declining the span: the span still fast-forwards,
+the entry stays queued with a warning naming the failure, and the next build
+tick finds the work already shipped.
 
 
 ### Committed-path discipline
