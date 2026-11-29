@@ -1,3 +1,16 @@
+---
+paths:
+  - "src/**"
+  - "harness/**"
+  - "tests/**"
+  - "bin/**"
+  - "scripts/**"
+  - "examples/**"
+  - "docs/**"
+  - "README.md"
+  - ".flume/chain.ts"
+---
+
 # Engineering shape
 
 How code enters this repository — the form standard plan derives against and
