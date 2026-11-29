@@ -132,12 +132,14 @@ the package's.
 
 Every prompt the package renders names
 the engine's no-commit vocabulary from the engine's own declaration, never a
-restated copy, so a rename in the engine cannot strand a prompt. Every key the
-package substitutes — its own composed values, a cited spec section, a queue
-entry, and a consumer's slot text alike — is declared as data, so the engine
-neutralizes inline-exec spans in all of them before it scans
-(`spec/prompt.md`, *The render pipeline*): what a prompt quotes reaches the
-agent inert, whoever wrote it.
+restated copy, so a rename in the engine cannot strand a prompt. The line
+between data and template is authorship: every key carrying content the
+package did not write — a cited spec section, a queue entry, a consumer's slot
+text — is declared as data, so the engine runs no span that reads it and the
+value reaches the agent byte for byte (`spec/prompt.md`, *The render
+pipeline*): what a prompt quotes reaches the agent inert, whoever wrote it. A
+key whose value is a span the package itself wrote and needs run, such as the
+command that lists the queue, is template, not data.
 
 Build's prompt states that a commit runs the repository's own hooks. Keeping
 them from running, by `--no-verify`, a `core.hooksPath` override, or any other
@@ -169,14 +171,18 @@ acceptance criterion.
 ### The judges
 
 `tests[]` lines are proven green on the merged tree and red on
-the base; `pins[]` lines green only; `laneTests[]` lines — each a declared
+the base, where red means the base answered the line under its own test name
+and failed it; `pins[]` lines green only; `laneTests[]` lines — each a declared
 lane and a test title — are the cases only another host runs: skipped on the
 build host, never failed, and reported **owed** to that lane, never green. The
 lane is their proof: a red title files as the lane's finding, and a run on the
 tip reporting it green closes it (*CI lanes as a findings source*). A merged suite red only in files the
 span never touched is re-run at the base; failing there too, the judge
 refuses with `base-red` rather than blaming the span (`spec/chain.md`, *What
-a gate returns*). The judge speaks to the consumer's test runner through the
+a gate returns*). A base run that never collected the file carrying a line
+answered nothing for it: the judge refuses with `base-uncollected`, names that
+file on the line's verdict, and leaves the blame on the span, since the span
+named a line its base could not run. The judge speaks to the consumer's test runner through the
 runner interface below and never assumes vitest. The judge accepts batches: over
 one it runs the suite once on the merged tree and proves each entry's `tests[]` red
 at that entry's own base, building one base tree per distinct base over the union
