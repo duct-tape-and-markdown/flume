@@ -1,5 +1,28 @@
 {
   "sweptThrough": "4cdd3c979a9077d09a52115af2972db6964df769",
-  "rotation": { "kind": "closed" },
-  "retiredThrough": "4cdd3c979a9077d09a52115af2972db6964df769"
+  "rotation": {
+    "kind": "open",
+    "covered": [
+      "harness/chain.ts",
+      "harness/declaredGates.ts",
+      "harness/entryExtension.ts",
+      "harness/judge.ts",
+      "harness/judgeGate.ts",
+      "src/Prompt.ts",
+      "src/blockLine.ts",
+      "src/cli.ts",
+      "src/cliRunContext.ts",
+      "src/cliStateDirs.ts",
+      "src/cliTick.ts",
+      "src/gateDeadline.ts",
+      "src/gateRun.ts",
+      "src/git.ts",
+      "src/pidClaim.ts",
+      "src/priorAttempts.ts",
+      "src/processTree.ts",
+      "src/spawnShim.ts",
+      "src/tickAttempt.ts"
+    ]
+  },
+  "retiredThrough": "e2174b057fbf8e54a086684f7c91e5c6cee274af"
 }
