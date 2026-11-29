@@ -356,7 +356,7 @@ The engine's loop policy — run-scoped quarantine of an
 entry slug whose worktree provisioning failed, abort after three consecutive
 identical failure signatures, how many phase ticks the supervisor runs at once
 (`spec/loop.md`, *Baton — presence wakes, absence hibernates*), fanout batch
-width, how many finished spans of one wave a merge carries, the per-invocation wall-clock cap, the per-child deadline on every process the engine runs on a gate's behalf, the paths the fanout partition
+width, how many finished spans of one wave a merge carries, the per-invocation wall-clock cap, the deadline on each gate invocation (every process the engine runs on a gate's behalf is signalled at it, and a gate that has not settled by then loses, whether or not the child it started has exited), the paths the fanout partition
 ignores, and the grace every process tree the engine tears down gets between its
 signal and `SIGKILL` — a signalled tick's agent tree (`spec/loop.md`, *The loop lock
 and the tip claim*), a gate child past its deadline, a render's inline exec past its
