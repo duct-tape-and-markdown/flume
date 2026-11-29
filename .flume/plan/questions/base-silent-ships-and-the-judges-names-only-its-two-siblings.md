@@ -24,6 +24,15 @@ nowhere.
   its base said nothing about.
 - Shipped by 6245fca9 (`A-BASE-RUN-THAT-ANSWERED-NO-NAME-PROVES-NO-TESTS-LINE`),
   pinned in tests/harnessJudge.test.ts.
+- **The shipped surface documents it twice as of a6c3a5dd**
+  (`A-BASE-SILENT-REFUSAL-REPORTS-WHAT-THE-BASE-RUN-DID-SAY`), which carried
+  the base run's unanswered reds onto the refusal: the gate's module doc now
+  states the refusal and its repair, *and* that both base-run refusals carry
+  what that run said under names answering no line, on the detail block
+  (`harness/judgeGate.ts`). So the hover text a chain author reads names
+  `base-silent` in two places where *The judges* names `base-uncollected`
+  alone of the two. Nothing re-opens on its own: the ship introduced no new
+  discriminant, so the fork answered below stands as answered.
 
 Not an entry: `spec/` is yours, and no phase may write it. The derive slice
 already said the sentence was owed — ef5bae02, "a third is now entailed; naming
@@ -40,8 +49,17 @@ the `base-uncollected` one:
 
 > A base run that collected the line's file and answered nothing under the
 > line's own name — a case it skipped, or one it reported nothing about —
-> proves the line no better: the judge refuses with `base-silent` and leaves
-> the blame on the span.
+> proves the line no better: the judge refuses with `base-silent`, carries
+> that run's own reds under names no line carries, and leaves the blame on
+> the span.
+
+The carrying clause is a6c3a5dd's doing, and it is the half worth saying
+rather than the symmetry: the `base-uncollected` sentence already states what
+that refusal names on the line's verdict, and once the base checkout is
+reclaimed the reds beside a silence are the whole account of the run behind
+it. Drop the clause if you would rather the spec state the verdict and leave
+each refusal's payload to the hover text — the two sentences then read alike,
+and the gate doc carries the difference.
 
 The section carries no literal count today, so a third sentence costs it
 nothing but its own length.
