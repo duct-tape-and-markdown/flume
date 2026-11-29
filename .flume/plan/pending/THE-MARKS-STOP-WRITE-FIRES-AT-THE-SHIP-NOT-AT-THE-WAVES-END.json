@@ -1,0 +1,44 @@
+{
+  "tag": "THE-MARKS-STOP-WRITE-FIRES-AT-THE-SHIP-NOT-AT-THE-WAVES-END",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/chain.ts",
+        "description": "build's per-span ship consult, which reads the mark at the merge that lands it"
+      },
+      {
+        "path": "harness/handoff.ts",
+        "description": "the wave-end write, and the floor that carried it beneath a declared handoff"
+      },
+      {
+        "path": "tests/harnessChain.test.ts",
+        "description": "the ship consult's cases, where the write's new home is read"
+      },
+      {
+        "path": "tests/harnessHandoff.test.ts",
+        "description": "the stop-flag cases written against the old home"
+      }
+    ]
+  },
+  "summary": "the mark's stop write rides the wave's result, so it lands after the wave it exists to end has drained",
+  "per": {
+    "path": "spec/loop.md",
+    "section": "One tick is one fresh process"
+  },
+  "acceptance": "the stop flag is written by the ship consult that lands a marked span, and by nothing at the wave's end",
+  "tests": [
+    "the package's shipped writes the stop flag when its span ships a contract-touching entry",
+    "the default handoff writes no stop flag after a contract-touching ship"
+  ],
+  "pins": [
+    "the package's shipped writes no stop flag when its span ships no marked entry"
+  ],
+  "contractTouching": true,
+  "interface": {
+    "changes": "the floor sits in build's ship consult, which no declaration replaces, instead of beneath a consumer's declared handoff",
+    "hides": "that the mark's deadline is the wave's own refill boundary rather than the result it reports at the end",
+    "rejected": "the engine reading the mark itself — a harness extension field the engine would have to interpret (`engine-boundary.md`, *Told, not inferred*)"
+  },
+  "notes": "`Phase.shipped` is the only per-span consult and fires inside the merge, so no new engine surface is needed; the wave's refill already reads the flag off disk (`tests/Dispatcher.test.ts`, the stop-flag-mid-wave case). `spec/harness.md`, *The default `handoff`*, still places the write there and names it one of two floors — the human's sentence to move, outside build's fence."
+}

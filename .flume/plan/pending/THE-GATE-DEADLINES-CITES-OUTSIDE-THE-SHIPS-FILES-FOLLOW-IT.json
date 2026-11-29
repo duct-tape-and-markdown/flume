@@ -9,21 +9,13 @@
     "new": [],
     "edit": [
       {
-        "path": "src/gateRun.ts",
-        "description": "the bound's own field doc, stating what the chain declared about the gate's children"
-      },
-      {
-        "path": "harness/chain.ts",
-        "description": "the package's declared value, whose doc sizes the knob per child"
-      },
-      {
         "path": "tests/Dispatcher.test.ts",
-        "description": "the dispatcher case whose title and block name the children as the subject"
+        "description": "the deadline describe, whose title and header name the children as the bound's subject"
       }
     ],
     "retire": []
   },
-  "summary": "three sites outside the deadline ship's own files state the bound as per-child, the framing the ship inverts, and nothing re-reads them after",
+  "summary": "the dispatcher's deadline describe states the bound's subject as the gate's children, the framing the ship inverted, and nothing re-reads it after",
   "per": {
     "path": "spec/chain.md",
     "section": "Supervisor policy is a chain-overridable default"
@@ -32,5 +24,5 @@
   "tests": [],
   "pins": [],
   "laneTests": [],
-  "notes": "Found through the retired-claim pass, not the frontier: advancing that cursor closes the one channel that reads these lines. `harness/chain.ts`'s is what a consumer sizes the knob off, and the dispatcher title names a subject its body stops exercising. Blocked rather than seam-named: the parent is in flight and may not be re-scoped, and these read the behavior it lands."
+  "notes": "Found through the retired-claim pass, not the frontier: advancing that cursor closes the one channel that reads these lines. Narrowed at the drain of the parent's note — the parent's ship (3af09059) corrected `src/gateRun.ts` and `harness/chain.ts` itself, verified on the tree; the describe at `tests/Dispatcher.test.ts:4805` is what still stands, title and header, over a body that stops exercising the subject it names."
 }
