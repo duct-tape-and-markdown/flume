@@ -73,6 +73,7 @@ import { mergeBatchWidth } from "../src/gateBatch.ts";
 import {
   computeStateRootRel,
   namespacedJoin,
+  plainPath,
   stopFlagPath,
 } from "../src/paths.ts";
 import { buildFlumeApi, type FlumeApi } from "../src/flumeApi.ts";
@@ -1210,7 +1211,15 @@ it("a denied stop flag path makes the package's shipped throw rather than answer
   // on every host and under every uid, where a permission bit would deny
   // nothing on win32 (`tests/helpers/denial.ts`).
   denyFile(stopFlag());
-  expect(consult).toThrow(stopFlag());
+
+  // The claim is that the refusal *names* the path, so this leg is a
+  // comparison and spends the fold: node spells the failing open in win32's
+  // plain alphabet while `stopFlag()` rides out namespaced for its fs uses,
+  // and the two messages would differ by the prefix alone —
+  // `.claude/rules/platform-facts.md`,
+  // "realpathSync keeps the \\?\ prefix only where nothing resolved". A
+  // no-op on posix, which is why the windows lane is this fold's proof.
+  expect(consult).toThrow(plainPath(stopFlag()));
   rmSync(stopFlag(), { recursive: true, force: true });
 
   // The control: one fact changed — a writable state root under the same
