@@ -96,6 +96,11 @@ const said = (skips: readonly SpanSkip[], field: keyof SpanSkip): string =>
  * spelled as its own skip rather than an unexplained green
  * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
  *
+ * A base run that never collected the file carrying a `tests[]` line refuses
+ * too, under `verdict: "base-uncollected"` and with blame left where it
+ * falls: the base answered nothing about that line, and the file it could not
+ * load is the span's own (`JudgeOutcome`, `harness/judge.ts`).
+ *
  * A suite that was already red at the span's base still refuses — an entry is
  * unjudgeable on a red tree either way — but the refusal carries
  * `verdict: "base-red"` and `blamesSpan: false`, which the dispatcher copies
@@ -230,12 +235,18 @@ export function namedLinesGate(
         details: details(verdict),
         // A discriminant the engine copies verbatim and reads no further, so
         // a chain keying its retry policy on the string is keying on this
-        // literal — and beside it the one field the engine does act on: the
-        // base was red before this span, so the failure is not the span's to
-        // be quarantined for.
+        // literal. Both base-run refusals carry one, because a retry acts
+        // differently on each: a red base is a tree to wait out, while a base
+        // that could not collect the carrying file is an entry whose lines no
+        // base run can answer until that file loads there. Only the first
+        // carries the one field the engine itself acts on — the base was red
+        // before this span, so the failure is not the span's to be
+        // quarantined for, where the second is the span's own shape.
         ...(verdict.outcome === "base-red"
           ? { verdict: "base-red", blamesSpan: false as const }
-          : {}),
+          : verdict.outcome === "base-uncollected"
+            ? { verdict: "base-uncollected" }
+            : {}),
         ...(verdict.failingFiles.length > 0
           ? { failingFiles: [...verdict.failingFiles] }
           : {}),
@@ -268,7 +279,13 @@ function details(verdict: JudgeVerdict): string {
       // and re-joining the entry to find out is the rediscovery the verdict
       // reports to prevent.
       (line.owedTo === undefined ? "" : ` (lane ${line.owedTo})`) +
-      (line.files.length > 0 ? ` (${line.files.join(", ")})` : ""),
+      (line.files.length > 0 ? ` (${line.files.join(", ")})` : "") +
+      // Which of those files the base run never collected, where that is what
+      // silenced the line: the carrying list alone does not say which one the
+      // agent has to make loadable at the base.
+      (line.uncollectedAtBase === undefined
+        ? ""
+        : ` (uncollected at base: ${line.uncollectedAtBase.join(", ")})`),
   );
   const failures = verdict.failures.map((failure) => `FAIL ${rendered(failure)}`);
   const atBase = verdict.baseFailures.map(

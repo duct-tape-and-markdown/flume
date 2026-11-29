@@ -198,6 +198,181 @@ describe("the judge", () => {
     expect(verdict.lines.filter((l) => l.state === "proven").map((l) => l.line)).toEqual([fresh]);
   });
 
+  it("a tests[] line whose carrying file never collected at the base is refused rather than ruled proven", async () => {
+    const silenced = "the widget refuses a negative count";
+    const answered = "the gadget reports its own width";
+    const { runner, asked } = fakeRunner(
+      {
+        passing: [
+          { fullName: `widget > ${silenced}`, file: "tests/widget.test.ts" },
+          { fullName: `gadget > ${answered}`, file: "tests/gadget.test.ts" },
+        ],
+      },
+      {
+        // The base ran, and one of the two files it was handed never got as
+        // far as a case: the merged bytes of `widget.test.ts` import a symbol
+        // the base's own source does not export. A failure under no test name
+        // is how the runner states that (`harness/runner.ts`, `TestFailure`).
+        passing: [],
+        failures: [
+          {
+            file: "tests/widget.test.ts",
+            message: "Cannot find module '../src/shellWord.ts'",
+          },
+          {
+            file: "tests/gadget.test.ts",
+            name: `gadget > ${answered}`,
+            message: "expected 7 to be 9",
+          },
+        ],
+      },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [silenced, answered],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: [...FOOTPRINT, "tests/gadget.test.ts"],
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity, twice. Both lines were carried on the merged tree, so neither
+    // is a line without a test...
+    expect(verdict.lines.every((l) => l.files.length > 0)).toBe(true);
+    // ...and the base run happened, over both files, so the ruling below is
+    // read off a run and not off its absence.
+    expect(asked.runAtBase).toEqual([
+      {
+        names: [silenced, answered],
+        files: ["tests/widget.test.ts", "tests/gadget.test.ts"],
+        baseSha: BASE_SHA,
+        cwd: CWD,
+      },
+    ]);
+
+    expect(verdict.outcome).toBe("base-uncollected");
+    expect(verdict.lines).toEqual([
+      {
+        line: silenced,
+        lane: "tests",
+        state: "base-uncollected",
+        files: ["tests/widget.test.ts"],
+        uncollectedAtBase: ["tests/widget.test.ts"],
+      },
+      // The sibling the same base run did answer: its file collected, its
+      // case ran and failed under its own name. So the refusal above is the
+      // collection fact and not a judge that refuses whatever a red base
+      // hands it.
+      {
+        line: answered,
+        lane: "tests",
+        state: "proven",
+        files: ["tests/gadget.test.ts"],
+      },
+    ]);
+  });
+
+  it("the refusal names the line and the file the base run could not collect", async () => {
+    const line = "the widget refuses a negative count";
+    const uncollected: TestFailure = {
+      file: "tests/widget.test.ts",
+      message: "Cannot find module '../src/shellWord.ts'",
+    };
+    const { runner, asked } = fakeRunner(
+      { passing: [{ fullName: `widget > ${line}`, file: uncollected.file }] },
+      { passing: [], failures: [uncollected] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the base run happened and the ruling is the refusal, so the
+    // message read below is the one this case is about.
+    expect(asked.runAtBase).toHaveLength(1);
+    expect(verdict.outcome).toBe("base-uncollected");
+
+    // Both facts, in the one line a log carries: which line went unjudged,
+    // and which of its files the base could not load. Neither is derivable
+    // from the other — a line can be carried in several files.
+    expect(verdict.message).toContain(JSON.stringify(line));
+    expect(verdict.message).toContain(uncollected.file);
+
+    // And the same two reach the agent through the gate's detail block, off
+    // the verdict's own fields (`.claude/rules/engineering.md`, *A fact the
+    // engine holds is reported, never rediscovered*).
+    const result = await namedLinesGate(runner, () => undefined).run(
+      gateContext({ entry: entryNaming(line), touchedPaths: FOOTPRINT }),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.skipped).toBeUndefined();
+    expect(result.verdict).toBe("base-uncollected");
+    // The span's own shape, so the blame the engine acts on stays where it
+    // fell — unlike a base that was red before the span existed.
+    expect(result).not.toHaveProperty("blamesSpan");
+    expect(
+      (result.details ?? "").split("\n").filter((l) => l.startsWith("tests[] ")),
+    ).toEqual([
+      `tests[] base-uncollected: ${JSON.stringify(line)} (${uncollected.file}) ` +
+        `(uncollected at base: ${uncollected.file})`,
+    ]);
+  });
+
+  it("a base run whose named file failed under a test name of its own still rules its line proven", async () => {
+    const line = "the widget refuses a negative count";
+    const named: TestFailure = {
+      file: "tests/widget.test.ts",
+      name: `widget > ${line}`,
+      message: "expected a refusal, got 0",
+    };
+    const { runner, asked } = fakeRunner(
+      { passing: [{ fullName: named.name!, file: named.file }] },
+      // The base collected the file and ran the case; the case failed. That
+      // is the answer the base half exists to get, and the one a nameless
+      // collection red is not.
+      { passing: [], failures: [named] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the base run happened, over the file holding the line, and
+    // the failure it reported there carries a test name — so the proven
+    // ruling below is read off a question the base actually answered.
+    expect(asked.runAtBase).toHaveLength(1);
+    expect(asked.runAtBase[0]?.files).toEqual([named.file]);
+    expect(named.name).toBeDefined();
+
+    expect(verdict.outcome).toBe("proven");
+    expect(verdict.lines).toEqual([
+      { line, lane: "tests", state: "proven", files: [named.file] },
+    ]);
+  });
+
   it("a laneTests line carried only by a skipped test reports owed rather than proven", async () => {
     const gated = "walls a worktree path only win32 refuses";
     const here = "the widget refuses a negative count";

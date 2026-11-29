@@ -62,13 +62,22 @@ export type LineLane = "tests" | "pins" | "laneTests";
  *   exist in the suite to be owed anywhere.
  * - `green-on-base` — a `tests[]` line carried on the merged tree and carried
  *   again at the base. The line pins nothing this entry changed.
+ * - `base-uncollected` — a `tests[]` line carried on the merged tree whose
+ *   carrying file the base run never collected, which
+ *   {@link LineVerdict.uncollectedAtBase} names. No case under the line ran
+ *   there, so the base answered nothing about it: the line's absence is that
+ *   file's silence and not the behavior's, and reading the silence as an
+ *   absence rules a behavior that may already have held proven
+ *   (`.claude/rules/engineering.md`, *A green verdict is proven
+ *   non-vacuous*).
  */
 export type LineState =
   | "proven"
   | "carried"
   | "owed"
   | "unnamed"
-  | "green-on-base";
+  | "green-on-base"
+  | "base-uncollected";
 
 /** One line's verdict, and the files that decided it. */
 export interface LineVerdict {
@@ -94,11 +103,20 @@ export interface LineVerdict {
    * never rediscovered*).
    */
   readonly owedTo?: string;
+  /**
+   * The files among {@link files} the base run never collected — the ones it
+   * reported a failure for under no test name, which is the runner's own
+   * statement that the file never got as far as a case (`runner.ts`,
+   * `TestFailure.name`). Present only on a `base-uncollected` line, and the
+   * fact a reader acts on: the line becomes judgeable when the file holding
+   * it loads against the base.
+   */
+  readonly uncollectedAtBase?: readonly string[];
 }
 
 /**
  * The judge's ruling over the whole entry. `proven` and `empty` are the two
- * outcomes that are not a refusal; the other four each name what was wrong
+ * outcomes that are not a refusal; the other five each name what was wrong
  * and leave in `lines` the evidence for it.
  *
  * `empty` is its own outcome rather than a green one: a judge whose input set
@@ -113,6 +131,11 @@ export interface LineVerdict {
  * which of them a caller blames the span for is the caller's
  * (`.claude/rules/engine-boundary.md`, *Routing rule (plan, build, and
  * interactive sessions)*).
+ *
+ * `base-uncollected` is the third refusal a base run produces, and the one
+ * the span is still answerable for: the base ran, and the file carrying a
+ * `tests[]` line never collected there, so the question the base half exists
+ * to ask went unanswered rather than answered red.
  */
 export type JudgeOutcome =
   | "proven"
@@ -120,7 +143,8 @@ export type JudgeOutcome =
   | "unnamed"
   | "green-on-base"
   | "suite-failed"
-  | "base-red";
+  | "base-red"
+  | "base-uncollected";
 
 /** What the judge ruled, and every fact it ruled from. */
 export interface JudgeVerdict {
@@ -260,6 +284,19 @@ function owedClause(lines: readonly LineVerdict[]): string {
   );
 }
 
+/**
+ * The lines no base run could judge, each with the file that silenced it —
+ * the two facts a reader needs to act, since the line alone does not say
+ * which of its files failed to load.
+ */
+const quoteUncollected = (lines: readonly LineVerdict[]): string =>
+  lines
+    .map(
+      (l) =>
+        `${JSON.stringify(l.line)} (${(l.uncollectedAtBase ?? []).join(", ")})`,
+    )
+    .join("; ");
+
 /** The clause a failure list contributes to a message: its first, or nothing. */
 const firstOf = (failures: readonly TestFailure[]): string => {
   const first = failures[0];
@@ -288,10 +325,16 @@ const shortBases = (shas: readonly string[]): string =>
  * property that was already true, so asking whether it holds at the base is
  * asking a question whose answer changes nothing.
  *
- * A base run that fails is not a problem: red is the expectation there, and a
- * file that cannot even load at the base (it imports a symbol the entry
- * introduced) carries no passing test and so reads red — conservative in the
- * direction that matters.
+ * A base run that fails is not a problem: red is the expectation there — but
+ * only a red carrying a test name is an answer. A file the base could not
+ * collect at all (it imports a symbol the entry introduced) ran no case under
+ * any line it holds, so every one of those lines is absent there for the
+ * file's reason rather than the behavior's. That is not conservative: the base
+ * half exists to catch a line naming a behavior that already held, and a
+ * collection red is precisely the observation that cannot tell such a line
+ * from a new one. Those lines are refused — `base-uncollected`, naming the
+ * file — rather than ruled proven over a run that judged none of them
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
  *
  * A `laneTests[]` line reaches no base run. Its case is one this host cannot
  * run, so the merged run is asked whether the case exists at all — skipped
@@ -493,17 +536,27 @@ export async function judgeNamedLines(
       );
     }
     const atBase = await runner.runAtBase(names, files, baseSha, cwd);
+    // The files this base run never collected: a failure under no test name
+    // is the runner's statement that the file itself never reached a case
+    // (`runner.ts`, `TestFailure.name`), so nothing it holds was judged here.
+    const uncollected = new Set(
+      atBase.failures.filter((f) => f.name === undefined).map((f) => f.file),
+    );
     for (const d of own) {
-      d.lines = d.lines.map((l): LineVerdict =>
-        l.lane === "tests"
-          ? {
-              ...l,
-              state: answerFor(atBase, l.line, `the base run at ${baseSha}`).carried
-                ? "green-on-base"
-                : "proven",
-            }
-          : l,
-      );
+      d.lines = d.lines.map((l): LineVerdict => {
+        if (l.lane !== "tests") return l;
+        if (answerFor(atBase, l.line, `the base run at ${baseSha}`).carried) {
+          return { ...l, state: "green-on-base" };
+        }
+        // Not carried — and that reads as an absence only where the file
+        // holding it ran. A line carried in several files is silenced by any
+        // one of them failing to load, since the case under it may be the one
+        // that never got to run.
+        const blind = l.files.filter((file) => uncollected.has(file));
+        return blind.length > 0
+          ? { ...l, state: "base-uncollected", uncollectedAtBase: blind }
+          : { ...l, state: "proven" };
+      });
     }
   }
   const ruled = drafted.flatMap((d) => d.lines);
@@ -518,6 +571,20 @@ export async function judgeNamedLines(
       message:
         `${greenOnBase.length} of ${tests.length} tests[] line(s) already pass at ` +
         `${provedAt}: ${quote(greenOnBase)} — each names a behavior the entry did not introduce`,
+      lines: ruled,
+      ...observed,
+    };
+  }
+
+  const blind = ruled.filter((l) => l.state === "base-uncollected");
+  if (blind.length > 0) {
+    return {
+      outcome: "base-uncollected",
+      message:
+        `${blind.length} of ${tests.length} tests[] line(s) went unjudged at ${provedAt}: ` +
+        `${quoteUncollected(blind)} — the base run never collected the file named beside ` +
+        `each, so no case under the line ran there; the line is judgeable once its ` +
+        `carrying file loads against the base`,
       lines: ruled,
       ...observed,
     };
