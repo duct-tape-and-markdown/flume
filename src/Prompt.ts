@@ -1104,9 +1104,12 @@ function prependPriorAttemptBlock(
 }
 
 /**
- * The `<prior-attempt>` block body: the mode-specific lines, followed by the
- * anchor every variant now carries (spec/loop.md "Every record is
- * anchored") — one shared trailer rather than repeating it per case.
+ * The `<prior-attempt>` block body: the mode-specific lines, then the
+ * anchor. Two jobs, so two sites — the anchor is the envelope's
+ * ({@link PriorAttemptEnvelope}), carried by every variant whatever mode
+ * tagged it (spec/loop.md "Every record is anchored"), so it renders once
+ * here. Only a variant that anchored itself differently from the envelope
+ * would move it into {@link modeLines}, beside the lines that do vary.
  */
 function priorAttemptLines(prior: PriorAttempt): string[] {
   return [
@@ -1151,9 +1154,11 @@ function modeLines(prior: PriorAttempt): string[] {
         `Reverted at: ${prior.when}`,
         `Failing gate: ${prior.gate}`,
         // `message` and `verdict` are two statements the gate made, not one
-        // read two ways, so each is labelled by the field that holds it —
-        // the bare `Verdict:` this line once carried named the prose while
-        // the chain-authored discriminant had no line at all.
+        // read two ways, so each is labelled by the field that holds it: the
+        // gate's prose and the chain-authored discriminant a retry keys on
+        // stay tellable apart in the rendered block. One label over both
+        // would be right only where the gate makes one statement, which the
+        // two fields say it does not.
         `Gate message: ${prior.message}`,
         ...(prior.verdict === undefined
           ? []
