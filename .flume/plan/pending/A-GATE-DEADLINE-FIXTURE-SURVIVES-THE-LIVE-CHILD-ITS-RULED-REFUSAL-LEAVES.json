@@ -1,0 +1,19 @@
+{
+  "tag": "A-GATE-DEADLINE-FIXTURE-SURVIVES-THE-LIVE-CHILD-ITS-RULED-REFUSAL-LEAVES",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/builtinGates.test.ts",
+        "description": "the gate-deadline block whose teardown races the child its refusal signalled"
+      }
+    ]
+  },
+  "summary": "the gate-deadline block reds EBUSY on win32: its teardown removes the directory the signalled child, which the ruled refusal never waits for, still holds",
+  "per": {
+    "path": "spec/chain.md",
+    "section": "Supervisor policy is a chain-overridable default"
+  },
+  "acceptance": "a windows run on the tip reports the deadline case green, and no case in the block removes a directory a child it signalled may still hold; posix unchanged",
+  "notes": "The engine half is ruled: the refusal settles at the deadline whether or not the child exited (spec c539b1bb, built 3af09059), so the shape rejected at d468d203 — the child's cwd off the fixture, the `cd /` idiom of `tests/Prompt.test.ts` — is the one left. The block's site hands `cwd: dir` to `shellGate` (`src/builtinGates.ts`), which spawns there. No `tests[]`: the whole diff is the carrying file, so no line is judgeable at the base; the windows lane reporting that title green is the proof."
+}

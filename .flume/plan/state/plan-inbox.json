@@ -1,9 +1,10 @@
 {
   "drainedRuns": {
     "windows": {
-      "run": "46228131721",
+      "run": "46228149963",
       "titles": [
-        "a denied stop flag path makes the package's shipped throw rather than answer the marked span's tags"
+        "a denied stop flag path makes the package's shipped throw rather than answer the marked span's tags",
+        "shellGate under a chain-declared gate deadline > a gate child that outlives the declared deadline is killed and its gate fails naming the deadline"
       ]
     },
     "posix": {
