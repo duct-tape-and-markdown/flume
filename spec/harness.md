@@ -416,9 +416,7 @@ defect.
 ### The default `handoff`
 
 Reads the engine's reported pickable set and
-no-commit facts, and writes exactly one thing: the stop flag, after a shipped
-entry marked contract-touching, so the next run starts on the contract it
-changed. It wakes every slice whose window is live and build whenever anything
+no-commit facts, writes nothing, and wakes every slice whose window is live and build whenever anything
 is pickable — all of them in one answer, since which of them run at once is
 the budget's decision and not the handoff's; the one exception is the slice
 that just ran and committed nothing, which is not re-woken into the same wall.
@@ -436,13 +434,21 @@ it waited for, never on a tip that happened to move. Read from the mode and
 the key the engine reports on the record, never from a heuristic of the
 package's own. If the pickable set cannot carry a per-entry refusal a chain
 declares, that is a missing engine capability, and the harness is its first
-declarer. Two things are the package's floor, beneath any consumer's declared
-`handoff`: that refusal, and the stop write after a contract-touching ship. A
-declared handoff replaces the wake set above them and runs beneath both,
-because re-dispatching an unreconciled entry is the same outcome whoever
-schedules the phases, and a resident supervisor absorbing a contract its
-children no longer share is the same livelock whoever names the next phase. A
-consumer overrides the wake set by declaration, not by copying it.
+declarer. That refusal is the package's floor beneath any consumer's declared
+`handoff`: a declared handoff replaces the wake set above it and runs beneath
+it, because re-dispatching an unreconciled entry is the same outcome whoever
+schedules the phases. A consumer overrides the wake set by declaration, not by
+copying it.
+
+The stop flag after a contract-touching ship is not the handoff's. Build's ship
+consult writes it as each span ships, keyed on the mark of anything the span
+ships, the work entry or a step, so a refilling wave stops at the ship rather
+than when it drains, and no consumer's declaration reaches it: a resident
+supervisor absorbing a contract its children no longer share is the same
+livelock whoever names the next phase. A stop write that fails reads as the
+consult declining the span: its commit stays on trunk, the entry stays queued
+with a warning naming the failure, and the next build tick finds the work
+already shipped.
 
 
 ### Committed-path discipline
