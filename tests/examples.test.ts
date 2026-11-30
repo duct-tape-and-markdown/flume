@@ -66,6 +66,7 @@ import {
 } from "./helpers/docSections.ts";
 import { docWalk, type DocWalkRequest } from "./helpers/docWalk.ts";
 import { mkTempDirSync } from "./helpers/fixtureRoot.ts";
+import { expectNoFindings } from "./helpers/repoProgram.ts";
 import { SPAWN_BUDGET_MS, exec } from "./helpers/subprocess.ts";
 import backlogGroomerFactory from "../examples/backlog-groomer-chain.ts";
 import cascadeFactory, {
@@ -962,6 +963,27 @@ describe("example chains — the engine arrives on the api, never through a valu
     `^(?:${PACKAGE_NAME.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|(?:\\.\\.?\\/)+src\\/index\\.ts)$`,
   );
 
+  /** One `import` statement the scan read, as the module states it. */
+  interface ImportStatement {
+    /** Everything between `import` and `from`, trimmed. */
+    readonly clause: string;
+    /** The module specifier, as spelled. */
+    readonly spec: string;
+  }
+
+  /** What a module's import statements came to, read and counted. */
+  interface ImportAccount {
+    /**
+     * Statements the module's code lines open `import` with — the
+     * denominator the two partitions below sum to.
+     */
+    readonly stated: number;
+    /** The read statements whose specifier names the engine. */
+    readonly engine: readonly ImportStatement[];
+    /** The read statements naming anything else. */
+    readonly other: readonly ImportStatement[];
+  }
+
   /**
    * Every `import <clause> from "<spec>"` the module states, off the code the
    * parser's own trivia leaves (`codeLines`,
@@ -969,17 +991,35 @@ describe("example chains — the engine arrives on the api, never through a valu
    * inside a `"src/**"` fence glob as a comment opening and dropped every line
    * from there to the next terminator — and the case below is an absence
    * verdict, so a value import those lines hid would have read green.
+   *
+   * One regex over one statement shape, so it hands back the account rather
+   * than the matches alone: `engine` plus `other` partition what the pattern
+   * reached, and `stated` is what the module states. A spelling the pattern
+   * does not reach — a single-quoted specifier, a side-effect
+   * `import "pkg";` carrying no `from`, a statement closing without its
+   * semicolon — leaves the sum short of `stated`, so the caller reds on it
+   * rather than letting it drop out of the absence verdict
+   * (`.claude/rules/engineering.md`, *A green verdict is proven
+   * non-vacuous*).
+   *
+   * A statement is counted at the line it opens, column zero, which is where
+   * a module's own imports sit: an `import` a template literal indents is
+   * prompt text rather than a statement, and the reader's own `^` anchors the
+   * same way (`codeLines`).
    */
-  function importsOf(src: string): Array<{ clause: string; spec: string }> {
-    const code = codeLines(src)
-      .map((entry) => entry.text)
-      .join("\n");
-    return [...code.matchAll(/^import\s+([\s\S]*?)\bfrom\s+"([^"]+)";/gm)].map(
-      (m) => ({ clause: m[1]!.trim(), spec: m[2]! }),
-    );
+  function importAccount(src: string): ImportAccount {
+    const code = codeLines(src).map((entry) => entry.text);
+    const read = [
+      ...code.join("\n").matchAll(/^import\s+([\s\S]*?)\bfrom\s+"([^"]+)";/gm),
+    ].map((m) => ({ clause: m[1]!.trim(), spec: m[2]! }));
+    return {
+      stated: code.filter((line) => /^import\b/.test(line)).length,
+      engine: read.filter((i) => ENGINE.test(i.spec)),
+      other: read.filter((i) => !ENGINE.test(i.spec)),
+    };
   }
 
-  it("every example chain imports the engine type-only, with no runtime value import", () => {
+  it("the example-chain import scan accounts for every import statement each chain states, and every engine one is type-only", () => {
     const dir = fileURLToPath(new URL("../examples", import.meta.url));
     const chains = readdirSync(dir)
       .filter((f) => f.endsWith("-chain.ts"))
@@ -990,23 +1030,36 @@ describe("example chains — the engine arrives on the api, never through a valu
 
     const valueImports: string[] = [];
     for (const name of chains) {
-      const engine = importsOf(readFileSync(join(dir, name), "utf8")).filter(
-        (i) => ENGINE.test(i.spec),
-      );
-      // Vacuity pin, per file: a chain the scanner failed to read imports
-      // from would contribute no violation however it was written.
+      const account = importAccount(readFileSync(join(dir, name), "utf8"));
+      // The account, per file. A chain the scanner failed to read imports
+      // from states none, and a statement the pattern never matched sums
+      // short — either way the arithmetic reds here, where the absence
+      // verdict below would have passed over a statement it never saw.
       expect(
-        engine.length,
+        account.stated,
+        `${name}: the chain states an import statement`,
+      ).toBeGreaterThan(0);
+      expect(
+        account.engine.length + account.other.length,
+        `${name}: read ${account.engine.length} engine + ${account.other.length} other, against ${account.stated} stated`,
+      ).toBe(account.stated);
+      expect(
+        account.engine.length,
         `${name}: the scan found no engine import to classify`,
       ).toBeGreaterThan(0);
       valueImports.push(
-        ...engine
+        // Whitespace collapsed because a multi-line clause is one finding on
+        // one line (`renderFindings`, `tests/helpers/repoProgram.ts`).
+        ...account.engine
           .filter((i) => !i.clause.startsWith("type"))
-          .map((i) => `${name}: import ${i.clause} from "${i.spec}"`),
+          .map(
+            (i) =>
+              `${name}: import ${i.clause.replace(/\s+/g, " ")} from "${i.spec}"`,
+          ),
       );
     }
 
-    expect(valueImports).toEqual([]);
+    expectNoFindings(valueImports);
   });
 
   // The strip's own case, on a chain shaped like a consumer's: a fence glob
@@ -1030,12 +1083,18 @@ describe("example chains — the engine arrives on the api, never through a valu
       "",
     ].join("\n");
 
-    const engine = importsOf(chain).filter((i) => ENGINE.test(i.spec));
-    expect(engine.map((i) => i.clause)).toEqual([
+    const account = importAccount(chain);
+    expect(account.engine.map((i) => i.clause)).toEqual([
       "type { Chain }",
       "{ Baton }",
     ]);
-    expect(engine.filter((i) => !i.clause.startsWith("type"))).toHaveLength(1);
+    expect(
+      account.engine.filter((i) => !i.clause.startsWith("type")),
+    ).toHaveLength(1);
+    // The denominator is read off the same stripped code, so the glob line
+    // hides the statement below it from neither side of the account.
+    expect(account.stated).toBe(2);
+    expect(account.engine.length + account.other.length).toBe(account.stated);
   });
 });
 
