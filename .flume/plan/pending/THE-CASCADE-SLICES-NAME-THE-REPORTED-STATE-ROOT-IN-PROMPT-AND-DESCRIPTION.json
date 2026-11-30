@@ -1,0 +1,26 @@
+{
+  "tag": "THE-CASCADE-SLICES-NAME-THE-REPORTED-STATE-ROOT-IN-PROMPT-AND-DESCRIPTION",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "examples/cascade-chain.ts",
+        "description": "the two slices' `description` and the inbox slice's `job` (:667, :668, :673), and build's fence comment (:507)"
+      },
+      {
+        "path": "tests/examples.test.ts",
+        "description": "the relocated-root describe the fence pin already lives in (:199)"
+      }
+    ]
+  },
+  "summary": "the cascade slices' description and prompt job spell `.flume/` where the same factory fences the reported root, so a relocated root aims the agent outside the fence",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Derived state is computed, never restated beside its source"
+  },
+  "acceptance": "every state-root path a cascade plan slice states — each slice's `description` and the inbox slice's `job` — is rooted at the offset the fence already takes, so a relocated root moves them with it",
+  "tests": [
+    "the cascade chain's plan slice prompt material follows a relocated state root"
+  ],
+  "notes": "3f6dcf45 rooted the fence at `api.paths.stateRootRel` and left these three strings on the literal. `tests/examples.test.ts:199` already builds the chain under a relocated root and pins the fence alone (`:220` asserts nothing is left at `.flume/`), so the case belongs in that describe; `stateRoot` is in scope at `:665`. Sibling of THE-EXAMPLE-IMPORT-SCAN-... out of the same section — both name `tests/examples.test.ts`, which collides them."
+}
