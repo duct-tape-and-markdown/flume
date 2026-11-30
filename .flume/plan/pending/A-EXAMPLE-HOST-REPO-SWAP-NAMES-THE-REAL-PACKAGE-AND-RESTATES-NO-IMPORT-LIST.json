@@ -1,7 +1,12 @@
 {
   "tag": "A-EXAMPLE-HOST-REPO-SWAP-NAMES-THE-REAL-PACKAGE-AND-RESTATES-NO-IMPORT-LIST",
-  "gate": { "kind": "open" },
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
+    "new": [],
     "edit": [
       {
         "path": "examples/minimal-chain.ts",
@@ -19,7 +24,8 @@
         "path": "tests/commentCitations.test.ts",
         "description": "the bin/examples/scripts scan, which resolves page names and sections and no module specifier"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "all three shipped examples tell an adopter to import from \"flume\"; the package is @dtmd/flume, and two restate an import list their own file has outgrown",
   "per": {
@@ -30,5 +36,16 @@
   "tests": [
     "a comment in bin/, examples/ or scripts/ naming this package as an import specifier spells the name package.json declares"
   ],
-  "notes": "Sites, all `\"flume\"`: minimal-chain.ts:21,23,60; cascade-chain.ts:18,20,786,798; backlog-groomer-chain.ts:26,392. README.md:117, smoke-install.mjs's SUBPATH_PROBE and init.ts's dependency line all spell `@dtmd/flume`. Cascade's block lists 6 of its 10 imported types, backlog-groomer's 5 of 7: drop the restated list rather than re-sync it. The scan arm lands where the base already loads, or the tests[] line is unjudgeable."
+  "pins": [],
+  "laneTests": [],
+  "notes": "Sites, all `\"flume\"`: minimal-chain.ts:21,23,60; cascade-chain.ts:18,20,786,798; backlog-groomer-chain.ts:26,392. README.md:117, smoke-install.mjs's SUBPATH_PROBE and init.ts's dependency line all spell `@dtmd/flume`. Cascade's block lists 6 of its 10 imported types, backlog-groomer's 5 of 7: drop the restated list rather than re-sync it. The scan arm lands where the base already loads, or the tests[] line is unjudgeable.",
+  "observedFiles": [
+    ".flume/plan/notes/A-EXAMPLE-HOST-REPO-SWAP-NAMES-THE-REAL-PACKAGE-AND-RESTATES-NO-IMPORT-LIST.md",
+    "examples/backlog-groomer-chain.ts",
+    "examples/cascade-chain.ts",
+    "examples/minimal-chain.ts",
+    "tests/commentCitations.test.ts",
+    "tests/helpers/commentCitations.ts",
+    "tests/helpers/packageSpecifiers.ts"
+  ]
 }
