@@ -15,11 +15,11 @@
  * the JSDoc on `Phase`, `Gate`, and the pending-schema exports.
  *
  * Imports come from `../src/index.ts` — the same public surface a consumer
- * sees as `import type { ... } from "flume"`. Path is relative because this
- * file lives inside the flume repo; in a host repo, swap `../src/index.ts`
- * for `flume`. Type-only, all of it: every engine *value* arrives on the
- * factory's `api`, so nothing here resolves a second engine. See the
- * trailing block.
+ * sees as `import type { ... } from "@dtmd/flume"`. Path is relative because
+ * this file lives inside the flume repo; in a host repo, swap
+ * `../src/index.ts` for `"@dtmd/flume"`. Type-only, all of it: every engine
+ * *value* arrives on the factory's `api`, so nothing here resolves a second
+ * engine. See the trailing block.
  */
 
 import { readdirSync } from "node:fs";
@@ -783,19 +783,12 @@ export default factory;
  *
  *   1. Copy this file to `<your-repo>/.flume/chain.ts`.
  *
- *   2. Replace the `../src/index.ts` import path with `"flume"` — the
- *      package's single public entry point. The engine values this chain
- *      composes with arrive on the factory's `api` parameter, so the only
- *      engine import is `import type`:
- *
- *          import type {
- *            Chain,
- *            ChainFactory,
- *            EntryExtension,
- *            Gate,
- *            Phase,
- *            TickContext,
- *          } from "flume";
+ *   2. Replace the `../src/index.ts` import path with `"@dtmd/flume"` — the
+ *      package's single public entry point. Only the specifier changes: the
+ *      import statement above stays `import type` with the clause it already
+ *      carries, because every engine *value* this chain composes with
+ *      arrives on the factory's `api` parameter. The clause is the file's to
+ *      state, so it is not restated here.
  *
  *   3. Adapt the phases to your project:
  *      - Trim phases you don't need (e.g. drop `build` for a single-phase

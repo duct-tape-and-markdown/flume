@@ -23,8 +23,8 @@
  * stays the same.
  *
  * Imports come from `../src/index.ts` — the same public surface a consumer
- * sees as `import type { ... } from "flume"`. Type-only: every engine value
- * this chain composes with arrives on the factory's `api`. See
+ * sees as `import type { ... } from "@dtmd/flume"`. Type-only: every engine
+ * value this chain composes with arrives on the factory's `api`. See
  * cascade-chain.ts's trailing block for the host-repo swap; it applies here
  * unchanged.
  */
@@ -383,13 +383,12 @@ export default factory;
  *      `examples/prompts/backlog-groomer.md` to
  *      `<your-repo>/.flume/prompts/backlog-groomer.md`.
  *
- *   2. Replace the `../src/index.ts` import path with the bare specifier.
- *      It stays `import type` — `composePendingEntry`, `isPickableNow`,
- *      `renderSchemaForPrompt` and `withSessionCapture` are every runtime
- *      value this file uses, each destructured off the factory's `api`
- *      below, so nothing here resolves a second engine:
- *
- *          import type { Agent, Chain, EntryExtension, Gate, Phase } from "flume";
+ *   2. Replace the `../src/index.ts` import path with the bare specifier
+ *      `"@dtmd/flume"`. It stays `import type` with the clause the import
+ *      statement above already carries: every runtime value this file uses
+ *      is destructured off the factory's `api` below, so nothing here
+ *      resolves a second engine. Both lists are the file's own — read them
+ *      there rather than from a copy here.
  *
  *   3. Seed `<your-repo>/BACKLOG.json` with a JSON array conforming to
  *      `entryExtension` above (core `tag`/`gate`/`dependsOnForks`/`files`

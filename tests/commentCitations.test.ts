@@ -39,6 +39,7 @@ import {
   type RenderedCitationScan,
   type RenderedSurface,
   type SectionCitation,
+  commentProse,
   declaredSweepTrees,
   formatCitation,
   scanCommentCitations,
@@ -55,6 +56,8 @@ import {
   NO_FINDINGS,
   expectNoFindings,
   modulesUnder,
+  parseScopeless,
+  relPath,
   renderFindings,
   type ScanDomain,
 } from "./helpers/repoProgram.ts";
@@ -2293,6 +2296,136 @@ it("the citation scan's tree coverage resolves over a declaration that enables n
       sweep: { domain: ["src/*.ts"], posturePages: [] },
     }),
   ).toThrow(/names no whole tree/);
+});
+
+/**
+ * A quoted token a comment in the page-arm trees writes where an adopter
+ * reads a module specifier, beside the specifier this package's own name
+ * spells at the same subpath.
+ */
+interface SpecifierSite extends CitationSite {
+  /** `@scope/name` plus whatever subpath the cited token carried. */
+  readonly declared: string;
+}
+
+/**
+ * A module specifier split into the three parts a rename moves one at a
+ * time: an optional `@scope`, the package name, and the subpath after it.
+ */
+const SPECIFIER = /^(?:(@[^/\s]+)\/)?([^/\s]+)((?:\/[^/\s]+)*)$/;
+
+/**
+ * Every specifier naming **this package** that a comment in these trees
+ * spells, judged against the name `package.json` declares.
+ *
+ * These trees are the "copy this into your repo" surface: a comment in one
+ * tells an adopter which specifier to type, and a specifier the registry does
+ * not answer is an import that resolves to nothing in their repo. The name is
+ * read off the manifest an install obeys rather than spelled here, so a scope
+ * or a rename moves this verdict with it rather than leaving it pinning a
+ * name the package stopped publishing.
+ *
+ * **Quoting is the discriminator.** These trees name the shipped binary and
+ * the project constantly, backticked and inside a command — `pnpm exec flume
+ * tick` — which is prose about a tool and stays with its authors. A *quoted*
+ * token with no space in it is the shape an adopter copies into an import
+ * statement, so that is the shape judged, and the family filter narrows it to
+ * the specifiers this package's own name answers: a token whose package
+ * segment is the manifest's own, at whatever subpath.
+ *
+ * Off `commentProse` (`tests/helpers/commentCitations.ts`) like every reader
+ * here, so a `"flume"` inside a string literal of the code opens no comment
+ * and is never judged as one. That reader is run-level, so a finding cites
+ * the line its comment run opens on and names the offending token itself —
+ * which is what locates it inside a run.
+ */
+const scanPackageSpecifiers = (
+  root: string,
+  domain: ScanDomain,
+): {
+  readonly modules: readonly string[];
+  readonly quoted: readonly CitationSite[];
+  readonly scanned: readonly SpecifierSite[];
+  readonly findings: readonly SpecifierSite[];
+} => {
+  const declared = (
+    JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+      readonly name?: string;
+    }
+  ).name;
+  const family = declared === undefined ? undefined : SPECIFIER.exec(declared)?.[2];
+  if (declared === undefined || family === undefined)
+    throw new Error(
+      `package.json states no specifier-shaped name ('${declared ?? ""}'); ` +
+        `this scan judges a comment's specifier against the name an install resolves`,
+    );
+
+  const modules: string[] = [];
+  const quoted: CitationSite[] = [];
+  const scanned: SpecifierSite[] = [];
+  for (const path of modulesUnder(root, domain)) {
+    const module = relPath(root, path);
+    modules.push(module);
+    for (const run of commentProse(parseScopeless(path))) {
+      for (const [, , token] of run.text.matchAll(/(["'])([^"'\s]+)\1/g)) {
+        if (token === undefined) continue;
+        quoted.push({ module, line: run.line, text: token });
+        const split = SPECIFIER.exec(token);
+        if (!split || split[2] !== family) continue;
+        scanned.push({
+          module,
+          line: run.line,
+          text: token,
+          declared: `${declared}${split[3] ?? ""}`,
+        });
+      }
+    }
+  }
+
+  return {
+    modules,
+    quoted,
+    scanned,
+    findings: scanned.filter((site) => site.text !== site.declared),
+  };
+};
+
+it("a comment in bin/, examples/ or scripts/ naming this package as an import specifier spells the name package.json declares", () => {
+  const scan = scanPackageSpecifiers(REPO_ROOT, {
+    trees: PAGE_ARM_DOMAIN.trees,
+  });
+
+  // Vacuity, in the alphabet the domain is written in: every tree resolved to
+  // modules the scan read, and the comments in them do quote specifier-shaped
+  // tokens, before any emptiness is read off them. A collector that stopped
+  // reading comments, or a charset that stopped admitting a quoted token,
+  // would report a clean surface over nothing.
+  for (const tree of PAGE_ARM_DOMAIN.trees) {
+    const prefix = `${tree}/`;
+    expect(
+      `${prefix} -> ${scan.modules.some((module) => module.startsWith(prefix))}`,
+    ).toBe(`${prefix} -> true`);
+  }
+  expect(scan.quoted.length).toBeGreaterThan(0);
+
+  // And the judged set is the narrowing that matters: the family filter reads
+  // the manifest's own name, so a scope or a rename that stopped matching it
+  // would empty the set while every tree still read. Each shipped example
+  // tells an adopter which specifier its host-repo swap writes, so each
+  // contributes one.
+  const citing = new Set(scan.scanned.map((site) => site.module));
+  for (const module of [
+    "examples/minimal-chain.ts",
+    "examples/cascade-chain.ts",
+    "examples/backlog-groomer-chain.ts",
+  ]) {
+    expect(`${module} -> ${citing.has(module)}`).toBe(`${module} -> true`);
+  }
+
+  // The verdict: an adopter types what these comments spell.
+  expectNoFindings(
+    scan.findings.map((site) => `${formatCitation(site)} -> ${site.declared}`),
+  );
 });
 
 it("every section a comment in bin/, examples/, scripts/ or .flume/chain.ts cites is a section its page still carries", () => {

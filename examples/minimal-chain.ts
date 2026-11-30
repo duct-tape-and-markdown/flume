@@ -18,9 +18,10 @@
  * what would let a second physical engine into the process.
  *
  * Type imports come from `../src/index.ts` — the same public surface a
- * consumer sees as `import type { ... } from "flume"`. The path is relative
- * because this file lives inside the flume repo; in a host repo, swap
- * `../src/index.ts` for the bare specifier `"flume"`. See the trailing block.
+ * consumer sees as `import type { ... } from "@dtmd/flume"`. The path is
+ * relative because this file lives inside the flume repo; in a host repo,
+ * swap `../src/index.ts` for the bare specifier `"@dtmd/flume"`. See the
+ * trailing block.
  */
 
 import type { Chain, ChainFactory, Phase } from "../src/index.ts";
@@ -55,9 +56,10 @@ export default factory;
  *
  *   1. Copy this file to `<your-repo>/.flume/chain.ts`.
  *
- *   2. Replace the `../src/index.ts` import with the bare specifier:
- *
- *          import type { Chain, ChainFactory, Phase } from "flume";
+ *   2. Point the import statement above at the bare specifier
+ *      `"@dtmd/flume"`, leaving its `import type` clause exactly as this
+ *      file spells it — the clause is the file's, and a second copy here
+ *      would only go stale against it.
  *
  *   3. Author `.flume/prompts/notes.md` — the agent prompt template. `{{KEY}}`
  *      placeholders are substituted from `Phase.promptArgs` at tick time;
