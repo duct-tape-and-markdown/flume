@@ -1,0 +1,31 @@
+{
+  "tag": "EVERY-CREDITED-MECHANISM-IS-THE-ONE-HOLDING-IT-IN-THE-HARNESS-PACKAGE",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/entryExtension.ts",
+        "description": "the four `contractTouching` warrants crediting `handoff.ts` (:5, :214, :384, :393)"
+      },
+      {
+        "path": "harness/prompts.ts",
+        "description": "the span-key fence credited to the prompt file's own quoting (:347), and `protocolLine`'s value called a span the prompts spelled (:581)"
+      },
+      {
+        "path": "harness/planState.ts",
+        "description": "`DrainedRun`'s bare-string arm credited to a lane whose reader never ran (:105)"
+      },
+      {
+        "path": "harness/provisioning.ts",
+        "description": "`refuseUnreadableTree`'s warrant for probing the checkout, which answers for the commit a worktree is cut from (:105)"
+      }
+    ]
+  },
+  "summary": "eight warrants in harness/ credit a mechanism that is not the one holding the decision, so the next reader re-derives from a sentence the code refutes",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "acceptance": "each of the eight sites names the mechanism that actually holds its decision — the reader, the fence, the writer, the tree a probe reads — and every decision those sites warrant is unchanged",
+  "notes": "Fourth body of this family since it last filed (9035725b, 35c0408d, dba2f30e, 1754fa37 — counted off every `plan:` body; two slices ran separate counts on producer/mechanism, one family by their own cites to 7f17850a). Behavior-free. The holders: `stopAfterContractTouchingShip` (`harness/contractStop.ts:97`); `shellWord` (`src/shellWord.ts`), not the prompt file's double fence (56213201); `renderStamp` (`harness/ciLane.ts:362`); `setupWorktree`'s per-tree refusal (`src/setupWorktree.ts:118`)."
+}
