@@ -103,14 +103,22 @@ export function provisioning(
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
  * The tree probed is the repository root, or a declared directory resolved
- * against it, because that checkout is the only one that exists at load: a
- * worktree is cut from a commit of it, so the lockfile a provisioned tree
- * will hold is the one committed here. Which settles the declared directory
- * the repository root does not hold: no lockfile stands in an absent
- * directory, so it is refused on this same probe, and the refusal is the
- * right answer rather than a near miss — a worktree cut from this commit
- * will not hold that directory either, and the install there would fail per
- * tree.
+ * against it, because that checkout is the only one that exists at load. It
+ * stands in for the trees the package provisions rather than answering for
+ * them: each of those is a checkout of its own — a wave's worktree, a plan
+ * slice's, the base the runner plants — and each is probed where it is
+ * installed, the installer refusing in the tree it was handed when that tree
+ * holds no lockfile it reads (`setupWorktree`, `src/setupWorktree.ts`). Which
+ * is what makes a proxy sound here: all this probe moves is when the report
+ * arrives, and nothing but a tree's own read decides that tree.
+ *
+ * A declared directory the repository root does not hold is refused on this
+ * same probe, because no lockfile stands in an absent directory and the probe
+ * cannot tell that from a directory holding none. Refusing is the answer
+ * rather than reading past an input that did not resolve
+ * (`.claude/rules/engineering.md`, *Loud or nothing*): the `fix` this site is
+ * handed names the declaration that would replace the installer there, and
+ * the message names the lockfiles as the other way out.
  *
  * Which lockfiles those are is the engine's fact, asked rather than spelled
  * (`installPlan`, `src/setupWorktree.ts`), so this refusal cannot come to

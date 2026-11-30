@@ -278,7 +278,7 @@ export function sharedPromptArgs(
     PROTOCOL: protocolPath(stateRoot),
     /**
      * That same page as the `<artifacts>` line every phase's prompt carries
-     * it on ({@link protocolLine}) — the one span all four spelled alike.
+     * it on ({@link protocolLine}) — the one line all four spelled alike.
      */
     PROTOCOL_LINE: protocolLine(stateRoot),
     /**
@@ -344,8 +344,11 @@ export type PlanSlicePromptArg = (typeof PLAN_SLICE_PROMPT_DATA_KEYS)[number];
  * which keys it is deliberately not neutralizing, and a key that ends up in
  * both lists is a defect something can read.
  *
- * What each value substitutes is quoted for `sh` at the composer, exactly as
- * the prompt file quoted it when the span lived there ({@link pendingNowBlock},
+ * What each value substitutes is quoted at the composer by the engine's own
+ * fence (`shellWord`, `src/shellWord.ts`), which is keyed to the `sh` a
+ * span's command reaches rather than to the host — and not by the double
+ * fence the prompt file carried while the span lived there, which leaves
+ * `$name` and a backtick live inside it ({@link pendingNowBlock},
  * {@link planStateBlock}).
  */
 export const PLAN_SLICE_PROMPT_SPAN_KEYS = [
@@ -578,8 +581,11 @@ function block(name: string, body: string): string {
 
 /**
  * Where the consumer's own conventions sit, as the `<artifacts>` line every
- * phase's prompt carries it on — the one span all four prompts spelled alike,
- * and the reason the line is composed here rather than in each of them.
+ * phase's prompt carries it on — the one line all four prompts spelled alike,
+ * and the reason it is composed here rather than in each of them. A label and
+ * a path, carrying no span: the key rides {@link SHARED_PROMPT_DATA_KEYS}, so
+ * a phase hands it to the engine as data and the renderer scans nothing in it
+ * for a command.
  *
  * The path itself stays a shared arg of its own: a prompt naming the page
  * mid-sentence wants the path without the label.

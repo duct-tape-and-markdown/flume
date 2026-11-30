@@ -102,10 +102,13 @@ const runName = z.string().min(1);
  * stamp holding the run alone can only say "a different run", so a red that
  * persists across runs wakes the slice again on failures it already filed.
  *
- * **A bare run identity is the same stamp with no titles.** Every artifact
- * written before this field carried a set spells it that way, and so does a
- * lane whose reader never ran — the log the forge withheld, a lane declaring
- * no reader. Read here rather than repaired by a migration, and read into
+ * **A bare run identity is the same stamp with no titles.** What spells it
+ * that way is the artifacts written before this field carried a set, and
+ * nothing a tick is asked for now: the window spells every stamp whole,
+ * titles included, and a lane whose reader never ran — the log the forge
+ * withheld, a lane declaring no reader — is handed the empty set to write
+ * rather than the bare identity (`renderStamp`, `harness/ciLane.ts`). So the
+ * arm is read here rather than repaired by a migration, and read into
  * the one shape every consumer of this field sees: a reader picking the
  * spelling apart at each call site is the second implementation this arm
  * exists to prevent.

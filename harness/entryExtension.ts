@@ -2,7 +2,8 @@
  * The entry extension the harness package declares (`spec/harness.md`, *The
  * entry extension*) — `summary`, `per`, `acceptance`, `tests[]`, `pins[]`,
  * `laneTests[]`, `notes`, with their caps and their hints, plus the optional
- * {@link CONTRACT_TOUCHING_FIELD} the package's default handoff acts on, the
+ * {@link CONTRACT_TOUCHING_FIELD} build's ship consult acts on
+ * (`stopAfterContractTouchingShip`, `harness/contractStop.ts`), the
  * optional interface an entry states when it changes what its callers call,
  * and the optional {@link GOAL_RANK_FIELD} a goal carries.
  *
@@ -211,11 +212,12 @@ export type LaneTest = z.output<typeof LaneTestsSchema>[number];
  * meets the class at all, since a merge to its trunk changes no code its
  * wave runs.
  *
- * One spelling, two readers: the field declared below, and `handoff.ts`
- * reading it back off a shipped entry's reported extension. A string literal
- * at the reader would be a second copy of this declaration's key, kept in
- * sync by discipline (`.claude/rules/engineering.md`, *Derived state is
- * computed, never restated beside its source*).
+ * One spelling, two readers: the field declared below, and
+ * `stopAfterContractTouchingShip` (`harness/contractStop.ts`) reading it back
+ * off the entries the span it answers for is shipping. A string literal at
+ * the reader would be a second copy of this declaration's key, kept in sync
+ * by discipline (`.claude/rules/engineering.md`, *Derived state is computed,
+ * never restated beside its source*).
  */
 export const CONTRACT_TOUCHING_FIELD = "contractTouching";
 
@@ -380,9 +382,10 @@ function packageFields(context: ExtensionContext) {
       hint: `"≤${ENTRY_CAPS.notes} chars; optional context not in the spec"`,
     },
     /**
-     * The risk flag the package's default handoff acts on: shipping a marked
-     * entry ends the run (`harness/handoff.ts`), because a run meeting its own
-     * changed contract mid-flight is the livelock `spec/loop.md` documents.
+     * The risk flag build's ship consult acts on: shipping a marked entry
+     * ends the run (`stopAfterContractTouchingShip`,
+     * `harness/contractStop.ts`), because a run meeting its own changed
+     * contract mid-flight is the livelock `spec/loop.md` documents.
      * Every class {@link CONTRACT_TOUCHING_FIELD} names arms it, and the hint
      * carries all of them, because nothing but a plan tick's judgment sets
      * this field and the hint is where that tick reads the rule — the
@@ -390,8 +393,8 @@ function packageFields(context: ExtensionContext) {
      * leave an ordinary change unmarked.
      *
      * Optional and unset by default, so a consumer whose plan never marks an
-     * entry never meets the stop. Nothing reads the value but that handoff, so
-     * nothing beyond the boolean is enforced on it.
+     * entry never meets the stop. Nothing reads the value but that consult,
+     * so nothing beyond the boolean is enforced on it.
      */
     [CONTRACT_TOUCHING_FIELD]: {
       schema: z.boolean().optional(),
