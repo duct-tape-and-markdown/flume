@@ -1,7 +1,0 @@
-# `--setting-sources project` does not keep the operator's user memory out of a tick
-
-**Observed.** Claude Code 2.1.332, in this repo: `claude -p "Reply with the single word ok." --setting-sources project --settings <tap>` with an `InstructionsLoaded` hook recorded `~/.claude/CLAUDE.md` loading at session_start, beside the project's CLAUDE.md and rules. The flag selects settings sources; user memory loads regardless. temper-prod reproduced the same thing independently in ~/repos/temper.
-
-**Contract it breaks.** `spec/chain.md`, *The agent seam*: "A tick loads only the configuration the chain hands it", and the operator's own instructions are "input the repository cannot see". The `inheritUserSettings` doc comment on the claudeCode adapter, `spec/harness.md` (the `agents` row) and `docs/MIGRATING-0.22.md` §4 all claim that the default keeps user instructions out. It doesn't. Live consequence: every tick reads the operator's user-level authority section ("decide and land … rulings, including parked open questions"), which collides with plan's restraint and build's never-rule.
-
-**Probe toward a fix (not a ruling).** The same run with `{"claudeMdExcludes": ["<home>/.claude/CLAUDE.md"]}` in the `--settings` file dropped the user file; the project files still loaded. An adapter-passed settings file applies under `--setting-sources project` (spec/chain.md already says so). Still unprobed: user rules under `~/.claude/rules/`, and whether a glob form is portable to win32.
