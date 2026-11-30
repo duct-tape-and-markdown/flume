@@ -1,0 +1,21 @@
+{
+  "tag": "THE-EXAMPLE-IMPORT-SCAN-CLASSIFIES-THE-ENGINE-BY-THE-DECLARED-PACKAGE-NAME",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/examples.test.ts",
+        "description": "the ENGINE classifier (:885), its doc comment (:884), and the inline fixture chain's two bare spellings (:940, :946)"
+      }
+    ]
+  },
+  "summary": "the example import scan classifies the engine by a restated package name, and the wrong one, so a value import spelled as the declared name is skipped rather than caught",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Derived state is computed, never restated beside its source"
+  },
+  "acceptance": "the classifier reads the specifier off `package.json`'s declared name instead of a literal, the inline fixture chain spells that name, and an engine value import spelled that way is classified rather than skipped",
+  "notes": "The note called the hole loud; one arm is silent — the per-file vacuity pin proves only that >=1 engine import was classified, so a chain carrying a relative `import type` beside a value import from the scoped name reads green (:916, :953). No tests[]: the whole diff is the file carrying them, so the base run rebuilds the fix at the base; a new helper module is attempt 1's base-uncollected wall. Widening the shipped comment scan's trees buys nothing — both sites are code, not comments."
+}
