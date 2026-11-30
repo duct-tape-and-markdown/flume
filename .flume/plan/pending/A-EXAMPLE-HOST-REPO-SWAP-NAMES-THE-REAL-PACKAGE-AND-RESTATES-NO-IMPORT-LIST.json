@@ -38,7 +38,7 @@
   ],
   "pins": [],
   "laneTests": [],
-  "notes": "Sites, all `\"flume\"`: minimal-chain.ts:21,23,60; cascade-chain.ts:18,20,786,798; backlog-groomer-chain.ts:26,392. README.md:117, smoke-install.mjs's SUBPATH_PROBE and init.ts's dependency line all spell `@dtmd/flume`. Cascade's block lists 6 of its 10 imported types, backlog-groomer's 5 of 7: drop the restated list rather than re-sync it. The scan arm lands where the base already loads, or the tests[] line is unjudgeable.",
+  "notes": "Sites, all `\"flume\"`: minimal-chain.ts:21,23,60; cascade-chain.ts:18,20,786,798; backlog-groomer-chain.ts:26,392; package.json declares `@dtmd/flume`. Cascade lists 6 of its 10 imported types, backlog-groomer 5 of 7: drop the restated list, never re-sync it. Attempt 1 (f7907136) put the scan behind a new helper module the carrying file imports, so the base collected nothing and the line went unjudged: the arm resolves through exports the base already holds.",
   "observedFiles": [
     ".flume/plan/notes/A-EXAMPLE-HOST-REPO-SWAP-NAMES-THE-REAL-PACKAGE-AND-RESTATES-NO-IMPORT-LIST.md",
     "examples/backlog-groomer-chain.ts",
