@@ -6,8 +6,9 @@ An autonomous phase (plan, build) is a derived layer: its pushback is
 interactive session is the design counterpart, and its failure mode is the
 opposite one, **deference**. How the session argues the design, and what it
 decides without asking, is the operator's user-level posture
-(`~/.claude/CLAUDE.md`), which ticks never load; this page holds the bars that
-bind both actors.
+(`~/.claude/CLAUDE.md`). That posture is the interactive session's alone: an
+autonomous phase takes no authority from it, even where a tick happens to load
+it. This page holds the bars that bind both actors.
 
 ## Challenge gaps, never paper over them
 
