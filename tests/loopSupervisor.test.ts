@@ -24,7 +24,11 @@ import type {
   SuperviseResult,
   TickChildRequest,
 } from "../src/loopSupervisor.ts";
-import { EX_MOUNT_DEAD, EX_TERMINAL_MISCONFIG } from "../src/exitCodes.ts";
+import {
+  EX_IOERR,
+  EX_MOUNT_DEAD,
+  EX_TERMINAL_MISCONFIG,
+} from "../src/exitCodes.ts";
 import { entryFileName } from "../src/PendingSchema.ts";
 import type { Logger } from "../src/log.ts";
 import type {
@@ -531,6 +535,83 @@ describe("superviseLoop — process-per-tick supervisor", () => {
     for (const line of res.erroredTicks) {
       expect(line).toContain("exited 1");
     }
+  });
+
+  /**
+   * The verdictless leg's complement, and the producer that reaches it: a
+   * `flume tick` whose per-phase verdict record landed and whose append to
+   * the verdict history then refused exits `EX_IOERR` (74) past a verdict
+   * naming no failure of its own — the tick's work is on the tip and only
+   * the recording of it failed (`spec/loop.md`, *Exit codes — the run never
+   * lies to CI*). Nothing in that record is a failure, so neither the
+   * verdict's errored formula nor the `exit`-stage record counts the tick,
+   * and this count is the whole of what keeps the run off a green exit.
+   */
+  it("a child exiting non-zero with a verdict that names no failure of its own is counted as an errored tick", async () => {
+    const baton = new Baton(join(fx.repo, ".flume"));
+    baton.wake("build");
+
+    const planted: TickVerdict[] = [];
+    const runTick = async ({
+      phase,
+      tickId,
+    }: TickChildRequest): Promise<{ exitCode: number | null }> => {
+      // The record `writeTickVerdict` (`src/tickVerdict.ts`) has already put
+      // at the phase's path when its history append refuses: committed, no
+      // stage failure of any kind, nothing the no-commit taxonomy names.
+      planted.push(
+        await plant({
+          phase,
+          tickId,
+          committed: true,
+          summary: "build: committed — recording the verdict is what failed",
+        }),
+      );
+      baton.sleep("build");
+      return { exitCode: EX_IOERR };
+    };
+
+    const res = await superviseLoop({
+      repoRoot: fx.repo,
+      tickBudget: 5,
+      runTick,
+      log: silent,
+    });
+
+    // Non-vacuity: a verdict was on disk for the leg's condition to read,
+    // and it named no failure at any stage of the engine's own roster — so
+    // a stage added to `FAILURE_STAGES` cannot slip a failure into this
+    // case's record and leave the count another leg's.
+    expect(planted).toHaveLength(1);
+    const [record] = planted;
+    if (!record) throw new Error("the stub planted no verdict to read");
+    expect(record.committed).toBe(true);
+    expect(record.noCommit).toBeUndefined();
+    const recordStageLists: Record<FailureStage, readonly unknown[]> = {
+      provision: record.provisionFailures ?? [],
+      render: record.renderFailures ?? [],
+      merge: record.mergeFailures ?? [],
+      gate: record.gateFailures ?? [],
+      ship: record.shipFailures ?? [],
+      platform: record.platformFailures ?? [],
+      // The one stage no verdict carries a list for: its evidence is a
+      // verdict that was never written, which is this case's opposite arm.
+      exit: [],
+    };
+    for (const stage of FAILURE_STAGES) {
+      expect(recordStageLists[stage]).toEqual([]);
+    }
+    expect(res.ticks).toBe(1);
+    expect(res.hibernated).toBe(true);
+    expect(res.shippedTags).toEqual([]);
+    // One line, and it is this leg's spelling rather than the verdictless
+    // arm's "with no verdict written to disk" — proof the read answered.
+    expect(res.erroredTicks).toHaveLength(1);
+    expect(res.erroredTicks[0]).toContain("exited 74");
+    expect(res.erroredTicks[0]).toContain("naming no failure of its own");
+    // Why the count exists: the run shipped nothing and its one tick
+    // refused, so `flume loop` must not exit green.
+    expect(loopExitCode(res)).toBe(1);
   });
 
   it("fail-fasts on a child's 78: stops after one tick, names the orphaned phases, leaves the flags", async () => {

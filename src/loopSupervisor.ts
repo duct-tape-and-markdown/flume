@@ -1219,11 +1219,18 @@ export async function superviseLoop(
       // The verdictless case is already counted, at the `exitFailures`
       // composition above. What is left here is its complement: a non-zero
       // exit that *did* leave a verdict, which composed no `exit`-stage
-      // record and so reached neither the accounting nor that count. Not
-      // reachable today — every verdict-errored path exits 0 via
-      // `tickExitCode` — and the line says what is true of it, that the
-      // verdict named no failure of its own, rather than that nothing was
-      // written.
+      // record and so reached neither the accounting nor that count. The
+      // producer is `flume tick`'s `EX_IOERR` (`src/exitCodes.ts`): the
+      // per-phase verdict record lands before the append to the verdict
+      // history is attempted, so a history that is present and unreadable
+      // (`VerdictHistoryUnreadableError`, `src/tickVerdict.ts`) exits 74
+      // past a record whose every stage list is empty — the tick's work is
+      // on the tip and only the recording of it failed. So the verdict's
+      // own errored formula above counts nothing, `exitFailures` is empty,
+      // and this line is the whole of what keeps such a run off a green
+      // exit (`spec/loop.md`, *Exit codes — the run never lies to CI*). It
+      // says what is true of that child, that the verdict named no failure
+      // of its own, rather than that nothing was written.
       if (!countedAsErrored && exitFailures.length === 0) {
         erroredTicks.push(
           `${child.phase} tick process exited ${exitCode}, ` +
