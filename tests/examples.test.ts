@@ -881,8 +881,31 @@ describe("examples/prompts — the spans read the injected state root", () => {
  * went unused, so the loaded module graph cannot tell the two apart.
  */
 describe("example chains — the engine arrives on the api, never through a value import", () => {
-  /** `"flume"` and every relative spelling of the in-repo public entry. */
-  const ENGINE = /^(?:flume|(?:\.\.?\/)+src\/index\.ts)$/;
+  /**
+   * The name `package.json` declares, read off the manifest rather than
+   * restated here (`.claude/rules/engineering.md`, *Derived state is computed,
+   * never restated beside its source*): a literal is a second copy of the
+   * published name, and a classifier holding a stale one skips the very
+   * import it exists to catch.
+   */
+  const PACKAGE_NAME = (() => {
+    const manifest = JSON.parse(
+      readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"),
+    ) as { readonly name?: string };
+    if (manifest.name === undefined) {
+      throw new Error("package.json declares no name");
+    }
+    return manifest.name;
+  })();
+
+  /**
+   * The declared name — the only engine specifier a consumer's own chain can
+   * write — and every relative spelling of the in-repo public entry, which is
+   * how a chain shipped inside this repo reaches the same module.
+   */
+  const ENGINE = new RegExp(
+    `^(?:${PACKAGE_NAME.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}|(?:\\.\\.?\\/)+src\\/index\\.ts)$`,
+  );
 
   /**
    * Every `import <clause> from "<spec>"` the module states, off the code the
@@ -931,19 +954,21 @@ describe("example chains — the engine arrives on the api, never through a valu
     expect(valueImports).toEqual([]);
   });
 
-  // The strip's own case, on a chain shaped like the ones above: a fence glob
+  // The strip's own case, on a chain shaped like a consumer's: a fence glob
   // spelling `/*`, a value import below it, and a doc comment whose terminator
   // a text-matched strip closed its phantom block at — swallowing the import
-  // the case above exists to catch.
+  // the case above exists to catch. Both imports carry the declared name, so
+  // this also drives the arm the shipped chains never reach: a consumer writes
+  // the package name, not a relative path into `src/`.
   it("the example-chain import scan reads a value import placed below a writable-path glob", () => {
     const chain = [
-      'import type { Chain } from "flume";',
+      `import type { Chain } from "${PACKAGE_NAME}";`,
       "",
       "const build = {",
       '  writablePaths: ["src/**"],',
       "};",
       "",
-      'import { Baton } from "flume";',
+      `import { Baton } from "${PACKAGE_NAME}";`,
       "",
       "/** The terminator the phantom block closed at. */",
       "export default build;",
