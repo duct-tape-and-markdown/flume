@@ -1,0 +1,34 @@
+{
+  "tag": "A-EXAMPLE-HOST-REPO-SWAP-NAMES-THE-REAL-PACKAGE-AND-RESTATES-NO-IMPORT-LIST",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "examples/minimal-chain.ts",
+        "description": "the header's specifier claim and the host-repo swap block"
+      },
+      {
+        "path": "examples/cascade-chain.ts",
+        "description": "the same two sites; its swap block also restates the type list"
+      },
+      {
+        "path": "examples/backlog-groomer-chain.ts",
+        "description": "the same two sites; the same restated list"
+      },
+      {
+        "path": "tests/commentCitations.test.ts",
+        "description": "the bin/examples/scripts scan, which resolves page names and sections and no module specifier"
+      }
+    ]
+  },
+  "summary": "all three shipped examples tell an adopter to import from \"flume\"; the package is @dtmd/flume, and two restate an import list their own file has outgrown",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Derived state is computed, never restated beside its source"
+  },
+  "acceptance": "an adopter following any shipped example's host-repo swap writes an import that resolves: the specifier is the name package.json declares, and no swap block restates its file's own type list",
+  "tests": [
+    "a comment in bin/, examples/ or scripts/ naming this package as an import specifier spells the name package.json declares"
+  ],
+  "notes": "Sites, all `\"flume\"`: minimal-chain.ts:21,23,60; cascade-chain.ts:18,20,786,798; backlog-groomer-chain.ts:26,392. README.md:117, smoke-install.mjs's SUBPATH_PROBE and init.ts's dependency line all spell `@dtmd/flume`. Cascade's block lists 6 of its 10 imported types, backlog-groomer's 5 of 7: drop the restated list rather than re-sync it. The scan arm lands where the base already loads, or the tests[] line is unjudgeable."
+}

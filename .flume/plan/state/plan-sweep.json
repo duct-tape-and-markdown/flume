@@ -1,5 +1,42 @@
 {
   "sweptThrough": "ca4e32cb1f7667b897da7eba49095ac476a1242d",
-  "rotation": { "kind": "closed" },
-  "retiredThrough": "ca4e32cb1f7667b897da7eba49095ac476a1242d"
+  "rotation": {
+    "kind": "open",
+    "covered": [
+      "bin/execEntry.js",
+      "bin/flume",
+      "bin/flume-harness.js",
+      "bin/flume.js",
+      "examples/backlog-groomer-chain.ts",
+      "examples/cascade-chain.ts",
+      "examples/minimal-chain.ts",
+      "examples/prompts/backlog-groomer.md",
+      "examples/prompts/build.md",
+      "examples/prompts/plan.md",
+      "harness/cliHelp.ts",
+      "harness/cursorWindow.ts",
+      "harness/deriveWindow.ts",
+      "harness/dirListing.ts",
+      "harness/exec.ts",
+      "harness/gitRange.ts",
+      "harness/inboxWindow.ts",
+      "harness/layout.ts",
+      "harness/planState.ts",
+      "harness/questions.ts",
+      "harness/records.ts",
+      "harness/refusal.ts",
+      "harness/sliceWindow.ts",
+      "harness/sweepWindow.ts",
+      "harness/windows.ts",
+      "scripts/build-changelog.mjs",
+      "scripts/directInvocation.mjs",
+      "scripts/pack-harness-assets.mjs",
+      "scripts/smoke-install.mjs",
+      "src/exitCauses.ts",
+      "src/exitCodes.ts",
+      "src/fsProbe.ts",
+      "src/log.ts"
+    ]
+  },
+  "retiredThrough": "4eac9eb3c4140f8ceb2864759d86b3410107479b"
 }
