@@ -3,7 +3,8 @@
  * Flume Phases. The spec corpus is a human maintenance surface, so the chain
  * itself is the machine phases that derive from it:
  *
- *   - plan-inbox: routes the findings under `.flume/inbox/` (singleton).
+ *   - plan-inbox: routes the findings under the state root's `inbox/`
+ *     (singleton).
  *   - plan-derive: re-derives the pending queue + state.md from the spec corpus
  *     + src (singleton).
  *   - build: ships pending entries to the trunk (fanout).
@@ -504,7 +505,8 @@ const factory: ChainFactory = (api) => {
       "tsconfig.json",
       "eslint.config.mjs",
       ".gitignore",
-      // NOTE: build does not touch .flume/plan/pending/. The harness writes
+      // NOTE: build does not touch the ledger under the state root
+      // (`plan/pending/`, at the offset `stateRoot` holds). The harness writes
       // a separate commit post-merge that `git rm`s the shipped entries' files.
       // One file per entry is what lets N fanout worktrees merge at all.
     ],
@@ -661,16 +663,26 @@ const factory: ChainFactory = (api) => {
     return readdirSync(namespacedJoin(dir)).some((f) => f.endsWith(".md"));
   }
 
+  /**
+   * The two jobs. Every state-root path either slice *states* — the
+   * `description` the operator reads in `flume status` and the `job` the
+   * prompt renders — is rooted at `stateRoot`, the same offset the fence
+   * below is built from. A literal `.flume/` here would aim the agent at a
+   * directory outside the fence the moment `FLUME_DIR` moves the root: the
+   * paths it was told to write revert, and the ones it was fenced for are
+   * never named (`.claude/rules/engineering.md`, *Derived state is computed,
+   * never restated beside its source*).
+   */
   const SLICES: PlanSlice[] = [
     {
       name: INBOX,
-      description: "Route every finding in .flume/inbox/ to an entry, a question, or accepted debt.",
-      job: "Drain `.flume/inbox/`. Route each finding to a pending entry, an open question, or an accepted-debt line in the commit body — then delete the file it arrived in.",
+      description: `Route every finding in ${stateRoot}/inbox/ to an entry, a question, or accepted debt.`,
+      job: `Drain \`${stateRoot}/inbox/\`. Route each finding to a pending entry, an open question, or an accepted-debt line in the commit body — then delete the file it arrived in.`,
       live: ({ flumeDir }) => inboxPending(flumeDir),
     },
     {
       name: DERIVE,
-      description: "Re-derive .flume/plan/pending/ + state.md from disk.",
+      description: `Re-derive ${stateRoot}/plan/pending/ + state.md from disk.`,
       job: "Re-derive the plan artifacts from current disk reality. Reconcile every entry against the spec section its `per` names, file what the spec states and the code does not, and rewrite state.md from scratch.",
       live: ({ pickable }) => !pickable,
     },

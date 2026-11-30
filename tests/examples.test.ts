@@ -228,6 +228,61 @@ describe("cascade-chain.ts — the plan fence roots at the reported state root",
     expect(moved).toContain("state/alpha/plan/pending/*.json");
   });
 
+  /**
+   * The same claim one surface over: what a slice *says* has to land inside
+   * the fence it is handed. A `description` the operator reads and a `job`
+   * the prompt renders both name the directories the slice writes, so a
+   * literal `.flume/` there aims the agent at paths the fence above no longer
+   * covers — its commit reverts for writing outside the glob, and nothing in
+   * its prompt ever named the directory it was fenced for.
+   */
+  it("the cascade chain's plan slice prompt material follows a relocated state root", () => {
+    /**
+     * Every string a plan slice states a state-root path in, for a cascade
+     * built from this root: the phase `description`, and the slice job its
+     * real `promptArgs` renders into the shared prompt.
+     */
+    function planMaterial(flumeDir: string): string[] {
+      const { chain } = cascadeFactory(
+        buildFlumeApi({ ...EXAMPLE_PATHS, flumeDir }),
+      );
+      return chain.phases
+        .filter((p) => p.name !== "build")
+        .flatMap((p) => {
+          expect(
+            p.promptArgs,
+            `${p.name} declares promptArgs`,
+          ).toBeTypeOf("function");
+          const job = p.promptArgs!({
+            cwd: EXAMPLE_PATHS.repoRoot,
+            flumeDir,
+          }).SLICE_JOB;
+          expect(job, `${p.name} renders SLICE_JOB`).toBeTypeOf("string");
+          return [p.description, job!];
+        });
+    }
+
+    // The default root first. Vacuity pin (.claude/rules/engineering.md, *A
+    // green verdict is proven non-vacuous*): the mapping below is satisfied
+    // by material that names no state-root path at all, so the material has
+    // to exist and be rooted at the literal before the move means anything.
+    const at = planMaterial(join(EXAMPLE_PATHS.repoRoot, ".flume"));
+    expect(at.length).toBeGreaterThan(0);
+    expect(at.every((s) => s.length > 0)).toBe(true);
+    expect(at.filter((s) => s.includes(".flume/")).length).toBeGreaterThan(1);
+
+    // The same chain under a state root relocated inside the repo: every
+    // path the slices state moves with the root, and nothing is left behind
+    // pointing at the literal.
+    const moved = planMaterial(join(EXAMPLE_PATHS.repoRoot, "state", "alpha"));
+    expect(moved).toEqual(at.map((s) => s.replaceAll(".flume/", "state/alpha/")));
+    expect(moved.filter((s) => s.includes(".flume/"))).toEqual([]);
+    expect(moved.some((s) => s.includes("state/alpha/inbox/"))).toBe(true);
+    expect(moved.some((s) => s.includes("state/alpha/plan/pending/"))).toBe(
+      true,
+    );
+  });
+
   it("cascade refuses at chain load when its state root resolves outside the repository", () => {
     expect(() =>
       planFence(join(EXAMPLE_PATHS.repoRoot, "..", "flume-state-elsewhere")),
