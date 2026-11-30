@@ -178,7 +178,12 @@ build worktree, each plan slice's, and the base checkout your runner judges
 at — takes the engine's own lockfile-aware install at its root, so a
 repository committing no lockfile that installer reads while declaring no
 `setup` is refused at chain load, naming both fixes, rather than failing once
-per tree — and `flume-harness init` asks that same question of the
+per tree; a `setup` naming `directories` and no `restore` takes that same
+install in each of them, so it meets the same probe at load over every
+declared directory resolved against your checkout — one carrying no lockfile
+that installer reads, or one your repository does not carry at all, named
+with the lockfiles it was owed — and `flume-harness init` asks that same
+question of the
 repository it is adopting into, before it writes anything, so a tree the
 shipped installer cannot read is told at adoption that `setup` is what the
 declaration owes rather than meeting the refusal at its first chain load; the

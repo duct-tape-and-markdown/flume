@@ -1998,6 +1998,99 @@ it("a consumer with no lockfile and no declared setup is refused at chain load",
   }
 });
 
+it("a declared setup with no restore is refused at chain load where no declared directory carries a lockfile the installer reads", async () => {
+  const tree = await mkTempDir("flume-harness-chain-setup-no-lockfile-");
+  try {
+    const stateRoot = join(tree, STATE_ROOT);
+    await mkdir(stateRoot, { recursive: true });
+    await mkdir(join(tree, "app"), { recursive: true });
+    // The checkout's own root is installable, so what the refusals below
+    // read is the directory the declaration named rather than the tree each
+    // one is resolved against.
+    await writeFile(join(tree, LOCKFILE), "lockfileVersion: '9.0'\n");
+
+    const load =
+      (directories: string[]): (() => Chain) =>
+      () =>
+        harnessChain({
+          api: buildFlumeApi({
+            repoRoot: tree,
+            configDir: stateRoot,
+            flumeDir: stateRoot,
+          }),
+          declaration: { ...DECLARATION, setup: { directories } },
+        });
+
+    // Non-vacuity on the declaration: a `setup` naming directories and no
+    // `restore` is a shape this schema takes, and over a directory the
+    // installer can read it loads — so every refusal below is attributable
+    // to the directory it declares and not to the arm.
+    expect(
+      parseDeclaration({ ...DECLARATION, setup: { directories: ["."] } }).setup
+        ?.restore,
+    ).toBeUndefined();
+    expect(load(["."])).not.toThrow();
+
+    // Which lockfiles the declared directory was owed, read off the engine's
+    // own installer over it — it refuses before it spawns anything, so the
+    // set each refusal has to name is asked rather than spelled a second
+    // time here.
+    const owed = await api.setupWorktree(join(tree, "app")).then(
+      () => {
+        throw new Error(`the engine's installer provisioned ${join(tree, "app")}`);
+      },
+      (error: unknown) => (error as Error).message.match(/[\w-]+\.(?:yaml|json)/g) ?? [],
+    );
+    expect(owed.length).toBeGreaterThan(1);
+
+    const messageOf = (directories: string[]): string => {
+      try {
+        load(directories)();
+      } catch (error) {
+        return (error as Error).message;
+      }
+      return "";
+    };
+
+    // A directory the checkout holds with no lockfile in it, and one the
+    // checkout does not hold at all: the installer reads nothing in either,
+    // so each is refused at load — naming the directory as the declaration
+    // spelled it, the path it was resolved to, every lockfile that would
+    // have answered, and the `restore` that replaces the installer — rather
+    // than stranding every worktree in every wave hours in.
+    for (const directory of ["app", "absent"]) {
+      const message = messageOf([directory]);
+      expect({
+        directory,
+        declared: message.includes(`\`${directory}\``),
+        resolved: message.includes(join(tree, directory)),
+        lockfiles: owed.filter((lockfile) => message.includes(lockfile)),
+        setup: message.includes("`setup`"),
+        restore: message.includes("`restore`"),
+      }).toEqual({
+        directory,
+        declared: true,
+        resolved: true,
+        lockfiles: owed,
+        setup: true,
+        restore: true,
+      });
+    }
+
+    // Every declared directory, not the first: one that answers does not
+    // carry a sibling that does not.
+    expect(load([".", "app"])).toThrow();
+
+    // And the probe is the lockfile rather than the directory: one in place,
+    // the same load answers.
+    await writeFile(join(tree, "app", LOCKFILE), "lockfileVersion: '9.0'\n");
+    expect(load([".", "app"])).not.toThrow();
+  } finally {
+    await rm(tree, { recursive: true, force: true });
+  }
+});
+
+
 it("a declared setup gives every returned phase a setupWorktree hook that provisions its worktree", async () => {
   // A restore command rather than the engine's installer, so the case reads
   // provisioning off a marker the declaration itself named — a consumer

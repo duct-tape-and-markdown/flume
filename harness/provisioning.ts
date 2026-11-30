@@ -33,8 +33,12 @@ import { MAX_OUTPUT_BYTES } from "./exec.js";
  * setup declared at all the root itself gets the engine's installer — one
  * answer for every tree the package provisions, so a consumer that said
  * nothing has its build worktrees, its plan slices' worktrees and the base
- * checkout its runner judges at installed by the same rule
- * ({@link engineInstaller}).
+ * checkout its runner judges at installed by the same rule.
+ *
+ * Both arms that take that installer are refused at load where it cannot
+ * read this consumer's own tree — the root for silence, each declared
+ * directory for a `setup` that named no restore
+ * ({@link refuseUnreadableTree}).
  *
  * One reduction, two callers: {@link worktreeSetup} below and the runner
  * factory the chain hands it to (`chain.ts`). A second one built beside
@@ -53,8 +57,16 @@ export function provisioning(
   declaration: Declaration,
 ): (root: string) => Promise<void> {
   const setup = declaration.setup;
-  if (setup === undefined) return engineInstaller(api);
-  const install = installing(api, declaration, setup.restore);
+  if (setup === undefined) {
+    refuseUnreadableTree(
+      api.paths.repoRoot,
+      "this declaration names no `setup`, so every tree the package " +
+        "provisions takes the engine's lockfile-aware install at its root",
+      "declare a `setup` whose `restore` installs this tree",
+    );
+    return (root) => api.setupWorktree(root);
+  }
+  const install = installing(api, declaration, setup);
   const walk = async (root: string): Promise<void> => {
     for (const directory of setup.directories) {
       await install(resolve(root, directory));
@@ -72,10 +84,14 @@ export function provisioning(
 }
 
 /**
- * The engine's lockfile-aware installer at the root of whatever tree it is
- * handed — what a consumer that declared no `setup` provisions every tree
- * with, refused at load where this installer cannot read *this* consumer's
- * tree.
+ * The engine's lockfile-aware installer, refused where it cannot read the
+ * tree it would be run in — the one probe both arms that take it share: a
+ * declaration naming no `setup`, over the repository root, and a `setup`
+ * naming directories and no `restore`, over each declared directory.
+ * `taking` names the arm that took the installer and `fix` the declaration
+ * that would replace it; the lockfiles owed and the rest of the refusal are
+ * this one site's, so neither arm spells a set or a remedy of its own
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  *
  * Refused here rather than per tree, and at load rather than at the tick
  * that first needed a worktree, for the reason the declared shell's probe is
@@ -86,28 +102,30 @@ export function provisioning(
  * alternative to the same failure arriving once per tree, hours in
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
- * The tree probed is the repository root, which is the one tree that exists
- * at load: a worktree is cut from a commit of it, so the lockfile a
- * provisioned tree will hold is the one committed here. Which lockfiles
- * those are is the engine's fact, asked rather than spelled
+ * The tree probed is the repository root, or a declared directory resolved
+ * against it, because that checkout is the only one that exists at load: a
+ * worktree is cut from a commit of it, so the lockfile a provisioned tree
+ * will hold is the one committed here. Which settles the declared directory
+ * the repository root does not hold: no lockfile stands in an absent
+ * directory, so it is refused on this same probe, and the refusal is the
+ * right answer rather than a near miss — a worktree cut from this commit
+ * will not hold that directory either, and the install there would fail per
+ * tree.
+ *
+ * Which lockfiles those are is the engine's fact, asked rather than spelled
  * (`installPlan`, `src/setupWorktree.ts`), so this refusal cannot come to
  * name a set the installer no longer reads
  * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
  * never rediscovered*).
  */
-function engineInstaller(api: FlumeApi): (root: string) => Promise<void> {
-  const { install, lockfiles } = installPlan(api.paths.repoRoot);
-  if (install === undefined) {
-    throw new Error(
-      `this declaration names no \`setup\`, so every tree the package ` +
-        `provisions takes the engine's lockfile-aware install at its root, ` +
-        `and ${api.paths.repoRoot} carries no ${lockfiles.join(" or ")} ` +
-        `for it to read: declare a \`setup\` whose \`restore\` installs ` +
-        `this tree, or commit one of those lockfiles ` +
-        `(spec/harness.md, What a consumer declares)`,
-    );
-  }
-  return (root) => api.setupWorktree(root);
+function refuseUnreadableTree(dir: string, taking: string, fix: string): void {
+  const { install, lockfiles } = installPlan(dir);
+  if (install !== undefined) return;
+  throw new Error(
+    `${taking}, and ${dir} carries no ${lockfiles.join(" or ")} for it to ` +
+      `read: ${fix}, or commit one of those lockfiles ` +
+      `(spec/harness.md, What a consumer declares)`,
+  );
 }
 
 /**
@@ -150,9 +168,25 @@ function oneAtATime(): (job: () => Promise<void>) => Promise<void> {
 function installing(
   api: FlumeApi,
   declaration: Declaration,
-  restore: string | undefined,
+  setup: NonNullable<Declaration["setup"]>,
 ): (cwd: string) => Promise<void> {
-  if (restore === undefined) return (cwd) => api.setupWorktree(cwd);
+  const restore = setup.restore;
+  if (restore === undefined) {
+    // Every declared directory, against the one checkout that exists at
+    // load: a `setup` that named no restore took the engine's installer in
+    // each of them, and a directory with no lockfile it reads strands every
+    // worktree the same way silence does (`refuseUnreadableTree`).
+    for (const directory of setup.directories) {
+      refuseUnreadableTree(
+        resolve(api.paths.repoRoot, directory),
+        `this declaration's \`setup\` names \`${directory}\` and no ` +
+          `\`restore\`, so every tree the package provisions takes the ` +
+          `engine's lockfile-aware install in that directory`,
+        "give that `setup` a `restore` that installs it",
+      );
+    }
+    return (cwd) => api.setupWorktree(cwd);
+  }
   const shell = runnableShell(api, declaration.shell, `\`setup.restore\` "${restore}"`);
   return async (cwd) => {
     // The cap is this site's to state: a consumer's restore command is
@@ -175,7 +209,7 @@ function installing(
  *
  * Every tree, including one a consumer declared no `setup` for — what that
  * silence reduces to is the engine's installer at the root
- * ({@link engineInstaller}), which is the same answer the runner's base
+ * ({@link provisioning}), which is the same answer the runner's base
  * checkout takes, so one question has one answer rather than an install for
  * the tree the suite is judged in and no hook at all for the tree the work
  * is built in (`spec/harness.md`, *The runner interface*).
