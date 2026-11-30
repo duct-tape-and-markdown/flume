@@ -2,11 +2,15 @@
  * The `claude` CLI as an {@link Agent} — the one provider this tree ships.
  *
  * Everything here is Claude Code's own shape: the argv its flags spell, the
- * settings blob its budget hook is armed through, the rejection an aborted
- * invocation settles with, and the extraction that lifts its closing prose
- * out of a transcript. A second provider is a sibling module implementing
- * the same seam, not an edit here (`src/Agent.ts`).
+ * settings blob its budget hook and its memory exclusions are armed through,
+ * the rejection an aborted invocation settles with, and the extraction that
+ * lifts its closing prose out of a transcript. A second provider is a
+ * sibling module implementing the same seam, not an edit here
+ * (`src/Agent.ts`).
  */
+
+import { homedir } from "node:os";
+import { isAbsolute, join } from "node:path";
 
 import {
   assistantTurnText,
@@ -64,17 +68,21 @@ export interface ClaudeCodeOptions {
    */
   inheritUserMcp?: boolean;
   /**
-   * Load the operator's own Claude Code settings too. Default is `false`:
-   * `--setting-sources project` rides the argv, so a tick loads only the
-   * settings, instructions, rules and hooks the repository carries. A
-   * headless `claude -p` otherwise reads the invoking user's own settings
-   * sources as well — by-user runtime state a stateless tick excludes, and
-   * the operator's instructions, rules and hooks are input the repository
-   * cannot see, so a tick that read them would behave differently on two
-   * hosts off the same commit. Set to `true` to inherit anyway; the flag is
-   * then omitted. A settings file the adapter passes itself — the one a
-   * declared `budget` composes — applies either way, because `--settings` is
-   * not one of the sources this flag selects among.
+   * Load the operator's own Claude Code configuration too. Default is
+   * `false`, which takes two flags rather than one: `--setting-sources
+   * project` rides the argv, and the invocation's own settings carry
+   * `claudeMdExcludes` over the operator's configuration directory
+   * ({@link userMemoryExcludes}). So a tick loads only the settings,
+   * instructions, rules and hooks the repository carries. A headless
+   * `claude -p` otherwise reads the invoking user's own settings sources as
+   * well, and finds that user's memory a second way whatever the sources say
+   * — by-user runtime state a stateless tick excludes, and the operator's
+   * instructions, rules and hooks are input the repository cannot see, so a
+   * tick that read them would behave differently on two hosts off the same
+   * commit. Set to `true` to inherit anyway; the flag and the exclusions are
+   * then both omitted. A declared {@link ClaudeCodeOptions.budget} keeps its
+   * hook either way — the two halves reach the agent as one `--settings`
+   * value ({@link invocationSettings}).
    */
   inheritUserSettings?: boolean;
   /**
@@ -115,9 +123,14 @@ export interface ClaudeCodeOptions {
  * (`wordShimRetryWouldRewrite`, `src/spawnShim.ts`), read here exactly as
  * the detection already is; only the mechanics stay local, because a
  * streaming child is abandoned and re-run rather than re-awaited. The word
- * that reaches that predicate first is the `--settings` value a declared
- * `budget` composes — inline JSON whose every quote the re-parse eats
- * (`budgetSettings` below).
+ * that reaches that predicate first is the `--settings` value this adapter
+ * composes — inline JSON whose every quote the re-parse eats
+ * ({@link invocationSettings} below). A default invocation carries that word,
+ * so on win32 the two cannot both be had: a `claude` node reaches only
+ * through the shell is told so and refused, and the remedy is a binary node
+ * spawns directly — the native install rather than an npm `.cmd` shim — or
+ * `inheritUserSettings: true` on an agent declaring no `budget`, which gives
+ * up the exclusions to get the fallback.
  */
 export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
   const binary = opts.binary ?? "claude";
@@ -133,10 +146,8 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
   // Rendered once, as the agent is built: a declaration the hook cannot be
   // run on throws here, where a chain author is standing, rather than once
   // per tool call into a hook's stderr.
-  const budgetArgs =
-    opts.budget === undefined
-      ? []
-      : ["--settings", budgetSettings(opts.budget)];
+  const budgetHooks =
+    opts.budget === undefined ? undefined : budgetHookSettings(opts.budget);
 
   return {
     name: "claude-code",
@@ -151,6 +162,13 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
       extraEnv,
     }) {
       return new Promise((resolve, reject) => {
+        // The env the child will run under, which is where the exclusions
+        // below read the operator's configuration directory from: a chain
+        // that moved it for this invocation (`AgentInvocation.extraEnv`,
+        // `src/Agent.ts`) moved it for the memory lookup too, so one merge
+        // serves the spawn and the settings rather than two readings that
+        // can disagree.
+        const childEnv = { ...process.env, ...extraEnv };
         const args = [
           "-p",
           ...formatArgs,
@@ -158,7 +176,10 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
           ...(inheritUserMcp ? [] : ["--strict-mcp-config"]),
           ...(inheritUserSettings ? [] : ["--setting-sources", "project"]),
           ...(opts.model !== undefined ? ["--model", opts.model] : []),
-          ...budgetArgs,
+          ...invocationSettings(
+            inheritUserSettings ? undefined : userMemoryExcludes(childEnv),
+            budgetHooks,
+          ),
           ...extra,
         ];
 
@@ -176,7 +197,7 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
             cwd,
             stdio: ["pipe", "pipe", "pipe"],
             ...(useShell ? { shell: true } : {}),
-            ...(extraEnv ? { env: { ...process.env, ...extraEnv } } : {}),
+            ...(extraEnv ? { env: childEnv } : {}),
           });
 
           let stdout = "";
@@ -328,8 +349,16 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
 }
 
 /**
- * The chain's budget declaration as one invocation's own settings, for the
- * provider's `--settings` flag.
+ * Everything this invocation declares to the provider as settings of its
+ * own, as the `--settings` word — or no word at all, where the chain
+ * declared neither half.
+ *
+ * One word for both halves, because the flag is one value: a second
+ * `--settings` replaces the first rather than merging with it — probed on
+ * Claude Code 2.1.332, where an exclusion passed ahead of a second `settings`
+ * word stopped applying — so the memory exclusions and a declared budget's
+ * hook are composed here or one of them is silently the only one that
+ * arrives.
  *
  * Inline JSON rather than a settings file: the flag takes either, and a
  * value that never lands on disk cannot be read by a second invocation, left
@@ -343,12 +372,80 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
  * command in, which is not that shell. An invocation whose spawn needs the
  * shim fallback is told it cannot have both (`shimRetryRefusal`,
  * `src/spawnShim.ts`), and the remedy is a binary node can spawn directly or
- * a chain that declares no budget on this agent. The hook runs after every tool call — `"*"` is the matcher that
- * says so — and what it does with each one is the hook's own
- * (`budgetLineDue`, `src/budgetHook.ts`).
+ * an agent that inherits the operator's settings and declares no budget —
+ * the one shape that puts no word here.
  */
-function budgetSettings(budget: BudgetDeclaration): string {
-  return JSON.stringify({
+function invocationSettings(
+  claudeMdExcludes: string[] | undefined,
+  hooks: BudgetHookSettings | undefined,
+): string[] {
+  const settings = {
+    ...(claudeMdExcludes === undefined ? {} : { claudeMdExcludes }),
+    ...(hooks ?? {}),
+  };
+  if (Object.keys(settings).length === 0) return [];
+  return ["--settings", JSON.stringify(settings)];
+}
+
+/**
+ * The operator's own Claude Code configuration directories, as the
+ * `claudeMdExcludes` globs that keep every CLAUDE.md and rules page under
+ * them out of a default tick.
+ *
+ * `--setting-sources project` is not enough on its own, and this is why.
+ * That flag selects *settings sources*, and the operator's memory file is
+ * reachable a second way: the provider walks every ancestor directory of the
+ * invocation's cwd and loads `<dir>/.claude/CLAUDE.md` and
+ * `<dir>/.claude/rules/*.md` as **project** memory, which no source
+ * selection gates. A worktree anywhere under the operator's home therefore
+ * reads `~/.claude/CLAUDE.md` labelled as the repository's own instructions.
+ * Probed on Claude Code 2.1.332 (linux): under `--setting-sources project` a
+ * cwd outside that tree loads none of it and a cwd inside loads all of it,
+ * and `claudeMdExcludes` over the directory drops the memory file and the
+ * rules pages together while the repository's own CLAUDE.md and
+ * `.claude/rules/*.md` stay. The key is matched by picomatch against
+ * absolute paths with `\` folded to `/`, and applies to exactly the User,
+ * Project and Local memory types — the three a tick must not inherit, where
+ * an organization's managed memory is not excludable and is not by-user
+ * state either.
+ *
+ * Two directories, because two things can be true at once. `<home>/.claude`
+ * is what the ancestor walk finds, whatever the configuration directory is
+ * set to; `CLAUDE_CONFIG_DIR` is where the operator's own memory lives when
+ * it is set, which is the provider's own resolution of the directory
+ * (`${CLAUDE_CONFIG_DIR:-$HOME/.claude}`, same version). A relative or empty
+ * value is read as unset: by the provider's own warning over one, the
+ * directory is then worked out from each of the current, launch and home
+ * folders in turn, so there is no one path to exclude — and a pattern built
+ * from the wrong one would exclude the repository's own memory instead of
+ * the operator's, which a relative `.` reaches in one step. The home default still rides, so what is given
+ * up in that configuration is the exclusion of a relocated directory, never
+ * the repository's instructions.
+ */
+function userMemoryExcludes(env: NodeJS.ProcessEnv): string[] {
+  const declared = env.CLAUDE_CONFIG_DIR;
+  const dirs = [
+    join(homedir(), ".claude"),
+    ...(declared !== undefined && isAbsolute(declared) ? [declared] : []),
+  ];
+  // Folded exactly as the provider folds the candidate it matches — `\` to
+  // `/`, which `join` and a declared value both produce on win32 — and any
+  // trailing separator dropped, which would otherwise leave `//**` in the
+  // pattern and match nothing.
+  const globs = dirs.map(
+    (dir) => `${dir.replaceAll("\\", "/").replace(/\/+$/, "")}/**`,
+  );
+  return [...new Set(globs)];
+}
+
+/**
+ * The settings half a declared budget composes: its hook, on this
+ * invocation's settings alone. The hook runs after every tool call — `"*"`
+ * is the matcher that says so — and what it does with each one is the hook's
+ * own (`budgetLineDue`, `src/budgetHook.ts`).
+ */
+function budgetHookSettings(budget: BudgetDeclaration): BudgetHookSettings {
+  return {
     hooks: {
       [HOOK_EVENT_NAME]: [
         {
@@ -357,7 +454,19 @@ function budgetSettings(budget: BudgetDeclaration): string {
         },
       ],
     },
-  });
+  };
+}
+
+/**
+ * The shape {@link budgetHookSettings} hands {@link invocationSettings} —
+ * named so the composition's two halves are typed rather than spread as
+ * anonymous objects.
+ */
+interface BudgetHookSettings {
+  hooks: Record<
+    string,
+    { matcher: string; hooks: { type: string; command: string }[] }[]
+  >;
 }
 
 /**

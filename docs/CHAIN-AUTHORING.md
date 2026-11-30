@@ -157,7 +157,8 @@ no cadence and no thresholds, so the tick is handed its own room after every
 tool call, and absent registers no budget hook at all; `inheritUserMcp`,
 whether the tick loads your own MCP configuration beside the one the chain
 hands it; and `inheritUserSettings`, whether it loads your own Claude Code
-settings, instructions, rules and hooks beside the repository's — both off
+settings, instructions, rules and hooks beside the repository's, memory the
+agent binary finds by walking the worktree's ancestors included — both off
 where the declaration is silent. Each is the `claudeCode`
 option of the same name, which §4 below spells in full; a phase naming none
 takes the package's default agent),
@@ -1937,13 +1938,29 @@ Spawns `claude -p` with the rendered prompt on stdin. Options:
 - `inheritUserMcp` — load the user's own MCP configuration too. Default
   `false`: `--strict-mcp-config` rides the argv, so a tick loads only the MCP
   configuration the chain hands it. Set `true` to omit the flag and inherit.
-- `inheritUserSettings` — load the operator's own Claude Code settings too.
-  Default `false`: `--setting-sources project` rides the argv, so a tick
-  loads only the settings, instructions, rules and hooks the repository
-  carries, and never the ones on whichever host the loop happens to run on.
-  Set `true` to omit the flag and inherit. The `--settings` blob a declared
-  `budget` composes is not one of the sources this flag selects among, so it
-  applies either way.
+- `inheritUserSettings` — load the operator's own Claude Code configuration
+  too. Default `false`, which takes two flags rather than one:
+  `--setting-sources project` rides the argv, and the invocation's own
+  `--settings` blob excludes every CLAUDE.md and rules page under the
+  operator's configuration directory — `$CLAUDE_CONFIG_DIR` where it names
+  an absolute one, and `~/.claude` either way. So a tick loads only the
+  settings, instructions, rules and hooks the repository carries, and never
+  the ones on whichever host the loop happens to run on. The source
+  selection alone would not get you that: the agent binary reads the
+  operator's memory file a second way, walking every ancestor directory of
+  the worktree for a `.claude/CLAUDE.md` and a `.claude/rules/`, so a
+  worktree anywhere under the operator's home reads their instructions as
+  though the repository carried them (probed, Claude Code 2.1.332). Set
+  `true` to omit the flag and the exclusions both and inherit. A declared
+  `budget` keeps its hook either way — both halves ride as one `--settings`
+  value.
+
+  The cost lands on one host: that value is inline JSON, and a win32 spawn
+  that has to fall back through a shell to reach a `.cmd` shim is refused
+  over it rather than handed to `cmd.exe` to re-parse. So on Windows an
+  agent whose binary node cannot spawn directly is told it cannot have both
+  — install the native build, or set `inheritUserSettings: true` on an agent
+  declaring no `budget`, which is the one shape whose argv is bare flags.
 - `model` — passes `--model <value>`. No default: undeclared, the flag is
   omitted and the binary's own default applies.
 - `budget` — report the room the agent has left, mid-session. Declared, the

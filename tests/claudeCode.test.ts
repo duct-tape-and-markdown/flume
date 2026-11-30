@@ -8,6 +8,8 @@
  * subject. The budget flag's own argv is `tests/agentBudget.test.ts`.
  */
 
+import { homedir } from "node:os";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("node:child_process", () => ({
@@ -35,6 +37,34 @@ beforeEach(() => {
   spawnMock.mockReset();
 });
 
+/**
+ * `args` with the `--settings` pair dropped.
+ *
+ * A default invocation carries one, and its content is the subject of the
+ * two exclusion cases at the end of this block. A case about the format,
+ * model or passthrough flags states the rest of the argv exactly and leaves
+ * that word to them, rather than re-spelling a value derived from this
+ * host's home directory.
+ */
+function withoutSettings(args: readonly string[]): string[] {
+  const at = args.indexOf("--settings");
+  if (at < 0) return [...args];
+  return [...args.slice(0, at), ...args.slice(at + 2)];
+}
+
+/** The argv of one invocation of `claudeCode(opts)`, driven to its close. */
+async function argvFor(
+  opts: ClaudeCodeOptions,
+  invocation: { extraEnv?: Record<string, string> } = {},
+): Promise<string[]> {
+  const proc = fakeChildProcess();
+  spawnMock.mockReturnValueOnce(proc as never);
+  const result = claudeCode(opts).invoke({ cwd: "/tmp", prompt: "p", ...invocation });
+  proc.emit("close", 0);
+  await result;
+  return spawnMock.mock.calls.at(-1)![1] as string[];
+}
+
 describe("claudeCode — outputFormat flags", () => {
   it("injects --output-format stream-json --verbose for stream-json", async () => {
     const proc = fakeChildProcess();
@@ -50,7 +80,7 @@ describe("claudeCode — outputFormat flags", () => {
     expect(spawnMock).toHaveBeenCalledOnce();
     const [bin, args, opts] = spawnMock.mock.calls[0]!;
     expect(bin).toBe("claude");
-    expect(args).toEqual([
+    expect(withoutSettings(args)).toEqual([
       "-p",
       "--output-format",
       "stream-json",
@@ -75,7 +105,7 @@ describe("claudeCode — outputFormat flags", () => {
     expect(args).not.toContain("--output-format");
     expect(args).not.toContain("stream-json");
     expect(args).not.toContain("--verbose");
-    expect(args).toEqual([
+    expect(withoutSettings(args)).toEqual([
       "-p",
       "--dangerously-skip-permissions",
       "--strict-mcp-config",
@@ -97,7 +127,7 @@ describe("claudeCode — outputFormat flags", () => {
     await result;
 
     const args = spawnMock.mock.calls[0]![1] as string[];
-    expect(args).toEqual([
+    expect(withoutSettings(args)).toEqual([
       "-p",
       "--output-format",
       "stream-json",
@@ -119,7 +149,7 @@ describe("claudeCode — outputFormat flags", () => {
     await result;
 
     const args = spawnMock.mock.calls[0]![1] as string[];
-    expect(args).toEqual([
+    expect(withoutSettings(args)).toEqual([
       "-p",
       "--dangerously-skip-permissions",
       "--strict-mcp-config",
@@ -157,20 +187,11 @@ describe("claudeCode — outputFormat flags", () => {
   // The omission is only the option's doing if the flag would otherwise be
   // there, so both legs run and the baseline is asserted first.
   it("inheritUserMcp omits --strict-mcp-config from the argv", async () => {
-    const argvFor = async (opts: ClaudeCodeOptions): Promise<string[]> => {
-      const proc = fakeChildProcess();
-      spawnMock.mockReturnValueOnce(proc as never);
-      const result = claudeCode(opts).invoke({ cwd: "/tmp", prompt: "p" });
-      proc.emit("close", 0);
-      await result;
-      return spawnMock.mock.calls.at(-1)![1] as string[];
-    };
-
     expect(await argvFor({})).toContain("--strict-mcp-config");
 
     const inherited = await argvFor({ inheritUserMcp: true });
     expect(inherited).not.toContain("--strict-mcp-config");
-    expect(inherited).toEqual([
+    expect(withoutSettings(inherited)).toEqual([
       "-p",
       "--dangerously-skip-permissions",
       "--setting-sources",
@@ -187,37 +208,89 @@ describe("claudeCode — outputFormat flags", () => {
     await result;
 
     const args = spawnMock.mock.calls[0]![1] as string[];
+    const at = args.indexOf("--setting-sources");
     // The value rides as its own word, so the assertion is positional rather
     // than a membership read that `--setting-sources user` would also pass.
-    expect(args.slice(args.indexOf("--setting-sources"))).toEqual([
-      "--setting-sources",
-      "project",
-    ]);
+    // Two words, not the argv's tail: the exclusions this default also
+    // carries ride behind them, and they are their own case's subject.
+    expect(args.slice(at, at + 2)).toEqual(["--setting-sources", "project"]);
   });
 
   // Same shape as the MCP case above: the omission is only the option's doing
   // if the flag would otherwise be there, so both legs run and the baseline is
   // asserted first.
   it("inheritUserSettings omits --setting-sources from the argv", async () => {
-    const argvFor = async (opts: ClaudeCodeOptions): Promise<string[]> => {
-      const proc = fakeChildProcess();
-      spawnMock.mockReturnValueOnce(proc as never);
-      const result = claudeCode(opts).invoke({ cwd: "/tmp", prompt: "p" });
-      proc.emit("close", 0);
-      await result;
-      return spawnMock.mock.calls.at(-1)![1] as string[];
-    };
-
     expect(await argvFor({})).toContain("--setting-sources");
 
     const inherited = await argvFor({ inheritUserSettings: true });
     expect(inherited).not.toContain("--setting-sources");
     expect(inherited).not.toContain("project");
+    // The option gives up both halves of the default: the source selection
+    // and the exclusions the other half of this flag's story rides on. With
+    // no budget declared there is nothing left for this invocation to
+    // declare as settings of its own, so the whole word goes.
+    expect(inherited).not.toContain("--settings");
     expect(inherited).toEqual([
       "-p",
       "--dangerously-skip-permissions",
       "--strict-mcp-config",
     ]);
+  });
+
+  /**
+   * The other half of the default, and the reason `--setting-sources project`
+   * is not the whole mechanism: that flag selects settings *sources*, and the
+   * provider finds the operator's memory a second way — the ancestor walk
+   * that reads `<dir>/.claude/CLAUDE.md` and `<dir>/.claude/rules/*.md` as
+   * project memory for every ancestor of the invocation's cwd, which is every
+   * worktree under the operator's home (`userMemoryExcludes`,
+   * `src/claudeCode.ts`, where the probe and the version are cited).
+   *
+   * Both directories are asserted, and the declared one carries the weight:
+   * its value is this case's own, so the pattern cannot be read back off the
+   * same host fact the adapter composed it from.
+   */
+  it("the settings the claude-code adapter passes exclude the operator's user memory by default", async () => {
+    const args = await argvFor(
+      {},
+      { extraEnv: { CLAUDE_CONFIG_DIR: "/opt/operator-config" } },
+    );
+
+    const at = args.indexOf("--settings");
+    expect(at).toBeGreaterThanOrEqual(0);
+    const settings = JSON.parse(args[at + 1]!) as { claudeMdExcludes?: string[] };
+    const excludes = settings.claudeMdExcludes;
+    expect(excludes).toBeDefined();
+    expect(excludes!.length).toBeGreaterThan(0);
+    // The relocated directory the child's own env names, and the home
+    // default the ancestor walk finds whatever that env says.
+    expect(excludes).toContain("/opt/operator-config/**");
+    expect(excludes).toContain(`${homedir().replaceAll("\\", "/")}/.claude/**`);
+  });
+
+  /**
+   * `--settings` is one value, and a second occurrence of the flag replaces
+   * the first rather than merging with it (`invocationSettings`,
+   * `src/claudeCode.ts`, where that probe and its version are cited), so the
+   * adapter composes its two halves or ships only one of them.
+   */
+  it("a declared budget and the default user-memory exclusion reach the agent as one settings value", async () => {
+    const args = await argvFor({ budget: { contextWindow: 200_000 } });
+
+    expect(args.filter((word) => word === "--settings")).toHaveLength(1);
+    const settings = JSON.parse(args[args.indexOf("--settings") + 1]!) as {
+      claudeMdExcludes?: string[];
+      // Spelled by hand rather than read off `HOOK_EVENT_NAME`, for the
+      // reason `tests/agentBudget.test.ts` states at length: the event name
+      // is the provider's, and a reader keyed off the writer's own constant
+      // compares it to itself.
+      hooks?: { PostToolUse?: { hooks: { command: string }[] }[] };
+    };
+
+    expect(settings.claudeMdExcludes?.length).toBeGreaterThan(0);
+    const registered = (settings.hooks?.PostToolUse ?? []).flatMap((m) => m.hooks);
+    expect(registered).toHaveLength(1);
+    expect(registered[0]!.command).toContain("--context-window 200000");
   });
 });
 
@@ -288,7 +361,12 @@ describe("claudeCode — win32 .cmd shim fallback", () => {
         .mockReturnValueOnce(first as never)
         .mockReturnValueOnce(second as never);
 
-      const result = claudeCode().invoke({
+      // `inheritUserSettings: true` with no declared budget is the one
+      // shape whose argv is bare flags, and so the only one this fallback
+      // can still be driven through: a default invocation carries the
+      // memory exclusions as inline JSON, which the refusal case at the end
+      // of this block is about.
+      const result = claudeCode({ inheritUserSettings: true }).invoke({
         cwd: "C:\\wt",
         prompt: "the-prompt",
       });
@@ -326,7 +404,11 @@ describe("claudeCode — win32 .cmd shim fallback", () => {
         .mockReturnValueOnce(first as never)
         .mockReturnValueOnce(second as never);
 
-      const result = claudeCode().invoke({ cwd: "C:\\wt", prompt: "p" });
+      // Bare flags for the reason the case above states.
+      const result = claudeCode({ inheritUserSettings: true }).invoke({
+        cwd: "C:\\wt",
+        prompt: "p",
+      });
       first.emit("error", enoent());
       const retryErr = enoent();
       second.emit("error", retryErr);
@@ -372,7 +454,8 @@ describe("claudeCode — win32 .cmd shim fallback", () => {
   // inline JSON on the argv, whose quotes the re-parse eats, so the fallback
   // that would reach a shim is refused rather than taken over a value it
   // would rewrite (`.claude/rules/engineering.md`, *Loud or nothing*) — an
-  // argv of bare flags still retries, which the case above drives.
+  // argv of bare flags still retries, which the cases above drive through
+  // the one option shape that produces one.
   it("claudeCode refuses the win32 shell retry when a declared budget put its settings JSON on the argv", async () => {
     await withPlatform("win32", async () => {
       const first = fakeChildProcess();
@@ -408,6 +491,37 @@ describe("claudeCode — win32 .cmd shim fallback", () => {
       expect((caught as Error).message).toContain(settings);
       // The spawn failure the caller is really looking at is still reachable.
       expect((caught as Error).cause).toBe(err);
+    });
+  });
+
+  // What the memory exclusions cost on this one host: they ride on every
+  // default argv, so the fallback that reaches a `.cmd` shim is refused for
+  // a default agent and not only for one declaring a budget. The refusal is
+  // the declared half of the trade (`userMemoryExcludes`,
+  // `src/claudeCode.ts`), and the remedy is a binary node spawns directly.
+  it("claudeCode refuses the win32 shell retry for a default agent, whose argv carries the memory exclusions", async () => {
+    await withPlatform("win32", async () => {
+      const first = fakeChildProcess();
+      // A second child nobody should reach, as in the case above.
+      const second = fakeChildProcess();
+      spawnMock
+        .mockReturnValueOnce(first as never)
+        .mockReturnValueOnce(second as never);
+
+      const result = claudeCode().invoke({ cwd: "C:\\wt", prompt: "p" });
+
+      const [, args] = spawnMock.mock.calls[0]!;
+      const flag = (args as string[]).indexOf("--settings");
+      expect(flag).toBeGreaterThanOrEqual(0);
+      const settings = (args as string[])[flag + 1]!;
+      expect(settings).toContain('"claudeMdExcludes"');
+
+      first.emit("error", enoent());
+
+      expect(spawnMock).toHaveBeenCalledOnce();
+      const caught = await result.catch((e: unknown) => e);
+      expect(caught).toBeInstanceOf(Error);
+      expect((caught as Error).message).toContain(settings);
     });
   });
 });

@@ -82,22 +82,37 @@ shipped: (ctx) =>
 Naming a tag outside the span, or naming the entry without all of its steps,
 is refused: nothing leaves the queue and the refusal is reported on the tick.
 
-## 4. Ticks load only the repository's Claude Code settings
+## 4. Ticks load only the repository's Claude Code configuration
 
-The `claudeCode` adapter now passes `--setting-sources project`, so a tick
-reads only the settings, instructions, rules and hooks the repository carries.
-Before, a tick also read the operator's own (user-level) settings, which meant
-two hosts could run differently off the same commit. A settings file a
-declared `budget` composes still applies.
+The `claudeCode` adapter now passes `--setting-sources project`, and declares
+settings of its own that exclude every CLAUDE.md and rules page under the
+operator's configuration directory (`$CLAUDE_CONFIG_DIR` where it names an
+absolute one, and `~/.claude` either way). So a tick reads only the settings,
+instructions, rules and hooks the repository carries. Before, a tick also read
+the operator's own, which meant two hosts could run differently off the same
+commit.
 
-**What to do.** Move anything a tick needs out of your user-level settings and
-into the repository's `.claude/`. If you need the old behavior, opt in:
+Both are needed. The flag selects settings *sources*; the agent binary also
+finds the operator's memory file by walking every ancestor directory of the
+worktree for a `.claude/CLAUDE.md` and a `.claude/rules/`, which no source
+selection gates, so a worktree anywhere under the operator's home reads their
+instructions as though the repository carried them.
+
+**What to do.** Move anything a tick needs out of your user-level
+configuration and into the repository's `.claude/`. If you need the old
+behavior, opt in:
 
 ```ts
 claudeCode({ inheritUserSettings: true /* … */ });
 ```
 
 Harness consumers set the same key per phase on the declaration's `agents` row.
+
+On Windows, note what the exclusions cost: they ride as inline JSON on the
+argv, and a spawn that has to fall back through a shell to reach a `.cmd`
+shim is refused over that word rather than handed to `cmd.exe` to re-parse.
+Install the native `claude` build, or inherit (above) on an agent declaring
+no `budget`.
 
 ## 5. Globs that open with `!` or hold `{a,b}` are refused at load
 

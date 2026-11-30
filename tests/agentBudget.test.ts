@@ -82,13 +82,13 @@ it("a declared budget puts the adapter's hook on that invocation's own settings 
   // The event key is spelled by hand here and in the two reads below —
   // declared divergence from `.claude/rules/engineering.md`, *Derived state is
   // computed, never restated beside its source*, over `HOOK_EVENT_NAME`
-  // (`src/budgetHook.ts`), which is the key `budgetSettings`
-  // (`src/claudeCode.ts`)
-  // writes. The name is the provider's, not ours, so a hand spelling is the
-  // only thing holding the key this adapter registers under in agreement with
-  // the event the provider fires. Keying this reader off the constant would
-  // read the writer's own value back — the constant compared to itself, a
-  // provider rename green on both sides, the self-agreement
+  // (`src/budgetHook.ts`), which is the key `budgetHookSettings`
+  // (`src/claudeCode.ts`) writes. The name is the provider's, not ours, so a
+  // hand spelling is the only thing holding the key this adapter registers
+  // under in agreement with the event the provider fires. Keying this reader
+  // off the constant would read the writer's own value back — the constant
+  // compared to itself, a provider rename green on both sides, the
+  // self-agreement
   // `.claude/rules/engineering.md`, *A seam gate reads what the real writer
   // wrote* names.
   const parsed = JSON.parse(settings!) as {
@@ -112,10 +112,20 @@ it("a declared budget puts the adapter's hook on that invocation's own settings 
   expect(hook!.command).toContain("--thresholds 0.7,0.8");
 });
 
-it("an undeclared budget registers no hook and leaves the adapter's argv unchanged", async () => {
+it("an undeclared budget registers no hook on the invocation's own settings", async () => {
   const args = await argvOf({ outputFormat: "stream-json" });
 
-  expect(args).toEqual([
+  // The word itself stays: a default invocation declares settings of its own
+  // for the other half of the adapter's story, the memory exclusions
+  // (`tests/claudeCode.test.ts`). What an undeclared budget leaves out is the
+  // hook, so the claim is read off the value rather than off the flag.
+  const settings = JSON.parse(args[args.indexOf("--settings") + 1]!) as Record<
+    string,
+    unknown
+  >;
+  expect(Object.keys(settings)).toEqual(["claudeMdExcludes"]);
+  expect(args.filter((word) => word === "--settings")).toHaveLength(1);
+  expect(args.slice(0, args.indexOf("--settings"))).toEqual([
     "-p",
     "--output-format",
     "stream-json",
@@ -125,5 +135,5 @@ it("an undeclared budget registers no hook and leaves the adapter's argv unchang
     "--setting-sources",
     "project",
   ]);
-  expect(args).not.toContain("--settings");
+  expect(args.slice(args.indexOf("--settings") + 2)).toEqual([]);
 });
