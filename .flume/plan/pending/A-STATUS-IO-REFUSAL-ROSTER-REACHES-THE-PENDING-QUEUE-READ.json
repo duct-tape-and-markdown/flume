@@ -1,7 +1,12 @@
 {
   "tag": "A-STATUS-IO-REFUSAL-ROSTER-REACHES-THE-PENDING-QUEUE-READ",
-  "gate": { "kind": "open" },
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
+    "new": [],
     "edit": [
       {
         "path": "tests/cliHelp.test.ts",
@@ -15,7 +20,8 @@
         "path": "docs/CLI.md",
         "description": "the status section's 74 sentence, the same roster in its own register"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "`flume status` exits 74 over a pending queue that lists and will not read, and the driven roster both its 74 surfaces are pinned against never reaches that arm",
   "per": {
@@ -26,5 +32,13 @@
   "tests": [
     "`flume status --help`'s exit 74 row names every artifact a real status I/O refusal reports"
   ],
-  "notes": "cliStatus.ts:273 exits EX_IOERR naming the queue path; readQueueOnDisk (pendingLedger.ts:310,:317) throws raw fs, so the shared root-access clause — which promises a message naming the state root — does not describe it. STATUS_IO_REFUSALS (tests/cliHelp.test.ts:2990) drives six arms, none the queue; cliHelp.ts:758 and the docs 74 sentence name it nowhere. Arm structurally (a directory at <queue>/x.json): chmod denies nothing on win32. No new export, so the title stays judgeable."
+  "pins": [],
+  "laneTests": [],
+  "notes": "cliStatus.ts:273 exits EX_IOERR naming the queue path; readQueueOnDisk (pendingLedger.ts:310,:317) throws raw fs, so the shared root-access clause — which promises a message naming the state root — does not describe it. STATUS_IO_REFUSALS (tests/cliHelp.test.ts:2990) drives six arms, none the queue; cliHelp.ts:758 and the docs 74 sentence name it nowhere. Arm structurally (a directory at <queue>/x.json): chmod denies nothing on win32. No new export, so the title stays judgeable.",
+  "observedFiles": [
+    ".flume/plan/notes/A-STATUS-IO-REFUSAL-ROSTER-REACHES-THE-PENDING-QUEUE-READ.md",
+    "docs/CLI.md",
+    "src/cliHelp.ts",
+    "tests/cliHelp.test.ts"
+  ]
 }
