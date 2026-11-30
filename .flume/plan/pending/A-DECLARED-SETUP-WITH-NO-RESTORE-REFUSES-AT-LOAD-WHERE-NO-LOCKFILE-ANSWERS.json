@@ -1,0 +1,26 @@
+{
+  "tag": "A-DECLARED-SETUP-WITH-NO-RESTORE-REFUSES-AT-LOAD-WHERE-NO-LOCKFILE-ANSWERS",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/provisioning.ts",
+        "description": "the reduction's restore-less arm, where the load probe engineInstaller takes is absent"
+      },
+      {
+        "path": "tests/harnessChain.test.ts",
+        "description": "the chain-load refusal case, beside the no-`setup` one it mirrors"
+      }
+    ]
+  },
+  "summary": "a declared `setup` naming no `restore` takes the engine's installer with no load-time lockfile probe, so a lockfile-less tree strands every worktree hours in instead of refusing at load",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "acceptance": "a declaration whose `setup` names directories and no `restore` refuses at chain load where no declared directory carries a lockfile the engine's installer reads, naming the directory and the lockfiles owed; one that carries it loads",
+  "tests": [
+    "a declared setup with no restore is refused at chain load where no declared directory carries a lockfile the installer reads"
+  ],
+  "notes": "provisioning.ts:56 refuses through engineInstaller; :155 hands `api.setupWorktree` per declared directory with no probe. tests/harnessChain.test.ts:1937 pins the no-`setup` arm only. Probe each declared directory resolved against `api.paths.repoRoot` — the one tree at load — through `installPlan` (`src/setupWorktree.ts`). A directory the repo root does not hold answers no install and refuses too; state that condition at the site. This repo's own `setup: { directories: [\".\"] }` stays loading."
+}
