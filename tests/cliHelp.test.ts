@@ -37,6 +37,8 @@ import {
   gitPath,
   STATE_ROOT_NAMES,
   loopLockPath,
+  resolvePendingDir,
+  runEndPath,
   stopFlagPath,
 } from "../src/paths.ts";
 import { harnessInit } from "../harness/index.ts";
@@ -2908,19 +2910,24 @@ describe("the cross-cutting I/O refusal on every verb's page (EVERY-VERBS-HELP-N
  * `check`'s section naming no 74 at all — is the range read above, which asks
  * it of every verb the listing advertises rather than of a named few.
  *
- * `status` is pinned the way loop's cause list is — every arm driven for real,
- * one `flume status` run apiece, and the artifact each refusal reports read off
- * the run rather than spelled again by the tester's hand
- * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
- * wrote*).
+ * Both of `status`'s 74 surfaces are pinned the way loop's cause list is —
+ * every arm driven for real, one `flume status` run apiece, and the artifact
+ * each refusal reports read off the run rather than spelled again by the
+ * tester's hand (`.claude/rules/engineering.md`, *A seam gate reads what the
+ * real writer wrote*). The `--help` row is read beside the page because they
+ * are two hand copies of one enumeration: the row named neither the queue the
+ * verb refuses on nor the record it reads ahead of the stop flag, and nothing
+ * read it against the verb at all.
  *
- * The bound, declared rather than left implicit: an arm nobody wrote is
- * invisible here, exactly as it is for the driven loop and status/log ranges
- * above, and the claim is the one direction its title states — the page names
- * every artifact a driven refusal reports. A cause the page names that no arm
- * produces is out of this pin's sight, because two of status's five reads are
- * named in bare prose and the "no others" direction needs a vocabulary that
- * can tell a documented cause from a sentence about one.
+ * The bound, declared rather than left implicit: the roster reaches every
+ * `EX_IOERR` arm `statusVerb` takes, so an arm the *verb* gains and the
+ * roster does not is invisible here, exactly as it is for the driven loop and
+ * status/log ranges above. The claim stays the one direction the titles state
+ * — each surface names every artifact a driven refusal reports. A cause a
+ * surface names that no arm produces is out of this pin's sight, because
+ * several of these reads are named in bare prose and the "no others"
+ * direction needs a vocabulary that can tell a documented cause from a
+ * sentence about one.
  */
 
 /**
@@ -2973,19 +2980,36 @@ interface StatusIoRefusal {
    * Arm the refusal, run the verb over it, and leave the fixture as it was
    * found — the arms are ordered as the verb reaches them, so one left
    * standing refuses again and the arm behind it is never reached. Answers
-   * the run and the path it denied, which the drive below reads the refusal
-   * back against.
+   * the run and the path the refusal is owed, which the drive below reads the
+   * refusal back against.
+   *
+   * `reported` is the path the arm's own refusal names, which is the denied
+   * one for every read the verb spells itself and the **state root** for a
+   * read that goes through the shared root-access clause
+   * (`readUnderStateRoot`, `src/stateRootAccess.ts`), whose message names the
+   * root and the subject rather than the leaf. Per arm rather than assumed,
+   * because an arm reading the wrong one back would be asserting the refusal
+   * named a path no refusal of that shape ever names.
    */
   readonly drive: (
     fixture: StatusFixture,
-  ) => Promise<{ out: string; code: number; denied: string }>;
+  ) => Promise<{ out: string; code: number; reported: string }>;
 }
 
 /**
  * Every file `flume status` refuses over, in the order the verb reaches them:
  * the bay it is discovered through, that same bay obstructed under the baton
- * it constructs, the lock, the stop flag, the tip claim, and — under a live
- * supervisor alone — the verdict history its spend line totals.
+ * it constructs, the lock, the run-end record, the stop flag, the tip claim,
+ * the pending queue it counts, and the verdict history — twice, because the
+ * spend line folds it under a live supervisor and the flow row folds it on
+ * every status, two refusals with two subjects over one artifact.
+ *
+ * Every `EX_IOERR` arm `statusVerb` (`src/cliStatus.ts`) takes, which is the
+ * claim the two pins below rest on: a page naming the artifacts of a roster
+ * narrower than the verb reads as complete (`.claude/rules/engineering.md`,
+ * *A seam gate reads what the real writer wrote*). The filing read behind the
+ * flow row is not one of them — it withholds the two figures it feeds and
+ * leaves the exit 0.
  */
 const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
   {
@@ -3004,7 +3028,7 @@ const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
         // at the path is exactly what discovery is looking for.
         await rm(denied, { recursive: true, force: true });
         await symlink(STATE_ROOT_DIRNAME, denied);
-        return { ...(await runCli(bay, ["status"])), denied };
+        return { ...(await runCli(bay, ["status"])), reported: denied };
       } finally {
         await rm(bay, { recursive: true, force: true });
       }
@@ -3025,7 +3049,7 @@ const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
       try {
         await rm(denied, { recursive: true, force: true });
         await writeFile(denied, "not a directory\n", "utf8");
-        return { ...(await runCli(bay, ["status"])), denied };
+        return { ...(await runCli(bay, ["status"])), reported: denied };
       } finally {
         await rm(bay, { recursive: true, force: true });
       }
@@ -3038,7 +3062,24 @@ const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
       const denied = loopLockPath(flumeDir);
       denyFile(denied);
       try {
-        return { ...(await runCli(repoDir, ["status"])), denied };
+        return { ...(await runCli(repoDir, ["status"])), reported: denied };
+      } finally {
+        await rm(denied, { recursive: true, force: true });
+      }
+    },
+  },
+  {
+    arm: "a run-end record that stats and will not open",
+    fileName: STATE_ROOT_NAMES.runEnd,
+    drive: async ({ repoDir, flumeDir }) => {
+      const denied = runEndPath(flumeDir);
+      denyFile(denied);
+      try {
+        // The refusal this read takes is the shared root-access clause's
+        // (`readUnderStateRoot`, `src/stateRootAccess.ts`), which names the
+        // state root and the subject rather than the leaf, so the root is
+        // what this arm is read back against.
+        return { ...(await runCli(repoDir, ["status"])), reported: flumeDir };
       } finally {
         await rm(denied, { recursive: true, force: true });
       }
@@ -3053,7 +3094,7 @@ const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
       // existence probe, and a directory at the path stats clean.
       await symlink(denied, denied);
       try {
-        return { ...(await runCli(repoDir, ["status"])), denied };
+        return { ...(await runCli(repoDir, ["status"])), reported: denied };
       } finally {
         await rm(denied, { recursive: true, force: true });
       }
@@ -3065,9 +3106,30 @@ const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
       await mkdir(dirname(claimPath), { recursive: true });
       denyFile(claimPath);
       try {
-        return { ...(await runCli(repoDir, ["status"])), denied: claimPath };
+        return { ...(await runCli(repoDir, ["status"])), reported: claimPath };
       } finally {
         await rm(claimPath, { recursive: true, force: true });
+      }
+    },
+  },
+  {
+    arm: "a pending queue that lists and will not open",
+    drive: async ({ repoDir, flumeDir }) => {
+      // The queue this verb resolves, through the engine's own resolution
+      // (`resolvePendingDir`, `src/paths.ts`) rather than a second spelling
+      // of the default relative path.
+      const denied = resolvePendingDir(flumeDir);
+      // Denied as a *directory* — a plain file where the queue belongs —
+      // because the listing classifies its entries before it opens one: a
+      // directory planted at `<queue>/<tag>.json` is dropped by dirent kind
+      // and the read never happens (`tests/helpers/denial.ts`). The parent
+      // is made first, since the denial plants no missing ancestor.
+      await mkdir(dirname(denied), { recursive: true });
+      denyDirectory(denied);
+      try {
+        return { ...(await runCli(repoDir, ["status"])), reported: denied };
+      } finally {
+        await rm(denied, { recursive: true, force: true });
       }
     },
   },
@@ -3085,10 +3147,26 @@ const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
       await writeFile(lock, renderPidClaim(process.pid, new Date()), "utf8");
       denyFile(denied);
       try {
-        return { ...(await runCli(repoDir, ["status"])), denied };
+        return { ...(await runCli(repoDir, ["status"])), reported: denied };
       } finally {
         await rm(denied, { recursive: true, force: true });
         await rm(lock, { recursive: true, force: true });
+      }
+    },
+  },
+  {
+    arm: "a verdict history the flow row cannot read",
+    fileName: STATE_ROOT_NAMES.tickVerdictsLog,
+    drive: async ({ repoDir, flumeDir }) => {
+      const denied = tickVerdictsLogPath(flumeDir);
+      // No lock planted, which is the whole difference from the arm above:
+      // the flow row folds this history on every status, so with no live
+      // supervisor the spend read is never taken and this one is.
+      denyFile(denied);
+      try {
+        return { ...(await runCli(repoDir, ["status"])), reported: denied };
+      } finally {
+        await rm(denied, { recursive: true, force: true });
       }
     },
   },
@@ -3099,16 +3177,17 @@ const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
  * names each refusal gave its artifact — the subject it printed, plus the
  * engine's filename for it where the state root holds one.
  *
- * A real repository on a named branch, because the last two arms sit past
- * reads that need one: the tip claim is keyed on HEAD's ref, and the spend
- * line is past the chain load a bare directory still reaches.
+ * A real repository on a named branch, because the arms past the tip claim
+ * sit past reads that need one: the claim is keyed on HEAD's ref, and the
+ * queue count, the spend line and the flow row are past the chain load a
+ * bare directory still reaches.
  *
  * Each arm pins its own non-vacuity: a run that never reached the read — a
  * refusal taken ahead of it, a denial armed at the wrong path — exits some
  * plausible code and would agree with prose naming almost anything, so the
- * run is asserted to have refused, and to have refused *over the path this
- * arm denied*, before its names count (`.claude/rules/engineering.md`, *A
- * green verdict is proven non-vacuous*).
+ * run is asserted to have refused, and to have refused *over the path that
+ * arm's refusal is owed*, before its names count
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
  */
 async function driveStatusIoRefusals(): Promise<string[][]> {
   const repo = await makeScratchRepo("flume-doc-status-74-", "main");
@@ -3125,7 +3204,7 @@ async function driveStatusIoRefusals(): Promise<string[][]> {
   try {
     const stated: string[][] = [];
     for (const refusal of STATUS_IO_REFUSALS) {
-      const { out, code, denied } = await refusal.drive(fixture);
+      const { out, code, reported } = await refusal.drive(fixture);
       expect(code, refusal.arm).toBe(EX_IOERR);
 
       // The refusal is the last thing the verb writes before it returns, and
@@ -3135,9 +3214,9 @@ async function driveStatusIoRefusals(): Promise<string[][]> {
       const line = out.trimEnd().split("\n").at(-1) ?? "";
       const subject = REFUSAL_SUBJECT.exec(line);
       expect(subject, `${refusal.arm}: ${line}`).not.toBeNull();
-      // And it is *this* arm's refusal: the artifact it names is the one this
-      // arm denied, by the name the engine's own accessor gave that path.
-      expect(line, refusal.arm).toContain(basename(denied));
+      // And it is *this* arm's refusal: the path it names is the one this arm
+      // armed the refusal at, by the name the engine's own accessor gave it.
+      expect(line, refusal.arm).toContain(basename(reported));
 
       stated.push([
         subject![1]!,
@@ -3151,15 +3230,75 @@ async function driveStatusIoRefusals(): Promise<string[][]> {
 }
 
 describe("docs/CLI.md's status I/O refusal causes (CLI-DOC-CHECK-AND-STATUS-IO-REFUSALS-PINNED)", () => {
-  it("docs/CLI.md's flume status section names every artifact a real status I/O refusal reports", async () => {
-    const stated = await driveStatusIoRefusals();
-    // Vacuity: one arm that happened to fire agrees with a sentence naming
-    // one cause, whichever it is — and two arms that took the same refusal
-    // would count twice while covering one read, which distinct subjects is
-    // what rules out.
+  /**
+   * The driven names, produced once for the whole describe: one real `flume
+   * status` run per arm over one scratch repository, which rides the hook's
+   * budget rather than paying for the roster twice
+   * (spec/worktrees.md, *The default test lane must stay fast*).
+   */
+  let stated: string[][];
+  beforeAll(async () => {
+    stated = await driveStatusIoRefusals();
+  }, SPAWN_BUDGET_MS);
+
+  /**
+   * Vacuity for both cases below, asserted once: one arm that happened to
+   * fire agrees with prose naming one cause, whichever it is — and two arms
+   * that took the same refusal would count twice while covering one read,
+   * which distinct subjects is what rules out. The two verdict-history arms
+   * are two subjects over one artifact, and that is the direction this pin
+   * reads: the spend line's refusal and the flow row's are different reads
+   * an operator meets under different conditions.
+   */
+  function expectEveryArmRefusedDistinctly(): void {
     expect(stated.length).toBe(STATUS_IO_REFUSALS.length);
     expect(stated.length).toBeGreaterThan(1);
     expect(new Set(stated.map((names) => names[0])).size).toBe(stated.length);
+  }
+
+  /**
+   * The artifacts a passage leaves unnamed — each by one of the two names the
+   * engine has for it, the subject its refusal printed or the state root's
+   * own filename, since the pages spell `loop.pid` where the refusal says
+   * "loop lock".
+   */
+  function artifactsUnnamedIn(prose: string): string[][] {
+    return stated.filter((names) => !names.some((name) => prose.includes(name)));
+  }
+
+  it("flume status --help's exit 74 row names every artifact a real status I/O refusal reports", async () => {
+    expectEveryArmRefusedDistinctly();
+
+    const { out, code } = await runCli(process.cwd(), ["status", "--help"]);
+    expect(code).toBe(0);
+    const rows = documentedExitCodeRows(out);
+    const ioRow = rows.get(EX_IOERR);
+    expect(ioRow, `the block lists no ${EX_IOERR} row`).toBeDefined();
+
+    // The read is one row and not the page: `status --help` spends most of
+    // its text on the listing it prints, naming artifacts no refusal is
+    // about, so a reader handing back the whole page would pass over a 74 row
+    // that had gone silent. And the block's other rows name no refusal
+    // subject of their own, so the names below are this row's.
+    expect(ioRow!.length).toBeLessThan(out.length);
+    const others = [...rows]
+      .filter(([listed]) => listed !== EX_IOERR)
+      .map(([, text]) => text)
+      .join("\n");
+    expect(others.length, "the block lists only a 74 row").toBeGreaterThan(0);
+    expect(
+      artifactsUnnamedIn(others).length,
+      "the row read handed back the whole block",
+    ).toBeGreaterThan(0);
+
+    expect(
+      artifactsUnnamedIn(ioRow!),
+      "artifacts the 74 row does not name",
+    ).toEqual([]);
+  }, SPAWN_BUDGET_MS);
+
+  it("docs/CLI.md's flume status section names every artifact a real status I/O refusal reports", async () => {
+    expectEveryArmRefusedDistinctly();
 
     const section = sectionOf(await readCliDoc(), /^## `flume status\b/);
     expect(section.length).toBeGreaterThan(0);
@@ -3177,13 +3316,10 @@ describe("docs/CLI.md's status I/O refusal causes (CLI-DOC-CHECK-AND-STATUS-IO-R
       "the 74 window read back the whole section",
     ).toBeGreaterThan(0);
 
-    // Each artifact by one of the two names the engine has for it — the
-    // subject its refusal printed, or the state root's own filename, since
-    // the page spells `loop.pid` where the refusal says "loop lock".
-    const unnamed = stated.filter(
-      (names) => !names.some((name) => ioWindow.includes(name)),
-    );
-    expect(unnamed, "artifacts the 74 sentence does not name").toEqual([]);
+    expect(
+      artifactsUnnamedIn(ioWindow),
+      "artifacts the 74 sentence does not name",
+    ).toEqual([]);
   }, SPAWN_BUDGET_MS);
 });
 

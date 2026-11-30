@@ -755,18 +755,22 @@ Exit codes:
   0   Every observation above succeeded — including "nothing to report" for
       each optional line.
 ${rootResolutionUsageRow(6)}
-  74  I/O error (EX_IOERR): ${LOOP_LOCK_NAME}, the stop flag, the tip claim file, or
-      the verdict history the flow figures fold exists but could not be
-      read (permission denied, a symlink loop, a directory standing at the
-      path, a path too long for the platform, ...) — the presence probe
+  74  I/O error (EX_IOERR): ${LOOP_LOCK_NAME}, ${RUN_END}, the stop flag,
+      the tip claim file, the pending queue the count is read from, or the
+      verdict history ${VERDICTS_LOG_NAME} the flow figures fold exists but
+      could not be read (permission denied, a symlink loop, a directory
+      standing at the path, a plain file standing where the queue directory
+      belongs, a path too long for the platform, ...) — the presence probe
       and, for the two claim files, the read of the pid they state. Refused
       rather than printed as absent — that reading would tell the operator
-      there is no live supervisor, no pending stop, no claim holder, or a
-      queue nothing has ever shipped out of, when there may be one.
-      Naming the file and the underlying error. The history is read on
-      every status for those figures, and again under a live supervisor for
-      the spend line, which is refused rather than withheld too: a withheld
-      line states a run that has spent nothing.
+      there is no live supervisor, no run has ever ended under this root, no
+      pending stop, no claim holder, nothing planned, or a queue nothing has
+      ever shipped out of, when there may be one. Naming the file and the
+      underlying error — or, where the state root's own access read is what
+      refuses, that root and which record it was reading. The history is
+      read on every status for those figures, and again under a live
+      supervisor for the spend line, which is refused rather than withheld
+      too: a withheld line states a run that has spent nothing.
       ${sharedRootRefusal(6)}
 `,
   tick: `Usage: flume tick [--phase <name>]
