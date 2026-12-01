@@ -156,7 +156,7 @@ coverage. Plan/build ship it autonomously as usual.
 
 - Frozen and archived (private) once the verbs land. No compat shim
   (pre-1.0 clean-slate).
-- The local-only `interim/consumer` branch stays local-only; archiving
+- The local-only interim consumer branch stays local-only; archiving
   changes nothing about its visibility.
 - Zero new runtime deps in flume from the fold.
 

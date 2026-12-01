@@ -1329,7 +1329,7 @@ Chain authors: read [`docs/MIGRATING-0.14.md`](docs/MIGRATING-0.14.md) — its
 ## [0.13.0] - 2026-09-03
 
 The feedback release: **the engine hands out what it knows.** Every entry
-here traces to a consumer harness (temper, a private consumer, freelance)
+here traces to a consumer harness (temper, freelance and a private consumer)
 that had to rebuild an engine fact by hand — parsing agent output the engine
 had already decoded, copying a path rule it owns, inferring from commit
 shape whether a phase ran, or handing off on a queue the supervisor was
@@ -2813,7 +2813,7 @@ Patch: the Windows install surface. See `spec/cli.md` § win32 is a supported ho
 
 Static-`.flume` + thin jobs, the native shape: a chain is a repo-resident
 artifact, one chain per `.flume`, known by location, with job dirs holding
-only job state. Driven by the a private consumer static-`.flume` dogfood.
+only job state. Driven by a consumer's static-`.flume` dogfood.
 See `spec/jobs.md`.
 
 ### Breaking
