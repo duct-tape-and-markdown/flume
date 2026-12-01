@@ -18,10 +18,9 @@ it. This page holds the bars that bind both actors.
   the cited answer is the move, not the question.
 - A question is open only when the corpus underdetermines it: two answers,
   each consistent with every source checked, and nothing in intent to rank
-  them. Then stop and surface it. In conversation, recommend one and ask. In an
-  autonomous tick, leave the work and write it down — build into the entry's
-  note (`.flume/plan/notes/<TAG>.md`), plan into `questions/` — naming what
-  was checked.
+  them. An autonomous tick then stops, leaves the work and writes it down —
+  build into the entry's note (`.flume/plan/notes/<TAG>.md`), plan into
+  `questions/` — naming what was checked.
 
 ## External facts are cited or probed, never remembered
 

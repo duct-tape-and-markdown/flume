@@ -1,6 +1,6 @@
 # Memory
 
-**All project context lives in this repo. Auto-memory is disabled (`autoMemoryEnabled: false` in `.claude/settings.json`).**
+**Everything a tick needs lives in this repo. Auto-memory is disabled (`autoMemoryEnabled: false` in `.claude/settings.json`).**
 
 ## Why
 

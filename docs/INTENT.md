@@ -53,7 +53,7 @@ Docker is a v1 layer for AFK / env reproducibility / capability isolation, behin
 ## Shipped — the consumable chain
 
 Ruled 2026-09-14 on the consumer chain survey
-(`docs/surveys/consumer-chains/`, five consumers read against 0.15.0), and
+(five consumers read against 0.15.0, kept outside this repository), and
 shipped: the harness package is `harness/` in this repository, published as
 the `./harness` subpath of `@dtmd/flume`, adopted with `flume-harness init`,
 and contracted by `spec/harness.md`. This repo's own `.flume/` is its first

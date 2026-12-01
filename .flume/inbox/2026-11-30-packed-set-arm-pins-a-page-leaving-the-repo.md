@@ -1,0 +1,5 @@
+# The packed-set vacuity arm pins a page that is leaving this repo
+
+`tests/commentCitations.test.ts` (the shipped-prose vacuity guard, around :2676) proves that the packed set is narrower than the checkout. It does this by asserting that `docs/PRD-dock-collapse.md` exists on disk and isn't packed, because the manifest's `!docs/PRD-*.md` entry subtracts it. The operator is moving that page out of the public repository into the private context repo (the operator's board, 2026-11-30), along with the consumer-chain survey and the cascade dry run, which have already moved. Once the page moves, the arm's `existsSync` goes red and the `!docs/PRD-*.md` manifest entry subtracts nothing.
+
+Needed: the arm has to show that the packed set is narrower than the checkout without relying on a working document. One way is a page the manifest subtracts on purpose. If no `!` entry remains, the other is a fixture manifest. Once the arm no longer cites the page, the operator moves it. Until then it stays where it is.
