@@ -21,7 +21,7 @@
  * that never imported it.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -2669,12 +2669,9 @@ it("every *.md page name a page the package ships states resolves in the file se
   expect(surfaces).toContain("harness/templates/PROTOCOL.md");
   expect(repoHelpScan.pages.scanned.length).toBeGreaterThan(2);
 
-  // And the authority is narrower than the checkout, which is the whole
-  // point of it: the manifest's own `!` entry subtracts a page this tree
-  // holds, so a set that had fallen back to a disk read would pass the
-  // verdict below for the reason this arm exists to refuse.
-  expect(existsSync(join(REPO_ROOT, "docs/PRD-dock-collapse.md"))).toBe(true);
-  expect([...repoPacked]).not.toContain("docs/PRD-dock-collapse.md");
+  // That the authority is narrower than the checkout — the half that refuses
+  // a set fallen back to a disk read — is a case of its own, titled "the repo
+  // packed set omits a spec page this checkout holds".
 
   // Judged in the direction that matters: a page name a shipped literal
   // states is answered by what the install carries, so a page renamed out
@@ -2696,6 +2693,31 @@ it("every *.md page name a page the package ships states resolves in the file se
   // reader's, and what covers the path the page composes under it is the
   // agreement pin over its writer above.
   expectNoFindings(repoHelpScan.pages.findings.map(formatCitation));
+});
+
+it("the repo packed set omits a spec page this checkout holds", () => {
+  const corpus = readdirSync(join(REPO_ROOT, "spec")).filter((name) =>
+    name.endsWith(".md"),
+  );
+
+  // Vacuity guard, two halves: the manifest reader really answered off this
+  // repo's own manifest, and the corpus the verdict reads for really is in
+  // this checkout — so what the emptiness below measures is the pack's reach
+  // and not a directory nobody wrote.
+  expect([...repoPacked]).toContain("README.md");
+  expect(corpus.length).toBeGreaterThan(2);
+
+  // The verdict: the pack reaches the directories the manifest names and no
+  // others, so every page of the corpus this tree was written in is absent
+  // from what an install carries (`spec/harness.md`, *Adoption and upgrade*).
+  // This is the property every scan judged against that set leans on: a
+  // reader that had fallen back to the working tree would answer each of
+  // these names, and report a shipped citation into `spec/` as resolving.
+  expectNoFindings(
+    corpus
+      .filter((name) => repoPacked.has(`spec/${name}`))
+      .map((name) => `the pack carries spec/${name}`),
+  );
 });
 
 it("no page the package ships names a page of the spec corpus", () => {
