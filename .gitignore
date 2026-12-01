@@ -18,3 +18,6 @@ dist/
 .env.*
 !.env.example
 reference/runner-template-compilation.md
+
+# A machine-local session pointer (private context repo path); never published.
+CLAUDE.local.md
