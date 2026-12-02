@@ -1,3 +1,5 @@
+<!-- temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file. -->
+
 # Memory
 
 **Everything a tick needs lives in this repo. Auto-memory is disabled (`autoMemoryEnabled: false` in `.claude/settings.json`).**

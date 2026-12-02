@@ -1,6 +1,6 @@
 ---
-paths:
-  - "spec/**"
+# temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file.
+paths: ["spec/**"]
 ---
 
 # Spec writing

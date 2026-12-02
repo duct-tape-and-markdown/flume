@@ -110,8 +110,10 @@ export const declaration: DeclarationInput = {
   supervisor: { maxParallel: 2, maxTicks: 2 },
 
   // Every provisioned worktree gets the engine's own lockfile-aware install
-  // at its root, singleton and fanout alike.
-  setup: { directories: ["."] },
+  // at its root, singleton and fanout alike. `.temper` holds the binary every
+  // temper hook in .claude/settings.json runs (`./.temper/node_modules/.bin/temper`);
+  // without it each tick's guard fails `command -v` and blocks every Edit/Write.
+  setup: { directories: [".", ".temper"] },
 
   // The CI lanes the inbox slice reads as findings sources (spec/harness.md,
   // *CI lanes as a findings source*). The Windows job's failing titles are

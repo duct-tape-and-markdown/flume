@@ -1,3 +1,5 @@
+<!-- temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file. -->
+
 # Posture sweep
 
 This repo's lenses for the sweep. The procedure — the frontier, the

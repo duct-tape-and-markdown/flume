@@ -1,0 +1,459 @@
+engine = "0.0.28"
+
+[[memory]]
+name = "CLAUDE"
+source_path = "CLAUDE.md"
+source_hash = "1af1cf0cf61ef503a4a6294daaa1f3c4c0fa7b19e36f24f9a8535e98e784d16f"
+emit_hash = "1af1cf0cf61ef503a4a6294daaa1f3c4c0fa7b19e36f24f9a8535e98e784d16f"
+
+[[rule]]
+name = "code-navigation"
+source_path = ".claude/rules/code-navigation.md"
+source_hash = "8dd138c01e66030f24e2f01f775e71becbf76f9a3aa3ee8283485408b9f23fe3"
+emit_hash = "8dd138c01e66030f24e2f01f775e71becbf76f9a3aa3ee8283485408b9f23fe3"
+
+[[rule]]
+name = "collaboration"
+source_path = ".claude/rules/collaboration.md"
+source_hash = "6246729ff0e9add465335d208acfbf151da192b807847ff711e31a7f062ffb49"
+emit_hash = "6246729ff0e9add465335d208acfbf151da192b807847ff711e31a7f062ffb49"
+
+[[rule]]
+name = "engine-boundary"
+source_path = ".claude/rules/engine-boundary.md"
+source_hash = "e6d6654b4fe9dafbd7533353d49a84f7cc6845c61a4ba73f716ea8b61d753e67"
+emit_hash = "e6d6654b4fe9dafbd7533353d49a84f7cc6845c61a4ba73f716ea8b61d753e67"
+
+[[rule]]
+name = "engineering"
+source_path = ".claude/rules/engineering.md"
+source_hash = "47c7b025cf6acb1374febf8c3f20347f3ddde2dd553aa424a75698c7dcec3bab"
+emit_hash = "47c7b025cf6acb1374febf8c3f20347f3ddde2dd553aa424a75698c7dcec3bab"
+
+[[rule]]
+name = "memory"
+source_path = ".claude/rules/memory.md"
+source_hash = "f62a6d045a55db753e6ce4e415d358fdfb131194416547ee3580349d6f7ee027"
+emit_hash = "f62a6d045a55db753e6ce4e415d358fdfb131194416547ee3580349d6f7ee027"
+
+[[rule]]
+name = "platform-facts"
+source_path = ".claude/rules/platform-facts.md"
+source_hash = "2153df83c40445f20ba98a3f1b35ec6d822ee6bb71404982d0d9044496988ecf"
+emit_hash = "2153df83c40445f20ba98a3f1b35ec6d822ee6bb71404982d0d9044496988ecf"
+
+[[rule]]
+name = "posture-sweep"
+source_path = ".claude/rules/posture-sweep.md"
+source_hash = "792d850d84588fda9f328f0ef4ad6cda9b1fdf08bd1ef28ff4eab8ff11f2d6b9"
+emit_hash = "792d850d84588fda9f328f0ef4ad6cda9b1fdf08bd1ef28ff4eab8ff11f2d6b9"
+
+[[rule]]
+name = "spec-plan-build"
+source_path = ".claude/rules/spec-plan-build.md"
+source_hash = "6e0dc4145687f5a3d90fbf1bdc4972efad9cd83b594823221239966aa3fef62d"
+emit_hash = "6e0dc4145687f5a3d90fbf1bdc4972efad9cd83b594823221239966aa3fef62d"
+
+[[rule]]
+name = "spec-writing"
+source_path = ".claude/rules/spec-writing.md"
+source_hash = "b2c002fd2a6fb6c56de29fa9bbf395240fd881a3348745af1f8e777831c59711"
+emit_hash = "b2c002fd2a6fb6c56de29fa9bbf395240fd881a3348745af1f8e777831c59711"
+
+[[rule]]
+name = "temper"
+source_path = ".claude/rules/temper.md"
+source_hash = "083ec02059f4aeb23d546fefc8212c858d48978b15ae3a50fc40794f02dac2a1"
+emit_hash = "083ec02059f4aeb23d546fefc8212c858d48978b15ae3a50fc40794f02dac2a1"
+
+[[rule]]
+name = "temper-sdk"
+source_path = ".claude/rules/temper-sdk.md"
+source_hash = "5337e06350ac4eb9572687f9e87392c43decc60ded60cec35bd31e8731e59f63"
+emit_hash = "5337e06350ac4eb9572687f9e87392c43decc60ded60cec35bd31e8731e59f63"
+
+[[settings]]
+name = "settings"
+source_path = ".claude/settings.json"
+source_hash = "d87a163eb7c0b5c189c0cc1cb5eb87e7a2838511a65095f8f574f6f7de6416dd"
+emit_hash = "d87a163eb7c0b5c189c0cc1cb5eb87e7a2838511a65095f8f574f6f7de6416dd"
+
+[[skill]]
+name = "temper"
+source_path = ".claude/skills/temper/SKILL.md"
+source_hash = "33b26fb858baefe4b1dd306ab8c28bea5949742c0efb1f4b9669bf29b5a47f94"
+emit_hash = "33b26fb858baefe4b1dd306ab8c28bea5949742c0efb1f4b9669bf29b5a47f94"
+
+[[declaration.kind]]
+name = "handler"
+unit_shape = "file"
+shape = "fields"
+cite = "https://code.claude.com/docs/en/hooks (retrieved 2026-09-29)"
+
+[[declaration.kind]]
+name = "hook"
+locus_root = ".claude"
+locus_glob = ["settings.json"]
+unit_shape = "file"
+registration = ["event(event)"]
+templates = [{ kind = "handler" }]
+shape = "fields"
+collection_address = { key_path = "hooks.<Event>", entry_shape = "group-array(hooks;matcher)" }
+guidance = "keep a handler's `type` among `command`/`http`/`mcp_tool`/`prompt`/`agent`; a `command` handler needs a `command`, an `http` handler a `url`; the `matcher` filters tool-scoped events and is inert on events that carry no tool (`UserPromptSubmit`, `Stop`, and their siblings)."
+
+[[declaration.kind]]
+name = "installed-plugin"
+locus_root = ".claude"
+locus_glob = ["settings.json"]
+unit_shape = "file"
+registration = ["enablement(enabled)"]
+shape = "fields"
+collection_address = { key_path = "enabledPlugins.*", entry_shape = "scalar(enabled)" }
+
+[[declaration.kind]]
+name = "memory"
+locus_root = "."
+locus_glob = ["**/CLAUDE.md", "**/AGENTS.md"]
+exclude = [".claude/agents", ".claude/commands", ".claude/output-styles", ".claude/skills"]
+absence_gate = [{ template = "**/AGENTS.md", absent = ["CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md"] }]
+unit_shape = "file"
+registration = ["on-read-beneath"]
+guidance = "a `paths:` frontmatter block belongs on a `.claude/rules/*.md` file, not on `CLAUDE.md` — the memory docs document `paths` only for rules, so a rules-style header on `CLAUDE.md` is dead configuration. Split a large file with `@path` imports (resolved relative to the importing file, absolute allowed, recursion capped at four hops; wrap a path in backticks to mention it without importing). If the repo already ships an `AGENTS.md` for other agents, don't duplicate it — create a `CLAUDE.md` that `@AGENTS.md`-imports it (or symlink, except on Windows where the import is the recommended bridge). Mind the loading asymmetry: every ancestor `CLAUDE.md` loads in full at launch, while files in subdirectories load only when Claude reads a file there — so a rule that must always hold belongs above the working directory, not below it. Personal, un-shared notes go in `CLAUDE.local.md` (gitignored), appended after `CLAUDE.md` at its level."
+ceded = [{ to = "output-style", pattern = "**/.claude/output-styles/*.md" }, { to = "rule", pattern = "**/.claude/rules/**/*.md" }, { to = "skill", pattern = "**/.claude/skills/*/**" }]
+
+[[declaration.kind]]
+name = "rule"
+locus_root = "."
+locus_glob = ["**/.claude/rules/**/*.md"]
+format = "yaml-frontmatter"
+unit_shape = "file"
+registration = ["paths-match(paths)", "on-read-beneath"]
+guidance = "a rule reaches context on one of two schedules: with no `paths` frontmatter it loads at launch, beside `CLAUDE.md`; with `paths` it loads the first time Read, Write or Edit touches a matching file, once per session. A subdirectory's own `.claude/rules/` loads with that subdirectory's `CLAUDE.md`, the first time Claude reads a file beneath it. So keep a rule to facts Claude should hold whenever the rule is loaded — concrete enough to verify ('use 2-space indentation', not 'format code properly'). If an entry is a multi-step procedure or only matters occasionally, it belongs in a skill, whose body loads only when invoked, rather than a rule, which loads whole once its scope opens. Prefer path-scoped rules when one convention governs scattered paths; prefer per-directory CLAUDE.md when directory owners maintain their own. Treat rules like code: prune them when behavior drifts, and test a change by watching whether Claude's behavior actually shifts."
+cite = "https://code.claude.com/docs/en/memory (retrieved 2026-11-25); path-rule load timing observed on Claude Code 2.1.332"
+ceded = [{ to = "skill", pattern = "**/.claude/skills/*/**" }]
+
+[[declaration.kind]]
+name = "settings"
+locus_root = ".claude"
+locus_glob = ["settings.json"]
+format = "json-document"
+unit_shape = "file"
+
+[[declaration.kind]]
+name = "skill"
+locus_root = "."
+locus_glob = ["**/.claude/skills/*/SKILL.md"]
+leniency = ["malformed-yaml"]
+format = "yaml-frontmatter"
+unit_shape = "directory"
+registration = ["user-invoked", "description-trigger(description)", "paths-listing(paths)"]
+templates = [{ kind = "supporting-doc", path = "*.md" }]
+guidance = "a skill reaches context in two steps: its `description` is listed from session start, and its body loads only when the skill is invoked — by `/name`, or by Claude matching the description — so the description carries the trigger and the body the procedure. Lead the description with its distinctive trigger word or phrase: the listing cuts each entry's combined `description` and `when_to_use` text at 1,536 characters, and when it overflows the budget it drops descriptions from the least-used skills first, so the opening words are the part that reliably reaches Claude. A `paths` list withholds even the listing until Read, Write or Edit touches a matching file, and supporting files load only when the body sends Claude to one. Set `disable-model-invocation: true` for side-effectful workflows you want to time yourself — it drops the description from context too, so only `/name` loads the skill; `user-invocable: false` for background knowledge that is not a command. Prefer gerund or noun-phrase names (`processing-pdfs`, `pdf-processing`) over vague ones (`helper`, `utils`); `metadata` is the sanctioned home for versioning — there is no top-level `version` field."
+cite = "https://code.claude.com/docs/en/skills (retrieved 2026-11-25); https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short (retrieved 2026-11-30)"
+
+[[declaration.kind]]
+name = "tool"
+unit_shape = "file"
+shape = "fields"
+leaves = ["package", "bin", "file", "system"]
+
+[[declaration.clause]]
+id = "root.reachable"
+predicate = "reachable"
+severity = "advisory"
+guidance = "This member is authored but unreachable: every registration channel its kind declares is provably dead, and no member that is reachable imports it. Claude never loads it, so it is context you maintain and never pay for — and a reader of the tree cannot tell it from live configuration. Three remedies: open a channel (give the `paths` globs a file they match, give the `description` trigger words), import it from a member that is reachable, or delete it. Advisory because a dead edge is a legitimate work-in-progress state; dial it or re-declare the clause `required` once your tree should hold the line."
+cite = "https://code.claude.com/docs/en/memory#path-specific-rules (retrieved 2026-07-15); https://code.claude.com/docs/en/skills (retrieved 2026-07-16)"
+
+[[declaration.clause]]
+id = "root.fresh"
+predicate = "fresh"
+severity = "advisory"
+guidance = "A lock row this member owns no longer matches disk: either its committed projection was hand-edited, or a fingerprinted source dependency has moved: a layout import, a prose include, a declared input, or — on the root member — a module the program itself loaded. Nothing reverse-parses a projection back into the program, so the two sides stay apart until you reconcile them: edit the owning source and re-emit, and for a moved declared input re-verify the member's claims against the new bytes first. Advisory because a drifted checkout is usually one `emit` away and blocking every such run would be temper's escalation, not yours; dial this label to `required` — or re-declare the clause — once a drifted projection should fail CI."
+cite = "https://github.com/duct-tape-and-markdown/temper/blob/main/specs/model/pipeline.md#drift (retrieved 2026-11-26)"
+
+[[declaration.clause]]
+id = "root.locus-declared"
+predicate = "locus-declared"
+severity = "advisory"
+guidance = "A document sits at a governed locus that your program declares no member for. temper maintains nothing about it: `emit` never reaps it; `guard` never bound it, and every address under it resolves to nothing — so it reads as governed configuration while being governed by no one. Where the locus is one the harness itself loads — a built-in kind's — it is live context on top of that; where the kind is your own, who reads it is yours to know and not temper's to claim. Declare the member in the program and re-emit; for a directory whose documents are authored in place rather than projected, declare its kind `local` so `check` derives the rows at read time instead. Advisory because a tree mid-adoption legitimately carries documents the program has not reached yet; dial this label to `required` — or re-declare the clause — once every document at a governed locus should be one you declared."
+cite = "https://github.com/duct-tape-and-markdown/temper/blob/main/specs/decisions/0054-the-root-member-carries-a-contract.md (retrieved 2026-11-26)"
+
+[[declaration.clause]]
+id = "root.engine-matches"
+predicate = "engine-matches"
+severity = "advisory"
+guidance = "Your committed lock records a different temper version than the one running this gate. The rows being read were compiled by a compiler this binary is not, so every verdict below rests on a translation: an older spelling normalizes at read time, but a genuine change in what a row means reads the same from the inside. Re-run `emit` — it rewrites the lock whole in this engine's canonical form, and the stamp goes back to matching. Advisory because a lagging stamp is the ordinary state of every checkout between an upgrade and the next emit, and blocking there would make an upgrade a hard stop; dial this label to `required` — or re-declare the clause — once your CI should refuse a lock it did not compile."
+cite = "https://github.com/duct-tape-and-markdown/temper/blob/main/specs/model/pipeline.md#the-lock (retrieved 2026-11-26)"
+
+[[declaration.clause]]
+id = "root.resolves"
+predicate = "resolves"
+severity = "required"
+guidance = "A reference this member declares — a field naming another member, or a mention in its prose — names a target the tree does not hold, or a bare key several hosts carry. The runtime resolves such a field by name: a subagent's `skills` list, for one, preloads each skill it names, so a name that matches no skill delivers nothing. Fix the name, author the missing member, or spell the whole `<host-address>/<kind>/<key>` address where hosts share a key. Required because the program's own `emit` refuses the same reference; dial this label to `advisory` while a tree mid-adoption still carries one."
+cite = "https://code.claude.com/docs/en/sub-agents#preload-skills-into-subagents (retrieved 2026-11-26)"
+
+[[declaration.clause]]
+id = "root.import-backed"
+predicate = "import-backed"
+severity = "advisory"
+guidance = "This member's `@path` import names no member and no repository file. Claude Code expands an import into context beside the file that carries it, resolving a relative path against that file rather than the working directory, so a path that reaches nothing loads nothing, silently. Fix the path relative to the importing file — a trailing `.` reads as part of it — or set the text off in backticks if it was never meant as an import. Advisory because the importing file still loads; dial this label to `required` — or re-declare the clause — once a dead import should fail CI."
+cite = "https://code.claude.com/docs/en/memory#import-additional-files (retrieved 2026-11-26)"
+
+[[declaration.clause]]
+id = "root.listing.description+when_to_use"
+predicate = "listing"
+field = "description+when_to_use"
+severity = "advisory"
+guidance = "Every model-invocable skill's and command's `description` and `when_to_use` ride every request in one listing, under a character budget that scales at 1% of the context window, with a fallback of 8,000 characters — the figure this clause judges. Each entry counts up to the 1,536-character cap the listing cuts it at. Over the budget, Claude Code keeps every name but drops descriptions starting with the ones you invoke least, so those skills and commands lose the keywords Claude matches a request against. One with `disable-model-invocation: true` is not listed and is not counted. Trim descriptions to the key use case first, set rarely-used ones to `disable-model-invocation: true` or to `name-only` in `skillOverrides`, or raise the budget with `skillListingBudgetFraction` (or `SLASH_COMMAND_TOOL_CHAR_BUDGET`) and retune this clause's bound to match. Counted over this harness's own skills and commands only: plugin, bundled and personal skills share the same listing, so the real headroom is smaller."
+cite = "https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short; https://code.claude.com/docs/en/env-vars (SLASH_COMMAND_TOOL_CHAR_BUDGET); https://code.claude.com/docs/en/settings-reference#skilllistingmaxdescchars (retrieved 2026-11-26)"
+fields = ["description", "when_to_use"]
+gate = "disable-model-invocation"
+bound = { max = 8000, entry = 1536 }
+values = ["skill", "command"]
+
+[[declaration.clause]]
+id = "root.when.loads=on-demand"
+predicate = "when"
+severity = "advisory"
+guidance = "An import target no kind claims has no kind contract of its own, so the root sizes it: where every member importing it loads on demand, it is judged against the per-file limit an on-demand file is truncated past, 40,000 characters, the smallest documented window's."
+cite = "https://code.claude.com/docs/en/memory#claude-ignores-the-end-of-my-subdirectory-claude-md (retrieved 2026-11-26)"
+values = ["on-demand"]
+guard_predicate = "loads"
+
+[[declaration.clause.body]]
+id = "root.when.loads=on-demand.extent"
+predicate = "extent"
+severity = "advisory"
+guidance = "This file no kind claims is imported by memory that loads on demand — a subdirectory's CLAUDE.md or CLAUDE.local.md, read the first time Claude reads a file beneath its directory — and an on-demand file past the per-file size limit reaches Claude truncated: only its start, ending in a note to read the rest with the Read tool, and until Claude does, the later instructions are not in its context. The limit scales with the context window — 40,000 characters at 200K, 150,000 to 200,000 at 1M — and this clause judges the smallest documented, so a file that passes is whole on every window. Measured as `wc -m` counts the file. Trim it, or split it into several imported files, each of which counts against the limit on its own. A file a launch-loaded member imports arrives whole and is not judged."
+cite = "https://code.claude.com/docs/en/memory#claude-ignores-the-end-of-my-subdirectory-claude-md (retrieved 2026-11-26)"
+bound = { max = 40000 }
+unit = "characters"
+
+[[declaration.assembly]]
+fact = "mode"
+value = "block"
+
+[[declaration.assembly]]
+fact = "edge"
+from = "handler"
+field = "runs"
+to = ["tool"]
+
+[[declaration.assembly]]
+fact = "edge"
+from = "installed-plugin"
+field = "marketplace"
+to = ["known-marketplace"]
+
+[[declaration.assembly]]
+fact = "edge"
+from = "settings"
+field = "runs"
+to = ["tool"]
+
+[[declaration.assembly]]
+fact = "edge"
+from = "settings"
+field = "outputStyle"
+to = ["output-style"]
+provided = ["default", "Proactive", "Concise", "Explanatory", "Learning"]
+
+[[declaration.mention]]
+member = "rule:temper"
+target = "skill:temper"
+
+[[declaration.runs]]
+member = "root"
+tool = "root/tool/tsc"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "tool"
+key = "tsc"
+leaves = { bin = "tsc", package = "typescript" }
+
+[[declaration.registration]]
+kind = "hook"
+key = "PostToolUse"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
+[[declaration.registration]]
+kind = "hook"
+key = "PreToolUse"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
+[[declaration.registration]]
+kind = "hook"
+key = "SessionStart"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
+[[declaration.registration]]
+kind = "installed-plugin"
+key = "typescript-lsp@claude-plugins-official"
+manifest = "settings.json"
+key_path = "enabledPlugins.*"
+
+[[declaration.pattern]]
+id = "gate-hooks"
+title = "the gate hooks"
+
+[[declaration.pattern.members]]
+member = "hook:SessionStart"
+surface = "the advisory report at session start"
+
+[[declaration.pattern.members]]
+member = "hook:PreToolUse:Write|Edit|MultiEdit"
+surface = "the guard over every file write"
+
+[[declaration.pattern.members]]
+member = "hook:PostToolUse:Bash"
+surface = "the guard's shell edge, judging the tree a `Bash` call left"
+
+[[declaration.member_source]]
+member = "hook:PostToolUse:Bash"
+source_path = ".temper/harness.ts"
+
+[[declaration.member_source]]
+member = "hook:PreToolUse:Write|Edit|MultiEdit"
+source_path = ".temper/harness.ts"
+
+[[declaration.member_source]]
+member = "hook:SessionStart"
+source_path = ".temper/harness.ts"
+
+[[declaration.member_source]]
+member = "installed-plugin:typescript-lsp@claude-plugins-official"
+source_path = ".temper/installed-plugin/typescript-lsp@claude-plugins-official.ts"
+
+[[declaration.member_source]]
+member = "memory:CLAUDE"
+source_path = ".temper/memory/CLAUDE.ts"
+
+[[declaration.member_source]]
+member = "root/tool/tsc"
+source_path = ".temper/harness.ts"
+
+[[declaration.member_source]]
+member = "rule:code-navigation"
+source_path = ".temper/rules/code-navigation.ts"
+
+[[declaration.member_source]]
+member = "rule:collaboration"
+source_path = ".temper/rules/collaboration.ts"
+
+[[declaration.member_source]]
+member = "rule:engine-boundary"
+source_path = ".temper/rules/engine-boundary.ts"
+
+[[declaration.member_source]]
+member = "rule:engineering"
+source_path = ".temper/rules/engineering.ts"
+
+[[declaration.member_source]]
+member = "rule:memory"
+source_path = ".temper/rules/memory.ts"
+
+[[declaration.member_source]]
+member = "rule:platform-facts"
+source_path = ".temper/rules/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "rule:posture-sweep"
+source_path = ".temper/rules/posture-sweep.ts"
+
+[[declaration.member_source]]
+member = "rule:spec-plan-build"
+source_path = ".temper/rules/spec-plan-build.ts"
+
+[[declaration.member_source]]
+member = "rule:spec-writing"
+source_path = ".temper/rules/spec-writing.ts"
+
+[[declaration.member_source]]
+member = "rule:temper"
+source_path = ".temper/harness.ts"
+
+[[declaration.member_source]]
+member = "settings:settings"
+source_path = ".temper/settings/settings.ts"
+
+[[declaration.member_source]]
+member = "skill:temper"
+source_path = ".temper/harness.ts"
+
+[declaration.typecheck]
+tool = "root/tool/tsc"
+project = ".temper/tsconfig.json"
+
+[[declaration.input]]
+member = "root"
+source_path = ".temper/tsconfig.json"
+import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/harness.ts"
+import_hash = "9458fb2986a3db2dcb2de51ddb0aec2789ac1d5ee59a53dea58a8dde85260000"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/installed-plugin/typescript-lsp@claude-plugins-official.ts"
+import_hash = "3c611b6cbc4647e50ddb696de90df57c53d5bb4be396c431c1f222b9e0750315"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/memory/CLAUDE.ts"
+import_hash = "038edfa3535d7fbb0a3994189a9c08544b194da8b6d1db10a78a0aa77cc95623"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/code-navigation.ts"
+import_hash = "7fefb45b7b0bdd09fc071127993eb3dc4bf315e677ca19e2f2aa5dabe4790c57"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/collaboration.ts"
+import_hash = "c0e7a01745ac987647674cd58e4df7045c89a3407d71edf2a7cb5d572e92d9d0"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/engine-boundary.ts"
+import_hash = "abb10651cc3b6b9b7f91818347b556a56bb307de01baab2538bb6530bdf2bbee"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/engineering.ts"
+import_hash = "5c65fbed8f59c5edf2996e7051aa069e4297d6d2562c3d7bea3cc02b65cb234a"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/memory.ts"
+import_hash = "91b8433be53e05c563fcbf39b887c66dc57780251036d2865e0e55db429bd62e"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/platform-facts.ts"
+import_hash = "4e16d35f7940ae098bbd041bcfc7a8f8e5f6dd5d3f70ec84e0e63ed3f6345790"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/posture-sweep.ts"
+import_hash = "994233f674592781afdc19bf9c518dc8af4e59961cbcaacc7747f71fa1e27f3d"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/spec-plan-build.ts"
+import_hash = "67e11c94ce3f76d355776562c1144793666f4bb5c00310b672a891764775573d"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/rules/spec-writing.ts"
+import_hash = "d73101d0cbfca1127f150957df91f2aaf293da8ee5362853403990491cc871bf"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/settings/settings.ts"
+import_hash = "eda9e0c09ec277f629f31a75deecf703a7d9593299cd2523c8bfd27f9a5e64a4"

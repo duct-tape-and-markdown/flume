@@ -1,3 +1,5 @@
+<!-- temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file. -->
+
 # Spec → Plan → Build
 
 The writing pipeline flows forward. Each layer has one author and one artifact home. Reaching backward breaks the trust the next layer depends on.
