@@ -1,3 +1,5 @@
+<!-- temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file. -->
+
 # Posture sweep
 
 This repo's lenses for the sweep. The procedure — the frontier, the
@@ -22,27 +24,33 @@ these. Each is a bulleted lead so a cite can name it.
 
 - **A module carrying jobs that want separate homes** — the cohesion read
   `engineering.md`, *A module is one job* administers.
+
 - **Dead plumbing** — unconstructable branches, vacuous result paths.
+
 - **Embedded provider knowledge** — documented external facts (tool names,
   path layouts, payload shapes) as literals outside the surface that owns
   them.
+
 - **Expired narration** — prose whose stated scope has closed or whose
   revisit condition has fired: a comment scoped to a shipped release line,
   an `interim` marker whose retiring change has landed, a "revisit when X"
   whose X is observable now. The sweep domain for this lens includes
   `.flume/chain.ts` and `.flume/PROTOCOL.md`, which carry decisions no
   other lens reads.
+
 - **A negative assertion over a whole rendered artifact** — a `not.toMatch`
   or `not.toContain` whose subject is an entire rendered prompt, log, or
   verdict turns on whatever else that artifact happens to quote — a stack
   trace carrying the worktree path, and so the entry tag — rather than on
   the arm the case is about. Green by accident today, red for any tag
   spelling the forbidden phrase tomorrow. The assertion reads its own block.
+
 - **A repo-relative path composed with `node:path`** — a value the engine
   reports in git's alphabet (`stateRootRel`, a pathspec, a name-only line)
   joined or resolved through the host's separator before it reaches git
   again. Correct on posix by accident, wrong on win32 silently; the fold
   belongs at the one reporter, never at the composer.
+
 - **Consumer restatement** — the engine read from the consumer's side
   (`engineering.md`, *A fact the engine holds is reported*). The consumers
   this repo carries are `examples/` and `.flume/chain.ts`; a decorator
@@ -51,6 +59,7 @@ these. Each is a bulleted lead so a cite can name it.
   filed against the engine surface that should have reported the fact.
   Downstream chains outside this repo are the interactive session's to
   read, and their findings enter through the inbox.
+
 - **An absence verdict never rests on a bare text search** — proving a
   symbol is *un*referenced needs a search that resolves symbols — LSP
   references (`code-navigation.md`) — never a plain no-hits. A host without

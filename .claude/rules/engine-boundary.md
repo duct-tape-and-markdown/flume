@@ -1,3 +1,5 @@
+<!-- temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file. -->
+
 # Engine/Implementation Boundary
 
 **The engine ships mechanism, never convention.** `src/` is a generic
@@ -22,11 +24,13 @@ promoted into `src/` because the harness happened to need it.
   supplies the value, the engine supplies the enforcement. Fences,
   gates, channel paths, capability-gated pickability, extension
   schemas. Capabilities enable use-cases — they belong in the engine.
+
 - A **convention** is one implementation's choice hardcoded as
   everyone's behavior: a tag grammar beyond mechanical safety, a prose
   cap on a field the engine never reads, a named environment as an enum
   variant, a workflow field in the core entry shape. Conventions do not
   ship in the engine — they live in a chain's declared extension.
+
 - The line between them: the engine validates and interprets **only
   what its mechanics consume**. Enforcing shape on payload it never
   reads is convention-policing.
@@ -38,10 +42,10 @@ was not given — and a capability whose injection point exists is not a
 licence to guess when the chain declined to use it.
 
 Two shapes, one defect:
-
 - **Pattern-matching prose the engine did not author.** A regex over an
   agent's message, a tool's stderr, a commit body. The engine is
   reconstructing a statement instead of reading one.
+
 - **Inferring intent from side effects.** Deciding what a tick *meant* from
   which paths its commit touched, which files it declared, or which globs a
   phase happens to own. The evidence is real; the conclusion drawn from it
@@ -71,13 +75,16 @@ the value, and it does not tell the chain to carry the mechanism itself.
 - **A default is mechanism** only when the engine consumes the value and
   a tick cannot run without one. Everything else is optional with no
   default; the example chain shows our value.
+
 - **A hook receives facts, never re-derives them.** If a chain reads env,
   scans an engine-owned directory, or re-computes a verdict the engine
   already holds, the engine is missing a field. Add the field.
+
 - **Verbatim copying is the detector.** A block that appears unchanged in
   every consumer's chain is a missing surface, not a chain concern. A
   spec ruling that says "the chain author does this" is the same defect
   in prose.
+
 - **Opinion ships by name, opted into.** Recommended values live in
   `examples/` and `docs/`, never as an engine default a consumer must
   discover to turn off.
@@ -92,12 +99,15 @@ becomes one implementation's tool.
   business?** If a chain could have decided it, route it to chain
   config/docs or park it as a boundary question — do not file an
   engine entry.
+
 - Incident-driven derivation biases toward engine patches, because
   `src/` is the only surface the phases can ship to. Treat that bias as
   the failure mode this rule exists to fence.
+
 - Policy constants (retry counts, quarantine scope, abort thresholds)
   enter the engine only as chain-overridable defaults, never as fixed
   behavior.
+
 - The engine reports **facts** about a tick (commit landed or not,
   which gate failed, which paths violated the fence); chains own the
   **interpretation** (wake conditions, retry policy, what an outcome
