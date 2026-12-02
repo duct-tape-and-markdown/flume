@@ -4,7 +4,7 @@ The writing pipeline flows forward. Each layer has one author and one artifact h
 
 | Layer | Artifact | Author | Phase | Commit prefix |
 | ----- | -------- | ------ | ----- | ------------- |
-| spec  | `spec/**` (topic files: loop, chain, prompt, pending, cli, jobs, worktrees, harness), `.claude/rules/*.md` | human | — | (any) |
+| spec  | `spec/**` (topic files: loop, chain, prompt, pending, cli, jobs, worktrees, harness), `.temper/rules/*.md` (projected to `.claude/rules/*.md`) | human | — | (any) |
 | plan  | `.flume/plan/{pending/,state/,questions/}`; drains `.flume/inbox/`, `.flume/plan/notes/` | plan tick | `plan:` | `plan:` |
 | inbox | `.flume/inbox/<date>-<slug>.md` — transient findings queue, one file each | external reviewers (humans; future review skills) | (any session) | (any) |
 | notes | `.flume/plan/notes/<TAG>.md` — one file per entry, build's only cross-tick channel | build tick | `build:` | `build:` |

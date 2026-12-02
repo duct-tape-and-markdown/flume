@@ -29,4 +29,4 @@ When a build tick learns something the next plan tick should know about (debt ob
 
 - Don't write to `~/.claude/projects/.../memory/`.
 - Don't read from there expecting context — none should exist; if any does, it's stale.
-- Don't fall back to auto-memory "just in case." Add a file under `.claude/rules/`, capture in `spec/*.md` (human-edited), or leave a record (`.flume/inbox/` from a session, `.flume/plan/notes/<TAG>.md` from a build tick) instead.
+- Don't fall back to auto-memory "just in case." Add a file under `.temper/rules/` (projected to `.claude/rules/`), capture in `spec/*.md` (human-edited), or leave a record (`.flume/inbox/` from a session, `.flume/plan/notes/<TAG>.md` from a build tick) instead.

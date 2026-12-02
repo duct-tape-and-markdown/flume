@@ -33,8 +33,8 @@ emit_hash = "47c7b025cf6acb1374febf8c3f20347f3ddde2dd553aa424a75698c7dcec3bab"
 [[rule]]
 name = "memory"
 source_path = ".claude/rules/memory.md"
-source_hash = "f62a6d045a55db753e6ce4e415d358fdfb131194416547ee3580349d6f7ee027"
-emit_hash = "f62a6d045a55db753e6ce4e415d358fdfb131194416547ee3580349d6f7ee027"
+source_hash = "7bcc8316ca24f6726cec70cccc1b322169826923c1ecebbcefd5def93c986a02"
+emit_hash = "7bcc8316ca24f6726cec70cccc1b322169826923c1ecebbcefd5def93c986a02"
 
 [[rule]]
 name = "platform-facts"
@@ -51,8 +51,8 @@ emit_hash = "792d850d84588fda9f328f0ef4ad6cda9b1fdf08bd1ef28ff4eab8ff11f2d6b9"
 [[rule]]
 name = "spec-plan-build"
 source_path = ".claude/rules/spec-plan-build.md"
-source_hash = "6e0dc4145687f5a3d90fbf1bdc4972efad9cd83b594823221239966aa3fef62d"
-emit_hash = "6e0dc4145687f5a3d90fbf1bdc4972efad9cd83b594823221239966aa3fef62d"
+source_hash = "77b1d5724d19b64708ccc5bc1a6fdc207e9d6cd4589747114f3e2c9c4431cb87"
+emit_hash = "77b1d5724d19b64708ccc5bc1a6fdc207e9d6cd4589747114f3e2c9c4431cb87"
 
 [[rule]]
 name = "spec-writing"
