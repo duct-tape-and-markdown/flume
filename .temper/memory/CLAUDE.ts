@@ -25,7 +25,7 @@ export const memory_CLAUDE = memory({
         note("4", `- Node 22, TypeScript (strict, \`exactOptionalPropertyTypes\`), pnpm`),
         say("5", `- Test: vitest`),
         say("6", `- Runtime deps: \`tsx\` (loads chain.ts), \`zod\` (PendingSchema validation)`),
-        say("7", `Stack-specific conventions belong in \`.temper/rules/<area>.md\` (projected to \`.claude/rules/\`) and should be path-scoped where possible.
+        say("7", `Stack-specific conventions belong in \`.temper/rules/<area>.ts\` (projected to \`.claude/rules/\`) and should be path-scoped where possible.
 **.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped, and a scoped rule loads when a matching file is Read, never on a Grep or Glob hit (measured, Claude Code 2.1.332): read it before writing code that spawns a process, composes a path, or provisions a worktree.`),
       ),
       sectionOf(

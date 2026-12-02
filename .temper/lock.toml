@@ -3,8 +3,8 @@ engine = "0.0.30"
 [[memory]]
 name = "CLAUDE"
 source_path = "CLAUDE.md"
-source_hash = "44932f7cda1b65c94cc58ef8f7a8fe3e36298c98df0832fd42162abf732c291c"
-emit_hash = "44932f7cda1b65c94cc58ef8f7a8fe3e36298c98df0832fd42162abf732c291c"
+source_hash = "e4bc153a6e0d0568e91361f58143321a85e4968eb55d69e2a44239acd1f8d60a"
+emit_hash = "e4bc153a6e0d0568e91361f58143321a85e4968eb55d69e2a44239acd1f8d60a"
 
 [[rule]]
 name = "code-navigation"
@@ -1108,7 +1108,7 @@ host = "memory:CLAUDE"
 kind = "directive"
 key = "7"
 leaves = { says = """
-Stack-specific conventions belong in `.temper/rules/<area>.md` (projected to `.claude/rules/`) and should be path-scoped where possible.
+Stack-specific conventions belong in `.temper/rules/<area>.ts` (projected to `.claude/rules/`) and should be path-scoped where possible.
 **.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped, and a scoped rule loads when a matching file is Read, never on a Grep or Glob hit (measured, Claude Code 2.1.332): read it before writing code that spawns a process, composes a path, or provisions a worktree.""", serves = ["root/requirement/project-orientation"] }
 placed_edges = []
 rendered_lines = 2
@@ -5472,7 +5472,7 @@ import_hash = "52b8d97e291d7781bebb82c97af7bc6aa3452516ff8df85c8660cbc4da78b8d6"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
-import_hash = "d4af5d04ab9a7f98a0f55a486a9a78ef7abe3a210ea793b839e8c06e0f8a4c36"
+import_hash = "10f3da2be170c04875c5e81bd8033d5abbcbbe8c7cd5c5696b1ad02e27559dd2"
 
 [[declaration.module]]
 member = "root"
