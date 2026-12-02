@@ -1592,7 +1592,7 @@ import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "ea8d041afcc05fbfd2d7f1710156bd168555debb0a7ce6dd79ef3c99615a0dbe"
+import_hash = "5ea1e5849b8585133a3bbe0034273cf76dfd57cb39b352375d5124863f87efb9"
 
 [[declaration.module]]
 member = "root"

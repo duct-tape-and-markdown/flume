@@ -66,8 +66,7 @@ export default harness({
     // measured once by hand. Judged from the record, never by check, so it
     // is advisory: nothing satisfies it. The tap appends inside the session's
     // own checkout, and a tick's worktree is removed when its attempt ends, so
-    // the record holds interactive sessions only until temper#74 lands
-    // (https://github.com/duct-tape-and-markdown/temper/issues/74).
+    // the record holds interactive sessions only.
     "context-arrives": requirement({
       prose:
         "every always-on and path-scoped rule this harness declares should reach the model when its trigger fires, and each playbook's skill should be reachable from its description",
