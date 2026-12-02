@@ -1,8 +1,7 @@
 ---
-paths:
-  - "spec/**"
+# temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file.
+paths: ["spec/**"]
 ---
-
 # Spec writing
 
 What a sentence in `spec/*.md` may say. `spec-plan-build.md` says who writes
@@ -13,18 +12,19 @@ into one of these sections is how a spec-shape defect becomes an entry.
 
 The spec states what flume *is*: what a tick does, what a verb refuses, what
 a field means, what lands on disk. A sentence may name:
-
 - **Behavior** — an outcome, a refusal, an exit code, an ordering.
+
 - **Public surface** — an export of `src/index.ts`; a field or hook of
   `Chain`, `Phase`, `FlumeApi`, `TickContext`, `TickResult`, `GateContext`,
   `ShipContext`, `PendingEntry`; a CLI verb, flag, or environment variable.
+
 - **Engine-owned layout on disk** — `awake/`, `pending.json`, the verdict
   files, `prior-attempts/`. Where state lives is contract; a chain reads it.
 
 A sentence may not name:
-
 - A `src/` file path, or a line number. Where a symbol lives is layout, and
   layout is build's lane.
+
 - An internal helper's **home**, or the call order between internal
   functions. A qualified name — `Type.member`, a path-and-symbol pair —
   claims where a symbol lives, and homes are build's lane; the next
@@ -33,6 +33,7 @@ A sentence may not name:
   stand. If the sentence needs the home to make sense, it is describing the
   implementation, and the claim wants restating as the behavior the
   implementation produces.
+
 - A test title or a fixture. Tests pin the spec; the spec does not cite them.
 
 **The test:** could build move, rename, or restructure this without changing
@@ -51,9 +52,11 @@ which (`CLAUDE.md`, *Source of truth*).
 - No eras or windows ("for the v0.N line", "until the migration"). State the
   condition that would change the rule (`engineering.md`, *Narration is the
   ladder's bottom rung*).
+
 - No incident narrative. "Restored by hand after…", "measured on the 0.N
   cut" — the story lives in the commit that introduced the sentence; the
   spec keeps the rule the story produced.
+
 - No ledgers. A section is not a changelog of itself.
 
 ## The spec does not restate a sibling
@@ -87,6 +90,7 @@ names that in the commit body; phases never touch it
 ## What holds this page above prose
 
 - `per cites resolve` — headings resolve, at every plan commit.
+
 - Everything else here is held by its authors. `spec/` is edited by a human,
   or by an interactive session under direction, and the editor reads this
   page. That is harness governance, not engine work: no suite pins it and no

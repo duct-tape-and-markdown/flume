@@ -1,3 +1,5 @@
+<!-- temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file. -->
+
 # Flume
 
 ## Identity
@@ -13,10 +15,12 @@ This is flume operating on flume: `.flume/chain.ts` is the harness package's fac
 ## Tech Stack
 
 - Node 22, TypeScript (strict, `exactOptionalPropertyTypes`), pnpm
+
 - Test: vitest
+
 - Runtime deps: `tsx` (loads chain.ts), `zod` (PendingSchema validation)
 
-Stack-specific conventions belong in `.claude/rules/<area>.md` and should be path-scoped where possible.
+Stack-specific conventions belong in `.temper/rules/<area>.ts` (projected to `.claude/rules/`) and should be path-scoped where possible.
 **.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped, and a scoped rule loads when a matching file is Read, never on a Grep or Glob hit (measured, Claude Code 2.1.332): read it before writing code that spawns a process, composes a path, or provisions a worktree.
 
 ## Workflow: Flume
@@ -32,9 +36,13 @@ Project conventions for the chain live in `.flume/PROTOCOL.md`.
 ## Common Commands
 
 - `pnpm tsc --noEmit` — typecheck
+
 - `pnpm test` — vitest
+
 - `pnpm flume status` — baton state
+
 - `pnpm flume tick` — one tick of whichever phase is awake
+
 - `pnpm flume loop` — autonomous loop until hibernation
 
 ## Release cut
@@ -60,11 +68,19 @@ Engineering: **Safe**, **Fast**, **Reliable.** Chain-config gates (tsc, vitest, 
 ## Non-Negotiables
 
 - **Engine ships mechanism, never convention.** Every `src/` change passes the second-implementation test; the engine validates only what its mechanics consume. See .claude/rules/engine-boundary.md.
+
 - **A complicated solution is likely chasing a tail.** Go with the simple solution; if there is none, raise a flag (park/open question) instead of building the complicated one.
+
 - **Every check lives at the most deterministic layer that can express it** — type, then test/pin, then gate, then prose. Prose is a queue for promotion, not an archive. See .claude/rules/engineering.md.
+
 - **A fix ships the test that would have caught it** — one that fails on the pre-fix tree. A fix aimed at a described symptom instead of a reproduced one is a guess.
+
 - Build phase commits per pending entry directly to `main` after green validation.
+
 - NEVER force-push, amend pushed commits, or keep a repo's hooks from running — `--no-verify`, `-c core.hooksPath=…`, or any other spelling.
+
 - NEVER modify files when asked to investigate — investigate and report.
+
 - Search the codebase before implementing — don't assume not implemented.
+
 - Never silently fill a gap in a spec — challenge it.

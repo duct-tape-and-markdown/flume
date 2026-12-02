@@ -1,0 +1,27 @@
+# The temper gate over this repo's harness (.temper/ projects .claude/ and
+# CLAUDE.md). User-authored, not an install placement: temper's install leaves
+# CI wiring to the project (temper docs/cli.md, "install").
+name: temper
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm --prefix .temper ci
+      # check, then re-emit frozen and byte-compare against the committed
+      # projections: a hand edit to a projection, or a source edit never
+      # re-emitted, fails here.
+      - name: Run the temper gate
+        run: |
+          ./.temper/node_modules/.bin/temper check --reporter github
+          ./.temper/node_modules/.bin/temper emit --frozen
+          git diff --exit-code

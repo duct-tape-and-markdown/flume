@@ -1,0 +1,88 @@
+import { harness, input, requirement, telemetry } from "@dtmd/temper";
+import { admission, defaultPatterns, intentTrace, vocabularyContracts } from "@dtmd/temper/patterns";
+import { installed_plugin_typescript_lsp_claude_plugins_official } from "./installed-plugin/typescript-lsp@claude-plugins-official.ts";
+import { memory_CLAUDE } from "./memory/CLAUDE.ts";
+import { rule_code_navigation } from "./rules/code-navigation.ts";
+import { rule_collaboration } from "./rules/collaboration.ts";
+import { rule_engine_boundary } from "./rules/engine-boundary.ts";
+import { flume, playbook_engineering, vitest } from "./playbooks/engineering.ts";
+import { rule_memory } from "./rules/memory.ts";
+import { playbook_platform_facts } from "./playbooks/platform-facts.ts";
+import { rule_posture_sweep } from "./rules/posture-sweep.ts";
+import { rule_spec_plan_build } from "./rules/spec-plan-build.ts";
+import { rule_spec_writing } from "./rules/spec-writing.ts";
+import { settings_settings } from "./settings/settings.ts";
+
+const base = defaultPatterns({ typecheck: { project: input(import.meta.url, "./tsconfig.json") } });
+
+export default harness({
+  ...base,
+  // The guard refuses a hand edit to a projection (exit 2): warn mode's
+  // PreToolUse stdout never reaches the model, so only a deny does.
+  mode: "block",
+  // Every body is typed under temper's admission: memory orients and directs, a rule adds
+  // the summary of what its topics hold, and only a topic holds invariants and facts. An
+  // untyped span, or a node in a host that does not admit it, refuses at emit.
+  admit: admission(),
+  // An invariant held by nothing reports at check rather than passing in silence, and so
+  // does a directive or invariant that serves no requirement: every binding statement here
+  // names the requirement it exists for.
+  expect: [...vocabularyContracts, ...intentTrace],
+  // Each playbook's pointer directive is the one node that reports here: the
+  // playbook composes it and gives it no serves (temper#83).
+  // What this harness must provide, one domain each. Every member below states
+  // the domain it fills, so `check` reports a domain left with no member, and
+  // `temper explain <name>` names what fills it.
+  require: {
+    "project-orientation": {
+      prose: "what this repository is, where its source of truth lives, and the commands that typecheck, test and run it",
+      required: true,
+    },
+    "artifact-homes": {
+      prose: "which artifact belongs to which layer (spec, plan, inbox, notes, code), who writes each, and why everything a session needs is kept in this repository rather than in per-user memory",
+      required: true,
+    },
+    "pushback": {
+      prose: "how a session and an autonomous phase each handle a gap in the spec, an uncited claim about a tool, or a complicated solution, and which register each kind of artifact is written in",
+      required: true,
+    },
+    "engine-scope": {
+      prose: "what belongs in the generic engine and what belongs to one chain's configuration, and how a finding is routed between them",
+      required: true,
+    },
+    "engineering-posture": {
+      prose: "the shape code in this repository must take: each rule stated in one line, with its full reasoning reachable on demand",
+      required: true,
+    },
+    "platform-knowledge": {
+      prose: "facts about the toolchain and the host OS that this project has already paid to learn, each with its source and what to do instead",
+      required: true,
+    },
+    "spec-form": {
+      prose: "what a sentence in the spec corpus may name, and how a spec edit keeps its citations resolvable",
+      required: true,
+    },
+    "sweep-lenses": {
+      prose: "the lenses the posture sweep reads every neighborhood of code through, beyond the posture pages' own sections",
+      required: true,
+    },
+    "code-reading-tools": {
+      prose: "which instrument to reach for when reading code — symbol-level, structural or text — and the language server that provides the first",
+      required: true,
+    },
+    // Whether the posture reaches the model: a tick carries a rule only if its
+    // rule loads, and reaches a topic only if a skill is invoked. The tap
+    // records those loads to a field record, so that is read rather than
+    // measured once by hand. Judged from the record, never by check, so it
+    // is advisory: nothing satisfies it. The tap appends inside the session's
+    // own checkout, and a tick's worktree is removed when its attempt ends, so
+    // the record holds interactive sessions only.
+    "context-arrives": requirement({
+      prose:
+        "every always-on and path-scoped rule this harness declares should reach the model when its trigger fires, and each playbook's skill should be reachable from its description",
+      verifier: telemetry(["InstructionsLoaded", "SkillInvoked", "Compaction"]),
+      required: false,
+    }),
+  },
+  members: [...base.members, vitest, flume, installed_plugin_typescript_lsp_claude_plugins_official, memory_CLAUDE, rule_code_navigation, rule_collaboration, rule_engine_boundary, ...playbook_engineering.members, rule_memory, ...playbook_platform_facts.members, rule_posture_sweep, rule_spec_plan_build, rule_spec_writing, settings_settings],
+});

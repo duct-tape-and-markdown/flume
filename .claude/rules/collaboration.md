@@ -1,3 +1,5 @@
+<!-- temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file. -->
+
 # Collaboration
 
 Two actors load this page, and pushback means something different to each.
@@ -16,6 +18,7 @@ it. This page holds the bars that bind both actors.
   answered — entailed by a stated grammar, a past ruling, an invariant, or
   `docs/INTENT.md`. Work the answer out of the corpus and cite what entails it;
   the cited answer is the move, not the question.
+
 - A question is open only when the corpus underdetermines it: two answers,
   each consistent with every source checked, and nothing in intent to rank
   them. An autonomous tick then stops, leaves the work and writes it down —
@@ -37,10 +40,11 @@ is a finding against that fact.
 
 Before a question is logged, the asking agent checks the solution landscape,
 corpus first:
-
 - Re-read the cited spec section in full, not just the line the question
   touches.
+
 - Search the codebase and `git log` for prior decisions on the same shape.
+
 - Only then, web-search for established patterns in the same problem domain.
 
 If the research yields a clear answer, propose it directly with a one-line
@@ -58,7 +62,9 @@ paper over it with a plausible solution.
 A complicated solution is likely chasing a tail — patching downstream of the real defect, or encoding a special case (see engine-boundary.md).
 
 - Prefer the simple solution. When one exists, ship it without ceremony.
+
 - When every solution on the table is complicated, that is a finding, not an invitation to build the least-bad one. The complexity usually means an upstream decision needs revisiting. Raise a flag — park it in `questions/` (autonomous ticks) or name it out loud (interactive) — with the upstream suspect identified.
+
 - The bar scales with the layer: engine internals may be intricate, but a spec section, a chain config, or a fix that takes many moving parts to explain is suspect on its face.
 
 **Why:** solution complexity is the cheapest early detector of a wrong turn upstream; building through it converts a signal into debt.
