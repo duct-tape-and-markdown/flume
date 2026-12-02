@@ -1,0 +1,13 @@
+## Git quotes porcelain output per subcommand and per config; `-z` is the one spelling right everywhere
+
+Measured on git 2.43. `status --porcelain` C-quotes and octal-escapes a path
+with a trailing space or a non-ASCII byte; `worktree list --porcelain` prints
+both raw (git 2.36's release note calls that a defect worked around by `-z`);
+`show --name-only` leaves a space raw, quotes a non-ASCII byte unless
+`core.quotePath=false`, and quotes a control character either way. A reader
+assuming v1 quoting is wrong at one subcommand and a reader assuming raw bytes
+is wrong at another.
+
+Read every porcelain-shaped output NUL-separated (`-z`) and never parse quoting
+by hand. `worktree list -z` is git 2.36+, which is the engine's git floor
+(`spec/chain.md`, *The package a chain loads through*).

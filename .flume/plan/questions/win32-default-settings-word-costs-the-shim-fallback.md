@@ -30,7 +30,7 @@ anyway"), and it is the one call here the corpus underdetermines.
 
 Checked besides: `git log` carries no prior ruling on a settings-file form
 (`-S claudeMdExcludes` names only the shipping commit), and
-`.claude/rules/platform-facts.md`, *Node refuses to spawn a `.cmd` shim without
+`.claude/skills/platform-facts/node-refuses-cmd-shim.md`, *Node refuses to spawn a `.cmd` shim without
 a shell* rules the fallback itself but says nothing about an argv it cannot
 carry.
 

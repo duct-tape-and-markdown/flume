@@ -27,8 +27,8 @@ emit_hash = "e6d6654b4fe9dafbd7533353d49a84f7cc6845c61a4ba73f716ea8b61d753e67"
 [[rule]]
 name = "engineering"
 source_path = ".claude/rules/engineering.md"
-source_hash = "47c7b025cf6acb1374febf8c3f20347f3ddde2dd553aa424a75698c7dcec3bab"
-emit_hash = "47c7b025cf6acb1374febf8c3f20347f3ddde2dd553aa424a75698c7dcec3bab"
+source_hash = "df6463be4497e4f5dbcb9eb5528e34ee8c3ea887731ed2624fa6e23a5d70cf49"
+emit_hash = "df6463be4497e4f5dbcb9eb5528e34ee8c3ea887731ed2624fa6e23a5d70cf49"
 
 [[rule]]
 name = "memory"
@@ -39,8 +39,8 @@ emit_hash = "7bcc8316ca24f6726cec70cccc1b322169826923c1ecebbcefd5def93c986a02"
 [[rule]]
 name = "platform-facts"
 source_path = ".claude/rules/platform-facts.md"
-source_hash = "2153df83c40445f20ba98a3f1b35ec6d822ee6bb71404982d0d9044496988ecf"
-emit_hash = "2153df83c40445f20ba98a3f1b35ec6d822ee6bb71404982d0d9044496988ecf"
+source_hash = "64cbd1becf8e6067029e9d3758875b677775f836c45c5760183f9cc73101b1fa"
+emit_hash = "64cbd1becf8e6067029e9d3758875b677775f836c45c5760183f9cc73101b1fa"
 
 [[rule]]
 name = "posture-sweep"
@@ -63,8 +63,8 @@ emit_hash = "b2c002fd2a6fb6c56de29fa9bbf395240fd881a3348745af1f8e777831c59711"
 [[rule]]
 name = "temper"
 source_path = ".claude/rules/temper.md"
-source_hash = "083ec02059f4aeb23d546fefc8212c858d48978b15ae3a50fc40794f02dac2a1"
-emit_hash = "083ec02059f4aeb23d546fefc8212c858d48978b15ae3a50fc40794f02dac2a1"
+source_hash = "d16b9283bacdd59857bf188546f2f55faa78c97b93379c2f1ecfc3f25e9637c6"
+emit_hash = "d16b9283bacdd59857bf188546f2f55faa78c97b93379c2f1ecfc3f25e9637c6"
 
 [[rule]]
 name = "temper-sdk"
@@ -79,10 +79,365 @@ source_hash = "d87a163eb7c0b5c189c0cc1cb5eb87e7a2838511a65095f8f574f6f7de6416dd"
 emit_hash = "d87a163eb7c0b5c189c0cc1cb5eb87e7a2838511a65095f8f574f6f7de6416dd"
 
 [[skill]]
+name = "engineering"
+source_path = ".claude/skills/engineering/SKILL.md"
+source_hash = "45cd753b77efffd0b5a4ccc7edd770b4e6d768ad58a09250ba224add744b670d"
+emit_hash = "45cd753b77efffd0b5a4ccc7edd770b4e6d768ad58a09250ba224add744b670d"
+
+[[skill]]
+name = "platform-facts"
+source_path = ".claude/skills/platform-facts/SKILL.md"
+source_hash = "5bb49cd4cd007edc9f9821180d814a7b8c70b023c170d301d96356081e9b20c7"
+emit_hash = "5bb49cd4cd007edc9f9821180d814a7b8c70b023c170d301d96356081e9b20c7"
+
+[[skill]]
 name = "temper"
 source_path = ".claude/skills/temper/SKILL.md"
 source_hash = "33b26fb858baefe4b1dd306ab8c28bea5949742c0efb1f4b9669bf29b5a47f94"
 emit_hash = "33b26fb858baefe4b1dd306ab8c28bea5949742c0efb1f4b9669bf29b5a47f94"
+
+[[supporting-doc]]
+name = "captured-stream-cap"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/captured-stream-cap.md"
+source_hash = "01b56ce82d53418ff9006608805362b64fec0667e5efd3187628b8c7cdef696a"
+emit_hash = "01b56ce82d53418ff9006608805362b64fec0667e5efd3187628b8c7cdef696a"
+
+[[supporting-doc]]
+name = "chai-truncation"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/chai-truncation.md"
+source_hash = "05d084a30fe210959999aca6bce6c689a5bb3c1f83302e8c235ed25202df19de"
+emit_hash = "05d084a30fe210959999aca6bce6c689a5bb3c1f83302e8c235ed25202df19de"
+
+[[supporting-doc]]
+name = "claude-p-mcp-servers"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/claude-p-mcp-servers.md"
+source_hash = "40da4a15b09f399354ef840c883f2084213bfadec143f1ff76dd270bf7cd33b9"
+emit_hash = "40da4a15b09f399354ef840c883f2084213bfadec143f1ff76dd270bf7cd33b9"
+
+[[supporting-doc]]
+name = "commonjs-chain-ts"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/commonjs-chain-ts.md"
+source_hash = "4b21997ef7545e0226f7320786903cf31be908eed79455390aa4ad8e7005c2ee"
+emit_hash = "4b21997ef7545e0226f7320786903cf31be908eed79455390aa4ad8e7005c2ee"
+
+[[supporting-doc]]
+name = "derived-state"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/derived-state.md"
+source_hash = "7463923b87c8e964412f054f80fca0244ed43803eda8522c357844c928fcafe6"
+emit_hash = "7463923b87c8e964412f054f80fca0244ed43803eda8522c357844c928fcafe6"
+
+[[supporting-doc]]
+name = "engine-reports"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/engine-reports.md"
+source_hash = "dee0ba237473a57411a69054daa45bf3ea9b84323c47e36cb4cfa4f54b0f1c11"
+emit_hash = "dee0ba237473a57411a69054daa45bf3ea9b84323c47e36cb4cfa4f54b0f1c11"
+
+[[supporting-doc]]
+name = "execfile-stdin-pipe"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/execfile-stdin-pipe.md"
+source_hash = "8207ff829fe20701cd499d8a9533eb5f6c141668b9a241f7d92f60ba34173ecb"
+emit_hash = "8207ff829fe20701cd499d8a9533eb5f6c141668b9a241f7d92f60ba34173ecb"
+
+[[supporting-doc]]
+name = "export-earns-consumer"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/export-earns-consumer.md"
+source_hash = "b53f03d5123804e0f0f6cccdb47866c90c67f39dc2bed1f5177b0378e40b412a"
+emit_hash = "b53f03d5123804e0f0f6cccdb47866c90c67f39dc2bed1f5177b0378e40b412a"
+
+[[supporting-doc]]
+name = "fix-at-the-mechanism"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/fix-at-the-mechanism.md"
+source_hash = "489b71fda6f35b5b5847ac2165fc0a5508fea5fb3c1bb06c4fb06ea9eab8b65c"
+emit_hash = "489b71fda6f35b5b5847ac2165fc0a5508fea5fb3c1bb06c4fb06ea9eab8b65c"
+
+[[supporting-doc]]
+name = "fix-ships-its-test"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/fix-ships-its-test.md"
+source_hash = "b9e185d6d213f8cc6a43d6990f311cc1e8a4298740b70f00ec7a09dc1b6b9cd1"
+emit_hash = "b9e185d6d213f8cc6a43d6990f311cc1e8a4298740b70f00ec7a09dc1b6b9cd1"
+
+[[supporting-doc]]
+name = "git-pathspecs"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/git-pathspecs.md"
+source_hash = "47dc9c0fb52891fbfcb665e50f5c315612427fe80e6ab07d2c8375ce1551d94f"
+emit_hash = "47dc9c0fb52891fbfcb665e50f5c315612427fe80e6ab07d2c8375ce1551d94f"
+
+[[supporting-doc]]
+name = "git-porcelain-quoting"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/git-porcelain-quoting.md"
+source_hash = "b9b042c842b17dad4648bda3ca90c8121dbb3277e5b5bccda717bd297f563b85"
+emit_hash = "b9b042c842b17dad4648bda3ca90c8121dbb3277e5b5bccda717bd297f563b85"
+
+[[supporting-doc]]
+name = "git-worktree-realpath"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/git-worktree-realpath.md"
+source_hash = "8dca6079b8e36ad82e63f7219a93327f5173209f21a9132aa63fd769a004859a"
+emit_hash = "8dca6079b8e36ad82e63f7219a93327f5173209f21a9132aa63fd769a004859a"
+
+[[supporting-doc]]
+name = "import-is-pinned"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/import-is-pinned.md"
+source_hash = "d921b9cb7201a17d17981f648ab13e45a48f834d1652d04fe0285b3084062db2"
+emit_hash = "d921b9cb7201a17d17981f648ab13e45a48f834d1652d04fe0285b3084062db2"
+
+[[supporting-doc]]
+name = "loud-or-nothing"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/loud-or-nothing.md"
+source_hash = "6797aa2ffeda49beedf23646c97d68c6c1cbe376b01f48ddcd36b08af5d64d61"
+emit_hash = "6797aa2ffeda49beedf23646c97d68c6c1cbe376b01f48ddcd36b08af5d64d61"
+
+[[supporting-doc]]
+name = "msys2-argv-non-ascii"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/msys2-argv-non-ascii.md"
+source_hash = "af967a4d60d88c9ca4fa6d43c8552634051f0cfb03b31b9cc48668f5a3fbf764"
+emit_hash = "af967a4d60d88c9ca4fa6d43c8552634051f0cfb03b31b9cc48668f5a3fbf764"
+
+[[supporting-doc]]
+name = "name-max"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/name-max.md"
+source_hash = "dc4c20576297ade5ea1d5d3f113cd8fca43b79626532d47a5abb56b7dae99f16"
+emit_hash = "dc4c20576297ade5ea1d5d3f113cd8fca43b79626532d47a5abb56b7dae99f16"
+
+[[supporting-doc]]
+name = "narration"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/narration.md"
+source_hash = "b1007567a645c3b344ea7f8554b8941d2849f87ca0f1ef796042d3b15af0785d"
+emit_hash = "b1007567a645c3b344ea7f8554b8941d2849f87ca0f1ef796042d3b15af0785d"
+
+[[supporting-doc]]
+name = "no-prettier-config"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/no-prettier-config.md"
+source_hash = "c612ebe9aac3a427dca86625df34ab09fbbbfe6f05bf3e46b97d43e4ff70b912"
+emit_hash = "c612ebe9aac3a427dca86625df34ab09fbbbfe6f05bf3e46b97d43e4ff70b912"
+
+[[supporting-doc]]
+name = "node-e-opts"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/node-e-opts.md"
+source_hash = "812c720200c65f3df56ac4f421d0e777b4af1c0a844c12afb6d7045ae7fa6b68"
+emit_hash = "812c720200c65f3df56ac4f421d0e777b4af1c0a844c12afb6d7045ae7fa6b68"
+
+[[supporting-doc]]
+name = "node-refuses-cmd-shim"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/node-refuses-cmd-shim.md"
+source_hash = "bc84f62909551f7a0c1fa6a248c2871e515f2d469b86babc5c187dc51651f5c3"
+emit_hash = "bc84f62909551f7a0c1fa6a248c2871e515f2d469b86babc5c187dc51651f5c3"
+
+[[supporting-doc]]
+name = "non-vacuous"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/non-vacuous.md"
+source_hash = "1bb7e48976dccfe4810715f99c59b14afeb72b59164deacfc7b36ccad435725d"
+emit_hash = "1bb7e48976dccfe4810715f99c59b14afeb72b59164deacfc7b36ccad435725d"
+
+[[supporting-doc]]
+name = "npm-install-resolves-ranges"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/npm-install-resolves-ranges.md"
+source_hash = "c8cfbcefa7d966a8b5722c5daa0cdf431f4bda1a91164ad36b1043846370f564"
+emit_hash = "c8cfbcefa7d966a8b5722c5daa0cdf431f4bda1a91164ad36b1043846370f564"
+
+[[supporting-doc]]
+name = "nvm-global-packages"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/nvm-global-packages.md"
+source_hash = "9ab52669eb4bd5e530a41a9f9b1f19d1eef364d212d1f28cf4f2df443e5460ad"
+emit_hash = "9ab52669eb4bd5e530a41a9f9b1f19d1eef364d212d1f28cf4f2df443e5460ad"
+
+[[supporting-doc]]
+name = "one-job"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/one-job.md"
+source_hash = "4b79d418803028f9e3c816538b1b23456b4db51201b3789fb8a56ca2c39cc77f"
+emit_hash = "4b79d418803028f9e3c816538b1b23456b4db51201b3789fb8a56ca2c39cc77f"
+
+[[supporting-doc]]
+name = "package-manager-shim-state"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/package-manager-shim-state.md"
+source_hash = "80527128ddc91107ebd9ef05c7ac76309dd25dc99d7bb6bc3619f8c36382c1e5"
+emit_hash = "80527128ddc91107ebd9ef05c7ac76309dd25dc99d7bb6bc3619f8c36382c1e5"
+
+[[supporting-doc]]
+name = "pnpm-bin-shim-resolution"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/pnpm-bin-shim-resolution.md"
+source_hash = "495917d7a7eeb9d7db264a8225ddc3ed9f0f24d805875761615c4352330d52c9"
+emit_hash = "495917d7a7eeb9d7db264a8225ddc3ed9f0f24d805875761615c4352330d52c9"
+
+[[supporting-doc]]
+name = "pnpm-symlinked-node-modules"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/pnpm-symlinked-node-modules.md"
+source_hash = "b81308d2646eb4840540fd2e467f6b5ed89a9c744eebb9f904aa84bb93a77e4a"
+emit_hash = "b81308d2646eb4840540fd2e467f6b5ed89a9c744eebb9f904aa84bb93a77e4a"
+
+[[supporting-doc]]
+name = "posix-read-ifs"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/posix-read-ifs.md"
+source_hash = "d1d11dd64c11030c489ef7b056a41eedb28ebcecce08951fd8ad18016b9cc3fb"
+emit_hash = "d1d11dd64c11030c489ef7b056a41eedb28ebcecce08951fd8ad18016b9cc3fb"
+
+[[supporting-doc]]
+name = "range-diff-two-trees"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/range-diff-two-trees.md"
+source_hash = "9f6f9aa6b33c2db2c3ca14611f5436e40dd51216c57412bd2e0026a6c3c2f708"
+emit_hash = "9f6f9aa6b33c2db2c3ca14611f5436e40dd51216c57412bd2e0026a6c3c2f708"
+
+[[supporting-doc]]
+name = "read-error-no-path"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/read-error-no-path.md"
+source_hash = "f6339bd78b6b259b476c60e42b3b586f367219edd684cb37287c77de868f0076"
+emit_hash = "f6339bd78b6b259b476c60e42b3b586f367219edd684cb37287c77de868f0076"
+
+[[supporting-doc]]
+name = "realpath-namespace-prefix"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/realpath-namespace-prefix.md"
+source_hash = "87f1cb3e3db6b6b39687099d575d0b6fcd932c6fc2b97f4ffc2a0387d7074e52"
+emit_hash = "87f1cb3e3db6b6b39687099d575d0b6fcd932c6fc2b97f4ffc2a0387d7074e52"
+
+[[supporting-doc]]
+name = "reaped-pid-reuse"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/reaped-pid-reuse.md"
+source_hash = "04dee0da7a60f41b946c7bf232b3563a53e0c66269946096d01b6580561b5686"
+emit_hash = "04dee0da7a60f41b946c7bf232b3563a53e0c66269946096d01b6580561b5686"
+
+[[supporting-doc]]
+name = "seam-gate"
+host = "skill:engineering"
+source_path = ".claude/skills/engineering/seam-gate.md"
+source_hash = "de123d80603a2fada3398d7705aa4cbaa01c2c974b5e8724b30c8659c854eb0f"
+emit_hash = "de123d80603a2fada3398d7705aa4cbaa01c2c974b5e8724b30c8659c854eb0f"
+
+[[supporting-doc]]
+name = "stream-json-usage"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/stream-json-usage.md"
+source_hash = "d31a769e2ed4c2560a36b0ab30ab5d78e0f7a44ce67d58b87f94f99f4bfe92c5"
+emit_hash = "d31a769e2ed4c2560a36b0ab30ab5d78e0f7a44ce67d58b87f94f99f4bfe92c5"
+
+[[supporting-doc]]
+name = "sysexits"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/sysexits.md"
+source_hash = "daa028b6f86f02bd0c7082777cc1b58c275021661ed1a12692bdca8d71687961"
+emit_hash = "daa028b6f86f02bd0c7082777cc1b58c275021661ed1a12692bdca8d71687961"
+
+[[supporting-doc]]
+name = "tmpdir-short-path"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/tmpdir-short-path.md"
+source_hash = "b9076d3522af24eee5d7db63d9a82c9812d5fbcad3719d981a27c36379a39630"
+emit_hash = "b9076d3522af24eee5d7db63d9a82c9812d5fbcad3719d981a27c36379a39630"
+
+[[supporting-doc]]
+name = "ts-denied-lookup"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/ts-denied-lookup.md"
+source_hash = "a2227e5a21851b5e1f82dd603961bcd55943d1e70d361f165881003c81669991"
+emit_hash = "a2227e5a21851b5e1f82dd603961bcd55943d1e70d361f165881003c81669991"
+
+[[supporting-doc]]
+name = "tsx-import-meta-url"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/tsx-import-meta-url.md"
+source_hash = "a12bc77c02ec8a79786cdcd774f0bc88e45c37b93f5c23d0dd6ca81ab2ed9b2d"
+emit_hash = "a12bc77c02ec8a79786cdcd774f0bc88e45c37b93f5c23d0dd6ca81ab2ed9b2d"
+
+[[supporting-doc]]
+name = "tsx-interop-shape"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/tsx-interop-shape.md"
+source_hash = "872463cc98bfd9184ed7a492813c01dad37d6640674b339cc161fa893f9ee18c"
+emit_hash = "872463cc98bfd9184ed7a492813c01dad37d6640674b339cc161fa893f9ee18c"
+
+[[supporting-doc]]
+name = "tsx-loader-esm"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/tsx-loader-esm.md"
+source_hash = "289e36f5ba6e6870902fc973016ede905916bfb9c1719d72cf282d31d0837da5"
+emit_hash = "289e36f5ba6e6870902fc973016ede905916bfb9c1719d72cf282d31d0837da5"
+
+[[supporting-doc]]
+name = "vitest-import-meta-resolve"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/vitest-import-meta-resolve.md"
+source_hash = "21d146d3021d9f46f2fec55ee61a714aec1ee7e149e0c6372a7d621e94a4781d"
+emit_hash = "21d146d3021d9f46f2fec55ee61a714aec1ee7e149e0c6372a7d621e94a4781d"
+
+[[supporting-doc]]
+name = "vitest-json-success"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/vitest-json-success.md"
+source_hash = "fb78c1c09a0cae79b1d377f7245f80f27c22d2cde3e1d36ad7249049fa1c9749"
+emit_hash = "fb78c1c09a0cae79b1d377f7245f80f27c22d2cde3e1d36ad7249049fa1c9749"
+
+[[supporting-doc]]
+name = "win32-chmod"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/win32-chmod.md"
+source_hash = "69d3c3f8b7a7564d55a19b6c87d090152a70090a180ced33db36fe223a6bb6a1"
+emit_hash = "69d3c3f8b7a7564d55a19b6c87d090152a70090a180ced33db36fe223a6bb6a1"
+
+[[supporting-doc]]
+name = "win32-long-cwd"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/win32-long-cwd.md"
+source_hash = "aa273c8c204c591ba99b9d6d18dd226d24d800d65fde0ae34e907cbf05ea0af3"
+emit_hash = "aa273c8c204c591ba99b9d6d18dd226d24d800d65fde0ae34e907cbf05ea0af3"
+
+[[supporting-doc]]
+name = "win32-max-path"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/win32-max-path.md"
+source_hash = "8927867f273d28121b36e682cf79bfc4ab49a4fc6c1f09a2dc3241fec5c228a1"
+emit_hash = "8927867f273d28121b36e682cf79bfc4ab49a4fc6c1f09a2dc3241fec5c228a1"
+
+[[supporting-doc]]
+name = "win32-non-directory-path"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/win32-non-directory-path.md"
+source_hash = "912c861168c4833db818eec85a73d9ef5c4e7f201dca6a2573f908f5af01934b"
+emit_hash = "912c861168c4833db818eec85a73d9ef5c4e7f201dca6a2573f908f5af01934b"
+
+[[supporting-doc]]
+name = "win32-shebang"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/win32-shebang.md"
+source_hash = "c816477b9372e39225d473361d4c6deff04d09cb9ff39e7e9bc202ef2e6fdc71"
+emit_hash = "c816477b9372e39225d473361d4c6deff04d09cb9ff39e7e9bc202ef2e6fdc71"
+
+[[supporting-doc]]
+name = "worktree-add-long-paths"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/worktree-add-long-paths.md"
+source_hash = "91bd9c5306035725e626685c483a3b2bdd093956e44a9c05d9e09964979cc6f9"
+emit_hash = "91bd9c5306035725e626685c483a3b2bdd093956e44a9c05d9e09964979cc6f9"
 
 [[declaration.kind]]
 name = "handler"
@@ -150,6 +505,12 @@ registration = ["user-invoked", "description-trigger(description)", "paths-listi
 templates = [{ kind = "supporting-doc", path = "*.md" }]
 guidance = "a skill reaches context in two steps: its `description` is listed from session start, and its body loads only when the skill is invoked — by `/name`, or by Claude matching the description — so the description carries the trigger and the body the procedure. Lead the description with its distinctive trigger word or phrase: the listing cuts each entry's combined `description` and `when_to_use` text at 1,536 characters, and when it overflows the budget it drops descriptions from the least-used skills first, so the opening words are the part that reliably reaches Claude. A `paths` list withholds even the listing until Read, Write or Edit touches a matching file, and supporting files load only when the body sends Claude to one. Set `disable-model-invocation: true` for side-effectful workflows you want to time yourself — it drops the description from context too, so only `/name` loads the skill; `user-invocable: false` for background knowledge that is not a command. Prefer gerund or noun-phrase names (`processing-pdfs`, `pdf-processing`) over vague ones (`helper`, `utils`); `metadata` is the sanctioned home for versioning — there is no top-level `version` field."
 cite = "https://code.claude.com/docs/en/skills (retrieved 2026-11-25); https://code.claude.com/docs/en/skills#skill-descriptions-are-cut-short (retrieved 2026-11-30)"
+
+[[declaration.kind]]
+name = "supporting-doc"
+unit_shape = "file"
+guidance = "a supporting doc never loads on its own: it reaches context only when its skill's body sends Claude to it, after the skill is invoked — so the body names the file and says when to open it, and a doc the body never mentions is never read. Keep each doc to one concern, so following one pointer loads only what that step needs."
+cite = "https://code.claude.com/docs/en/skills (retrieved 2026-11-25)"
 
 [[declaration.kind]]
 name = "tool"
@@ -259,8 +620,212 @@ to = ["output-style"]
 provided = ["default", "Proactive", "Concise", "Explanatory", "Learning"]
 
 [[declaration.mention]]
+member = "rule:engineering"
+target = "skill:engineering"
+
+[[declaration.mention]]
+member = "rule:platform-facts"
+target = "skill:platform-facts"
+
+[[declaration.mention]]
 member = "rule:temper"
 target = "skill:temper"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/derived-state"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/engine-reports"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/export-earns-consumer"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/fix-at-the-mechanism"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/fix-ships-its-test"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/loud-or-nothing"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/narration"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/non-vacuous"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/one-job"
+
+[[declaration.mention]]
+member = "skill:engineering"
+target = "skill:engineering/supporting-doc/seam-gate"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/captured-stream-cap"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/chai-truncation"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/claude-p-mcp-servers"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/commonjs-chain-ts"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/execfile-stdin-pipe"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/git-pathspecs"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/git-porcelain-quoting"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/git-worktree-realpath"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/import-is-pinned"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/msys2-argv-non-ascii"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/name-max"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/no-prettier-config"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/node-e-opts"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/node-refuses-cmd-shim"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/npm-install-resolves-ranges"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/nvm-global-packages"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/package-manager-shim-state"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/pnpm-bin-shim-resolution"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/pnpm-symlinked-node-modules"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/posix-read-ifs"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/range-diff-two-trees"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/read-error-no-path"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/realpath-namespace-prefix"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/reaped-pid-reuse"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/stream-json-usage"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/sysexits"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/tmpdir-short-path"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/ts-denied-lookup"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/tsx-import-meta-url"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/tsx-interop-shape"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/tsx-loader-esm"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/vitest-import-meta-resolve"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/vitest-json-success"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/win32-chmod"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/win32-long-cwd"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/win32-max-path"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/win32-non-directory-path"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/win32-shebang"
+
+[[declaration.mention]]
+member = "skill:platform-facts"
+target = "skill:platform-facts/supporting-doc/worktree-add-long-paths"
 
 [[declaration.runs]]
 member = "root"
@@ -312,6 +877,228 @@ surface = "the guard over every file write"
 member = "hook:PostToolUse:Bash"
 surface = "the guard's shell edge, judging the tree a `Bash` call left"
 
+[[declaration.pattern]]
+id = "playbook-engineering"
+title = "the `engineering` playbook"
+area = ["Its rule loads on a read of `src/**`, `harness/**`, `tests/**`, `bin/**`, `scripts/**`, `examples/**`, `docs/**`, `README.md`, `.flume/chain.ts`; its skill is listed always.", "Both the model and the user may invoke its skill."]
+
+[[declaration.pattern.members]]
+member = "rule:engineering"
+surface = "the rule — the area's standing facts"
+
+[[declaration.pattern.members]]
+member = "skill:engineering"
+surface = "the skill — the router to its procedures"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/narration"
+surface = "the procedure for when writing a comment, a doc header, a rule or other prose"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/derived-state"
+surface = "the procedure for when storing or restating a value another value already determines"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/engine-reports"
+surface = "the procedure for when a consumer or hook would re-derive a fact the engine already holds"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/loud-or-nothing"
+surface = "the procedure for when handling a failure, a fallback or an unresolved input"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/non-vacuous"
+surface = "the procedure for when writing a test or gate that asserts a verdict or an absence"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/seam-gate"
+surface = "the procedure for when testing agreement between a writer and a reader across a seam"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/fix-ships-its-test"
+surface = "the procedure for when fixing a bug"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/fix-at-the-mechanism"
+surface = "the procedure for when fixing a defect one path or one case exposed"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/one-job"
+surface = "the procedure for when adding a function, module or helper, or growing a module"
+
+[[declaration.pattern.members]]
+member = "skill:engineering/supporting-doc/export-earns-consumer"
+surface = "the procedure for when adding or keeping an export"
+
+[[declaration.pattern]]
+id = "playbook-platform-facts"
+title = "the `platform-facts` playbook"
+area = ["Its rule loads on a read of `src/**`, `harness/**`, `tests/**`, `bin/**`, `scripts/**`, `examples/**`, `.flume/chain.ts`; its skill is listed always.", "Both the model and the user may invoke its skill."]
+
+[[declaration.pattern.members]]
+member = "rule:platform-facts"
+surface = "the rule — the area's standing facts"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts"
+surface = "the skill — the router to its procedures"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/pnpm-symlinked-node-modules"
+surface = "the procedure for when linking or sharing a `node_modules` between trees"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/node-refuses-cmd-shim"
+surface = "the procedure for when spawning a `.cmd` shim or a package-manager bin on win32"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/worktree-add-long-paths"
+surface = "the procedure for when running `git worktree add` on win32"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/win32-max-path"
+surface = "the procedure for when composing a long path for an fs call on win32"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/commonjs-chain-ts"
+surface = "the procedure for when loading a `chain.ts` or the package from a CommonJS scope"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/npm-install-resolves-ranges"
+surface = "the procedure for when installing a local tarball or build with npm"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/no-prettier-config"
+surface = "the procedure for when running a formatter over this tree"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/reaped-pid-reuse"
+surface = "the procedure for when judging liveness from a recorded pid"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/captured-stream-cap"
+surface = "the procedure for when capturing a child process's stdout or stderr"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/realpath-namespace-prefix"
+surface = "the procedure for when resolving a path with `realpathSync` on win32"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/name-max"
+surface = "the procedure for when naming a file or directory from a tag or slug"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/import-is-pinned"
+surface = "the procedure for when re-importing a module whose file changed"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/execfile-stdin-pipe"
+surface = "the procedure for when running a child with `execFile` that may read stdin"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/node-e-opts"
+surface = "the procedure for when passing flags after `node -e` code"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/posix-read-ifs"
+surface = "the procedure for when reading lines in a POSIX shell script"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/msys2-argv-non-ascii"
+surface = "the procedure for when passing non-ASCII text in argv on win32"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/sysexits"
+surface = "the procedure for when choosing a process exit code"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/tsx-import-meta-url"
+surface = "the procedure for when deriving a path from `import.meta.url` under tsx"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/package-manager-shim-state"
+surface = "the procedure for when running a gate through a package-manager script"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/pnpm-bin-shim-resolution"
+surface = "the procedure for when resolving a tool through a pnpm `.bin` shim"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/claude-p-mcp-servers"
+surface = "the procedure for when spawning a headless `claude -p`"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/git-porcelain-quoting"
+surface = "the procedure for when parsing git porcelain or name-only output"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/git-pathspecs"
+surface = "the procedure for when passing a path to git as a pathspec"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/nvm-global-packages"
+surface = "the procedure for when relying on a globally installed tool under nvm"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/ts-denied-lookup"
+surface = "the procedure for when type-checking where the host denies a directory"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/win32-chmod"
+surface = "the procedure for when testing a permission denial made with `chmod`"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/win32-shebang"
+surface = "the procedure for when spawning a script by its shebang"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/tmpdir-short-path"
+surface = "the procedure for when comparing a `tmpdir()` path with one git reports"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/win32-non-directory-path"
+surface = "the procedure for when probing a path whose parent may be a file"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/win32-long-cwd"
+surface = "the procedure for when spawning a process in a deep working directory"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/chai-truncation"
+surface = "the procedure for when asserting on a long value with chai"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/vitest-json-success"
+surface = "the procedure for when reading a vitest JSON report as a verdict"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/stream-json-usage"
+surface = "the procedure for when summing token usage from stream-json events"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/vitest-import-meta-resolve"
+surface = "the procedure for when using `import.meta.resolve` in code vitest runs"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/tsx-interop-shape"
+surface = "the procedure for when importing CommonJS through tsx"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/read-error-no-path"
+surface = "the procedure for when reporting an fs read error"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/tsx-loader-esm"
+surface = "the procedure for when loading a `.ts` module through a registered tsx loader"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/git-worktree-realpath"
+surface = "the procedure for when comparing a worktree path with one git lists"
+
+[[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/range-diff-two-trees"
+surface = "the procedure for when listing the paths a commit range touched"
+
 [[declaration.member_source]]
 member = "hook:PostToolUse:Bash"
 source_path = ".temper/harness.ts"
@@ -350,7 +1137,7 @@ source_path = ".temper/rules/engine-boundary.ts"
 
 [[declaration.member_source]]
 member = "rule:engineering"
-source_path = ".temper/rules/engineering.ts"
+source_path = ".temper/playbooks/engineering.ts"
 
 [[declaration.member_source]]
 member = "rule:memory"
@@ -358,7 +1145,7 @@ source_path = ".temper/rules/memory.ts"
 
 [[declaration.member_source]]
 member = "rule:platform-facts"
-source_path = ".temper/rules/platform-facts.ts"
+source_path = ".temper/playbooks/platform-facts.ts"
 
 [[declaration.member_source]]
 member = "rule:posture-sweep"
@@ -381,6 +1168,210 @@ member = "settings:settings"
 source_path = ".temper/settings/settings.ts"
 
 [[declaration.member_source]]
+member = "skill:engineering"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/derived-state"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/engine-reports"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/export-earns-consumer"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/fix-at-the-mechanism"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/fix-ships-its-test"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/loud-or-nothing"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/narration"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/non-vacuous"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/one-job"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering/supporting-doc/seam-gate"
+source_path = ".temper/playbooks/engineering.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/captured-stream-cap"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/chai-truncation"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/claude-p-mcp-servers"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/commonjs-chain-ts"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/execfile-stdin-pipe"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/git-pathspecs"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/git-porcelain-quoting"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/git-worktree-realpath"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/import-is-pinned"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/msys2-argv-non-ascii"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/name-max"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/no-prettier-config"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/node-e-opts"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/node-refuses-cmd-shim"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/npm-install-resolves-ranges"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/nvm-global-packages"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/package-manager-shim-state"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/pnpm-bin-shim-resolution"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/pnpm-symlinked-node-modules"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/posix-read-ifs"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/range-diff-two-trees"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/read-error-no-path"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/realpath-namespace-prefix"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/reaped-pid-reuse"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/stream-json-usage"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/sysexits"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/tmpdir-short-path"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/ts-denied-lookup"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/tsx-import-meta-url"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/tsx-interop-shape"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/tsx-loader-esm"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/vitest-import-meta-resolve"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/vitest-json-success"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/win32-chmod"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/win32-long-cwd"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/win32-max-path"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/win32-non-directory-path"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/win32-shebang"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/worktree-add-long-paths"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
 member = "skill:temper"
 source_path = ".temper/harness.ts"
 
@@ -396,7 +1387,7 @@ import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "9458fb2986a3db2dcb2de51ddb0aec2789ac1d5ee59a53dea58a8dde85260000"
+import_hash = "8d7c095fff9b3752068999b7061c41232f172eef5067089102a61916e2ea7835"
 
 [[declaration.module]]
 member = "root"
@@ -407,6 +1398,16 @@ import_hash = "3c611b6cbc4647e50ddb696de90df57c53d5bb4be396c431c1f222b9e0750315"
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
 import_hash = "038edfa3535d7fbb0a3994189a9c08544b194da8b6d1db10a78a0aa77cc95623"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/playbooks/engineering.ts"
+import_hash = "d8228aa27d8e3600514ab6439f1c142364a45e4b7a1c6c72fb694be43ee69e50"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/playbooks/platform-facts.ts"
+import_hash = "f0a58688571438d3080e17781f445a855bca67beb9c9c3be95db59e106bc32f6"
 
 [[declaration.module]]
 member = "root"
@@ -425,18 +1426,8 @@ import_hash = "abb10651cc3b6b9b7f91818347b556a56bb307de01baab2538bb6530bdf2bbee"
 
 [[declaration.module]]
 member = "root"
-source_path = ".temper/rules/engineering.ts"
-import_hash = "5c65fbed8f59c5edf2996e7051aa069e4297d6d2562c3d7bea3cc02b65cb234a"
-
-[[declaration.module]]
-member = "root"
 source_path = ".temper/rules/memory.ts"
 import_hash = "91b8433be53e05c563fcbf39b887c66dc57780251036d2865e0e55db429bd62e"
-
-[[declaration.module]]
-member = "root"
-source_path = ".temper/rules/platform-facts.ts"
-import_hash = "4e16d35f7940ae098bbd041bcfc7a8f8e5f6dd5d3f70ec84e0e63ed3f6345790"
 
 [[declaration.module]]
 member = "root"

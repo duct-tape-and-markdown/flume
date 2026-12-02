@@ -9,8 +9,14 @@
 import { vitestRunner, type DeclarationInput } from "../harness/index.ts";
 
 export const declaration: DeclarationInput = {
-  // Where a `per` cite may point: the engine contract and the rule pages.
-  specLocus: ["spec/**", ".claude/rules/**"],
+  // Where a `per` cite may point: the engine contract, the rule pages, and the
+  // topics of the two playbooks temper projects under .claude/skills/.
+  specLocus: [
+    "spec/**",
+    ".claude/rules/**",
+    ".claude/skills/engineering/*.md",
+    ".claude/skills/platform-facts/*.md",
+  ],
 
   fence: {
     // Build's writable paths. Plan slices write only the package's own plan
@@ -142,7 +148,14 @@ export const declaration: DeclarationInput = {
     enabled: ["plan-inbox", "plan-derive", "plan-sweep"],
     sweep: {
       domain: ["src/**", "harness/**", "bin/**", "examples/**", "scripts/**"],
-      posturePages: [".claude/rules/engineering.md", ".claude/rules/engine-boundary.md"],
+      // The engineering playbook's topics, its facts rule beside them so a
+      // section moved word for word between the two reads as no phrase change,
+      // and the boundary rule.
+      posturePages: [
+        ".claude/rules/engineering.md",
+        ".claude/skills/engineering/*.md",
+        ".claude/rules/engine-boundary.md",
+      ],
     },
   },
 };

@@ -1,6 +1,6 @@
 ---
 # temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file.
-paths: ["**/.claude/rules/**/*.md","**/.claude/skills/*/SKILL.md","**/AGENTS.md","**/CLAUDE.md",".claude/settings.json",".temper/**"]
+paths: ["**/.claude/rules/**/*.md","**/.claude/skills/*/*.md","**/.claude/skills/*/SKILL.md","**/AGENTS.md","**/CLAUDE.md",".claude/settings.json",".temper/**"]
 ---
 # This harness
 

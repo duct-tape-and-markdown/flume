@@ -1,0 +1,7 @@
+## `execFile` forwards no `stdio`; its child always gets a stdin pipe
+
+`execFile` and `exec` compose their own spawn options: a `stdio` option on
+the call is ignored, and the child's stdin is always an open pipe, so a
+`stdio: ["ignore", …]` there is inert while reading as correct. The one seam
+is the child the call returns: end its stdin (`child.stdin.end()`). Measured
+on node 22.20 and 24.21.
