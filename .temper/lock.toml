@@ -67,6 +67,36 @@ source_hash = "d16b9283bacdd59857bf188546f2f55faa78c97b93379c2f1ecfc3f25e9637c6"
 emit_hash = "d16b9283bacdd59857bf188546f2f55faa78c97b93379c2f1ecfc3f25e9637c6"
 
 [[rule]]
+name = "temper-guidance-installed-plugin"
+source_path = ".claude/rules/temper-guidance-installed-plugin.md"
+source_hash = "a7c96fa0b44995f4e7a7a8fb141c09b5bd6d10f698ca9a0f0672457da5f09d4c"
+emit_hash = "a7c96fa0b44995f4e7a7a8fb141c09b5bd6d10f698ca9a0f0672457da5f09d4c"
+
+[[rule]]
+name = "temper-guidance-memory"
+source_path = ".claude/rules/temper-guidance-memory.md"
+source_hash = "379ed83f1cf7bb538be2a4936b23f888b83fec9c233bc8c4d6cc89fc211c6cf8"
+emit_hash = "379ed83f1cf7bb538be2a4936b23f888b83fec9c233bc8c4d6cc89fc211c6cf8"
+
+[[rule]]
+name = "temper-guidance-rule"
+source_path = ".claude/rules/temper-guidance-rule.md"
+source_hash = "7ea2be308358d4d8906be35cd7deeacf4ef3a4e1df1778984a910592521ee0d4"
+emit_hash = "7ea2be308358d4d8906be35cd7deeacf4ef3a4e1df1778984a910592521ee0d4"
+
+[[rule]]
+name = "temper-guidance-settings"
+source_path = ".claude/rules/temper-guidance-settings.md"
+source_hash = "22f829d24e44fba34199a8d7ec47b78b7c06f0fb8f380727c72c357e68a119a2"
+emit_hash = "22f829d24e44fba34199a8d7ec47b78b7c06f0fb8f380727c72c357e68a119a2"
+
+[[rule]]
+name = "temper-guidance-skill"
+source_path = ".claude/rules/temper-guidance-skill.md"
+source_hash = "7a23cccdce145926213756c343d4215d21c2633cf2ca56cf4c5840b2f2020f51"
+emit_hash = "7a23cccdce145926213756c343d4215d21c2633cf2ca56cf4c5840b2f2020f51"
+
+[[rule]]
 name = "temper-sdk"
 source_path = ".claude/rules/temper-sdk.md"
 source_hash = "5337e06350ac4eb9572687f9e87392c43decc60ded60cec35bd31e8731e59f63"
@@ -75,8 +105,8 @@ emit_hash = "5337e06350ac4eb9572687f9e87392c43decc60ded60cec35bd31e8731e59f63"
 [[settings]]
 name = "settings"
 source_path = ".claude/settings.json"
-source_hash = "d87a163eb7c0b5c189c0cc1cb5eb87e7a2838511a65095f8f574f6f7de6416dd"
-emit_hash = "d87a163eb7c0b5c189c0cc1cb5eb87e7a2838511a65095f8f574f6f7de6416dd"
+source_hash = "74a3738d9fb39140e76c941927fcc7a2eab0a3574d0fff410ebeba6c898b97bb"
+emit_hash = "74a3738d9fb39140e76c941927fcc7a2eab0a3574d0fff410ebeba6c898b97bb"
 
 [[skill]]
 name = "engineering"
@@ -590,6 +620,57 @@ cite = "https://code.claude.com/docs/en/memory#claude-ignores-the-end-of-my-subd
 bound = { max = 40000 }
 unit = "characters"
 
+[[declaration.requirement]]
+name = "artifact-homes"
+required = true
+prose = "which artifact belongs to which layer (spec, plan, inbox, notes, code), who writes each, and why everything a session needs is kept in this repository rather than in per-user memory"
+
+[[declaration.requirement]]
+name = "code-reading-tools"
+required = true
+prose = "which instrument to reach for when reading code — symbol-level, structural or text — and the language server that provides the first"
+
+[[declaration.requirement]]
+name = "context-arrives"
+required = false
+verifier = { species = "telemetry", events = ["InstructionsLoaded", "SkillInvoked", "Compaction"] }
+prose = "every always-on and path-scoped rule this harness declares should reach the model when its trigger fires, and each playbook's skill should be reachable from its description"
+
+[[declaration.requirement]]
+name = "engine-scope"
+required = true
+prose = "what belongs in the generic engine and what belongs to one chain's configuration, and how a finding is routed between them"
+
+[[declaration.requirement]]
+name = "engineering-posture"
+required = true
+prose = "the shape code in this repository must take: each rule stated in one line, with its full reasoning reachable on demand"
+
+[[declaration.requirement]]
+name = "platform-knowledge"
+required = true
+prose = "facts about the toolchain and the host OS that this project has already paid to learn, each with its source and what to do instead"
+
+[[declaration.requirement]]
+name = "project-orientation"
+required = true
+prose = "what this repository is, where its source of truth lives, and the commands that typecheck, test and run it"
+
+[[declaration.requirement]]
+name = "pushback"
+required = true
+prose = "how a session and an autonomous phase each handle a gap in the spec, an uncited claim about a tool, or a complicated solution, and which register each kind of artifact is written in"
+
+[[declaration.requirement]]
+name = "spec-form"
+required = true
+prose = "what a sentence in the spec corpus may name, and how a spec edit keeps its citations resolvable"
+
+[[declaration.requirement]]
+name = "sweep-lenses"
+required = true
+prose = "the lenses the posture sweep reads every neighborhood of code through, beyond the posture pages' own sections"
+
 [[declaration.assembly]]
 fact = "mode"
 value = "block"
@@ -618,6 +699,62 @@ from = "settings"
 field = "outputStyle"
 to = ["output-style"]
 provided = ["default", "Proactive", "Concise", "Explanatory", "Learning"]
+
+[[declaration.satisfies]]
+member = "installed-plugin:typescript-lsp@claude-plugins-official"
+requirement = "code-reading-tools"
+
+[[declaration.satisfies]]
+member = "memory:CLAUDE"
+requirement = "project-orientation"
+
+[[declaration.satisfies]]
+member = "rule:code-navigation"
+requirement = "code-reading-tools"
+
+[[declaration.satisfies]]
+member = "rule:collaboration"
+requirement = "pushback"
+
+[[declaration.satisfies]]
+member = "rule:engine-boundary"
+requirement = "engine-scope"
+
+[[declaration.satisfies]]
+member = "rule:engineering"
+requirement = "engineering-posture"
+
+[[declaration.satisfies]]
+member = "rule:memory"
+requirement = "artifact-homes"
+
+[[declaration.satisfies]]
+member = "rule:platform-facts"
+requirement = "platform-knowledge"
+
+[[declaration.satisfies]]
+member = "rule:posture-sweep"
+requirement = "sweep-lenses"
+
+[[declaration.satisfies]]
+member = "rule:spec-plan-build"
+requirement = "artifact-homes"
+
+[[declaration.satisfies]]
+member = "rule:spec-writing"
+requirement = "spec-form"
+
+[[declaration.satisfies]]
+member = "settings:settings"
+requirement = "artifact-homes"
+
+[[declaration.satisfies]]
+member = "skill:engineering"
+requirement = "engineering-posture"
+
+[[declaration.satisfies]]
+member = "skill:platform-facts"
+requirement = "platform-knowledge"
 
 [[declaration.mention]]
 member = "rule:engineering"
@@ -833,6 +970,56 @@ tool = "root/tool/tsc"
 
 [[declaration.nested_member]]
 host = "root"
+kind = "requirement"
+key = "artifact-homes"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "code-reading-tools"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "context-arrives"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "engine-scope"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "engineering-posture"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "platform-knowledge"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "project-orientation"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "pushback"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "spec-form"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "sweep-lenses"
+
+[[declaration.nested_member]]
+host = "root"
 kind = "tool"
 key = "tsc"
 leaves = { bin = "tsc", package = "typescript" }
@@ -860,6 +1047,24 @@ kind = "installed-plugin"
 key = "typescript-lsp@claude-plugins-official"
 manifest = "settings.json"
 key_path = "enabledPlugins.*"
+
+[[declaration.registration]]
+kind = "hook"
+key = "InstructionsLoaded"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
+[[declaration.registration]]
+kind = "hook"
+key = "PostCompact"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
+[[declaration.registration]]
+kind = "hook"
+key = "PostToolUse"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
 
 [[declaration.pattern]]
 id = "gate-hooks"
@@ -1387,64 +1592,64 @@ import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "8d7c095fff9b3752068999b7061c41232f172eef5067089102a61916e2ea7835"
+import_hash = "ea8d041afcc05fbfd2d7f1710156bd168555debb0a7ce6dd79ef3c99615a0dbe"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/installed-plugin/typescript-lsp@claude-plugins-official.ts"
-import_hash = "3c611b6cbc4647e50ddb696de90df57c53d5bb4be396c431c1f222b9e0750315"
+import_hash = "52b8d97e291d7781bebb82c97af7bc6aa3452516ff8df85c8660cbc4da78b8d6"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
-import_hash = "038edfa3535d7fbb0a3994189a9c08544b194da8b6d1db10a78a0aa77cc95623"
+import_hash = "7b5c037d366945eb4bea5682e7df0bfa936be28df5e9c35982b721f226a910ae"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/engineering.ts"
-import_hash = "d8228aa27d8e3600514ab6439f1c142364a45e4b7a1c6c72fb694be43ee69e50"
+import_hash = "0b03862ad51d4d9e50897fe5fa6a1df3d32c010cbf71c6c216e1cd416892f627"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/platform-facts.ts"
-import_hash = "f0a58688571438d3080e17781f445a855bca67beb9c9c3be95db59e106bc32f6"
+import_hash = "462953cd632098a887acbd98ea84f721a6903378d3ba60246c6a0a88c43c2563"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/code-navigation.ts"
-import_hash = "7fefb45b7b0bdd09fc071127993eb3dc4bf315e677ca19e2f2aa5dabe4790c57"
+import_hash = "98873c0fdf73b4d1aafd169e24312e0bbc2b37a99a835c2798fb3f5d7efb3103"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/collaboration.ts"
-import_hash = "c0e7a01745ac987647674cd58e4df7045c89a3407d71edf2a7cb5d572e92d9d0"
+import_hash = "d14c47d978261d7ab3f4b35a367a2ce414f6be14c462fd768d91e48a898fb2d9"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/engine-boundary.ts"
-import_hash = "abb10651cc3b6b9b7f91818347b556a56bb307de01baab2538bb6530bdf2bbee"
+import_hash = "e662129bc1c45224a22d1fc9270095299902a3634a05fc867114fb9346388403"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/memory.ts"
-import_hash = "91b8433be53e05c563fcbf39b887c66dc57780251036d2865e0e55db429bd62e"
+import_hash = "52db75354c2bd33f5c5745e69c56e268b56a6930053c4d95396a0089e1af5e4b"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/posture-sweep.ts"
-import_hash = "994233f674592781afdc19bf9c518dc8af4e59961cbcaacc7747f71fa1e27f3d"
+import_hash = "a1402ddad101b302c41905ae749aed9f910b70d0619c1d0eef333733eae2ca47"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/spec-plan-build.ts"
-import_hash = "67e11c94ce3f76d355776562c1144793666f4bb5c00310b672a891764775573d"
+import_hash = "32bbde8fa804619e6c1ea04c3b12ec335121abc8555c5edbd0e9d9da036e185c"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/spec-writing.ts"
-import_hash = "d73101d0cbfca1127f150957df91f2aaf293da8ee5362853403990491cc871bf"
+import_hash = "2fc2c5948d485c5ec21485f2799482acc0b793c024b033685fdc91eb19e011f6"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/settings/settings.ts"
-import_hash = "eda9e0c09ec277f629f31a75deecf703a7d9593299cd2523c8bfd27f9a5e64a4"
+import_hash = "b1786f80f3aa43f9d7b794e1170595431d5b5bb8ce258e2ea4d5f23b470ed928"

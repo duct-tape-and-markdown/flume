@@ -18,6 +18,7 @@ export const playbook_engineering = playbook({
   name: "engineering",
   description:
     "The engineering shape of this repository: each rule code here must hold, one section per rule. Use before adding or changing code under src/, harness/, tests/, bin/, scripts/ or examples/, and when a sweep, review or entry cites one of its sections.",
+  satisfies: { rule: ["engineering-posture"], skill: ["engineering-posture"] },
   trigger: { paths: ["src/**", "harness/**", "tests/**", "bin/**", "scripts/**", "examples/**", "docs/**", "README.md", ".flume/chain.ts"] },
   facts: span(`# Engineering shape
 
