@@ -51,8 +51,8 @@ emit_hash = "c509cdf61fb82854b5b358c54fa794fa948847df68e48e0a07136614e8c2062a"
 [[rule]]
 name = "spec-plan-build"
 source_path = ".claude/rules/spec-plan-build.md"
-source_hash = "9d43e4356e4e14b4133fc0490c859fa55202a0a4e6d8fff3ddf168957709ec21"
-emit_hash = "9d43e4356e4e14b4133fc0490c859fa55202a0a4e6d8fff3ddf168957709ec21"
+source_hash = "47ffa2d7017f0b28c0898f69e3c63e6b0ecc4d45302233c994c1f4dfd90a5920"
+emit_hash = "47ffa2d7017f0b28c0898f69e3c63e6b0ecc4d45302233c994c1f4dfd90a5920"
 
 [[rule]]
 name = "spec-writing"
@@ -2637,14 +2637,14 @@ key = "2"
 leaves = { says = """
 | Layer | Artifact | Author | Phase | Commit prefix |
 | ----- | -------- | ------ | ----- | ------------- |
-| spec  | `spec/**` (topic files: loop, chain, prompt, pending, cli, jobs, worktrees, harness), `.temper/rules/*.md` (projected to `.claude/rules/*.md`) | human | — | (any) |
+| spec  | `spec/**` (topic files: loop, chain, prompt, pending, cli, jobs, worktrees, harness), `.temper/**` (the harness program, projected to `CLAUDE.md` and `.claude/`) | human | — | (any) |
 | plan  | `.flume/plan/{pending/,state/,questions/}`; drains `.flume/inbox/`, `.flume/plan/notes/` | plan tick | `plan:` | `plan:` |
 | inbox | `.flume/inbox/<date>-<slug>.md` — transient findings queue, one file each | external reviewers (humans; future review skills) | (any session) | (any) |
 | notes | `.flume/plan/notes/<TAG>.md` — one file per entry, build's only cross-tick channel | build tick | `build:` | `build:` |
 | code  | `src/`, `harness/`, `tests/`, `bin/`, `examples/`, `docs/`, `vitest.config.ts`, `.env.example`, `.gitignore`, `package.json`, `pnpm-lock.yaml`, `tsconfig.json`, `README.md`, `LICENSE`, `CHANGELOG.md`, `.github/**`, `.flume/declaration.ts` | build tick | `build:` | `build:` |""", serves = ["root/requirement/artifact-homes"] }
 placed_edges = []
 rendered_lines = 7
-rendered_chars = 993
+rendered_chars = 1012
 
 [[declaration.nested_member]]
 host = "rule:spec-plan-build"
@@ -5512,7 +5512,7 @@ import_hash = "cdb1c7c5830cd4c5f7161819a918cd94692ec6907edbd2e6e79f209e6d63ffae"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/spec-plan-build.ts"
-import_hash = "47ef95bd0a87456726a3ad1507a69d806ee080640c41b5b04429253d1d47f247"
+import_hash = "ed4422702f76989b0f35403f0dc8a73a1ffeef32d2c1eeed86a06f3e96d90b74"
 
 [[declaration.module]]
 member = "root"
