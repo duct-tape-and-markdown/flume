@@ -11,6 +11,8 @@ import type { FactInit } from "@dtmd/temper/patterns";
  */
 
 const serves = "root/requirement/platform-knowledge";
+// Each fact restates the requirement the playbook satisfies (temper#87). An
+// `UNVERIFIED` source is visible on the page but not yet a finding (temper#85).
 const fact = (init: Omit<FactInit, "serves">) => factOf({ ...init, serves });
 
 const fact_pnpmSymlinkedNodeModules = fact({

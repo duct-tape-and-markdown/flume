@@ -5462,7 +5462,7 @@ import_hash = "d169ad7c79eb7bad17afd46378c07acb094381a76402e1f0167011ec17e44b86"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "cf91f6e2a3912d34c2c05c5d4c490f325681ae701bf1817564ba9c4a7a53b566"
+import_hash = "b37d29e0d88b6aec62fdfb38ac98ae23dfa929ede0aa443c0b7e23db138128bc"
 
 [[declaration.module]]
 member = "root"
@@ -5472,52 +5472,52 @@ import_hash = "52b8d97e291d7781bebb82c97af7bc6aa3452516ff8df85c8660cbc4da78b8d6"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
-import_hash = "10f3da2be170c04875c5e81bd8033d5abbcbbe8c7cd5c5696b1ad02e27559dd2"
+import_hash = "a99d6306afe837e34a7a2afc36be57bf4b57e5a2b6c1968e80faa7e489734ae2"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/engineering.ts"
-import_hash = "4b57f975e96b99b574afd1d054deac147aa2c8252a1e3cad0f6bcc8edf395012"
+import_hash = "3448f21fe0ff12e31c5e61720e8da5c3a1d771930cb66e0310780f0bf7197fb0"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/platform-facts.ts"
-import_hash = "76cbf76ae5b058f3d30fc51fc2c07bf7ae48182585c155fdbee7872839a78936"
+import_hash = "77af9ab401f2e15f990c6dfbffdb1ae4001b97bd4c4a11ed98b750ee68cc5860"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/code-navigation.ts"
-import_hash = "a21378172eafaa53969f3483eabc3523c9478ff1d2c7e0e77c85cebc58bcf80b"
+import_hash = "f9dad9eb2b36822aad0785dfafd34006af3a060a6fa5bf1d3c142f5a7b61151d"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/collaboration.ts"
-import_hash = "69f9a01e5733fad3bdbeee7da75769befe229ab95513e2d5aa0a8e122e8e0902"
+import_hash = "20a4f8edcf3901186e2ef51a352f8afc422ef56ceeb9b4468c621d29e251b34c"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/engine-boundary.ts"
-import_hash = "1d9d45a6826c3d1a12c7edd33e966f29eb904f889e4382ea5da6d9561adfbc2d"
+import_hash = "a991d5d1dbd3b2f8315e4d853dcdedf5951b74ad3cb308a04452d4199ace94ba"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/memory.ts"
-import_hash = "482757cb80b85559807b691b1f8a6659e2b743f694924eb525e7aaca09426630"
+import_hash = "f2b30a5b45b6e2b27311e301ca5ff7f9cbb08b9a5dbe690950166c2615847d74"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/posture-sweep.ts"
-import_hash = "cdb1c7c5830cd4c5f7161819a918cd94692ec6907edbd2e6e79f209e6d63ffae"
+import_hash = "bf348894131d8957b90fc8aa9fe7e8ce44e16c08d4557bf5b7b327c8fe750d60"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/spec-plan-build.ts"
-import_hash = "ed4422702f76989b0f35403f0dc8a73a1ffeef32d2c1eeed86a06f3e96d90b74"
+import_hash = "cc9477db706160020d3a193c416344a58e17c7b3c94ea74e9767b550a94f801d"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/spec-writing.ts"
-import_hash = "9e4f3538bb7b34ba530739f7d6af85460c8cdccbb35c4b64e5a1d283704b8523"
+import_hash = "19f1e4051fbbdf74d133ba52b56d35b2e3725ab6d7b9755ebced8609b25f2201"
 
 [[declaration.module]]
 member = "root"

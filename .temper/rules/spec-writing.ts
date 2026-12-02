@@ -2,6 +2,8 @@ import { rule } from "@dtmd/temper/claude-code";
 import { direct, doc, orient, sectionOf } from "@dtmd/temper/patterns";
 
 const serves = "root/requirement/spec-form";
+// Each node restates the requirement its member satisfies: temper derives no
+// default serves from the host (temper#87).
 const say = (key: string, says: string) => direct(key, says, { serves });
 const note = (key: string, says: string) => orient(key, says, { serves });
 

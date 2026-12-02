@@ -28,6 +28,8 @@ export default harness({
   // does a directive or invariant that serves no requirement: every binding statement here
   // names the requirement it exists for.
   expect: [...vocabularyContracts, ...intentTrace],
+  // Each playbook's pointer directive is the one node that reports here: the
+  // playbook composes it and gives it no serves (temper#83).
   // What this harness must provide, one domain each. Every member below states
   // the domain it fills, so `check` reports a domain left with no member, and
   // `temper explain <name>` names what fills it.

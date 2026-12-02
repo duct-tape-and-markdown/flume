@@ -12,16 +12,22 @@ import type { InvariantInit, InvariantNode } from "@dtmd/temper/patterns";
  */
 
 /** The test runner a pin holder runs: an invariant a suite pin holds draws its `check` edge here. */
+// The root pnpm-lock.yaml pins it, which temper does not read, so check reports
+// `tool.unlocked` (temper#84).
 export const vitest = tool({ package: "vitest", bin: "vitest" });
 
 /** flume itself, whose build judge holds an invariant no suite pin can: a test red at the base. */
 export const flume = tool({ file: "src/cli.ts", name: "flume" });
 
 const serves = "root/requirement/engineering-posture";
+// Each node restates the requirement the playbook satisfies (temper#87).
 const say = (key: string, says: string) => direct(key, says, { serves });
 const note = (key: string, says: string) => orient(key, says, { serves });
 
-/** An invariant, keeping its title for the rule's summary line, whose bold lead a citation names. */
+/**
+ * An invariant, keeping its title for the rule's summary line, whose bold lead a citation
+ * names: `InvariantNode` does not carry its title (temper#86).
+ */
 const invariant = (init: Omit<InvariantInit, "serves">): InvariantNode & { readonly title: string } => ({
   ...invariantOf({ ...init, serves }),
   title: init.title,
