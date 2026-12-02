@@ -3,8 +3,8 @@ engine = "0.0.28"
 [[memory]]
 name = "CLAUDE"
 source_path = "CLAUDE.md"
-source_hash = "1af1cf0cf61ef503a4a6294daaa1f3c4c0fa7b19e36f24f9a8535e98e784d16f"
-emit_hash = "1af1cf0cf61ef503a4a6294daaa1f3c4c0fa7b19e36f24f9a8535e98e784d16f"
+source_hash = "8cb951a09fddf0b9d8faac8c07e1b46b307f14ff264e1c3ba27c24fe279ddb43"
+emit_hash = "8cb951a09fddf0b9d8faac8c07e1b46b307f14ff264e1c3ba27c24fe279ddb43"
 
 [[rule]]
 name = "code-navigation"
