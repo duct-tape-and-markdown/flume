@@ -1,0 +1,26 @@
+{
+  "tag": "TWO-POINTERS-NAME-FLUME-CHAIN-TS-FOR-WIRING-THAT-MOVED-OUT-OF-IT",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/cliCheck.ts",
+        "description": "the fence-derivation comment citing .flume/chain.ts for the targetFence wiring"
+      },
+      {
+        "path": "examples/cascade-chain.ts",
+        "description": "the trailing adoption block's provider-seam pointer"
+      }
+    ]
+  },
+  "summary": "two prose pointers send a reader to this repo's .flume/chain.ts for wiring the harness-package split moved into the declaration and the package",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A module is one job"
+  },
+  "home": "the engine",
+  "acceptance": "neither site names `.flume/chain.ts` for a fact that file no longer holds: the fence derivation cites the declaration's `fence.build` and the gate that reads it, and the example's provider-seam pointer names a surface that shows the pattern (docs/CHAIN-AUTHORING.md, *The agent seam*) or carries no pointer at all",
+  "notes": "Third body of the family *prose citing a consumer wiring that has moved* (541a9aec4 is the second and cites the first), so it files now. Verified this tick: `.flume/chain.ts` is 20 lines — a type import, `harnessChain({ api, declaration })`, a default export — so it wires no fence (cliCheck.ts:92) and returns no `agent` or `forkResolver` (cascade-chain.ts:817). Prose only, so it claims no property."
+}
