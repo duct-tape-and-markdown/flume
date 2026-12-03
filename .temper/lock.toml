@@ -1,4 +1,4 @@
-engine = "0.0.31"
+engine = "0.0.32"
 
 [[memory]]
 name = "CLAUDE"
@@ -27,8 +27,8 @@ emit_hash = "afad1e052a013b77bc462b491e41da35d4487aa84ca77b3fb2baf6deb0b1edcf"
 [[rule]]
 name = "engineering"
 source_path = ".claude/rules/engineering.md"
-source_hash = "e7c08367d8bac8e52c2830488dd6a324d7915bae12cfe8e9092e213341997c2d"
-emit_hash = "e7c08367d8bac8e52c2830488dd6a324d7915bae12cfe8e9092e213341997c2d"
+source_hash = "a7c76f6314c3c8a2fd328d576da5aea4f2fd9c636eb2ae416162d83b8dd5b03b"
+emit_hash = "a7c76f6314c3c8a2fd328d576da5aea4f2fd9c636eb2ae416162d83b8dd5b03b"
 
 [[rule]]
 name = "memory"
@@ -39,8 +39,8 @@ emit_hash = "8372b3224280c9b4a51b464acf52491381ecf93064ec4084a94a95828111cfc0"
 [[rule]]
 name = "platform-facts"
 source_path = ".claude/rules/platform-facts.md"
-source_hash = "64cbd1becf8e6067029e9d3758875b677775f836c45c5760183f9cc73101b1fa"
-emit_hash = "64cbd1becf8e6067029e9d3758875b677775f836c45c5760183f9cc73101b1fa"
+source_hash = "6c7e04f9ecbeb494a74ef0805b60e645dea565e35fe5b9e44ff9b9bb20ce007f"
+emit_hash = "6c7e04f9ecbeb494a74ef0805b60e645dea565e35fe5b9e44ff9b9bb20ce007f"
 
 [[rule]]
 name = "posture-sweep"
@@ -158,15 +158,15 @@ emit_hash = "baa8904ac096fcc051ab470ddb0db0d901fe84966f19130375319501d034d385"
 name = "derived-state"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/derived-state.md"
-source_hash = "6935d75a53572deb5432aff840381508e78d72ddfc6c5199835825906f263583"
-emit_hash = "6935d75a53572deb5432aff840381508e78d72ddfc6c5199835825906f263583"
+source_hash = "c212a33e2a087bf07f3e01cd02707a2de4f3143b9c30a02654767359d7a52de2"
+emit_hash = "c212a33e2a087bf07f3e01cd02707a2de4f3143b9c30a02654767359d7a52de2"
 
 [[supporting-doc]]
 name = "engine-reports"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/engine-reports.md"
-source_hash = "8194907bad2070cf1d1c30ceb23fe5706fb66c4672a5fc696f8d1cdc4c422a49"
-emit_hash = "8194907bad2070cf1d1c30ceb23fe5706fb66c4672a5fc696f8d1cdc4c422a49"
+source_hash = "d8f01600b1d45d4b6f957c0c931d7192c580d188d9c19cae4060d380df5c4312"
+emit_hash = "d8f01600b1d45d4b6f957c0c931d7192c580d188d9c19cae4060d380df5c4312"
 
 [[supporting-doc]]
 name = "execfile-stdin-pipe"
@@ -179,22 +179,22 @@ emit_hash = "3e45e7391c4c18f9c81eae134dd620df336b2e0803929498325ea78657664f0d"
 name = "export-earns-consumer"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/export-earns-consumer.md"
-source_hash = "ea23224b6f326164a51957e723880ec9b4ba86eb49793c5d89464807085fc83e"
-emit_hash = "ea23224b6f326164a51957e723880ec9b4ba86eb49793c5d89464807085fc83e"
+source_hash = "6a1643069c669b5d6c938242083f9d5007c6da579735e995c70107b7fa0da8c3"
+emit_hash = "6a1643069c669b5d6c938242083f9d5007c6da579735e995c70107b7fa0da8c3"
 
 [[supporting-doc]]
 name = "fix-at-the-mechanism"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/fix-at-the-mechanism.md"
-source_hash = "485a149cf1d034929ba4265a714eaadf35f380f4ba6fc1cf8474b2913e027353"
-emit_hash = "485a149cf1d034929ba4265a714eaadf35f380f4ba6fc1cf8474b2913e027353"
+source_hash = "8e27a78df9c90561762925e685e6901cb71650992a8cca1f348e6ebce9a1148c"
+emit_hash = "8e27a78df9c90561762925e685e6901cb71650992a8cca1f348e6ebce9a1148c"
 
 [[supporting-doc]]
 name = "fix-ships-its-test"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/fix-ships-its-test.md"
-source_hash = "b1f4f5350fcdd27b47bf761024e940f9678e532e842b2f0d23a7921dce98cf85"
-emit_hash = "b1f4f5350fcdd27b47bf761024e940f9678e532e842b2f0d23a7921dce98cf85"
+source_hash = "21f57eff1a19055743a18c1630064ac12182760d39821a392e044f4be5415599"
+emit_hash = "21f57eff1a19055743a18c1630064ac12182760d39821a392e044f4be5415599"
 
 [[supporting-doc]]
 name = "git-pathspecs"
@@ -228,8 +228,8 @@ emit_hash = "2679295f857ae0b1babe7d85b6e08b9013e868dc41ba79ab86290218dd6437c2"
 name = "loud-or-nothing"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/loud-or-nothing.md"
-source_hash = "598036a1a440c4cad58e2cf4f36360a284515f71e81ecb50fb372805a80690b6"
-emit_hash = "598036a1a440c4cad58e2cf4f36360a284515f71e81ecb50fb372805a80690b6"
+source_hash = "b04c9a1f1574504b5ec1afb9f6fae1ee7ee498de6148f8bcb0cb4360c0c6405f"
+emit_hash = "b04c9a1f1574504b5ec1afb9f6fae1ee7ee498de6148f8bcb0cb4360c0c6405f"
 
 [[supporting-doc]]
 name = "msys2-argv-non-ascii"
@@ -249,8 +249,8 @@ emit_hash = "79a4b20579a1419eea6230acfac2b0251b4e41dd7d4bbbffa8fc6ace0df5b43b"
 name = "narration"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/narration.md"
-source_hash = "a99f7ec8fe9afa1d44173b6c092c2dea468b34b80ced46e0c6f7a934739f53fb"
-emit_hash = "a99f7ec8fe9afa1d44173b6c092c2dea468b34b80ced46e0c6f7a934739f53fb"
+source_hash = "103cdd128ded1ab44f408ffc193990a16bfe64d0fc80c43d7e12815ec6c60bcf"
+emit_hash = "103cdd128ded1ab44f408ffc193990a16bfe64d0fc80c43d7e12815ec6c60bcf"
 
 [[supporting-doc]]
 name = "no-prettier-config"
@@ -277,8 +277,8 @@ emit_hash = "460b6f6d3e9fdc1b54103b9ac7c53c47708d50538a4c5ccca75be346472b43b2"
 name = "non-vacuous"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/non-vacuous.md"
-source_hash = "82113034b9522fc83069ca0828639cdd3958ce68ffb3534975af725faf2976ba"
-emit_hash = "82113034b9522fc83069ca0828639cdd3958ce68ffb3534975af725faf2976ba"
+source_hash = "0197cceded8e5dba084287bc6b0542bbd81ba37b09b3887748f8832f3d7d83f4"
+emit_hash = "0197cceded8e5dba084287bc6b0542bbd81ba37b09b3887748f8832f3d7d83f4"
 
 [[supporting-doc]]
 name = "npm-install-resolves-ranges"
@@ -298,8 +298,8 @@ emit_hash = "a0ceacad3aacf6a2914248cc39e532180cf730a3662fdc297e0555b5f64adc99"
 name = "one-job"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/one-job.md"
-source_hash = "877c03a3f67290d2cc0659cb650ddb2db9204042b08f3cfcd8fe01b02f62c387"
-emit_hash = "877c03a3f67290d2cc0659cb650ddb2db9204042b08f3cfcd8fe01b02f62c387"
+source_hash = "7cf19c2e177bf4b0529054777ef46798622c025cd307843032425190885acb3a"
+emit_hash = "7cf19c2e177bf4b0529054777ef46798622c025cd307843032425190885acb3a"
 
 [[supporting-doc]]
 name = "package-manager-shim-state"
@@ -361,8 +361,8 @@ emit_hash = "079710c0187315547db261f64b023edfd006db42e0cd5e5d66bcc1588e9f6a37"
 name = "seam-gate"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/seam-gate.md"
-source_hash = "1ff67be9b9677cb53a4869c94cf5c552164dedc6ea9060ba59d82314fca1814b"
-emit_hash = "1ff67be9b9677cb53a4869c94cf5c552164dedc6ea9060ba59d82314fca1814b"
+source_hash = "df94c911937b9deff85dff3672ccddcdc60fbf808cade828f1587f38cbc69048"
+emit_hash = "df94c911937b9deff85dff3672ccddcdc60fbf808cade828f1587f38cbc69048"
 
 [[supporting-doc]]
 name = "stream-json-usage"
@@ -2148,10 +2148,10 @@ rendered_chars = 209
 host = "rule:engineering"
 kind = "directive"
 key = "pointer"
-leaves = { says = "For a procedure in this area, use the `engineering` skill: it routes to one topic per procedure.", serves = ["root/requirement/engineering-posture"] }
+leaves = { says = "For a standard in this area, use the `engineering` skill: it routes to one topic per standard.", serves = ["root/requirement/engineering-posture"] }
 placed_edges = []
 rendered_lines = 1
-rendered_chars = 96
+rendered_chars = 94
 
 [[declaration.nested_member]]
 host = "rule:engineering"
@@ -2301,10 +2301,10 @@ rendered_chars = 6
 host = "rule:platform-facts"
 kind = "directive"
 key = "pointer"
-leaves = { says = "For a procedure in this area, use the `platform-facts` skill: it routes to one topic per procedure.", serves = ["root/requirement/platform-knowledge"] }
+leaves = { says = "For a topic in this area, use the `platform-facts` skill: it routes to one file per topic.", serves = ["root/requirement/platform-knowledge"] }
 placed_edges = []
 rendered_lines = 1
-rendered_chars = 99
+rendered_chars = 90
 
 [[declaration.nested_member]]
 host = "rule:platform-facts"
@@ -3170,8 +3170,8 @@ These files are re-injected verbatim into every tick, so a restated
 fact is both a per-tick token tax and a second thing that can go stale
 against the source it paraphrases.""" }
 placed_edges = []
-rendered_lines = 9
-rendered_chars = 522
+rendered_lines = 11
+rendered_chars = 523
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/engine-reports"
@@ -3229,8 +3229,8 @@ leaves = { held = "review", holder = "the sweep's consumer-restatement lens (`po
 A rebuilt copy reads as mechanism, so nothing re-litigates it, and it
 fails silently the moment the engine changes shape.""" }
 placed_edges = []
-rendered_lines = 8
-rendered_chars = 662
+rendered_lines = 10
+rendered_chars = 663
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/export-earns-consumer"
@@ -3255,8 +3255,8 @@ leaves = { check = "root/tool/vitest", held = "check", holder = "`exportConsumer
 Public surface with no consumer is residue: an export born as scaffolding
 outlives its scaffold and becomes API someone must excavate later.""" }
 placed_edges = []
-rendered_lines = 8
-rendered_chars = 515
+rendered_lines = 10
+rendered_chars = 516
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/export-earns-consumer"
@@ -3314,8 +3314,8 @@ A special case layered on shared infrastructure — a tool name hardcoded
 inside a generic helper, a branch on one caller threaded through shared
 code — is the signature of a change pitched too shallow.""" }
 placed_edges = []
-rendered_lines = 9
-rendered_chars = 434
+rendered_lines = 11
+rendered_chars = 435
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/fix-ships-its-test"
@@ -3369,8 +3369,8 @@ kind = "invariant"
 key = "fix-ships-its-test"
 leaves = { check = "root/tool/flume", held = "check", holder = "the build judge: every `tests[]` line green on the merged tree and red at the base.", level = "1", rule = "Every defect fix includes a test that **fails on the pre-fix tree** — a platform fix with the input that reproduced it, a seam fix with its agreement case, a false green with its real assertion.", serves = ["root/requirement/engineering-posture"], tell = "a `tests[]` line already green at the base (`green-on-base`).", title = "A fix ships the test that would have caught it" }
 placed_edges = []
-rendered_lines = 5
-rendered_chars = 414
+rendered_lines = 7
+rendered_chars = 415
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/loud-or-nothing"
@@ -3413,8 +3413,8 @@ leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "N
 A degraded input produces a confident wrong answer, which costs more
 than the failure it was avoiding.""" }
 placed_edges = []
-rendered_lines = 8
-rendered_chars = 364
+rendered_lines = 10
+rendered_chars = 365
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/narration"
@@ -3581,8 +3581,8 @@ kind = "invariant"
 key = "comment-citations"
 leaves = { check = "root/tool/vitest", held = "check", holder = "the `commentCitations.test.ts` pin.", level = "2", rule = "A citation a comment in `src/`, `harness/` or `tests/` makes — a backticked identifier, a repo-relative path, a page name — names something that exists.", serves = ["root/requirement/engineering-posture"], tell = "`commentCitations.test.ts` fails, naming the citation and its site.", title = "A comment's citation resolves" }
 placed_edges = []
-rendered_lines = 5
-rendered_chars = 314
+rendered_lines = 7
+rendered_chars = 315
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/narration"
@@ -3590,8 +3590,8 @@ kind = "invariant"
 key = "doc-comments"
 leaves = { check = "root/tool/vitest", held = "check", holder = "the `docComments.test.ts` pin.", level = "2", rule = "A doc comment the package's declarations ship names no one chain's vocabulary, restates no default the program holds, and names only surface the package has.", serves = ["root/requirement/engineering-posture"], tell = "`docComments.test.ts` fails, naming the doc comment and what it carries.", title = "A shipped doc comment says what the engine holds" }
 placed_edges = []
-rendered_lines = 5
-rendered_chars = 338
+rendered_lines = 7
+rendered_chars = 339
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/narration"
@@ -3602,8 +3602,8 @@ A defence that lives only in prose is one forgetful tick from
 being no defence at all; leaving it there when a rung above is available is
 a choice to keep it fragile.""" }
 placed_edges = ["through"]
-rendered_lines = 9
-rendered_chars = 657
+rendered_lines = 11
+rendered_chars = 658
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/narration"
@@ -3611,8 +3611,8 @@ kind = "invariant"
 key = "page-anchors"
 leaves = { check = "root/tool/vitest", held = "check", holder = "the `pageAnchors.test.ts` pin.", level = "2", rule = "A link's `#fragment`, a `§ N` on a `docs/` page, and a section cite or backticked identifier on an interface page resolve against the page or surface they name.", serves = ["root/requirement/engineering-posture"], tell = "`pageAnchors.test.ts` fails, naming the citation and its site.", title = "A page's citation resolves" }
 placed_edges = []
-rendered_lines = 5
-rendered_chars = 309
+rendered_lines = 7
+rendered_chars = 310
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/non-vacuous"
@@ -3660,8 +3660,8 @@ leaves = { held = "review", holder = "the sweep's read; vacuity pins where a jud
 A judge whose input set collapses to zero keeps passing. Green over nothing
 is the failure mode that hides longest.""" }
 placed_edges = []
-rendered_lines = 8
-rendered_chars = 502
+rendered_lines = 10
+rendered_chars = 503
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/one-job"
@@ -3763,8 +3763,8 @@ Seams stay sound while files accumulate, because nothing re-reads a
 module for what it has become; a job appended today is the module someone
 cannot find tomorrow.""" }
 placed_edges = []
-rendered_lines = 9
-rendered_chars = 449
+rendered_lines = 11
+rendered_chars = 450
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/seam-gate"
@@ -3804,8 +3804,8 @@ output pins self-agreement; driving a reader over hand-authored fixtures
 re-authors the writer's vocabulary by the tester's hand. Either way a
 one-sided change ships green.""" }
 placed_edges = []
-rendered_lines = 11
-rendered_chars = 711
+rendered_lines = 13
+rendered_chars = 712
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/seam-gate"

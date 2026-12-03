@@ -4,7 +4,9 @@
 
 Every defect fix includes a test that **fails on the pre-fix tree** — a platform fix with the input that reproduced it, a seam fix with its agreement case, a false green with its real assertion.
 
-**Tell:** a `tests[]` line already green at the base (`green-on-base`). **Held by:** the build judge: every `tests[]` line green on the merged tree and red at the base.
+**Tell:** a `tests[]` line already green at the base (`green-on-base`).
+
+**Held by:** the build judge: every `tests[]` line green on the merged tree and red at the base.
 
 The entry's `tests[]`
 names it and the commit body says what it pins.

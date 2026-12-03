@@ -8,7 +8,9 @@ A defence that lives only in prose is one forgetful tick from
 being no defence at all; leaving it there when a rung above is available is
 a choice to keep it fragile.
 
-**Tell:** prose asserting what a type, pin or gate already holds; a directive restated in a prompt and a rule; an expiry with no actor named to retire it. **Held by:** the 3 standards beneath it; the sweep's read for the rest.
+**Tell:** prose asserting what a type, pin or gate already holds; a directive restated in a prompt and a rule; an expiry with no actor named to retire it.
+
+**Held by:** the 3 standards beneath it; the sweep's read for the rest.
 
 - Prose is where intent lives **while nothing mechanical can hold it yet**.
   It is a queue for the ladder, never an archive beside it.
@@ -109,16 +111,22 @@ a choice to keep it fragile.
 
 A citation a comment in `src/`, `harness/` or `tests/` makes — a backticked identifier, a repo-relative path, a page name — names something that exists.
 
-**Tell:** `commentCitations.test.ts` fails, naming the citation and its site. **Held by:** the `commentCitations.test.ts` pin.
+**Tell:** `commentCitations.test.ts` fails, naming the citation and its site.
+
+**Held by:** the `commentCitations.test.ts` pin.
 
 ## A shipped doc comment says what the engine holds
 
 A doc comment the package's declarations ship names no one chain's vocabulary, restates no default the program holds, and names only surface the package has.
 
-**Tell:** `docComments.test.ts` fails, naming the doc comment and what it carries. **Held by:** the `docComments.test.ts` pin.
+**Tell:** `docComments.test.ts` fails, naming the doc comment and what it carries.
+
+**Held by:** the `docComments.test.ts` pin.
 
 ## A page's citation resolves
 
 A link's `#fragment`, a `§ N` on a `docs/` page, and a section cite or backticked identifier on an interface page resolve against the page or surface they name.
 
-**Tell:** `pageAnchors.test.ts` fails, naming the citation and its site. **Held by:** the `pageAnchors.test.ts` pin.
+**Tell:** `pageAnchors.test.ts` fails, naming the citation and its site.
+
+**Held by:** the `pageAnchors.test.ts` pin.

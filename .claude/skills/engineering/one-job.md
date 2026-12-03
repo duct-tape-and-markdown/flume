@@ -8,7 +8,9 @@ Seams stay sound while files accumulate, because nothing re-reads a
 module for what it has become; a job appended today is the module someone
 cannot find tomorrow.
 
-**Tell:** a header that disclaims what its body carries; one helper or shape spelled in three modules; a second copy of a sequence. **Held by:** the sweep's cohesion lens (`posture-sweep.md`).
+**Tell:** a header that disclaims what its body carries; one helper or shape spelled in three modules; a second copy of a sequence.
+
+**Held by:** the sweep's cohesion lens (`posture-sweep.md`).
 
 Cohesion
 is not size — a long module holding one job is fine — but a module past

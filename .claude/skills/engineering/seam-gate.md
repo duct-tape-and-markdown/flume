@@ -10,7 +10,9 @@ output pins self-agreement; driving a reader over hand-authored fixtures
 re-authors the writer's vocabulary by the tester's hand. Either way a
 one-sided change ships green.
 
-**Tell:** an agreement test fed hand-authored input, or a writer compared against its own prior output. **Held by:** the sweep's read.
+**Tell:** an agreement test fed hand-authored input, or a writer compared against its own prior output.
+
+**Held by:** the sweep's read.
 
 - Standing instances in this repo: whatever renders a schema for a prompt
   against whatever enforces that schema at parse time; whatever declares a
