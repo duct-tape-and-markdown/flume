@@ -101,10 +101,15 @@ the package's.
 - **The frontier is read off git.** Commits past the stamp that touch the
   domain put their modules in it. A range that changes a posture phrase puts the
   whole domain in it, because a changed phrase has been applied to nothing yet,
-  and the window carries the lines each touched page changed. A line moved word
-  for word from one declared posture page to another changes no phrase, so a
-  range whose posture edits are only such moves arms nothing; a line arriving
-  from, or leaving to, a page outside the declared set is a change.
+  and the window carries the sentences each touched page changed. A phrase is
+  compared as a sentence: the page's text with every run of whitespace, line
+  breaks and blank lines included, folded to one space, then cut after each
+  sentence's closing punctuation. A re-render that only reflows a page — a
+  wrap moved, a paragraph split, a list re-indented — changes no phrase, and a
+  sentence whose words changed does. A sentence moved word for word from one
+  declared posture page to another changes no phrase, so a range whose posture
+  edits are only reflows and such moves arms nothing; a sentence arriving from,
+  or leaving to, a page outside the declared set is a change.
   Spec lines a commit deleted put every site still asserting them in it,
   searched once per rotation behind a cursor of their own.
 - **A neighborhood is a frontier module read with its immediate imports.** A
