@@ -1,0 +1,22 @@
+{
+  "tag": "THE-GATE-DEADLINE-CASE-RACES-ITS-CHILDS-EXIT-AGAINST-A-GUESSED-BOUND",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/builtinGates.test.ts",
+        "description": "the gate-deadline case whose premise is a 500ms wall clock over a real spawn"
+      }
+    ]
+  },
+  "summary": "the gate-deadline case asserts its child exited inside a guessed 500ms bound, so the vacuity pin reads host load rather than the deadline's behavior",
+  "per": {
+    "path": "spec/worktrees.md",
+    "section": "The default test lane must stay fast"
+  },
+  "home": "the test",
+  "acceptance": "the case's premise is ordered on the child's own clean exit rather than raced against a guessed wall clock, so the title holds under the full suite's contention; the block's live-child siblings keep their 60s premise and the fast lane stays fast",
+  "notes": "Observed in a full `pnpm test` run (407s): `endedInside` undefined against [0, null], green alone on the same tree. Verified on the tree — the case arms 500ms over a real node spawn and then asserts that spawn finished inside it, so scheduling decides the verdict. Scoped to this one case: the block's siblings assert a live child against a 60s sleeper, which no slip flips. No tests[]/pins[] — the diff is the case itself, so a base run rebuilds it."
+}
