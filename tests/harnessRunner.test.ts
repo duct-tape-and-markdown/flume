@@ -1552,6 +1552,55 @@ process.exit(drift.length === 0 ? 0 : 1);
 `;
 
 /**
+ * Another validator, deciding exactly what the line one above does and
+ * scoping itself the way most validators already do: it runs every check the
+ * tree declares, not only the ones it was handed names for.
+ *
+ * So a check that fails under none of the requested names is a red the
+ * validator met and the entry's lines do not reach, which it reports as the
+ * loose line — its file and its failure, under no name. A check that passes
+ * under no requested name says nothing: a green is not a report.
+ *
+ * A real program, for the reason the two above are: a loose line the tester
+ * wrote by hand would pin the tester's idea of when a validator emits one
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*).
+ */
+const SWEEP = `import { readFileSync } from "node:fs";
+
+const asked = process.argv.slice(2);
+const listed = readFileSync("checks/widget.checks", "utf8").split("\\n").filter(Boolean);
+const source = readFileSync("src/widget.ts", "utf8");
+
+let unclean = 0;
+for (const name of listed) {
+  const word = name.split(" ").pop();
+  if (source.includes(word)) {
+    if (asked.includes(name)) {
+      process.stdout.write("flume\\tpass\\tchecks/widget.checks\\t" + name + "\\n");
+    }
+    continue;
+  }
+  unclean += 1;
+  const failure = "the source does not name " + word;
+  if (asked.includes(name)) {
+    process.stdout.write(
+      "flume\\tred\\tchecks/widget.checks\\t" + failure + "\\t" + name + "\\n",
+    );
+  } else {
+    process.stdout.write("flume\\tloose\\tchecks/widget.checks\\t" + failure + "\\n");
+  }
+}
+for (const name of asked) {
+  if (!listed.includes(name)) {
+    unclean += 1;
+    process.stdout.write("flume\\tfail\\t\\t" + name + "\\n");
+  }
+}
+process.exit(unclean === 0 ? 0 : 1);
+`;
+
+/**
  * A second validator, committed at the base and changed in the working tree,
  * whose whole verdict is which copy of itself ran. Declared by a path rather
  * than by an absolute one, it is how the tree under judgment's own copy is
@@ -1582,6 +1631,11 @@ describe("the script runner", () => {
   let args: string[];
   let ctx: RunnerContext;
   let runner: Runner;
+  /**
+   * The same consumer declaring the validator that checks the whole tree, so
+   * a failure under none of the requested names is one a run really met.
+   */
+  let sweeping: Runner;
 
   /** One entry per run the validator made, in the order it made them. */
   const runsLogged = async (): Promise<{ cwd: string; argv: string[] }[]> =>
@@ -1615,6 +1669,7 @@ describe("the script runner", () => {
     await put(fixture, LOCKFILE.name, LOCKFILE.body);
     await put(fixture, "checks/run.mjs", VALIDATOR);
     await put(fixture, "checks/summary.mjs", SUMMARY);
+    await put(fixture, "checks/sweep.mjs", SWEEP);
     await put(fixture, "checks/verdict.sh", verdictScript("pass"));
     await chmod(join(fixture, "checks/verdict.sh"), 0o755);
     // The base declares a check nobody asks about: a name carried at the base
@@ -1642,6 +1697,10 @@ describe("the script runner", () => {
     // being plain node.
     ctx = contextFrom(apiOver(fixture, flumeDir, async () => {}));
     runner = scriptRunner({ command: process.execPath, args })(ctx);
+    sweeping = scriptRunner({
+      command: process.execPath,
+      args: [join(fixture, "checks", "sweep.mjs")],
+    })(ctx);
   });
 
   afterAll(async () => {
@@ -1770,6 +1829,66 @@ describe("the script runner", () => {
     expect(r.ok).toBe(true);
     expect(r.failed).toBe(0);
     expect(r.failures).toEqual([]);
+  });
+
+  it("a verdict line carrying a file and a failure with no name reports the run as failed", async () => {
+    // The validator runs every check the tree declares, and this run asks
+    // about one of them: the drifted check fails under none of the requested
+    // names, which is the red a run's own lines do not reach.
+    const r = await sweeping.run([CARRIED], fixture);
+
+    // Vacuity: the name was answered, and by a passing check — so the failure
+    // below is one the validator met beside it, not this name's own, and the
+    // per-name reconciliation ran over the same report that carried it.
+    expect(r.names).toEqual([
+      { name: CARRIED, carried: true, skipped: false, files: ["checks/widget.checks"] },
+    ]);
+    expect(r.passed).toBe(1);
+
+    // A failure of the run, whichever names were asked about: a reader
+    // dropping it for answering none would hand the judge a green run over a
+    // tree a validator had just reddened.
+    expect(r.ok).toBe(false);
+    expect(r.failed).toBe(1);
+  });
+
+  it("the unnamed failure reaches the run result's failures under no name", async () => {
+    const r = await sweeping.run([CARRIED], fixture);
+
+    // Vacuity: one failure was read, and the asked name reported none of its
+    // own, so this is the check the validator met outside those lines.
+    expect(r.failures).toHaveLength(1);
+
+    // The file it blames and how it failed, with no name on it at all — the
+    // shape a test tool reports for a file that never reached a case, and
+    // what the judge's base-red and base-silent rulings read
+    // (`harness/judge.ts`). `toStrictEqual` is the assertion that holds the
+    // absent name: `toEqual` passes over a `name: undefined` key either way.
+    expect(r.failures[0]).toStrictEqual({
+      file: "checks/widget.checks",
+      message: DRIFTED_FAILURE,
+    });
+  });
+
+  it("an unnamed failure line saying nothing where the failure goes is refused", async () => {
+    // Hand-authored, as every refusal case here is: no real validator emits
+    // the malformed line a reader's refusal is about. The requested name is
+    // answered ahead of it, so the refusal can only be the loose line's.
+    const printing = scriptRunner({
+      command: process.execPath,
+      args: [
+        "-e",
+        `process.stdout.write(${JSON.stringify(
+          `flume\tpass\tchecks/widget.checks\t${CARRIED}\nflume\tloose\tchecks/widget.checks\t\n`,
+        )})`,
+      ],
+    })(ctx);
+
+    // A failure nobody can read is not an account of one, and a line carrying
+    // no name has nothing else left to say.
+    await expect(printing.run([CARRIED], fixture)).rejects.toThrow(
+      /saying nothing where the failure goes/,
+    );
   });
 
   it("a declared reader turns a validator's one JSON document into a verdict per name", async () => {
@@ -1931,6 +2050,20 @@ describe("the script runner", () => {
     await expect(
       printing(`flume\tred\tchecks/widget.checks\t${CARRIED}\n`).run([CARRIED], fixture),
     ).rejects.toThrow(/with fewer than 5 tab-separated fields/);
+    // A loose failure with no file to blame: it answers no name, so the file
+    // is the only thing the judge can lay over a base tree for it.
+    await expect(
+      printing(
+        `flume\tpass\tchecks/widget.checks\t${CARRIED}\nflume\tloose\t\t${DRIFTED_FAILURE}\n`,
+      ).run([CARRIED], fixture),
+    ).rejects.toThrow(/where a run-relative file goes/);
+    // And one narrower than its own form: the failure field is missing, not
+    // empty, which no reading of a width-3 line can supply.
+    await expect(
+      printing(
+        `flume\tpass\tchecks/widget.checks\t${CARRIED}\nflume\tloose\tchecks/widget.checks\n`,
+      ).run([CARRIED], fixture),
+    ).rejects.toThrow(/with fewer than 4 tab-separated fields/);
   });
 
   it("a script runner refusing an unreadable report names what its child wrote to stderr", async () => {

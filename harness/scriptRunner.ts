@@ -30,17 +30,19 @@
  * reads is declared here because the spec fixes the line's *fields* — the
  * name, whether a passing check carried it and the file that did, or, for a
  * check that ran under the name and did not pass, that check's file and its
- * failure — and leaves their spelling to whatever ships them. It is
- * tab-separated, one line per name, each line led by a marker so a
+ * failure, and for a failure answering no requested name, its file and its
+ * failure alone — and leaves their spelling to whatever ships them. It is
+ * tab-separated, one line per answer, each line led by a marker so a
  * validator's own output can share the stream:
  *
  * ```
  * flume<TAB>pass<TAB><file><TAB><name>
  * flume<TAB>fail<TAB><TAB><name>
  * flume<TAB>red<TAB><file><TAB><failure><TAB><name>
+ * flume<TAB>loose<TAB><file><TAB><failure>
  * ```
  *
- * - The verdict word says which of three things the validator found. `pass`
+ * - The verdict word says which of four things the validator found. `pass`
  *   is a passing check carrying the name. `fail` is the *absence* of one —
  *   nothing in the validator's set carried the line. `red` is a check that
  *   ran under the name and did not pass, which is reported as a failure of
@@ -48,33 +50,40 @@
  *   same fact, and a judge told only that no passing check carried the line
  *   would read a red check as a missing one. A red check therefore reaches
  *   the judge's suite-failed path, which rules before any named line is
- *   judged (`judge.ts`).
+ *   judged (`judge.ts`). `loose` is a failure the validator met over ground
+ *   no requested name asked about — loose of every name it was handed, and
+ *   so answering none of them.
  * - `<file>` is the run-relative, forward-slashed path of the check's file —
  *   the file a base run lays over the base tree. A `pass` line names the file
- *   whose passing check carried the name and a `red` line the file whose
- *   failing check did; a `fail` line names none, because no check carried it.
- * - `<failure>` is how the red check failed, in one line — what the judge
- *   quotes beside the file it blames. Only a `red` line carries it, and one
- *   saying nothing there is refused: a failure nobody can read is not an
- *   account of one.
+ *   whose passing check carried the name, and a `red` or `loose` line the
+ *   file whose failing check did; a `fail` line names none, because no check
+ *   carried it.
+ * - `<failure>` is how the check failed, in one line — what the judge quotes
+ *   beside the file it blames. A `red` line and a `loose` line each carry
+ *   it, and one saying nothing there is refused: a failure nobody can read is
+ *   not an account of one.
  * - `<name>` is the requested line verbatim, and runs to the end of the line,
- *   so a name carrying a tab of its own still reads back whole. The fields
- *   ahead of it are counted off the verdict word, which is why that word is
- *   read before the line's width is held to anything.
+ *   so a name carrying a tab of its own still reads back whole. A `loose`
+ *   line has none, and its `<failure>` runs to the end instead, for the same
+ *   reason. Either way the fields ahead of the last one are counted off the
+ *   verdict word, which is why that word is read before the line's width is
+ *   held to anything.
  * - Every other line on stdout is the validator's own output and is passed
  *   over. A line led by the marker is a verdict line and is held to the shape
  *   above; a malformed one is refused rather than skipped, since skipping it
  *   would report the name as uncarried and pin a runner's defect on build.
  *
- * Every line here answers a requested name, so a failure the validator met
- * over ground no name asked about is outside this encoding's reach — a line
- * answering no name is refused as a name nobody asked about. A consumer that
- * wants those reported declares a reader: {@link ScriptVerdicts} states the
- * run's failures beside the per-name answers, and nothing requires one of
- * them to answer a name.
+ * A `loose` line is how a red outside the entry's lines reaches the judge at
+ * all: a validator checks what it finds, not only what it was asked about,
+ * and a failure dropped for answering no name would leave a red run reading
+ * as a green one — green on the merged tree is what the judge's `base-red`
+ * and `base-silent` rulings turn on (`judge.ts`). It answers no name, so it
+ * is no part of the reconciliation below, and {@link ScriptVerdicts} states
+ * the run's failures beside the per-name answers for the same reason: nothing
+ * requires a failure to answer a name, under this reader or a declared one.
  *
- * A verdict line says `pass`, `fail` or `red` and nothing else, so an answer
- * this reader builds is never a **skipped** carrier
+ * A verdict line says `pass`, `fail`, `red` or `loose` and nothing else, so
+ * an answer this reader builds is never a **skipped** carrier
  * (`runner.ts`, {@link NamedResult.skipped}): a validator runs its checks or
  * reports what they found, and it has no word for a check this host declines
  * to run. A consumer whose validator does have one declares a
@@ -114,12 +123,14 @@ const MARKER = "flume";
 const PASS = "pass";
 const FAIL = "fail";
 const RED = "red";
+const LOOSE = "loose";
 
 /** The shapes a verdict line is held to, as a refusal quotes them. */
 const SHAPES =
   `\`${MARKER}<TAB>${PASS}<TAB><file><TAB><name>\`, ` +
-  `\`${MARKER}<TAB>${FAIL}<TAB><TAB><name>\` or ` +
-  `\`${MARKER}<TAB>${RED}<TAB><file><TAB><failure><TAB><name>\``;
+  `\`${MARKER}<TAB>${FAIL}<TAB><TAB><name>\`, ` +
+  `\`${MARKER}<TAB>${RED}<TAB><file><TAB><failure><TAB><name>\` or ` +
+  `\`${MARKER}<TAB>${LOOSE}<TAB><file><TAB><failure>\``;
 
 /** What one run of the declared command produced, and what was asked of it. */
 export interface ScriptReport {
@@ -176,10 +187,22 @@ export interface ScriptVerdicts {
 /** How a consumer's validator says what it found ({@link ScriptVerdicts}). */
 export type ScriptReader = (report: ScriptReport) => ScriptVerdicts;
 
-/** What one decoded verdict line said: the name's answer, and its failure if it had one. */
+/**
+ * What one decoded verdict line said: the answer it gave a requested name,
+ * where it answered one, and the failure it carried, where it carried one.
+ *
+ * A `pass` or `fail` line is an answer alone, a `red` line is both, and a
+ * `loose` line is a failure alone. Every line yields at least one of the two —
+ * a verdict word yielding neither is not in the encoding — so the arms are
+ * read off presence rather than off a tag only this type would carry.
+ */
 interface LineAnswer {
-  readonly result: NamedResult;
-  /** Present exactly on a `red` line — the check that ran under the name and failed. */
+  /** Absent exactly on a `loose` line, which answers no requested name. */
+  readonly result?: NamedResult;
+  /**
+   * Present on a `red` line, under the name its check ran under, and on a
+   * `loose` line, under no name at all (`runner.ts`, {@link TestFailure}).
+   */
   readonly failure?: TestFailure;
 }
 
@@ -220,18 +243,18 @@ function readFileField(
  * the line came from, so a refusal says which run produced it.
  *
  * The verdict word is read first because it is what says how wide the line
- * is: the name runs to the end, so the fields ahead of it are counted, and a
- * `red` line carries one more of them than the other two.
+ * is: the last field runs to the end, so the fields ahead of it are counted,
+ * and a `red` line carries one more of them than the other three.
  */
 function readLine(line: string, where: string): LineAnswer {
   const fields = line.split("\t");
   const verdict = fields[1];
   const quoted = JSON.stringify(line);
   const lead = `scriptRunner: the command in ${where}`;
-  if (verdict !== PASS && verdict !== FAIL && verdict !== RED) {
+  if (verdict !== PASS && verdict !== FAIL && verdict !== RED && verdict !== LOOSE) {
     throw new Error(
       `${lead} wrote ${JSON.stringify(verdict)} where a verdict line says ` +
-        `\`${PASS}\`, \`${FAIL}\` or \`${RED}\`: ${quoted}.`,
+        `\`${PASS}\`, \`${FAIL}\`, \`${RED}\` or \`${LOOSE}\`: ${quoted}.`,
     );
   }
   const ahead = verdict === RED ? 4 : 3;
@@ -241,7 +264,8 @@ function readLine(line: string, where: string): LineAnswer {
         `fields: ${quoted}. The shapes are ${SHAPES}.`,
     );
   }
-  const name = fields.slice(ahead).join("\t");
+  /** The line's last field, which runs to its end: a name, or a `loose` failure. */
+  const trailing = fields.slice(ahead).join("\t");
   if (verdict === FAIL) {
     if (fields[2] !== "") {
       throw new Error(
@@ -250,34 +274,42 @@ function readLine(line: string, where: string): LineAnswer {
           `the name and did not pass is a \`${RED}\` line, which names one.`,
       );
     }
-    return { result: { name, carried: false, skipped: false, files: [] } };
+    return { result: { name: trailing, carried: false, skipped: false, files: [] } };
   }
   const file = readFileField(fields[2] ?? "", verdict, where, quoted);
   if (verdict === PASS) {
-    return { result: { name, carried: true, skipped: false, files: [file] } };
+    return { result: { name: trailing, carried: true, skipped: false, files: [file] } };
   }
-  const message = fields[3] ?? "";
+  /** How the check failed: a field of its own on `red`, the last one on `loose`. */
+  const message = verdict === RED ? (fields[3] ?? "") : trailing;
   if (message === "") {
     throw new Error(
-      `${lead} wrote a \`${RED}\` line saying nothing where the failure goes: ` +
+      `${lead} wrote a \`${verdict}\` line saying nothing where the failure goes: ` +
         `${quoted}. A check that ran and did not pass says how it failed, and that ` +
         `line is what the judge quotes beside the file it blames.`,
     );
+  }
+  if (verdict === LOOSE) {
+    // A failure and no answer: it names no requested line, so it is no part
+    // of the reconciliation, and the judge reads it under no name — the same
+    // fact a test tool reports when a file never reached a case
+    // (`runner.ts`, {@link TestFailure.name}).
+    return { failure: { file, message } };
   }
   // Uncarried, and no file on the answer: the file is the one the failure is
   // attributed to, which is where the judge reads it from (`runner.ts`,
   // {@link NamedResult.files}). The name on the failure is the requested line
   // itself, because that is what the check ran under.
   return {
-    result: { name, carried: false, skipped: false, files: [] },
-    failure: { file, name, message },
+    result: { name: trailing, carried: false, skipped: false, files: [] },
+    failure: { file, name: trailing, message },
   };
 }
 
 /**
- * The default reader: one verdict line per name, in the encoding this
- * module's header states, with every unmarked line passed over as the
- * validator's own output.
+ * The default reader: one verdict line per name and one per loose failure, in
+ * the encoding this module's header states, with every unmarked line passed
+ * over as the validator's own output.
  *
  * It reads only the lines, never the names it was handed: which names were
  * asked about is the reconciliation's question, and answering it twice is how
@@ -289,7 +321,7 @@ const readVerdictLines: ScriptReader = ({ stdout, cwd }) => {
     .filter((line) => line.startsWith(MARKER + "\t"))
     .map((line) => readLine(line, cwd));
   return {
-    names: answers.map((a) => a.result),
+    names: answers.flatMap((a) => (a.result ? [a.result] : [])),
     failures: answers.flatMap((a) => (a.failure ? [a.failure] : [])),
   };
 };
@@ -398,7 +430,8 @@ export interface ScriptRunnerOptions {
  * `passed` counts the names a passing check carried — the judge's vacuity
  * check, and the only count these answers carry. `failed` and `failures` are
  * what the reader stated: a check that ran under a name and did not pass is a
- * failure of the run, while a name no check carried at all is reported as
+ * failure of the run, as is one the validator met under no requested name at
+ * all, while a name no check carried is reported as
  * `carried: false`, which is the judge's `unnamed`. And `ok` follows those
  * failures and nothing else — an incomplete or malformed report threw before
  * this, and the command's exit status was never the verdict.
