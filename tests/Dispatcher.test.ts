@@ -29071,6 +29071,31 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     join(repo, ".git", "flume", "ship.lock");
 
   /**
+   * What a wave says about itself, read before any claim about how its merge
+   * partitioned the spans: the line it walled on, if it walled, and every
+   * merge-stage failure its verdict recorded. A trunk-scoped wall takes the
+   * spans still waiting on the lock off the merges with it
+   * (`abandonWaiting`, `src/waveMerge.ts`), and a wall declared per span
+   * carries that span nowhere, so either leaves an `afterMerge` gate below
+   * unrun — and a case that judged its partition first would red on an empty
+   * array while the cause sat unread on the verdict (`spec/cli.md`, *win32 is
+   * a supported host*: a lane's red is a finding only as far as it names its
+   * own cause).
+   */
+  type WaveFacts = {
+    /** The wall's own line, as the failed tick states it; absent if none. */
+    wall: string | undefined;
+    /** One message per merge-stage failure on the verdict, in its order. */
+    mergeFailures: string[];
+  };
+  const waveFacts = (outcome: TickOutcome): WaveFacts => ({
+    wall: outcome.failed === true ? outcome.summary : undefined,
+    mergeFailures: (outcome.verdict?.mergeFailures ?? []).map((f) => f.message),
+  });
+  /** A wave that reached its merges: nothing walled, no span's carry failed. */
+  const reachedMerge: WaveFacts = { wall: undefined, mergeFailures: [] };
+
+  /**
    * Run one `build` wave over `entries` at a declared `mergeBatch`, with a
    * sibling tick holding the ship lock until `release` of this wave's spans are
    * waiting on it.
@@ -29099,7 +29124,12 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     >;
     /** How many of this wave's spans must be waiting before the lock is freed. */
     release: number;
-  }): Promise<{ outcome: TickOutcome; lines: string[]; preHead: string }> {
+  }): Promise<{
+    outcome: TickOutcome;
+    facts: WaveFacts;
+    lines: string[];
+    preHead: string;
+  }> {
     await writePending(fx.repo, opts.entries);
     new Baton(join(fx.repo, ".flume")).wake("build");
     const preHead = await head(fx.repo);
@@ -29155,7 +29185,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     });
     const outcome = await dispatcher.tick();
     await released;
-    return { outcome, lines, preHead };
+    return { outcome, facts: waveFacts(outcome), lines, preHead };
   }
 
   /** An agent action that writes one file and commits it under the entry's tag. */
@@ -29292,7 +29322,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     // second takes the remainder, which is what "up to" buys over "every span
     // waiting".
     const seen: string[][] = [];
-    const { outcome } = await batchedWave({
+    const { outcome, facts } = await batchedWave({
       entries: [
         makeEntry("CAP-A", ["src/cap-a.ts"]),
         makeEntry("CAP-B", ["src/cap-b.ts"]),
@@ -29318,6 +29348,11 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
       },
     });
 
+    // The wave's own facts first: the tick did not wall and no span's carry
+    // failed, so the gate runs below are the partition this case rules on
+    // rather than what a wall left of it — and a run where nothing reached
+    // the gate reds on the merge-stage line instead of an empty array.
+    expect(facts).toEqual(reachedMerge);
     // Vacuity pin: three spans were carried, so the widths below are a
     // partition of a populated set rather than a verdict over nothing.
     expect(seen.flat().sort()).toEqual(["CAP-A", "CAP-B", "CAP-C"]);
