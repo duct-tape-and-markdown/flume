@@ -63,7 +63,7 @@ export function cursorWindow(
       return unresolvedCursorRefusal(
         field,
         cursor,
-        stateFileFor(field, ctx.flumeDir),
+        cursorStateFile(field, ctx.flumeDir),
       );
     }
     return render(cursor, commitsPast(ctx.cwd, cursor));
@@ -107,11 +107,15 @@ function bootstrap(
  * slice that owns the cursor, never a plan state in general.
  *
  * Composed from the cursor's own owner rather than named per refusal, so a
- * cursor that moves to another slice's file moves both refusals with it
- * (`planState.ts`, {@link cursorSlice}).
+ * cursor that moves to another slice's file moves every refusal about it with
+ * it (`planState.ts`, {@link cursorSlice}). Handed out because the refusals
+ * below take the file as a value, and a window rendering one for the cursor it
+ * was drawn past would otherwise compose the same two calls at its own site.
  */
-const stateFileFor = (field: CursorField, flumeDir: string): string =>
-  planStatePath(flumeDir, cursorSlice(field));
+export const cursorStateFile = (
+  field: CursorField,
+  flumeDir: string,
+): string => planStatePath(flumeDir, cursorSlice(field));
 
 /**
  * The window an unreadable range opens over: nothing, loudly — in the shape
@@ -175,17 +179,24 @@ export const unresolvedCursorRefusal = (
  * line with no commit on it costs a slice anything is the slice's own — a
  * window whose material is the delta between two trees reads the same delta
  * either way — and this module names no advance.
+ *
+ * The name and the file are the caller's for the reason the unresolved twin
+ * above states: a cursor the window is not drawn past is still a position a
+ * stamp moves, and it refuses under its own name or the tick is sent to
+ * repair a sibling that was on the line
+ * ({@link cursorStateFile} is that composition for the cursors the shared
+ * table does name).
  */
 export const offLineCursorRefusal = (
-  field: CursorField,
+  name: string,
   cursor: string,
-  flumeDir: string,
+  stateFile: string,
 ): string =>
   refusal(
-    `\`${field}\` is \`${cursor}\`, which resolves here but which no commit ` +
+    `\`${name}\` is \`${cursor}\`, which resolves here but which no commit ` +
       `this tick's tip reaches descends from, so no sha in this window is a ` +
       `step forward from it`,
-    `repair \`${field}\` in ${stateFileFor(field, flumeDir)} to a commit on ` +
+    `repair \`${name}\` in ${stateFile} to a commit on ` +
       `the tip's own history and say in the commit body what it was and what ` +
       `you set it to.`,
   );
@@ -230,7 +241,7 @@ function bounded(
     return refusal(
       `the \`${field}\` window could not be read: ${detailOf(err)}`,
       `say in the commit body what failed; \`${field}\` in ` +
-        `${stateFileFor(field, ctx.flumeDir)} is untouched, so the window ` +
+        `${cursorStateFile(field, ctx.flumeDir)} is untouched, so the window ` +
         `re-opens over the same range next tick.`,
     );
   }

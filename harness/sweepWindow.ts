@@ -38,7 +38,12 @@
 
 import { matchesAny } from "../src/paths.js";
 
-import { cursorWindow, unresolvedCursorRefusal } from "./cursorWindow.js";
+import {
+  cursorStateFile,
+  cursorWindow,
+  offLineCursorRefusal,
+  unresolvedCursorRefusal,
+} from "./cursorWindow.js";
 import type { Declaration } from "./declaration.js";
 import {
   answeredPast,
@@ -46,6 +51,7 @@ import {
   commitsPast,
   deletedLines,
   filesMatching,
+  lineTip,
   resolvesInTree,
   touches,
   type ChangedPage,
@@ -143,18 +149,29 @@ function sweepInputs(declaration: Declaration): {
  *
  * **The window names its own tip.** The frontier is re-derived every tick
  * against whatever the tree's tip is, so the sha a closing tick may stamp is
- * a fact this render already holds — the last commit of the range it just
- * scanned, or the cursor itself when the range is empty. Naming it here is
- * what lets the closing tick stamp exactly the tip its frontier covered
- * rather than resolving a HEAD that moved while it read (`spec/harness.md`,
- * *The rotation closes when the frontier empties*). It is the sibling of the
- * `may advance to` line the derive window ends on, and costs no second git
- * call.
+ * a fact this render resolves once — the far end of the stamp's own line
+ * ({@link lineTip}, `gitRange.ts`), which is the cursor itself on a tree with
+ * nothing past it. Naming it here is what lets the closing tick stamp exactly
+ * the tip its frontier covered rather than resolving a HEAD that moved while
+ * it read (`spec/harness.md`, *The rotation closes when the frontier
+ * empties*). It is the sibling of the `may advance to` line the derive window
+ * ends on.
+ *
+ * **The sha named is one the cursor may stand at.** Read off the range's own
+ * last commit, the two lines below named a sha whenever the range carried one
+ * — including over a stamp the tip's history has abandoned, where every sha
+ * in the window is a step the gate over every declared cursor reverts the
+ * tick for taking, and the whole sweep output went with it on every tick
+ * (`spec/harness.md`, *The gates the discipline needs*). Where the line
+ * carries no such sha the window refuses under the stamp's own name rather
+ * than naming one.
  *
  * **The same sha is the retired-claim cursor's advance.** The block below
  * carries every line the locus retired past that cursor, whatever the delta's
  * size ({@link pageBlock}), so a tick that searched it has searched the locus
- * through this tip and the advance is named on every render.
+ * through this tip and the advance is named on every render. That cursor is
+ * read against the line too ({@link retiredCursor}) — one advance named for
+ * two positions is a step forward from each, or from neither.
  */
 function renderSweepWindow(
   ctx: WindowContext,
@@ -168,6 +185,15 @@ function renderSweepWindow(
   const frontier = [...domain, ...posturePages];
 
   return cursorWindow("sweptThrough", frontier, ctx, (cursor, all) => {
+    const tip = lineTip(ctx.cwd, cursor);
+    if (tip === undefined) {
+      return offLineCursorRefusal(
+        "sweptThrough",
+        cursor,
+        cursorStateFile("sweptThrough", ctx.flumeDir),
+      );
+    }
+
     const read = retiredCursor(ctx, cursor);
     if ("refusal" in read) return read.refusal;
     const searched = read.searched;
@@ -205,7 +231,6 @@ function renderSweepWindow(
       ),
     );
 
-    const tip = all.at(-1)?.sha ?? cursor;
     lines.push(
       "",
       `=== the whole retired-claim delta above rendered; the tick that ` +
@@ -250,6 +275,16 @@ function renderSweepWindow(
  * that was correct. The probe is taken beside the read instead, and the
  * refusal names this field and this slice's own file
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * **And so does a field on a line the tip abandoned.** This cursor is no
+ * declared cursor, so no gate judges its step; the delta itself is what goes
+ * wrong. Drawn past a value the tip's history left behind, the diff compares
+ * two trees across a fork — every line that branch alone carried reads as a
+ * claim the locus retired, and the tick searches the domain for sentences
+ * nothing ever ratified. The advance the render names is no step forward from
+ * it either, so the next tick is handed the same fork again. Refused under
+ * this field's own name, for the same repair the stamp's own refusal asks
+ * ({@link offLineCursorRefusal}, `cursorWindow.ts`).
  */
 function retiredCursor(
   ctx: WindowContext,
@@ -257,14 +292,18 @@ function retiredCursor(
 ): { searched: string } | { refusal: string } {
   const retired = readPlanState(ctx.flumeDir, "plan-sweep")?.retiredThrough;
   if (retired === undefined) return { searched: cursor };
-  if (resolvesInTree(ctx.cwd, retired)) return { searched: retired };
-  return {
-    refusal: unresolvedCursorRefusal(
-      "retiredThrough",
-      retired,
-      planStatePath(ctx.flumeDir, "plan-sweep"),
-    ),
-  };
+  const stateFile = planStatePath(ctx.flumeDir, "plan-sweep");
+  if (!resolvesInTree(ctx.cwd, retired)) {
+    return {
+      refusal: unresolvedCursorRefusal("retiredThrough", retired, stateFile),
+    };
+  }
+  if (lineTip(ctx.cwd, retired) === undefined) {
+    return {
+      refusal: offLineCursorRefusal("retiredThrough", retired, stateFile),
+    };
+  }
+  return { searched: retired };
 }
 
 /**

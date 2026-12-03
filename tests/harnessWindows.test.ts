@@ -3693,29 +3693,161 @@ it("a phrase delta larger than the window budget renders whole", () => {
   ]);
 });
 
-it("a rendered sweep window names the tip its frontier was drawn from", () => {
-  const base = commit({ "src/a.ts": "export const a = 1;\n" }, "build: a");
-  writeState();
+/** The tip line a window drawn to `tip` names for the rotation's own stamp. */
+const stampLine = (tip: string): string =>
+  `=== this window was drawn from tip ${tip}; the tick that closes the ` +
+  `rotation stamps \`sweptThrough\` at exactly that sha ===`;
 
+it("a sweep window whose cursor the tip descends from names the range tip as its stamp", async () => {
+  const base = commit({ "src/a.ts": "export const a = 1;\n" }, "build: a");
   commit({ "src/a.ts": "export const a = 2;\n" }, "build: bump a");
   // The tip is the tree's, not the frontier's last commit: the rotation this
   // window closes has been re-derived against everything past the cursor.
   const tip = commit({ "elsewhere/x.md": "outside the domain\n" }, "chore: elsewhere");
+  writeState({ sweptThrough: base });
 
   const rendered = windows()["plan-sweep"].args({
     cwd: repo,
     flumeDir: stateRoot(),
   }).SWEEP_WINDOW;
 
-  // Vacuity guard: the frontier this tip closes is populated.
+  // Vacuity guard: the frontier this tip closes is populated, and the cursor
+  // is one the tip really descends from — so what the block below names is an
+  // advance rather than a tree with nothing to stamp.
   expect(rendered).toContain(
     `=== 1 sweep-domain path(s) touched since ${base}, by 1 commit(s) ===`,
   );
   expect(tip).not.toBe(base);
-  expect(rendered).toContain(
-    `=== this window was drawn from tip ${tip}; the tick that closes the ` +
-      `rotation stamps \`sweptThrough\` at exactly that sha ===`,
+  expect(await stepsForward(base, tip)).toBe(true);
+
+  // The closing block whole: both stamps the render names, each the tip, and
+  // no third line beside them. Read as the block's own total, so a sha named
+  // for one position and not the other cannot pass.
+  expect(closingBlock(rendered)).toEqual([advanceLine(tip), stampLine(tip)]);
+  // And the sha named is one the gate over every declared cursor accepts as a
+  // step from the value the tick read.
+  expect(await stepsForward(base, tip)).toBe(true);
+});
+
+/**
+ * The stamp one step further out than the cursor that names nothing: a value
+ * that resolves to a commit, which no commit the tip reaches descends from.
+ * Every sha this window could name is one the gate over every declared cursor
+ * reverts the tick for stamping (`spec/harness.md`, *The gates the discipline
+ * needs*), so a sweep tick over such a cursor lost its whole output on every
+ * tick, with nothing in the window saying why. Named off the range's own last
+ * commit, the render pointed at one anyway.
+ */
+it("a sweep window whose cursor is on no line the tip reaches refuses rather than naming a stamp", async () => {
+  const base = commit({ "src/a.ts": "export const a = 1;\n" }, "build: a");
+
+  git("checkout", "-q", "-b", "abandoned");
+  const orphan = commit(
+    { "src/a.ts": "export const a = 9;\n" },
+    "build: on a branch the tip abandoned",
   );
+
+  git("checkout", "-q", "main");
+  const tip = commit({ "src/a.ts": "export const a = 2;\n" }, "build: on the trunk");
+  writeState({ sweptThrough: orphan });
+
+  const ctx = { cwd: repo, flumeDir: stateRoot() };
+  const window = windows()["plan-sweep"].args(ctx).SWEEP_WINDOW!;
+
+  // Vacuity: the cursor is a commit this tree holds, so what refuses below is
+  // the line and not the cursor that names nothing; and nothing the tip
+  // reaches descends from it, so no stamp exists to be withheld.
+  expect(git("rev-parse", "--verify", "-q", `${orphan}^{commit}`).trim()).toBe(
+    orphan,
+  );
+  expect(await stepsForward(orphan, tip)).toBe(false);
+
+  expect(window).toContain(REFUSAL_LEAD);
+  expect(window).toContain("no commit this tick's tip reaches descends from");
+  expect(window).toContain("advance no cursor this tick");
+  // The repair is the stamp's own field, in this slice's own state file.
+  expect(window).toContain(planStatePath(stateRoot(), "plan-sweep"));
+  expect(backtickedNames(window)).toEqual([
+    "sweptThrough",
+    orphan,
+    "sweptThrough",
+  ]);
+  // No stamp named, read as every sha the render carries: the cursor's own
+  // value is the only one in it, so neither closing line reached the prompt.
+  expect(shasNamed(window)).toEqual([orphan]);
+  // And the whole render is that one sentence — no frontier listing, phrase
+  // delta or retired-claim block stands beside it as material the tick may act
+  // on.
+  expect(renderedLines(window)).toHaveLength(1);
+
+  // The control: the one fact flipped — the same tree and the same window,
+  // with the stamp on a line the tip reaches.
+  writeState({ sweptThrough: base });
+  const onLine = windows()["plan-sweep"].args(ctx).SWEEP_WINDOW;
+  expect(closingBlock(onLine)).toEqual([advanceLine(tip), stampLine(tip)]);
+});
+
+/**
+ * The sweep's second position, one step out the same way. No gate judges this
+ * cursor's step, so the delta itself is what goes wrong: drawn past a value
+ * the tip's history left behind, the diff compares two trees across a fork and
+ * every line that branch alone carried reads as a claim the locus retired. The
+ * advance the render names is no step forward from it either, so the next tick
+ * is handed the same fork again (`.claude/rules/engineering.md`, *Loud or
+ * nothing*).
+ */
+it("a sweep window whose retired-claim cursor is on no line the tip reaches refuses under that field's own name", async () => {
+  const stamp = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "spec/loop.md": "# Loop\n\nA ratified claim.\n",
+    },
+    "build: a",
+  );
+
+  git("checkout", "-q", "-b", "abandoned");
+  const orphan = commit(
+    { "spec/loop.md": "# Loop\n\nA claim only this branch carried.\n" },
+    "spec: on a branch the tip abandoned",
+  );
+
+  git("checkout", "-q", "main");
+  const tip = commit({ "spec/loop.md": "# Loop\n" }, "spec: retire the claim");
+  const ctx = { cwd: repo, flumeDir: stateRoot() };
+
+  // The control: the same stamp with no retired-claim cursor beside it renders
+  // the delta, so the refusal below is that one field's doing rather than a
+  // stamp this fixture got wrong.
+  writeState({ sweptThrough: stamp });
+  expect(retiredDelta(windows()["plan-sweep"].args(ctx).SWEEP_WINDOW)).toContain(
+    "-A ratified claim.",
+  );
+
+  writeState({ sweptThrough: stamp, retiredThrough: orphan });
+  const window = windows()["plan-sweep"].args(ctx).SWEEP_WINDOW!;
+
+  // Vacuity: this cursor resolves, and the tip reaches nothing descending from
+  // it — while the stamp beside it is on the tip's own line.
+  expect(git("rev-parse", "--verify", "-q", `${orphan}^{commit}`).trim()).toBe(
+    orphan,
+  );
+  expect(await stepsForward(orphan, tip)).toBe(false);
+  expect(await stepsForward(stamp, tip)).toBe(true);
+
+  expect(window).toContain(REFUSAL_LEAD);
+  expect(window).toContain("no commit this tick's tip reaches descends from");
+  expect(window).toContain(planStatePath(stateRoot(), "plan-sweep"));
+  // Every name the refusal spells is the field that was off the line, and the
+  // only sha in it is that field's own value — so the stamp that was correct
+  // is named neither as a field to repair nor as a sha to doubt, by the whole
+  // of what the refusal names.
+  expect(backtickedNames(window)).toEqual([
+    "retiredThrough",
+    orphan,
+    "retiredThrough",
+  ]);
+  expect(shasNamed(window)).toEqual([orphan]);
+  expect(renderedLines(window)).toHaveLength(1);
 });
 
 it("a sweep window with no commits past its cursor names the cursor as its tip", () => {
@@ -3732,10 +3864,10 @@ it("a sweep window with no commits past its cursor names the cursor as its tip",
   expect(rendered).toContain(
     `=== 0 sweep-domain path(s) touched since ${base}, by 0 commit(s) ===`,
   );
-  expect(rendered).toContain(
-    `=== this window was drawn from tip ${base}; the tick that closes the ` +
-      `rotation stamps \`sweptThrough\` at exactly that sha ===`,
-  );
+  expect(closingBlock(rendered)).toEqual([
+    advanceLine(base),
+    stampLine(base),
+  ]);
 });
 
 it("the inbox window renders every waiting record's bytes and marks the refusals it must reconcile", () => {

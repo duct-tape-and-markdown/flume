@@ -317,6 +317,35 @@ function cursorLine(cwd: string, cursor: string): string[] {
 }
 
 /**
+ * The sha a cursor standing at `cursor` may step forward to across a whole
+ * window — the far end of its own line — or `undefined` where there is no
+ * such sha at all.
+ *
+ * For the window that renders its range whole and names one advance for it.
+ * The budgeted sibling cuts the same line at a stop its prefix reached
+ * ({@link diffPrefix}); this is that line's last stop, which is the tip.
+ *
+ * **The cursor itself is the answer where the tip is already it.** A quiet
+ * tree has no commit past the cursor and one legal stamp — the value standing
+ * — so the empty line is read apart from the abandoned one rather than folded
+ * into it: `cursor..HEAD` is empty both when the tip is the cursor and when
+ * the tip never reached it, and the second is no advance while the first is a
+ * cursor that needs none.
+ *
+ * `undefined` is therefore exactly the cursor the tip's own history has
+ * abandoned, and a cursor the tip does not even reach. Every sha a window
+ * past such a cursor could name is one the gate over every declared cursor
+ * reverts the tick for stamping (`spec/harness.md`, *The gates the discipline
+ * needs*), so the window names none and refuses instead — whose refusal that
+ * is belongs to the window, never to this read (`cursorWindow.ts`).
+ */
+export function lineTip(cwd: string, cursor: string): string | undefined {
+  const stop = cursorLine(cwd, cursor).at(-1);
+  if (stop !== undefined) return stop;
+  return tipOf(cwd) === cursor ? cursor : undefined;
+}
+
+/**
  * Every commit in `cursor..HEAD` under the parents git states for it — the
  * range's own graph, read in one call so the reachability below costs no
  * spawn per commit.

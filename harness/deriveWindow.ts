@@ -19,7 +19,11 @@
  * `cursorWindow.ts`'s, shared with the sweep.
  */
 
-import { cursorWindow, offLineCursorRefusal } from "./cursorWindow.js";
+import {
+  cursorStateFile,
+  cursorWindow,
+  offLineCursorRefusal,
+} from "./cursorWindow.js";
 import { diffPrefix, touchedPast, touches } from "./gitRange.js";
 import { readCursorBounded } from "./planState.js";
 import {
@@ -128,7 +132,11 @@ function renderSpecWindow(
       budgetOf(options),
     );
     if (prefix.advance === undefined) {
-      return offLineCursorRefusal("derivedThrough", cursor, ctx.flumeDir);
+      return offLineCursorRefusal(
+        "derivedThrough",
+        cursor,
+        cursorStateFile("derivedThrough", ctx.flumeDir),
+      );
     }
     lines.push(...prefix.rendered, "");
     lines.push(
