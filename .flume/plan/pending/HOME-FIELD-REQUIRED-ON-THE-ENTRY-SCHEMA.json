@@ -3,8 +3,7 @@
   "gate": {
     "kind": "blockedBy",
     "tags": [
-      "SCRIPT-RUNNER-REPORTS-A-FAILED-NAMED-CHECK-AS-A-RUN-FAILURE",
-      "UNNAMED-REFUSAL-SAYS-WHAT-THE-RUN-REPORTED"
+      "SCRIPT-RUNNER-REPORTS-A-FAILED-NAMED-CHECK-AS-A-RUN-FAILURE"
     ]
   },
   "dependsOnForks": [],
