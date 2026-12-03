@@ -167,6 +167,18 @@ re-decides; a field that is present carries all three parts, and the schema
 refuses it otherwise. Build reads it from the entry it is handed, beside the
 acceptance criterion.
 
+Every entry states its **home**: the layer whose mechanism carries the work —
+the engine, the package, or the consumer's own declaration, in the consumer's
+vocabulary for its layers — as the cited ruling places it, in the ruling's
+words. Derive reads the home off the ruling and never supplies one: a ruling
+that names a behavior and no home is underspecified, and derive opens a
+question naming the missing home instead of filing an entry
+(`.claude/rules/spec-writing.md`, *A ruling says which layer holds it*). The
+schema refuses an entry without one, and build's prompt renders it beside the
+acceptance criterion. A gate judges an entry's shape and never where its code
+landed, so a home left to build is filled by whatever placement every gate
+passes — a vocabulary's own logic in the engine's generic path, green.
+
 
 ### The judges
 
