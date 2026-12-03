@@ -1,0 +1,26 @@
+{
+  "tag": "A-SHIPPED-TAG-ASSERTION-READS-A-MISSING-RESULT-AS-A-WAVE-THAT-SHIPPED-NOTHING",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the shipped-tag assertions that substitute `[]` for the result they read"
+      },
+      {
+        "path": "tests/helpers/dispatcherFixture.ts",
+        "description": "the likely home of the shared assertion, beside `blownWaitsInAgentBodies`"
+      }
+    ]
+  },
+  "summary": "the dispatcher suite's shipped-tag assertions substitute `[]` for a missing result, so a tick that produced none reads as a wave that shipped nothing and the failures it carried go unnamed",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "home": "the engine",
+  "acceptance": "no shipped-tag assertion in the dispatcher suite reads the result through a `[]` placeholder: a wave whose tick produced no result refuses naming that, and a tag mismatch names every non-empty failure family the result carried — provision, render, merge, gate, platform, ship — in its message; the suite is green after the rewrite",
+  "notes": "Field-paid: windows run 47161749313 reported `expected [] to deeply equal ['SUBJECT-A','SUBJECT-Z']` and nothing else, over a result that may have been absent — `TickOutcome.result` is optional (`src/Dispatcher.ts`) and a wave torn down by a throw carries `verdict` alone. 41 placeholder sites, all in `tests/Dispatcher.test.ts`. Whole diff is the files carrying its own cases, so no `tests[]` line is judgeable at the base; the rewritten suite's green is the proof."
+}
