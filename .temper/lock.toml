@@ -5552,7 +5552,7 @@ import_hash = "c8cddf144e830f22d738ebb9f8e15aaf1c5f541c4a65bcb94788b611dec978d1"
 [[declaration.input]]
 member = "skill:engineering/supporting-doc/fix-ships-its-test"
 source_path = "harness/judge.ts"
-import_hash = "fe0c2a7d23c5c5169cb421c5a6c27a06073654ab488f758d310319192ade2ee8"
+import_hash = "d4607646b0ec1aef36ff286eefc4694262354122c750279cd1b14ef67ec3ce7e"
 
 [[declaration.input]]
 member = "skill:engineering/supporting-doc/export-earns-consumer"
