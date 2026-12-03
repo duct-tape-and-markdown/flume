@@ -2069,6 +2069,85 @@ describe("the script runner", () => {
     expect(r.failures).toEqual([]);
   });
 
+  it("a declared command asked about no name that exits non-zero reporting nothing is refused", async () => {
+    // A tree the validator cannot read its declared checks out of, so the
+    // real program dies where it reads them: stdout never reaches even its
+    // own output line, and the cause is on stderr alone. The names asked
+    // about are the judge's base-red leg's — none — so the per-name
+    // reconciliation has no answer set to bound (`harness/judge.ts`).
+    const bare = await mkTempDir("flume-script-runner-bare-");
+    try {
+      // The premise, off the same command the runner drives: over no name at
+      // all it exits non-zero having printed nothing a reader can read.
+      const premise = await captureRun(process.execPath, args, bare);
+      expect(premise.status).not.toBe(0);
+      expect(premise.stdout).toBe("");
+      expect(premise.stderr).toContain("checks/widget.checks");
+
+      const refusal = await runner.run([], bare).then(
+        () => undefined,
+        (err: unknown) => err as Error,
+      );
+
+      // Unjudgeable rather than green: a report stating nothing cannot stand
+      // over a command that did not exit clean.
+      expect(refusal).toBeInstanceOf(Error);
+      expect(refusal!.message).toContain("exited 1");
+      expect(refusal!.message).toContain("no answer, and no failure");
+      // Both streams, named: the account of the failure is whatever the child
+      // wrote, and the tree it ran in goes with the gate that drove it.
+      expect(refusal!.message).toContain("Last stdout:");
+      expect(refusal!.message).toContain("Last stderr:");
+      expect(refusal!.message).toContain("checks/widget.checks");
+    } finally {
+      await rm(bare, { recursive: true, force: true });
+    }
+  });
+
+  it("a declared command asked about no name that exits non-zero reporting a loose failure is read as that failure", async () => {
+    // The sweeping validator checks what the tree declares rather than what
+    // it was handed, so a run asked about no name still meets the drifted
+    // check — and exits non-zero having said so.
+    const premise = await captureRun(
+      process.execPath,
+      [join(fixture, "checks", "sweep.mjs")],
+      fixture,
+    );
+    expect(premise.status).not.toBe(0);
+    expect(premise.stdout).toContain("\tloose\t");
+
+    const r = await sweeping.run([], fixture);
+
+    // Vacuity: a failure was read, off a run that answered no name at all.
+    expect(r.names).toEqual([]);
+    expect(r.failures).toHaveLength(1);
+
+    // The report is still the verdict: a non-zero exit stating a failure is
+    // read as that failure, never as the silence a dead run leaves.
+    expect(r.ok).toBe(false);
+    expect(r.failures[0]).toStrictEqual({
+      file: "checks/widget.checks",
+      collected: true,
+      message: DRIFTED_FAILURE,
+    });
+  });
+
+  it("a declared command asked about no name that exits clean reporting nothing is a green run", async () => {
+    await resetLog();
+
+    const r = await runner.run([], fixture);
+
+    // Vacuity: the command ran, over no name, and what it printed carried no
+    // verdict line for a reader to have answered one with.
+    const logged = await runsLogged();
+    expect(logged).toHaveLength(1);
+    expect(logged[0]!.argv).toEqual(args);
+
+    // Nothing to say is the green run: a validator asked about no name that
+    // found nothing wrong exits clean and prints no verdict.
+    expect(r).toEqual({ ok: true, passed: 0, failed: 0, names: [], failures: [] });
+  });
+
   it("refuses stdout that is not one well-formed verdict line per requested name", async () => {
     // Hand-authored output, which a refusal case is entitled to: no real
     // validator produces the malformed stream a reader's refusal is about

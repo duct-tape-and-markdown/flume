@@ -9,16 +9,18 @@
  * the report is. A validator that exits non-zero because something it checked
  * is wrong has still answered every name it was asked about, and a judge
  * reading the status instead would rule on a fact nobody stated
- * (`.claude/rules/engine-boundary.md`, *Told, not inferred*). So the status
- * `captureRun` reports beside the output is deliberately unread here — a
- * validator says nothing by it that its report does not say better — and
- * what bounds that is the reconciliation below, which refuses an answer set
- * that is not one answer per name however the command exited. A validator
- * that died before it could print its report answers no name at all and says
- * why on stderr, so that refusal names what the run printed on both streams
- * ({@link lastOutput}, `harness/toolRun.ts`) — it is the whole account of the
- * failure, and the tree it names is gone with the gate the run was driven
- * inside.
+ * (`.claude/rules/engine-boundary.md`, *Told, not inferred*). So nothing the
+ * report states is overruled by the status `captureRun` reports beside the
+ * output — a validator says nothing by that status its report does not say
+ * better. What the status bounds is a report that states *nothing*: the
+ * reconciliation below refuses an answer set that is not one answer per name
+ * however the command exited, a run asked about no name has no such set for
+ * it to refuse, and a command that died mid-run would report the green one
+ * ({@link refuseSilentRun}). A validator that died before it could print its
+ * report says why on stderr, so both refusals name what the run printed on
+ * both streams ({@link lastOutput}, `harness/toolRun.ts`) — it is the whole
+ * account of the failure, and the tree it names is gone with the gate the run
+ * was driven inside.
  *
  * What that report *says* is the consumer's, so {@link ScriptRunnerOptions}
  * carries a reader over the command's whole stdout. A validator that already
@@ -387,6 +389,46 @@ function answersFor(
   return names.map((name) => seen.get(name)!);
 }
 
+/**
+ * Refuse a run that exited non-zero having stated nothing — no answer, and no
+ * failure.
+ *
+ * A non-zero exit over a report that states something is the ordinary way a
+ * validator reports what it found, and that report is read as what it says
+ * ({@link scriptRunner}). A report stating nothing at all states no verdict
+ * for the status to be read against, and over a non-zero exit it is what a
+ * validator that died before reaching its checks leaves behind: `ok` follows
+ * an empty failure set, so the run a reader never read reaches a judge as a
+ * green one (`.claude/rules/engineering.md`, *Loud or nothing*). The per-name
+ * reconciliation bounds that wherever a name was asked about; the judge's
+ * base-red leg asks about none, where that bound is vacuous and the ruling it
+ * reaches is that the files it blamed ran green at the base
+ * (`harness/judge.ts`). A sibling runner reads the status beside its own
+ * report for the same reason, where the unbounded claim takes the shape of a
+ * report asserting success (`harness/vitestRunner.ts`); this is what that
+ * detection reads over a declared command's report.
+ *
+ * A clean exit stating nothing is the green run it says it is — a validator
+ * asked about no name that found nothing wrong has nothing to print — so the
+ * status is what tells those two apart, and that is the whole of what it is
+ * read for.
+ */
+function refuseSilentRun(
+  answers: readonly NamedResult[],
+  failures: readonly TestFailure[],
+  run: CapturedRun,
+  where: string,
+): void {
+  if (run.status === 0 || answers.length > 0 || failures.length > 0) return;
+  throw new Error(
+    `scriptRunner: the command in ${where} exited ${run.status} and reported ` +
+      `nothing at all — no answer, and no failure. A validator that exited over ` +
+      `something it checked says what that was; one that says nothing never ` +
+      `reached its checks, and its run is unjudgeable rather than green. ` +
+      lastOutput(run),
+  );
+}
+
 /** What a consumer declares to {@link scriptRunner}. */
 export interface ScriptRunnerOptions {
   /**
@@ -440,8 +482,9 @@ export interface ScriptRunnerOptions {
  * failure of the run, as is one the validator met under no requested name at
  * all, while a name no check carried is reported as
  * `carried: false`, which is the judge's `unnamed`. And `ok` follows those
- * failures and nothing else — an incomplete or malformed report threw before
- * this, and the command's exit status was never the verdict.
+ * failures and nothing else — an incomplete, malformed or silent report threw
+ * before this, and the command's exit status is no part of what a report that
+ * states something means.
  */
 const reportOf = (
   names: readonly NamedResult[],
@@ -497,7 +540,9 @@ export function scriptRunner(options: ScriptRunnerOptions): RunnerFactory {
   const runIn = async (tree: string, names: readonly string[]): Promise<RunResult> => {
     const run = await captureRun(commandIn(tree), [...args, ...names], tree);
     const verdicts = read({ stdout: run.stdout, names, cwd: tree });
-    return reportOf(answersFor(verdicts.names, names, run, tree), verdicts.failures);
+    const answers = answersFor(verdicts.names, names, run, tree);
+    refuseSilentRun(answers, verdicts.failures, run, tree);
+    return reportOf(answers, verdicts.failures);
   };
 
   return ({ api, provision }: RunnerContext): Runner => ({
