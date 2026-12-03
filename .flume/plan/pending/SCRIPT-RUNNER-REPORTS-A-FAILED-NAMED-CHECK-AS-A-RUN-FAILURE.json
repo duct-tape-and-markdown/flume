@@ -1,0 +1,27 @@
+{
+  "tag": "SCRIPT-RUNNER-REPORTS-A-FAILED-NAMED-CHECK-AS-A-RUN-FAILURE",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      { "path": "harness/scriptRunner.ts", "description": "the default reader's form for a named check that ran and failed, and the report it composes" },
+      { "path": "harness/runner.ts", "description": "the `run` contract's clause that a failing named test is among the reported failures" },
+      { "path": "tests/harnessRunner.test.ts", "description": "the reader and report arms" }
+    ]
+  },
+  "summary": "the default verdict encoding gains a named check that ran and failed; the reader reports it as a failure of the run, never as a name nothing carried",
+  "per": { "path": "spec/harness.md", "section": "The runner interface" },
+  "acceptance": "a validator stating a named check that ran and failed yields a run result that is not ok, carrying that check's file and failure, so the judge's suite-failed path rules on it",
+  "tests": [
+    "a verdict line for a named check that ran and failed reports the run as failed",
+    "the failed named check's file and failure reach the run result's failures"
+  ],
+  "pins": [
+    "a verdict line carrying no check reports the name uncarried and leaves the run ok"
+  ],
+  "interface": {
+    "changes": "a `ScriptReader` states the run's failures beside its per-name answers, so a consumer's reader can report a red named check",
+    "hides": "the reader states facts only — `ok`, `passed` and `failed` stay the runner's to compose from them",
+    "rejected": "keeping the reader at per-name answers and having the runner infer a failure from a new verdict word: the reader is what parses the report, so the runner would re-derive a fact the reader had already read (`engine-boundary.md`, *Told, not inferred*)"
+  },
+  "notes": "`fail` stays \"no passing check carried it\" and still names no file; the new form carries the check's file and its failure. The encoding's spelling is build's — the spec fixes the fields, not the words."
+}

@@ -1,0 +1,19 @@
+{
+  "tag": "FLUME-LOG-PRINTS-EACH-INVOCATIONS-TAG-DURATION-AND-COST",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      { "path": "src/cliVerdict.ts", "description": "the human verdict line gains the invocation fields" },
+      { "path": "tests/cliVerdict.test.ts", "description": "the `flume log` human-form arms" },
+      { "path": "docs/CLI.md", "description": "the documented line shape and its example" }
+    ]
+  },
+  "summary": "`flume log`'s human form prints each invocation row's entry tag, duration and reported cost, absent per field where the agent reported none",
+  "per": { "path": "spec/cli.md", "section": "Subcommand surface" },
+  "acceptance": "`flume log` over a verdict carrying invocation rows prints each row's entry tag, duration and cost, so a run's spend reads off the verb without `--json`",
+  "tests": [
+    "the human log line carries each invocation's entry tag, duration and reported cost",
+    "a human log line omits an invocation field the agent reported none for"
+  ],
+  "notes": "Facts the verdict record already holds — nothing derived, nothing totalled (`engine-boundary.md`, *Told, not inferred*). `invocations/<phase>.jsonl` is the in-flight file and stays cleared per tick; the appended rows are the verdict log's."
+}

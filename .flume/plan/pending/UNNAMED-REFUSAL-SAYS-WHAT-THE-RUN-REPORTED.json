@@ -1,0 +1,17 @@
+{
+  "tag": "UNNAMED-REFUSAL-SAYS-WHAT-THE-RUN-REPORTED",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      { "path": "harness/judge.ts", "description": "the `unnamed` refusal's message" },
+      { "path": "tests/harnessJudge.test.ts", "description": "the message arm" }
+    ]
+  },
+  "summary": "the `unnamed` refusal states what the run reported — no passing test carried the line — never the stronger claim that no test exists, which no runner makes",
+  "per": { "path": "spec/harness.md", "section": "The judges" },
+  "acceptance": "the `unnamed` verdict's message says no passing test carried the line and claims nothing about whether a test exists",
+  "tests": [
+    "the unnamed refusal says no passing test carried the line rather than that no test exists"
+  ],
+  "notes": "The operating session read the old \"have no test\" as a titling slip and stopped a run on the misdiagnosis. Assert over the verdict message alone, not a whole rendered artifact (`posture-sweep.md`, *A negative assertion over a whole rendered artifact*)."
+}
