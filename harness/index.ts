@@ -27,6 +27,7 @@ export {
   type ScriptReader,
   type ScriptReport,
   type ScriptRunnerOptions,
+  type ScriptVerdicts,
 } from "./scriptRunner.js";
 
 export {

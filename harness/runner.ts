@@ -179,7 +179,15 @@ export interface RunResult {
 export interface Runner {
   /**
    * Run the suite in `cwd` — as the runner's own declaration scopes it — and
-   * report, per line in `names`, whether one passing test carried it.
+   * report, per line in `names`, whether one passing test carried it, beside
+   * every failure the run met ({@link RunResult.failures}).
+   *
+   * A failing test whose name carries one of those lines is among those
+   * failures. It is not the same fact as a line nothing carried: the first is
+   * a red suite, which the judge rules on before it judges any named line,
+   * and the second is a line the suite holds no case for. A runner folding
+   * the first into the second would have the judge read a red case as a
+   * missing one.
    *
    * What the suite is belongs to the consumer, so this operation takes no
    * selection and adds none: whatever it hands its tool beyond the

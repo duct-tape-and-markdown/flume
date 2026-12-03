@@ -51,6 +51,7 @@ import {
   type RunnerContext,
   type ScriptReader,
   type ScriptReport,
+  type ScriptVerdicts,
   type VitestInvocation,
 } from "../harness/index.ts";
 import { captureRun } from "../harness/toolRun.ts";
@@ -1469,10 +1470,16 @@ describe("the vitest runner", () => {
  * checks its `checks/widget.checks` declares, against the source that tree
  * holds — so which tree ran it is observable from the verdicts alone.
  *
+ * It answers each name with one of the three verdicts the encoding carries: a
+ * declared check whose source matches passes, a declared check whose source
+ * does not is red — it ran under the name and failed, so the line carries its
+ * file and how it failed — and a name no check declares at all is the
+ * uncarried `fail`.
+ *
  * It also writes what every run it made saw: the tree it ran in, and the
- * arguments it was handed. And it exits non-zero when a check it ran did not
- * pass, the way a validator does, which is the status the verdict lines are
- * read in spite of.
+ * arguments it was handed. And it exits non-zero when any name it was asked
+ * about did not come back passing, the way a validator does, which is the
+ * status the verdict lines are read in spite of.
  */
 const VALIDATOR = `import { appendFileSync, readFileSync } from "node:fs";
 
@@ -1487,17 +1494,26 @@ const source = readFileSync("src/widget.ts", "utf8");
 // The validator's own output, on the stream the verdict lines share.
 console.log("checked " + listed.length + " declared check(s) in " + process.cwd());
 
-let failed = 0;
+let unclean = 0;
 for (const name of names) {
-  const carried = listed.includes(name) && source.includes(name.split(" ").pop());
-  if (!carried) failed += 1;
-  process.stdout.write(
-    carried
-      ? "flume\\tpass\\tchecks/widget.checks\\t" + name + "\\n"
-      : "flume\\tfail\\t\\t" + name + "\\n",
-  );
+  const word = name.split(" ").pop();
+  if (!listed.includes(name)) {
+    unclean += 1;
+    process.stdout.write("flume\\tfail\\t\\t" + name + "\\n");
+  } else if (source.includes(word)) {
+    process.stdout.write("flume\\tpass\\tchecks/widget.checks\\t" + name + "\\n");
+  } else {
+    unclean += 1;
+    process.stdout.write(
+      "flume\\tred\\tchecks/widget.checks\\tthe source does not name " +
+        word +
+        "\\t" +
+        name +
+        "\\n",
+    );
+  }
 }
-process.exit(failed === 0 ? 0 : 1);
+process.exit(unclean === 0 ? 0 : 1);
 `;
 
 /**
@@ -1550,6 +1566,10 @@ const CARRIED = "the source names widget";
 const MERGED_ONLY = "the source says merged";
 /** A check no tree declares — the shape of a line nothing carried. */
 const UNLISTED = "the source says nothing";
+/** A check the merged tree declares and no tree's source carries: it runs and fails. */
+const DRIFTED = "the source says drifted";
+/** How the validator says that check failed, verbatim. */
+const DRIFTED_FAILURE = "the source does not name drifted";
 
 describe("the script runner", () => {
   let fixture: string;
@@ -1605,7 +1625,11 @@ describe("the script runner", () => {
     git(fixture, ["commit", "-q", "-m", "base"]);
     baseSha = git(fixture, ["rev-parse", "HEAD"]);
 
-    await put(fixture, "checks/widget.checks", `${CARRIED}\n${MERGED_ONLY}\n`);
+    await put(
+      fixture,
+      "checks/widget.checks",
+      `${CARRIED}\n${MERGED_ONLY}\n${DRIFTED}\n`,
+    );
     await put(fixture, "checks/verdict.sh", verdictScript("fail"));
     await put(fixture, "src/widget.ts", `export const widget = "merged";\n`);
     git(fixture, ["add", "-A"]);
@@ -1688,6 +1712,66 @@ describe("the script runner", () => {
     ]);
   });
 
+  it("a verdict line for a named check that ran and failed reports the run as failed", async () => {
+    // The merged tree declares this check and its source does not carry it, so
+    // the validator runs the check, fails it, and says so under the name.
+    const r = await runner.run([CARRIED, DRIFTED], fixture);
+
+    // Vacuity: both names were answered, and one of them by a passing check,
+    // so the verdict below is read off a report that carried something.
+    expect(r.names).toHaveLength(2);
+    expect(r.passed).toBe(1);
+
+    // A red check is a failure of the run and not a name nothing carried: the
+    // judge reads `ok`, takes its suite-failed path (`harness/judge.ts`) and
+    // rules there, before any named line is judged.
+    expect(r.ok).toBe(false);
+    expect(r.failed).toBe(1);
+    expect(r.names).toEqual([
+      { name: CARRIED, carried: true, skipped: false, files: ["checks/widget.checks"] },
+      // Uncarried, and naming no file of its own: the file the failing check
+      // lives in rides the failure, which is where the judge reads blame from.
+      { name: DRIFTED, carried: false, skipped: false, files: [] },
+    ]);
+  });
+
+  it("the failed named check's file and failure reach the run result's failures", async () => {
+    const r = await runner.run([CARRIED, DRIFTED], fixture);
+
+    // Vacuity: one failure was read — the passing name beside it reported
+    // none, so this is the red check's own and not a count of the asked set.
+    expect(r.failures).toHaveLength(1);
+
+    // The check's file, the name it ran under, and how the validator said it
+    // failed: what the judge blames and quotes, and what a base run lays over
+    // the base tree to ask whether the red was already there.
+    expect(r.failures[0]).toEqual({
+      file: "checks/widget.checks",
+      name: DRIFTED,
+      message: DRIFTED_FAILURE,
+    });
+  });
+
+  it("a verdict line carrying no check reports the name uncarried and leaves the run ok", async () => {
+    // No tree declares this check, so the validator reports the absence of a
+    // carrier — the other uncarried answer, and the one that is not a failure.
+    const r = await runner.run([CARRIED, UNLISTED], fixture);
+
+    // Vacuity: both names were answered, one of them by a passing check.
+    expect(r.names).toHaveLength(2);
+    expect(r.passed).toBe(1);
+
+    expect(r.names[1]).toEqual({
+      name: UNLISTED,
+      carried: false,
+      skipped: false,
+      files: [],
+    });
+    expect(r.ok).toBe(true);
+    expect(r.failed).toBe(0);
+    expect(r.failures).toEqual([]);
+  });
+
   it("a declared reader turns a validator's one JSON document into a verdict per name", async () => {
     /** What the validator's document says, as the reader below reads it. */
     interface Summary {
@@ -1703,12 +1787,19 @@ describe("the script runner", () => {
       seen.push(report);
       const doc = JSON.parse(report.stdout) as Summary;
       const drifted = new Set(doc.drift ?? []);
-      return report.names.map((name) => {
-        const check = doc.checks.find((c) => c.name === name);
-        return check !== undefined && !drifted.has(name)
-          ? { name, carried: true, skipped: false, files: [check.file] }
-          : { name, carried: false, skipped: false, files: [] };
-      });
+      const verdicts: ScriptVerdicts = {
+        names: report.names.map((name) => {
+          const check = doc.checks.find((c) => c.name === name);
+          return check !== undefined && !drifted.has(name)
+            ? { name, carried: true, skipped: false, files: [check.file] }
+            : { name, carried: false, skipped: false, files: [] };
+        }),
+        // This document says nothing that is a failure of the run: its `drift`
+        // key is the absence of a carrier, not a check that ran and failed, so
+        // this reader states no failure and the runner reads `ok` off that.
+        failures: [],
+      };
+      return verdicts;
     };
 
     const summaryArgs = [join(fixture, "checks", "summary.mjs")];
@@ -1827,6 +1918,19 @@ describe("the script runner", () => {
     await expect(
       printing(`flume\tpass\t\t${CARRIED}\n`).run([CARRIED], fixture),
     ).rejects.toThrow(/where a run-relative file goes/);
+    // A red with no file to blame, and one saying nothing about how the check
+    // failed: the judge quotes both, and neither can be guessed.
+    await expect(
+      printing(`flume\tred\t\t${DRIFTED_FAILURE}\t${CARRIED}\n`).run([CARRIED], fixture),
+    ).rejects.toThrow(/where a run-relative file goes/);
+    await expect(
+      printing(`flume\tred\tchecks/widget.checks\t\t${CARRIED}\n`).run([CARRIED], fixture),
+    ).rejects.toThrow(/saying nothing where the failure goes/);
+    // A red line of the other forms' width: its failure field is missing, not
+    // empty, and reading it as one would report the name as its own failure.
+    await expect(
+      printing(`flume\tred\tchecks/widget.checks\t${CARRIED}\n`).run([CARRIED], fixture),
+    ).rejects.toThrow(/with fewer than 5 tab-separated fields/);
   });
 
   it("a script runner refusing an unreadable report names what its child wrote to stderr", async () => {

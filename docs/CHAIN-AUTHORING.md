@@ -438,12 +438,14 @@ one command declares `runner: scriptRunner({ command })`: the package runs
 that command once per operation in the tree under judgment with the named
 lines as its arguments, and reads its report off stdout. Exit status is not
 the verdict; the report is. Undeclared, the reader takes one verdict line per
-name — the name, whether a passing check carried it, and the file that did;
-what such a line looks like is on `scriptRunner`'s own hover text, which is
-where it is spelled. A validator that already writes one document declares
-`read` beside the command — a function over the whole of that stdout,
-answering the names it was handed — and ships no wrapper script for the
-package to run instead. Either way the answers are reconciled against the
+name — the name, whether a passing check carried it and the file that did,
+or, for a check that ran under the name and failed, that check's file and how
+it failed, which is reported as a failure of the run rather than as a line
+nothing carried; what such a line looks like is on `scriptRunner`'s own hover
+text, which is where it is spelled. A validator that already writes one
+document declares `read` beside the command — a function over the whole of
+that stdout, answering the names it was handed and stating the run's failures
+— and ships no wrapper script for the package to run instead. Either way the answers are reconciled against the
 requested names: one missing, one twice, or one nobody asked about is refused
 rather than read as a name nothing carried.
 
@@ -477,7 +479,8 @@ the operations below. The work is not the signatures, it is what they return.
 `@dtmd/flume/harness`, and
 `vitestRunner()` and `scriptRunner()` are two working implementations of
 `Runner` to read against — one over a tool's report, one over a command's
-stdout, whose `ScriptReader` and `ScriptReport` are exported beside them.
+stdout, whose `ScriptReader`, `ScriptReport` and `ScriptVerdicts` are
+exported beside them.
 `runner` is a required field, so there is no adopting now and porting the
 runner later.
 
