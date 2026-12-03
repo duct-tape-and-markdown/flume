@@ -88,11 +88,13 @@ export async function checkVerb(
 
   // The consumer of the queue is whichever phase(s) pick from pending —
   // fanout concurrency is the sole site that does (Phase.ts, "Concurrency";
-  // spec/pending.md, "The fork-resolution seam"). Mirrors how
-  // .flume/chain.ts wires build's own writablePaths/entryChannelPaths as
-  // plan's pendingGate targetFence — for a chain with one fanout phase this
-  // is byte-identical to that fence, derived from the phase declaration
-  // instead of a chain-side constant.
+  // spec/pending.md, "The fork-resolution seam"). Mirrors how a chain hands
+  // the gate its one fence: the harness package derives a plan slice's
+  // `pendingGate` fence from the consumer's declared `fence.build`
+  // (`buildFence`, `harness/gates.ts`). For a chain with one fanout phase
+  // this is byte-identical to that fence — read off the phase the entries
+  // are destined for instead of off the declaration the phase was built
+  // from, so the verb needs no chain-side value to compare against.
   const consumerPhases = chain.phases.filter((p) => p.concurrency === "fanout");
 
   // No fanout phase means no consumer, and no consumer means no fence to

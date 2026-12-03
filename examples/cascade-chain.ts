@@ -814,8 +814,8 @@ export default factory;
  *   4. To customize the provider seam (`claudeCode` + decorators), return an
  *      `agent` from the factory alongside the chain — `{ chain, agent }`, not
  *      a module export; a named export cannot receive the API. Same for a
- *      `forkResolver`. See `flume/.flume/chain.ts` in this repo for the
- *      pattern.
+ *      `forkResolver`. `docs/CHAIN-AUTHORING.md`, *4. The agent seam*
+ *      documents the adapter's options and the decorators that wrap it.
  *
  * Run `pnpm exec flume status` to confirm the harness loaded your chain.
  * -------------------------------------------------------------------------- */
