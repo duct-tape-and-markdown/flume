@@ -168,6 +168,52 @@ describe("the judge", () => {
     expect(asked.runAtBase).toEqual([]);
   });
 
+  it("the unnamed refusal says no passing test carried the line rather than that no test exists", async () => {
+    const line = "the widget refuses a negative count";
+    const { runner } = fakeRunner({
+      passing: [{ fullName: "widget > renders", file: "tests/widget.test.ts" }],
+      // The case the line names is *in* the suite and did not run — the one
+      // shape that makes "no test exists" a false statement about this very
+      // run, and the shape the refusal must not describe that way.
+      skipped: [`widget > ${line}`],
+    });
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the run happened, it reported no failure, and the line still
+    // landed unnamed — so the message below is the refusal's own wording and
+    // not an empty or red run's.
+    expect(verdict.passed).toBeGreaterThan(0);
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.outcome).toBe("unnamed");
+    expect(verdict.lines).toEqual([
+      { line, lane: "tests", state: "unnamed", files: [] },
+    ]);
+
+    // The claim the run supports: no *passing* test carried the line.
+    expect(verdict.message).toContain("no passing test carried");
+    expect(verdict.message).toContain("no failure");
+    // And never the stronger one. Read off the message alone, and only the
+    // clause making the claim: both line and quoted title here are the case's
+    // own, neither spelling the phrase, so a hit is the judge's wording
+    // (`.claude/rules/posture-sweep.md`, *A negative assertion over a whole
+    // rendered artifact*).
+    expect(verdict.message).not.toMatch(/\bno tests?\b/);
+    expect(verdict.message).not.toMatch(/\b(have|has) no test/);
+  });
+
+
   it("a tests[] line already green at the base is reported as a named fact", async () => {
     const stale = "the widget clamps at zero";
     const fresh = "the widget refuses a negative count";

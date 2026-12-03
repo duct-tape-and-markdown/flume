@@ -57,9 +57,12 @@ export type LineLane = "tests" | "pins" | "laneTests";
  *   actually proven. Never `proven`, because this host proved nothing about
  *   it (`.claude/rules/engineering.md`, *A green verdict is proven
  *   non-vacuous*).
- * - `unnamed` — no test's full name contained the line: no passing one, and
- *   for a `laneTests[]` line no skipped one either. A host-gated case has to
- *   exist in the suite to be owed anywhere.
+ * - `unnamed` — no *passing* test's full name contained the line, and for a
+ *   `laneTests[]` line no skipped one either. That is what the run reported,
+ *   and all of it: a case the run skipped under a `tests[]` line's own name
+ *   carries the line and does not pass, so the state says nothing about
+ *   whether a test for the behavior exists. A host-gated case has to be in
+ *   the suite — skipped counts — to be owed anywhere.
  * - `green-on-base` — a `tests[]` line carried on the merged tree and carried
  *   again at the base. The line pins nothing this entry changed.
  * - `base-uncollected` — a `tests[]` line carried on the merged tree whose
@@ -545,10 +548,21 @@ export async function judgeNamedLines(
   if (unnamed.length > 0) {
     return {
       outcome: "unnamed",
+      // What the run reported, and nothing stronger than that. Whether a test
+      // for the behavior exists is not something a runner states: a case the
+      // run skipped under the line's own name carries the line and does not
+      // pass, and reads here exactly like a case nobody wrote. A refusal that
+      // claims "no test" hands the reader a diagnosis the run never made, and
+      // the next move — write the case — is the wrong one when the case is
+      // sitting there skipped or titled a word off (`spec/harness.md`, *The
+      // judges*).
       message:
-        `${unnamed.length} of ${lines.length} named line(s) have no test: ${quote(unnamed)} ` +
-        `— title a passing test with each line verbatim; a laneTests[] line's ` +
-        `case is skipped on this host, never absent from the suite`,
+        `${unnamed.length} of ${lines.length} named line(s) no passing test carried: ` +
+        `${quote(unnamed)} — the run reported no failure and no passing test whose full ` +
+        `name holds the line, which is the whole of what it reported: a case it skipped ` +
+        `under that very name, or one titled a word off, reads the same from here. Title ` +
+        `a passing test with each line verbatim; a laneTests[] line's case is skipped on ` +
+        `this host, never left out of the suite`,
       lines,
       ...observed,
     };
