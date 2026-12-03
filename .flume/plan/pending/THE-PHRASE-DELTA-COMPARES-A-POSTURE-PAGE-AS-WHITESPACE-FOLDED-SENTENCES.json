@@ -1,0 +1,39 @@
+{
+  "tag": "THE-PHRASE-DELTA-COMPARES-A-POSTURE-PAGE-AS-WHITESPACE-FOLDED-SENTENCES",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/gitRange.ts",
+        "description": "the changed-unit read the phrase half stands on, a line diff per page today"
+      },
+      {
+        "path": "harness/sweepWindow.ts",
+        "description": "the phrase delta and the arming leg that read one derivation"
+      },
+      {
+        "path": "tests/harnessWindows.test.ts",
+        "description": "the rendered phrase-delta cases, line-unit today"
+      },
+      {
+        "path": "tests/harnessChain.test.ts",
+        "description": "the sweep slice's liveness over a posture range"
+      }
+    ]
+  },
+  "summary": "the phrase delta compares posture pages line by line, so a re-render that only reflows a page arms the whole domain over words that never changed",
+  "per": { "path": "spec/harness.md", "section": "The sweep procedure" },
+  "home": "the package",
+  "acceptance": "the phrase delta's unit is a whitespace-folded sentence: a reflow-only posture range arms nothing and renders no delta, a sentence whose words changed arms the domain, and the retired-claim delta still reports lines",
+  "tests": [
+    "a sweep window whose range only reflowed a posture page renders no phrase delta",
+    "a range whose only posture edit is a reflow leaves the sweep slice asleep",
+    "a sweep window renders a reworded posture phrase as one whitespace-folded sentence",
+    "a sentence moved between two posture pages under a different wrap renders in the phrase delta on neither page"
+  ],
+  "pins": [
+    "a sentence arriving from a page outside the declared posture set renders in the phrase delta",
+    "the retired-claim delta renders the spec locus's deleted lines line by line"
+  ],
+  "notes": "Today's unit is `changedLines` (`harness/gitRange.ts`), one `git diff -U0` per page; a sentence read needs each page's text at both revisions. The cross-page move cancellation is the mechanism to generalize over the unit, never to copy beside it (*The fix lands at the mechanism*). `deletedLines` keeps lines per the section's own retired-claim bullet, so `changedLines` may lose its only cross-module consumer and red the export-consumer pin — un-export it rather than keep a caller for it."
+}
