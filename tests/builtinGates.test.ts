@@ -1721,6 +1721,15 @@ describe("shellGate under a chain-declared gate deadline", () => {
   });
 
   afterEach(async () => {
+    // A case here takes the deadline's clock (`vi.useFakeTimers`) and hands
+    // it back mid-case; this is the hand-back a case that *failed* before
+    // reaching that point never makes, and the hook is where it belongs
+    // because vitest runs this after a case it timed out as well as after
+    // one that asserted — an in-case `finally` the body never reached does
+    // not run. Without it the fake clock outlives its case and every later
+    // deadline in this file waits on a timer nothing is advancing, measured
+    // as a sibling case hanging to this file's whole budget behind it.
+    vi.useRealTimers();
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -1899,20 +1908,53 @@ describe("shellGate under a chain-declared gate deadline", () => {
    * signals no grandchild either way (`GATE_CHILD_REACH`,
    * `src/gateDeadline.ts`).
    *
-   * The deadline is sized off the child rather than off the case: a `node`
-   * with an empty program measured at ~10ms on this host, so the exit lands
-   * inside this bound with room for a host fifty times slower, and the case
-   * pays the bound once.
+   * The premise — a child that exited *inside* the deadline — is ordered on
+   * the child's own `exit` rather than raced against a bound sized off a
+   * measured spawn: the clock the deadline is armed on is this case's to
+   * advance, so the child runs and is read on the real one and the declared
+   * millisecond arrives only once that read has happened. A wall clock big
+   * enough to cover a `node` startup under the whole lane's contention is
+   * one nothing can size, and a guess reds an innocent entry at the
+   * afterMerge gate instead of reporting on the deadline
+   * (`spec/worktrees.md`, *The default test lane must stay fast*). The
+   * block's live-child siblings need no such control: a 60s sleeper is a
+   * premise no slip of the host's flips; it is a premise about a child
+   * finishing *inside* the deadline that has to be ordered rather than
+   * raced.
    */
   it("a gate whose child exited inside the deadline still loses when the gate has not settled by it", async () => {
+    // `setTimeout`/`clearTimeout` alone — the pair `GateDeadline`
+    // (`src/gateDeadline.ts`) arms and drops its timers through. Everything
+    // the child itself rides on, node's spawn and pipe machinery included,
+    // stays on the host's clock. So the 500 below is the number the refusal
+    // has to name and nothing a spawn is sized against: this case pays the
+    // child, never the bound.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
     let refusal: Error | undefined;
+    let armedOver: [number | null, NodeJS.Signals | null] | undefined;
     let endedInside: [number | null, NodeJS.Signals | null] | undefined;
+    let childEnded!: () => void;
+    const ended = new Promise<void>((resolve) => {
+      childEnded = resolve;
+    });
 
     void withGateDeadline({ timeoutMs: 500, killGraceMs: 20 }, async () => {
       const spawned = exec(process.execPath, ["-e", ""], { cwd: childCwd });
+      // Armed in the spawn's own synchronous turn, so node cannot have
+      // delivered this child's `exit` in between: the arming is over a child
+      // read as live below, never over one a loaded host let finish first.
       underGateDeadline(spawned, "quick");
-      await spawned;
-      endedInside = [spawned.child.exitCode, spawned.child.signalCode];
+      armedOver = [spawned.child.exitCode, spawned.child.signalCode];
+      try {
+        await spawned;
+        endedInside = [spawned.child.exitCode, spawned.child.signalCode];
+      } finally {
+        // Released whatever the spawn did, so a child that failed to start
+        // reds the premise below rather than hanging the wait on an exit
+        // there will never be.
+        childEnded();
+      }
       // From here the invocation is the surviving writer's shape: nothing
       // left for it to settle on, and the declared deadline the only way out.
       return new Promise<never>(() => {});
@@ -1920,17 +1962,32 @@ describe("shellGate under a chain-declared gate deadline", () => {
       refusal = err;
     });
 
-    // Named rather than left to the runner's budget: a bound that let go at
-    // the child's `exit` leaves this gate with no refusal to arrive at all.
+    // The child's own clean exit, on the host's clock and for as long as a
+    // loaded host takes — no deadline has elapsed yet, because none can until
+    // this case says so.
+    await ended;
+
+    // Vacuity: the deadline was armed over a live child, and that child then
+    // exited on its own, cleanly, with the arming still standing — so what
+    // loses the gate below is the deadline over an invocation that never
+    // settled, and not the child's failure or the teardown's signal.
+    expect(armedOver).toEqual([null, null]);
+    expect(endedInside).toEqual([0, null]);
+
+    // Only now the declared millisecond.
+    await vi.advanceTimersByTimeAsync(500);
+
+    // The host's clock back, so the ceiling below is one that elapses, and
+    // named rather than left to the runner's budget: a bound that let go at
+    // its child's `exit` leaves this gate with no refusal to raise at all,
+    // and that reds here saying what it waited for.
+    vi.useRealTimers();
     await waitFor(
       "the gate deadline's refusal over an invocation whose child had exited",
       () => refusal,
     );
 
-    // Vacuity: the child exited on its own, cleanly, inside the deadline —
-    // so what lost the gate is the deadline over an invocation that never
-    // settled, and not the child's failure or the teardown's signal.
-    expect(endedInside).toEqual([0, null]);
+    expect(refusal).toBeInstanceOf(Error);
     expect(refusal?.message).toContain("500ms");
     expect(refusal?.message).toContain("gateTimeoutMs");
     // The row names the command whose spawn armed the clock, which is what
