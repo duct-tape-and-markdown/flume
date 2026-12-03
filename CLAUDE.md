@@ -21,11 +21,7 @@ This is flume operating on flume: `.flume/chain.ts` is the harness package's fac
 - Runtime deps: `tsx` (loads chain.ts), `zod` (PendingSchema validation)
 
 Stack-specific conventions belong in `.temper/rules/<area>.ts` (projected to `.claude/rules/`) and should be path-scoped where possible.
-**.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped (*Context loading*, below): read it before writing code that spawns a process, composes a path, or provisions a worktree.
-
-## Context loading
-
-**Context loading (a known Claude Code gap).** A path-scoped rule in `.claude/rules/` loads only when a file in its area is opened with Read, Edit or Write, or with a plain single-file `cat`, `head` or `sed -n` — no pipe, no redirect, no `cd &&`. A multi-file read, `grep -r`, a pipe, and every shell write load nothing. Before working in a directory, read one file there with the Read tool; after that, use whatever is most efficient. Compaction drops a path-scoped rule until the next such read, so repeat it after one. Interim, until the temper upgrade that attaches the matching rule from a Bash hook ships; that upgrade removes this paragraph.
+**.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped: read it before writing code that spawns a process, composes a path, or provisions a worktree.
 
 ## Workflow: Flume
 
