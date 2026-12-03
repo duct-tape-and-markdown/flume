@@ -1,10 +1,7 @@
 {
   "tag": "HOME-FIELD-REQUIRED-ON-THE-ENTRY-SCHEMA",
   "gate": {
-    "kind": "blockedBy",
-    "tags": [
-      "SCRIPT-RUNNER-REPORTS-A-FAILED-NAMED-CHECK-AS-A-RUN-FAILURE"
-    ]
+    "kind": "open"
   },
   "dependsOnForks": [],
   "kind": "work",
