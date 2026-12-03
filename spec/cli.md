@@ -47,7 +47,10 @@ chain declarations the CLI reads in `spec/chain.md`.
   `readTickVerdicts`, oldest
   first. The human form is fixed-format lines carrying only fields the
   verdict record already holds (phase, committed, gate results, shipped
-  tags, merge outcomes); `--json` emits the records verbatim as JSONL, one
+  tags, merge outcomes, and each agent invocation's entry tag, duration and
+  reported cost), so a run's spend and a retry's price against its failed
+  attempt read off the verb an operator already runs, absent per field where
+  the agent reported none; `--json` emits the records verbatim as JSONL, one
   per line, for a supervising agent. **Facts only, never reclassified**:
   park/bail vocabulary is the chain's, so `log` prints what the record
   states and nothing derived (`engine-boundary.md`, *Told, not inferred*).
