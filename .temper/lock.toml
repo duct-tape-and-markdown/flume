@@ -105,8 +105,8 @@ emit_hash = "6fbf50e05365df8109c0d48c0054263cd6b7e64c285af872850cae8c5517fa17"
 [[settings]]
 name = "settings"
 source_path = ".claude/settings.json"
-source_hash = "74a3738d9fb39140e76c941927fcc7a2eab0a3574d0fff410ebeba6c898b97bb"
-emit_hash = "74a3738d9fb39140e76c941927fcc7a2eab0a3574d0fff410ebeba6c898b97bb"
+source_hash = "1c29ea0a183ac1233a17b638801b193ba87b9b39f896622c2f7b4e2e60299c33"
+emit_hash = "1c29ea0a183ac1233a17b638801b193ba87b9b39f896622c2f7b4e2e60299c33"
 
 [[skill]]
 name = "engineering"
@@ -720,7 +720,7 @@ prose = "which instrument to reach for when reading code — symbol-level, struc
 [[declaration.requirement]]
 name = "context-arrives"
 required = false
-verifier = { species = "telemetry", events = ["InstructionsLoaded", "SkillInvoked", "Compaction"] }
+verifier = { species = "telemetry", events = ["InstructionsLoaded", "SkillInvoked", "UserPromptExpansion", "Compaction"] }
 prose = "every always-on and path-scoped rule this harness declares should reach the model when its trigger fires, and each playbook's skill should be reachable from its description"
 
 [[declaration.requirement]]
@@ -4956,6 +4956,12 @@ key = "PostToolUse"
 manifest = "settings.json"
 key_path = "hooks.<Event>"
 
+[[declaration.registration]]
+kind = "hook"
+key = "UserPromptExpansion"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
 [[declaration.pattern]]
 id = "gate-hooks"
 title = "the gate hooks"
@@ -5520,7 +5526,7 @@ import_hash = "d169ad7c79eb7bad17afd46378c07acb094381a76402e1f0167011ec17e44b86"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "51e6c566d2bc43f424a397d31f576b530f3199d36984e49461db20c033c16455"
+import_hash = "d1cbe18da3b6f4740a1a93c2241e12079e4ca1f5a377acea8afa9b1f9913a37d"
 
 [[declaration.module]]
 member = "root"
