@@ -1,0 +1,33 @@
+{
+  "tag": "THE-PHRASE-UNIT-FUSES-A-HEADING-WITH-THE-SENTENCE-AFTER-IT",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/sentences.ts",
+        "description": "the whole-page fold, which folds a blank line like any other whitespace run"
+      },
+      {
+        "path": "tests/harnessSentences.test.ts",
+        "description": "the cut's edge cases, and the title claiming every run of whitespace folds"
+      }
+    ]
+  },
+  "summary": "the phrase unit folds a blank line like any other whitespace, so a heading fuses with the sentence after it and cuts differently on each side of a move",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "The sweep procedure"
+  },
+  "home": "the package",
+  "acceptance": "the phrase unit cuts a page at every blank line first, then folds each piece's whitespace and cuts after closing punctuation, so a heading stands as a phrase of its own and the window's reflow and verbatim-move cases stay green",
+  "tests": [
+    "a heading stands as a phrase of its own rather than joining the sentence after it",
+    "a page is cut at every blank line before each piece's whitespace is folded"
+  ],
+  "pins": [
+    "a paragraph split between two sentences carries the same phrases as the unsplit page"
+  ],
+  "notes": "Probed on the tree: `foldedSentences(\"## A heading\\n\\nA ruling after it.\")` answers one fused phrase. Amends the unit ae41ff48 shipped, which fused each moved standard's first sentence with different text on the two sides. The sibling test's title — every run of whitespace folded to one space — is a claim the new body stops asserting, so this entry retitles it (*A green verdict is proven non-vacuous*). The window cases read unaffected: their fixtures separate whole sentences."
+}
