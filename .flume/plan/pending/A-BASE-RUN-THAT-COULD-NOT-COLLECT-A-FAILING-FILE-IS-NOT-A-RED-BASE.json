@@ -18,7 +18,7 @@
   },
   "summary": "a base run that could not collect an overlaid failing file rules base-red, so the span is exonerated with blamesSpan false over a base that answered nothing",
   "per": {
-    "path": ".claude/skills/engineering/non-vacuous.md",
+    "path": ".claude/rules/engineering.md",
     "section": "A green verdict is proven non-vacuous"
   },
   "home": "the package",

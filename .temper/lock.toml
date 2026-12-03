@@ -1,4 +1,4 @@
-engine = "0.0.32"
+engine = "0.0.33"
 
 [[memory]]
 name = "CLAUDE"
@@ -27,8 +27,8 @@ emit_hash = "afad1e052a013b77bc462b491e41da35d4487aa84ca77b3fb2baf6deb0b1edcf"
 [[rule]]
 name = "engineering"
 source_path = ".claude/rules/engineering.md"
-source_hash = "a7c76f6314c3c8a2fd328d576da5aea4f2fd9c636eb2ae416162d83b8dd5b03b"
-emit_hash = "a7c76f6314c3c8a2fd328d576da5aea4f2fd9c636eb2ae416162d83b8dd5b03b"
+source_hash = "aadb71548bf92a01da41b631c9cd22a04e1140b7b282d00a9878806b4e8cd29c"
+emit_hash = "aadb71548bf92a01da41b631c9cd22a04e1140b7b282d00a9878806b4e8cd29c"
 
 [[rule]]
 name = "memory"
@@ -81,8 +81,8 @@ emit_hash = "379ed83f1cf7bb538be2a4936b23f888b83fec9c233bc8c4d6cc89fc211c6cf8"
 [[rule]]
 name = "temper-guidance-rule"
 source_path = ".claude/rules/temper-guidance-rule.md"
-source_hash = "7ea2be308358d4d8906be35cd7deeacf4ef3a4e1df1778984a910592521ee0d4"
-emit_hash = "7ea2be308358d4d8906be35cd7deeacf4ef3a4e1df1778984a910592521ee0d4"
+source_hash = "a57871c040d1aa981e9f69cd4524c5d34b15d74b9c58542ec9947c989b890d14"
+emit_hash = "a57871c040d1aa981e9f69cd4524c5d34b15d74b9c58542ec9947c989b890d14"
 
 [[rule]]
 name = "temper-guidance-settings"
@@ -93,8 +93,8 @@ emit_hash = "22f829d24e44fba34199a8d7ec47b78b7c06f0fb8f380727c72c357e68a119a2"
 [[rule]]
 name = "temper-guidance-skill"
 source_path = ".claude/rules/temper-guidance-skill.md"
-source_hash = "7a23cccdce145926213756c343d4215d21c2633cf2ca56cf4c5840b2f2020f51"
-emit_hash = "7a23cccdce145926213756c343d4215d21c2633cf2ca56cf4c5840b2f2020f51"
+source_hash = "7bcdf99e27ade62f9ce7f1e1fea3655976bb76a0baa95e8b47bbc078bda3a20f"
+emit_hash = "7bcdf99e27ade62f9ce7f1e1fea3655976bb76a0baa95e8b47bbc078bda3a20f"
 
 [[rule]]
 name = "temper-sdk"
@@ -109,12 +109,6 @@ source_hash = "1c29ea0a183ac1233a17b638801b193ba87b9b39f896622c2f7b4e2e60299c33"
 emit_hash = "1c29ea0a183ac1233a17b638801b193ba87b9b39f896622c2f7b4e2e60299c33"
 
 [[skill]]
-name = "engineering"
-source_path = ".claude/skills/engineering/SKILL.md"
-source_hash = "8194000a3b4860867ecb9aa9addf0d0ab421bd9dcc3ad74838bfb37b9fc3aa5b"
-emit_hash = "8194000a3b4860867ecb9aa9addf0d0ab421bd9dcc3ad74838bfb37b9fc3aa5b"
-
-[[skill]]
 name = "platform-facts"
 source_path = ".claude/skills/platform-facts/SKILL.md"
 source_hash = "ca33f2529397fd4e6543f946af9e3d9a43709f70c0bc91a2ff62059303360b36"
@@ -123,8 +117,8 @@ emit_hash = "ca33f2529397fd4e6543f946af9e3d9a43709f70c0bc91a2ff62059303360b36"
 [[skill]]
 name = "temper"
 source_path = ".claude/skills/temper/SKILL.md"
-source_hash = "c0dbeb3c6f5b54f91ae8007ab29063d8393773d7cddd784281f841ddb09cca93"
-emit_hash = "c0dbeb3c6f5b54f91ae8007ab29063d8393773d7cddd784281f841ddb09cca93"
+source_hash = "ae821969cb24fb65d42d84d8f10547c26e88e2700e428f826c8ceaf7dc6a19f9"
+emit_hash = "ae821969cb24fb65d42d84d8f10547c26e88e2700e428f826c8ceaf7dc6a19f9"
 
 [[supporting-doc]]
 name = "captured-stream-cap"
@@ -155,46 +149,11 @@ source_hash = "baa8904ac096fcc051ab470ddb0db0d901fe84966f19130375319501d034d385"
 emit_hash = "baa8904ac096fcc051ab470ddb0db0d901fe84966f19130375319501d034d385"
 
 [[supporting-doc]]
-name = "derived-state"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/derived-state.md"
-source_hash = "c212a33e2a087bf07f3e01cd02707a2de4f3143b9c30a02654767359d7a52de2"
-emit_hash = "c212a33e2a087bf07f3e01cd02707a2de4f3143b9c30a02654767359d7a52de2"
-
-[[supporting-doc]]
-name = "engine-reports"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/engine-reports.md"
-source_hash = "d8f01600b1d45d4b6f957c0c931d7192c580d188d9c19cae4060d380df5c4312"
-emit_hash = "d8f01600b1d45d4b6f957c0c931d7192c580d188d9c19cae4060d380df5c4312"
-
-[[supporting-doc]]
 name = "execfile-stdin-pipe"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/execfile-stdin-pipe.md"
 source_hash = "3e45e7391c4c18f9c81eae134dd620df336b2e0803929498325ea78657664f0d"
 emit_hash = "3e45e7391c4c18f9c81eae134dd620df336b2e0803929498325ea78657664f0d"
-
-[[supporting-doc]]
-name = "export-earns-consumer"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/export-earns-consumer.md"
-source_hash = "6a1643069c669b5d6c938242083f9d5007c6da579735e995c70107b7fa0da8c3"
-emit_hash = "6a1643069c669b5d6c938242083f9d5007c6da579735e995c70107b7fa0da8c3"
-
-[[supporting-doc]]
-name = "fix-at-the-mechanism"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/fix-at-the-mechanism.md"
-source_hash = "8e27a78df9c90561762925e685e6901cb71650992a8cca1f348e6ebce9a1148c"
-emit_hash = "8e27a78df9c90561762925e685e6901cb71650992a8cca1f348e6ebce9a1148c"
-
-[[supporting-doc]]
-name = "fix-ships-its-test"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/fix-ships-its-test.md"
-source_hash = "21f57eff1a19055743a18c1630064ac12182760d39821a392e044f4be5415599"
-emit_hash = "21f57eff1a19055743a18c1630064ac12182760d39821a392e044f4be5415599"
 
 [[supporting-doc]]
 name = "git-pathspecs"
@@ -225,13 +184,6 @@ source_hash = "2679295f857ae0b1babe7d85b6e08b9013e868dc41ba79ab86290218dd6437c2"
 emit_hash = "2679295f857ae0b1babe7d85b6e08b9013e868dc41ba79ab86290218dd6437c2"
 
 [[supporting-doc]]
-name = "loud-or-nothing"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/loud-or-nothing.md"
-source_hash = "b04c9a1f1574504b5ec1afb9f6fae1ee7ee498de6148f8bcb0cb4360c0c6405f"
-emit_hash = "b04c9a1f1574504b5ec1afb9f6fae1ee7ee498de6148f8bcb0cb4360c0c6405f"
-
-[[supporting-doc]]
 name = "msys2-argv-non-ascii"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/msys2-argv-non-ascii.md"
@@ -244,13 +196,6 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/name-max.md"
 source_hash = "79a4b20579a1419eea6230acfac2b0251b4e41dd7d4bbbffa8fc6ace0df5b43b"
 emit_hash = "79a4b20579a1419eea6230acfac2b0251b4e41dd7d4bbbffa8fc6ace0df5b43b"
-
-[[supporting-doc]]
-name = "narration"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/narration.md"
-source_hash = "103cdd128ded1ab44f408ffc193990a16bfe64d0fc80c43d7e12815ec6c60bcf"
-emit_hash = "103cdd128ded1ab44f408ffc193990a16bfe64d0fc80c43d7e12815ec6c60bcf"
 
 [[supporting-doc]]
 name = "no-prettier-config"
@@ -274,13 +219,6 @@ source_hash = "460b6f6d3e9fdc1b54103b9ac7c53c47708d50538a4c5ccca75be346472b43b2"
 emit_hash = "460b6f6d3e9fdc1b54103b9ac7c53c47708d50538a4c5ccca75be346472b43b2"
 
 [[supporting-doc]]
-name = "non-vacuous"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/non-vacuous.md"
-source_hash = "0197cceded8e5dba084287bc6b0542bbd81ba37b09b3887748f8832f3d7d83f4"
-emit_hash = "0197cceded8e5dba084287bc6b0542bbd81ba37b09b3887748f8832f3d7d83f4"
-
-[[supporting-doc]]
 name = "npm-install-resolves-ranges"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/npm-install-resolves-ranges.md"
@@ -293,13 +231,6 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/nvm-global-packages.md"
 source_hash = "a0ceacad3aacf6a2914248cc39e532180cf730a3662fdc297e0555b5f64adc99"
 emit_hash = "a0ceacad3aacf6a2914248cc39e532180cf730a3662fdc297e0555b5f64adc99"
-
-[[supporting-doc]]
-name = "one-job"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/one-job.md"
-source_hash = "7cf19c2e177bf4b0529054777ef46798622c025cd307843032425190885acb3a"
-emit_hash = "7cf19c2e177bf4b0529054777ef46798622c025cd307843032425190885acb3a"
 
 [[supporting-doc]]
 name = "package-manager-shim-state"
@@ -356,13 +287,6 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/reaped-pid-reuse.md"
 source_hash = "079710c0187315547db261f64b023edfd006db42e0cd5e5d66bcc1588e9f6a37"
 emit_hash = "079710c0187315547db261f64b023edfd006db42e0cd5e5d66bcc1588e9f6a37"
-
-[[supporting-doc]]
-name = "seam-gate"
-host = "skill:engineering"
-source_path = ".claude/skills/engineering/seam-gate.md"
-source_hash = "df94c911937b9deff85dff3672ccddcdc60fbf808cade828f1587f38cbc69048"
-emit_hash = "df94c911937b9deff85dff3672ccddcdc60fbf808cade828f1587f38cbc69048"
 
 [[supporting-doc]]
 name = "stream-json-usage"
@@ -550,7 +474,7 @@ locus_glob = ["**/.claude/rules/**/*.md"]
 format = "yaml-frontmatter"
 unit_shape = "file"
 registration = ["paths-match(paths)", "on-read-beneath"]
-templates = [{ kind = "directive" }, { kind = "orientation" }, { kind = "section" }, { kind = "summary" }]
+templates = [{ kind = "directive" }, { kind = "invariant" }, { kind = "orientation" }, { kind = "section" }, { kind = "summary" }]
 guidance = "a rule reaches context on one of two schedules: with no `paths` frontmatter it loads at launch, beside `CLAUDE.md`; with `paths` it loads the first time Read, Write or Edit touches a matching file, once per session. A subdirectory's own `.claude/rules/` loads with that subdirectory's `CLAUDE.md`, the first time Claude reads a file beneath it. So keep a rule to facts Claude should hold whenever the rule is loaded — concrete enough to verify ('use 2-space indentation', not 'format code properly'). If an entry is a multi-step procedure or only matters occasionally, it belongs in a skill, whose body loads only when invoked, rather than a rule, which loads whole once its scope opens. Prefer path-scoped rules when one convention governs scattered paths; prefer per-directory CLAUDE.md when directory owners maintain their own. Treat rules like code: prune them when behavior drifts, and test a change by watching whether Claude's behavior actually shifts."
 cite = "https://code.claude.com/docs/en/memory (retrieved 2026-11-25); path-rule load timing observed on Claude Code 2.1.332"
 ceded = [{ to = "skill", pattern = "**/.claude/skills/*/**" }]
@@ -587,7 +511,7 @@ leaves = ["lines"]
 [[declaration.kind]]
 name = "supporting-doc"
 unit_shape = "file"
-templates = [{ kind = "directive" }, { kind = "fact" }, { kind = "invariant" }, { kind = "orientation" }, { kind = "procedure" }, { kind = "section" }, { kind = "summary" }]
+templates = [{ kind = "directive" }, { kind = "fact" }, { kind = "orientation" }, { kind = "procedure" }, { kind = "section" }, { kind = "summary" }]
 guidance = "a supporting doc never loads on its own: it reaches context only when its skill's body sends Claude to it, after the skill is invoked — so the body names the file and says when to open it, and a doc the body never mentions is never read. Keep each doc to one concern, so following one pointer loads only what that step needs."
 cite = "https://code.claude.com/docs/en/skills (retrieved 2026-11-25)"
 
@@ -906,16 +830,8 @@ member = "settings:settings"
 requirement = "artifact-homes"
 
 [[declaration.satisfies]]
-member = "skill:engineering"
-requirement = "engineering-posture"
-
-[[declaration.satisfies]]
 member = "skill:platform-facts"
 requirement = "platform-knowledge"
-
-[[declaration.mention]]
-member = "rule:engineering/directive/pointer/says"
-target = "skill:engineering"
 
 [[declaration.mention]]
 member = "rule:platform-facts/directive/pointer/says"
@@ -2147,22 +2063,721 @@ rendered_chars = 209
 [[declaration.nested_member]]
 host = "rule:engineering"
 kind = "directive"
-key = "pointer"
-leaves = { says = "For a standard in this area, use the `engineering` skill: it routes to one topic per standard.", serves = ["root/requirement/engineering-posture"] }
+key = "derived-state-1"
+leaves = { says = """
+Two copies of one
+truth is a bug class no compiler checks, and the copy always wins the
+argument it should lose — it reads as authoritative while being stale.""", serves = ["root/requirement/engineering-posture"] }
 placed_edges = []
-rendered_lines = 1
-rendered_chars = 94
+rendered_lines = 3
+rendered_chars = 158
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "derived-state-2"
+leaves = { says = """
+- In code: a field derivable from other fields is a getter, not storage.
+  Caching a derivation is the sanctioned exception, taken for a measured
+  cost, with one home and one invalidation.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 189
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "derived-state-3"
+leaves = { says = """
+- **In artifacts, the same bar.** A tick-written file restating what
+  another on-disk artifact already holds — a queue listing beside
+  the ledger, a question listing beside `questions/`, a HEAD sha
+  beside git — is the same defect wearing prose. The artifact that owns the
+  fact is the only one that states it; everything else points.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 338
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "derived-state-4"
+leaves = { says = """
+- The test is ownership, not convenience: if regenerating the copy from its
+  source would be mechanical, the copy should not exist.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 132
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "engine-reports-1"
+leaves = { says = """
+The bar above does not stop at the package boundary. What the engine keeps only in
+memory, a chain cannot read and will rebuild.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 128
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "engine-reports-2"
+leaves = { says = """
+- Internal state that affects dispatch and appears on no reporting surface is
+  residue fileable against this section — before a consumer hits it, not
+  after.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 159
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "engine-reports-3"
+leaves = { says = """
+- **A chain restating an engine fact is evidence against the engine, not the
+  chain.** Re-parsing an agent stream the engine already decoded, copying a
+  filename rule the engine owns, inferring whether a phase ran from the shape
+  of its commit: each is a fact the engine failed to hand out. The finding is
+  filed here, and the chain's copy is deleted in the adopting commit.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 378
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "engine-reports-4"
+leaves = { says = """
+- Reported means a **fact, never a verdict**. The engine says what it skipped
+  and why; what to do about it stays the chain's (`engine-boundary.md`).""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 150
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "export-earns-consumer-2"
+leaves = { says = """
+- Beyond that pin, an absence verdict never rests on a bare text search.
+  Confirm a dead-symbol finding with a search that resolves symbols — LSP
+  references (`code-navigation.md`), a host prerequisite
+  (`platform-facts.md`, *nvm scopes global packages to one node version*) —
+  never a plain no-hits. A host without the instrument leaves the verdict
+  unmade, never approximated by grep.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 6
+rendered_chars = 391
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "fix-at-the-mechanism-1"
+leaves = { says = """
+- A branch on a *specific instance* inside code that is otherwise generic
+  over its type is residue fileable against this section.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 131
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "fix-at-the-mechanism-2"
+leaves = { says = """
+- Detection a sibling surface already performs is **shared, never
+  re-derived** beside it.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 91
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "fix-at-the-mechanism-3"
+leaves = { says = """
+- A divergence that genuinely is the right depth is declared and cited at the
+  site.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 85
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "fix-ships-its-test-1"
+leaves = { says = """
+The entry's `tests[]`
+names it and the commit body says what it pins.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 69
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "fix-ships-its-test-2"
+leaves = { says = """
+- A fix derived from a downstream report does not ship until the report's
+  **repro is reduced to a case this suite runs**. A fix aimed at a described
+  symptom instead of a reproduced one is a guess.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 200
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "fix-ships-its-test-3"
+leaves = { says = """
+- A fix whose regression genuinely cannot be pinned decidably says so out
+  loud in the commit body — the named exception, never the default.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 141
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "fix-ships-its-test-4"
+leaves = { says = """
+- A defect only one host exhibits ships its case gated to that host; the
+  lane that runs there is the proof, the case need not red on the build
+  host's base, and the commit body names the lane.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 195
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "loud-or-nothing-1"
+leaves = { says = """
+A failure the harness can detect is an error at the point of
+detection, not a marker downstream consumers must remember to inspect.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 131
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "loud-or-nothing-2"
+leaves = { says = """
+- A substituted placeholder standing in for content that failed to resolve is
+  a silent degradation unless something downstream **refuses** on it.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 147
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "loud-or-nothing-3"
+leaves = { says = """
+- A degraded-but-proceeding path is declared and cited at the site, with the
+  refusal that bounds it named — never left looking like an accident.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 146
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "narration-1"
+leaves = { says = """
+- Prose is where intent lives **while nothing mechanical can hold it yet**.
+  It is a queue for the ladder, never an archive beside it.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 135
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "narration-2"
+leaves = { says = """
+- When a property gains its type, pin, or gate, the prose that hand-held it
+  **shrinks to a pointer in the promoting commit**. Prose asserting a property
+  a test now pins is residue fileable against this section.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 214
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "narration-3"
+leaves = { says = """
+- A directive repeated in a prompt *and* a rule is drift: the rule is the
+  home, the prompt points at it.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 106
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "narration-4"
+leaves = { says = """
+- **A shrink is not complete until the facts the removed prose was covering
+  for are re-homed.** A doc comment shrunk to a pointer may have been the only
+  citation a sibling site in the same file was leaning on; the promoting
+  commit moves that cite to the site that decides on the fact, or the shrink
+  has orphaned a claim while looking like tidying.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 355
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "narration-5"
+leaves = { says = """
+- **Narration that anticipates its own obsolescence names both the trigger
+  and the actor that retires it.** "Unpin when X", "revisit after Y", "for
+  the v0.N line" — each is a decision carrying an expiry predicate. A
+  checkable predicate belongs a rung up: a pin, a gate, or a named sweep
+  lens. An uncheckable one names, in the prose itself, who retires it and in
+  which commit. An unowned trigger is how a scoped decision outlives its
+  scope silently, in a form that still reads as current.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 7
+rendered_chars = 499
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "narration-6"
+leaves = { says = """
+- **Prefer the condition to the era.** Prose scoped to a window that closes
+  ("for the current line", "until the migration") goes stale the moment the
+  window does, and nothing re-reads it. State the condition that would
+  change the decision, so a sweep can evaluate it.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 273
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "narration-7"
+leaves = { says = """
+- **A count is a meaning, never a token.** A comment or page that counts
+  or names the target of a set the program holds — "every caller but one",
+  "the two notes" — stays on the bottom rung by construction: no suite arm
+  resolves it, and no sweep files the family. A stale count is corrected in
+  the commit that notices it, and a note about one cites this bullet.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 368
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "narration-8"
+leaves = { says = """
+- **The ladder governs the engine's behavior, and stops there.** Prose about
+  the harness itself — a rule page, PROTOCOL, a prompt, `spec/` — is held by
+  its authors and is never promoted into the suite. A check on how the
+  harness's own prose is written is harness governance, which this page does
+  not administer; a suite that reads prose against prose is that governance
+  wearing engine discipline, and every section here becomes a generator
+  against it. Three carve-outs, each reading prose against the program rather
+  than against prose. A doc comment reachable from the `exports` map's
+  `.d.ts` is the hover text a chain author reads, so it is engine surface and
+  may be pinned for what it says. A page under `docs/` or the README that
+  states what a shipped interface does — a verb's exit codes, a runner's
+  operations, the files a verb writes — is the surface a consumer reads
+  before the hover text, so it may be pinned for what it says against the interface it describes,
+  and never against another page — for a declaration, down to what an
+  author types by hand: each field the package ships and the level beneath
+  it, never a consumer's own keys: a passage that
+  restates a rule page is prose against prose and stays with its authors. A
+  page name such a passage cites resolves on disk, as a page name does
+  anywhere, so a note that names its neighbour in a series names one that
+  exists.
+  And a reference in a comment is not prose when it is a token the working
+  tree or the program can answer, read as the token and never its meaning —
+  that predicate is the rule, and the classes the suite resolves today are
+  its instances: a backticked identifier or a backticked repo-relative path
+  in `src/`, `harness/`, or `tests/`, where the program reaches, and a
+  backticked identifier on a page that states what a shipped interface does
+  — the authoring page, the CLI page, the README — resolved against the
+  package's exports, while a migration guide or a survey names retired
+  surface on purpose and is out by construction; a `*.md`
+  page name, with or without backticks, in any tree the sweep domain names,
+  since a filename resolves on disk and is never a sentence; the `#fragment`
+  a markdown link carries into such a page, which resolves against that
+  page's own headings the way a `per` cite already does; the section half of a `` (`page.md`, *Section*) `` or
+  `` (`page.md`, "Section") `` pair, italicized or quoted, with or without
+  the parenthetical and the comma so long as the emphasized half sits
+  adjacent to the page name, resolved against that page's headings, bolded bullet leads, and a bolded lead opening a
+  blockquote line, exact after backtick normalization — no prefix arm, so
+  an abbreviation is a rewrite, not a match; and a `§ N` cross-reference on
+  a `docs/` page, resolved against that page's own numbered headings where
+  it has any and left as prose where it has none. A pin may resolve each against the declarations those trees
+  hold and the working tree, so a deleted symbol, a renamed page, or a
+  renumbered section cannot leave its citations standing. A class this predicate admits and the suite does not yet resolve becomes a
+  plan entry when a drift in that class has been measured on the tree, and
+  the arm ships with the respelling it found; a class with no measured drift
+  stays unresolved, because precision is not itself a finding and every arm
+  is a generator of the next.
+  An identifier the citation pairs with a path, `` `name` (`src/file.ts`) ``,
+  resolves in that file — an all-caps name included; the capitals fence is
+  for a span standing alone in prose, and a pair has already claimed a
+  declaration at a home: where a declaration lives is the token's fact, not
+  its meaning, and a split that moves the job moves the pair or is caught.
+  A path named on its own is context, and no pair is read into it; nor is a
+  pair whose path is a `*.md` page — no declaration lives in a page, so the
+  identifier resolves repo-wide and the page against disk.
+  A test's title carries the page-name arm alone: a title is a string
+  literal, and a literal is itself a resolution arm, so an identifier in a
+  title would resolve itself; only the `*.md` name, read against the working
+  tree, can bite there. Prose the package never ships, read for what it says,
+  stays with its authors.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 59
+rendered_chars = 4376
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "non-vacuous-1"
+leaves = { says = """
+- A test that passes over zero of its subject is not a
+  test, and is residue fileable against this section.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 108
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "non-vacuous-2"
+leaves = { says = """
+- A gate whose selection may legitimately be empty asserts the empty case
+  **explicitly**, in its own test. Vacuous-by-design is spelled, never
+  inherited.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 157
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "non-vacuous-3"
+leaves = { says = """
+- **A test's title is a claim its body asserts, in the stated direction.** A
+  title naming a subject the body never exercises as titled — "both throw"
+  over a `not.toThrow` — is the same failure with `n > 0`: the pin fired and
+  the subject was wrong. A `pins[]` line buys exactly a title, so a mislabelled
+  test reads as covering a property it never touched. Fileable against this
+  section wherever a build or sweep tick reads one.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 6
+rendered_chars = 436
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "one-job-1"
+leaves = { says = """
+Cohesion
+is not size — a long module holding one job is fine — but a module past
+which a second job was appended rather than homed is the shape autonomous
+ticks produce by default, and this section is how the sweep sees it.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 223
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "one-job-2"
+leaves = { says = """
+- A module whose header disclaims what its body carries — "the assembly
+  point, and nothing else" above ninety lines of gate logic — is residue
+  fileable against this section, and the fix is the split the header
+  already implies.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 232
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "one-job-3"
+leaves = { says = """
+- A job the tree gives no file to — a type every sibling imports from the
+  module that happens to hold it, an I/O family fronting an orchestrator —
+  is a cycle waiting to be named. It moves to the file its name is.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 216
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "one-job-4"
+leaves = { says = """
+- A helper spelled in three modules has one home; a request, site, or
+  verdict shape spelled three ways by three siblings has one vocabulary.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 142
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "one-job-5"
+leaves = { says = """
+- A second copy of a sequence — two legs that spell the same steps and
+  differ only in how they return — is one function with two callers.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 139
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "one-job-6"
+leaves = { says = """
+- **A split re-homes the citations it strands.** A comment naming the old
+  file for a fact that moved with the job still resolves — the citation pin
+  reads the token, never its meaning, and the old file still exists — so the
+  pointer is the split's to move, in the same commit, or the split has left a
+  green citation at the wrong door.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 340
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "one-job-7"
+leaves = { says = """
+A finding under this section is **debt until it recurs or bites**: the
+refactor is behavior-free, so it queues only when the shape can change
+behavior or hide a failure, when it violates a phrase this page changed inside
+the window, or when the same family is noted three times
+(`spec/harness.md`, *The sweep procedure*). When it does queue, the entry
+names the target shape — which file takes which job — so build moves code
+rather than judging it, and the typecheck, the suite, and the export and
+citation pins hold the move.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 8
+rendered_chars = 527
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "seam-gate-2"
+leaves = { says = """
+- **The fixture reaches the whole output the pin claims.** A pin over a
+  producer's full set — every file a verb writes, every field a renderer
+  emits — asserts first that the input it handed the producer can produce
+  that set, because a populated set narrower than the claim passes `n > 0`
+  and reads as complete. A skeleton written into a repository with no
+  commit is the field-paid shape.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 6
+rendered_chars = 397
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "directive"
+key = "seam-gate-3"
+leaves = { says = """
+- **The scope is agreement claims only.** Refusal and shape tests keep their
+  hand-authored input — a real writer cannot produce the malformed input a
+  reader's refusal is tested on.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 184
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "comment-citations"
+leaves = { check = "root/tool/vitest", held = "check", holder = "the `commentCitations.test.ts` pin.", level = "2", rule = "A citation a comment in `src/`, `harness/` or `tests/` makes — a backticked identifier, a repo-relative path, a page name — names something that exists.", serves = ["root/requirement/engineering-posture"], tell = "`commentCitations.test.ts` fails, naming the citation and its site.", title = "A comment's citation resolves" }
+placed_edges = []
+rendered_lines = 7
+rendered_chars = 315
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "derived-state"
+leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "A value computable from existing state enters the tree as a computation, never a second stored copy kept in sync by discipline.", serves = ["root/requirement/engineering-posture"], tell = "two fields updated together; a tick-written file listing what another on-disk artifact already holds; a sync step.", title = "Derived state is computed, never restated beside its source", why = """
+These files are re-injected verbatim into every tick, so a restated
+fact is both a per-tick token tax and a second thing that can go stale
+against the source it paraphrases.""" }
+placed_edges = []
+rendered_lines = 11
+rendered_chars = 523
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "doc-comments"
+leaves = { check = "root/tool/vitest", held = "check", holder = "the `docComments.test.ts` pin.", level = "2", rule = "A doc comment the package's declarations ship names no one chain's vocabulary, restates no default the program holds, and names only surface the package has.", serves = ["root/requirement/engineering-posture"], tell = "`docComments.test.ts` fails, naming the doc comment and what it carries.", title = "A shipped doc comment says what the engine holds" }
+placed_edges = []
+rendered_lines = 7
+rendered_chars = 339
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "engine-reports"
+leaves = { held = "review", holder = "the sweep's consumer-restatement lens (`posture-sweep.md`).", level = "1", rule = "Any value the engine computes or decodes that changes what it does next — a set that gates selection, the tip it read, a usage line it already parsed, a path rule it keys files by — is on a surface a chain reads: `TickResult` for the handoff, the tick verdict for disk, the API for helpers.", serves = ["root/requirement/engineering-posture"], tell = "a chain re-parsing, copying or inferring a fact the engine holds; dispatch state on no reporting surface.", title = "A fact the engine holds is reported, never rediscovered", why = """
+A rebuilt copy reads as mechanism, so nothing re-litigates it, and it
+fails silently the moment the engine changes shape.""" }
+placed_edges = []
+rendered_lines = 10
+rendered_chars = 663
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "export-earns-consumer"
+leaves = { check = "root/tool/vitest", held = "check", holder = "`exportConsumers.test.ts` over the `exports` map; LSP references beyond it.", level = "1", rule = "An entry in `src/index.ts`, or any widened visibility, needs a caller outside its own module (a test counts) **or** its place in the package's public surface as declared API.", serves = ["root/requirement/engineering-posture"], tell = "an `src/` or `harness/` export nothing outside its module reaches.", title = "An export earns its consumer", why = """
+Public surface with no consumer is residue: an export born as scaffolding
+outlives its scaffold and becomes API someone must excavate later.""" }
+placed_edges = []
+rendered_lines = 10
+rendered_chars = 516
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "fix-at-the-mechanism"
+leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "The preferred fix generalizes the mechanism until the case stops being special.", serves = ["root/requirement/engineering-posture"], tell = "a branch on one tool name, caller or path inside code generic over its type.", title = "The fix lands at the mechanism", why = """
+A special case layered on shared infrastructure — a tool name hardcoded
+inside a generic helper, a branch on one caller threaded through shared
+code — is the signature of a change pitched too shallow.""" }
+placed_edges = []
+rendered_lines = 11
+rendered_chars = 435
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "fix-ships-its-test"
+leaves = { check = "root/tool/flume", held = "check", holder = "the build judge: every `tests[]` line green on the merged tree and red at the base.", level = "1", rule = "Every defect fix includes a test that **fails on the pre-fix tree** — a platform fix with the input that reproduced it, a seam fix with its agreement case, a false green with its real assertion.", serves = ["root/requirement/engineering-posture"], tell = "a `tests[]` line already green at the base (`green-on-base`).", title = "A fix ships the test that would have caught it" }
+placed_edges = []
+rendered_lines = 7
+rendered_chars = 415
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "loud-or-nothing"
+leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "No path silently degrades, reconciles, or **proceeds over an unresolved input**.", serves = ["root/requirement/engineering-posture"], tell = "a placeholder for content that failed to resolve that nothing downstream refuses; a degraded path with no cited bound.", title = "Loud or nothing", why = """
+A degraded input produces a confident wrong answer, which costs more
+than the failure it was avoiding.""" }
+placed_edges = []
+rendered_lines = 10
+rendered_chars = 365
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "narration"
+leaves = { held = "standards", level = "1", remainder = "the sweep's read for the rest.", rule = "Every check lives at the most deterministic layer that can express it — a **type**, then a **test or pin**, then a **gate**, and only at the bottom, **prose** (a doc comment, a rule, a prompt paragraph, a PROTOCOL line).", serves = ["root/requirement/engineering-posture"], tell = "prose asserting what a type, pin or gate already holds; a directive restated in a prompt and a rule; an expiry with no actor named to retire it.", through = ["rule:engineering/invariant/comment-citations", "rule:engineering/invariant/doc-comments", "rule:engineering/invariant/page-anchors"], title = "Narration is the ladder's bottom rung", why = """
+A defence that lives only in prose is one forgetful tick from
+being no defence at all; leaving it there when a rung above is available is
+a choice to keep it fragile.""" }
+placed_edges = ["through"]
+rendered_lines = 11
+rendered_chars = 658
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "non-vacuous"
+leaves = { held = "review", holder = "the sweep's read; vacuity pins where a judge test carries one.", level = "1", rule = "A **vacuity pin rides every judge test**: assert the judged set was populated — `n > 0` of the thing the test exists to judge — *before* asserting the verdict.", serves = ["root/requirement/engineering-posture"], tell = "a judge test with no `n > 0` assertion before its verdict; a test title its body does not assert.", title = "A green verdict is proven non-vacuous", why = """
+A judge whose input set collapses to zero keeps passing. Green over nothing
+is the failure mode that hides longest.""" }
+placed_edges = []
+rendered_lines = 10
+rendered_chars = 503
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "one-job"
+leaves = { held = "review", holder = "the sweep's cohesion lens (`posture-sweep.md`).", level = "1", rule = "A module holds one job, named by its file and stated by its header.", serves = ["root/requirement/engineering-posture"], tell = "a header that disclaims what its body carries; one helper or shape spelled in three modules; a second copy of a sequence.", title = "A module is one job", why = """
+Seams stay sound while files accumulate, because nothing re-reads a
+module for what it has become; a job appended today is the module someone
+cannot find tomorrow.""" }
+placed_edges = []
+rendered_lines = 11
+rendered_chars = 450
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "page-anchors"
+leaves = { check = "root/tool/vitest", held = "check", holder = "the `pageAnchors.test.ts` pin.", level = "2", rule = "A link's `#fragment`, a `§ N` on a `docs/` page, and a section cite or backticked identifier on an interface page resolve against the page or surface they name.", serves = ["root/requirement/engineering-posture"], tell = "`pageAnchors.test.ts` fails, naming the citation and its site.", title = "A page's citation resolves" }
+placed_edges = []
+rendered_lines = 7
+rendered_chars = 310
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "invariant"
+key = "seam-gate"
+leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "An **agreement gate drives the real producer's output through the real consumer** — the actual writer runs and the actual reader decodes what it wrote, however much cheaper a hermetic fixture would be.", serves = ["root/requirement/engineering-posture"], tell = "an agreement test fed hand-authored input, or a writer compared against its own prior output.", title = "A seam gate reads what the real writer wrote", why = """
+A check whose claim is "the two sides of a seam agree" proves nothing when
+both sides come from the same hand. Comparing a writer against its own prior
+output pins self-agreement; driving a reader over hand-authored fixtures
+re-authors the writer's vocabulary by the tester's hand. Either way a
+one-sided change ships green.""" }
+placed_edges = []
+rendered_lines = 13
+rendered_chars = 712
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "orientation"
+key = "export-earns-consumer-1"
+leaves = { says = """
+- Over the package's exports the verdict is mechanical: the suite resolves
+  every `src/` and `harness/` export against the `exports` map and
+  cross-module references through the TypeScript program, and an unearned
+  export reds the default lane. Reachability reads type positions only — a
+  helper a public method calls is not public surface for having been called.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 367
 
 [[declaration.nested_member]]
 host = "rule:engineering"
 kind = "orientation"
 key = "index"
 leaves = { says = """
-Each line below is one rule. Its full section is a topic of the `engineering`
-skill, and a `per` cites that topic.""", serves = ["root/requirement/engineering-posture"] }
+Each line below is one rule. Its full section follows on this page, and a
+`per` cites that section.""", serves = ["root/requirement/engineering-posture"] }
 placed_edges = []
 rendered_lines = 2
-rendered_chars = 114
+rendered_chars = 99
+
+[[declaration.nested_member]]
+host = "rule:engineering"
+kind = "orientation"
+key = "seam-gate-1"
+leaves = { says = """
+- Standing instances in this repo: whatever renders a schema for a prompt
+  against whatever enforces that schema at parse time; whatever declares a
+  fence against whatever enforces it; a changelog against the diff it
+  describes.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 231
 
 [[declaration.nested_member]]
 host = "rule:engineering"
@@ -3013,812 +3628,6 @@ key = "what-holds-this-page-above-prose"
 leaves = { level = "2", title = "What holds this page above prose" }
 rendered_lines = 1
 rendered_chars = 35
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-derived-state"
-leaves = { topic = "skill:engineering/supporting-doc/derived-state", when = "storing or restating a value another value already determines" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 109
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-engine-reports"
-leaves = { topic = "skill:engineering/supporting-doc/engine-reports", when = "a consumer or hook would re-derive a fact the engine already holds" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 116
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-export-earns-consumer"
-leaves = { topic = "skill:engineering/supporting-doc/export-earns-consumer", when = "adding or keeping an export" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 91
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-fix-at-the-mechanism"
-leaves = { topic = "skill:engineering/supporting-doc/fix-at-the-mechanism", when = "fixing a defect one path or one case exposed" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 106
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-fix-ships-its-test"
-leaves = { topic = "skill:engineering/supporting-doc/fix-ships-its-test", when = "fixing a bug" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 70
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-loud-or-nothing"
-leaves = { topic = "skill:engineering/supporting-doc/loud-or-nothing", when = "handling a failure, a fallback or an unresolved input" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 105
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-narration"
-leaves = { topic = "skill:engineering/supporting-doc/narration", when = "writing a comment, a doc header, a rule or other prose" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 94
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-non-vacuous"
-leaves = { topic = "skill:engineering/supporting-doc/non-vacuous", when = "writing a test or gate that asserts a verdict or an absence" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 103
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-one-job"
-leaves = { topic = "skill:engineering/supporting-doc/one-job", when = "adding a function, module or helper, or growing a module" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 92
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "route"
-key = "route-seam-gate"
-leaves = { topic = "skill:engineering/supporting-doc/seam-gate", when = "testing agreement between a writer and a reader across a seam" }
-placed_edges = ["topic"]
-rendered_lines = 1
-rendered_chars = 101
-
-[[declaration.nested_member]]
-host = "skill:engineering"
-kind = "section"
-key = "engineering"
-leaves = { level = "1", title = "engineering" }
-rendered_lines = 1
-rendered_chars = 13
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/derived-state"
-kind = "directive"
-key = "1"
-leaves = { says = """
-Two copies of one
-truth is a bug class no compiler checks, and the copy always wins the
-argument it should lose — it reads as authoritative while being stale.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 158
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/derived-state"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- In code: a field derivable from other fields is a getter, not storage.
-  Caching a derivation is the sanctioned exception, taken for a measured
-  cost, with one home and one invalidation.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 189
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/derived-state"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- **In artifacts, the same bar.** A tick-written file restating what
-  another on-disk artifact already holds — a queue listing beside
-  the ledger, a question listing beside `questions/`, a HEAD sha
-  beside git — is the same defect wearing prose. The artifact that owns the
-  fact is the only one that states it; everything else points.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 5
-rendered_chars = 338
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/derived-state"
-kind = "directive"
-key = "4"
-leaves = { says = """
-- The test is ownership, not convenience: if regenerating the copy from its
-  source would be mechanical, the copy should not exist.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 132
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/derived-state"
-kind = "invariant"
-key = "derived-state"
-leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "A value computable from existing state enters the tree as a computation, never a second stored copy kept in sync by discipline.", serves = ["root/requirement/engineering-posture"], tell = "two fields updated together; a tick-written file listing what another on-disk artifact already holds; a sync step.", title = "Derived state is computed, never restated beside its source", why = """
-These files are re-injected verbatim into every tick, so a restated
-fact is both a per-tick token tax and a second thing that can go stale
-against the source it paraphrases.""" }
-placed_edges = []
-rendered_lines = 11
-rendered_chars = 523
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/engine-reports"
-kind = "directive"
-key = "1"
-leaves = { says = """
-The bar above does not stop at the package boundary. What the engine keeps only in
-memory, a chain cannot read and will rebuild.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 128
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/engine-reports"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- Internal state that affects dispatch and appears on no reporting surface is
-  residue fileable against this section — before a consumer hits it, not
-  after.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 159
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/engine-reports"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- **A chain restating an engine fact is evidence against the engine, not the
-  chain.** Re-parsing an agent stream the engine already decoded, copying a
-  filename rule the engine owns, inferring whether a phase ran from the shape
-  of its commit: each is a fact the engine failed to hand out. The finding is
-  filed here, and the chain's copy is deleted in the adopting commit.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 5
-rendered_chars = 378
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/engine-reports"
-kind = "directive"
-key = "4"
-leaves = { says = """
-- Reported means a **fact, never a verdict**. The engine says what it skipped
-  and why; what to do about it stays the chain's (`engine-boundary.md`).""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 150
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/engine-reports"
-kind = "invariant"
-key = "engine-reports"
-leaves = { held = "review", holder = "the sweep's consumer-restatement lens (`posture-sweep.md`).", level = "1", rule = "Any value the engine computes or decodes that changes what it does next — a set that gates selection, the tip it read, a usage line it already parsed, a path rule it keys files by — is on a surface a chain reads: `TickResult` for the handoff, the tick verdict for disk, the API for helpers.", serves = ["root/requirement/engineering-posture"], tell = "a chain re-parsing, copying or inferring a fact the engine holds; dispatch state on no reporting surface.", title = "A fact the engine holds is reported, never rediscovered", why = """
-A rebuilt copy reads as mechanism, so nothing re-litigates it, and it
-fails silently the moment the engine changes shape.""" }
-placed_edges = []
-rendered_lines = 10
-rendered_chars = 663
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/export-earns-consumer"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- Beyond that pin, an absence verdict never rests on a bare text search.
-  Confirm a dead-symbol finding with a search that resolves symbols — LSP
-  references (`code-navigation.md`), a host prerequisite
-  (`platform-facts.md`, *nvm scopes global packages to one node version*) —
-  never a plain no-hits. A host without the instrument leaves the verdict
-  unmade, never approximated by grep.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 6
-rendered_chars = 391
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/export-earns-consumer"
-kind = "invariant"
-key = "export-earns-consumer"
-leaves = { check = "root/tool/vitest", held = "check", holder = "`exportConsumers.test.ts` over the `exports` map; LSP references beyond it.", level = "1", rule = "An entry in `src/index.ts`, or any widened visibility, needs a caller outside its own module (a test counts) **or** its place in the package's public surface as declared API.", serves = ["root/requirement/engineering-posture"], tell = "an `src/` or `harness/` export nothing outside its module reaches.", title = "An export earns its consumer", why = """
-Public surface with no consumer is residue: an export born as scaffolding
-outlives its scaffold and becomes API someone must excavate later.""" }
-placed_edges = []
-rendered_lines = 10
-rendered_chars = 516
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/export-earns-consumer"
-kind = "orientation"
-key = "1"
-leaves = { says = """
-- Over the package's exports the verdict is mechanical: the suite resolves
-  every `src/` and `harness/` export against the `exports` map and
-  cross-module references through the TypeScript program, and an unearned
-  export reds the default lane. Reachability reads type positions only — a
-  helper a public method calls is not public surface for having been called.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 5
-rendered_chars = 367
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-at-the-mechanism"
-kind = "directive"
-key = "1"
-leaves = { says = """
-- A branch on a *specific instance* inside code that is otherwise generic
-  over its type is residue fileable against this section.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 131
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-at-the-mechanism"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- Detection a sibling surface already performs is **shared, never
-  re-derived** beside it.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 91
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-at-the-mechanism"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- A divergence that genuinely is the right depth is declared and cited at the
-  site.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 85
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-at-the-mechanism"
-kind = "invariant"
-key = "fix-at-the-mechanism"
-leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "The preferred fix generalizes the mechanism until the case stops being special.", serves = ["root/requirement/engineering-posture"], tell = "a branch on one tool name, caller or path inside code generic over its type.", title = "The fix lands at the mechanism", why = """
-A special case layered on shared infrastructure — a tool name hardcoded
-inside a generic helper, a branch on one caller threaded through shared
-code — is the signature of a change pitched too shallow.""" }
-placed_edges = []
-rendered_lines = 11
-rendered_chars = 435
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-ships-its-test"
-kind = "directive"
-key = "1"
-leaves = { says = """
-The entry's `tests[]`
-names it and the commit body says what it pins.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 69
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-ships-its-test"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- A fix derived from a downstream report does not ship until the report's
-  **repro is reduced to a case this suite runs**. A fix aimed at a described
-  symptom instead of a reproduced one is a guess.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 200
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-ships-its-test"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- A fix whose regression genuinely cannot be pinned decidably says so out
-  loud in the commit body — the named exception, never the default.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 141
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-ships-its-test"
-kind = "directive"
-key = "4"
-leaves = { says = """
-- A defect only one host exhibits ships its case gated to that host; the
-  lane that runs there is the proof, the case need not red on the build
-  host's base, and the commit body names the lane.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 195
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/fix-ships-its-test"
-kind = "invariant"
-key = "fix-ships-its-test"
-leaves = { check = "root/tool/flume", held = "check", holder = "the build judge: every `tests[]` line green on the merged tree and red at the base.", level = "1", rule = "Every defect fix includes a test that **fails on the pre-fix tree** — a platform fix with the input that reproduced it, a seam fix with its agreement case, a false green with its real assertion.", serves = ["root/requirement/engineering-posture"], tell = "a `tests[]` line already green at the base (`green-on-base`).", title = "A fix ships the test that would have caught it" }
-placed_edges = []
-rendered_lines = 7
-rendered_chars = 415
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/loud-or-nothing"
-kind = "directive"
-key = "1"
-leaves = { says = """
-A failure the harness can detect is an error at the point of
-detection, not a marker downstream consumers must remember to inspect.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 131
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/loud-or-nothing"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- A substituted placeholder standing in for content that failed to resolve is
-  a silent degradation unless something downstream **refuses** on it.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 147
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/loud-or-nothing"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- A degraded-but-proceeding path is declared and cited at the site, with the
-  refusal that bounds it named — never left looking like an accident.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 146
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/loud-or-nothing"
-kind = "invariant"
-key = "loud-or-nothing"
-leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "No path silently degrades, reconciles, or **proceeds over an unresolved input**.", serves = ["root/requirement/engineering-posture"], tell = "a placeholder for content that failed to resolve that nothing downstream refuses; a degraded path with no cited bound.", title = "Loud or nothing", why = """
-A degraded input produces a confident wrong answer, which costs more
-than the failure it was avoiding.""" }
-placed_edges = []
-rendered_lines = 10
-rendered_chars = 365
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "directive"
-key = "1"
-leaves = { says = """
-- Prose is where intent lives **while nothing mechanical can hold it yet**.
-  It is a queue for the ladder, never an archive beside it.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 135
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- When a property gains its type, pin, or gate, the prose that hand-held it
-  **shrinks to a pointer in the promoting commit**. Prose asserting a property
-  a test now pins is residue fileable against this section.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 214
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- A directive repeated in a prompt *and* a rule is drift: the rule is the
-  home, the prompt points at it.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 106
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "directive"
-key = "4"
-leaves = { says = """
-- **A shrink is not complete until the facts the removed prose was covering
-  for are re-homed.** A doc comment shrunk to a pointer may have been the only
-  citation a sibling site in the same file was leaning on; the promoting
-  commit moves that cite to the site that decides on the fact, or the shrink
-  has orphaned a claim while looking like tidying.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 5
-rendered_chars = 355
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "directive"
-key = "5"
-leaves = { says = """
-- **Narration that anticipates its own obsolescence names both the trigger
-  and the actor that retires it.** "Unpin when X", "revisit after Y", "for
-  the v0.N line" — each is a decision carrying an expiry predicate. A
-  checkable predicate belongs a rung up: a pin, a gate, or a named sweep
-  lens. An uncheckable one names, in the prose itself, who retires it and in
-  which commit. An unowned trigger is how a scoped decision outlives its
-  scope silently, in a form that still reads as current.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 7
-rendered_chars = 499
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "directive"
-key = "6"
-leaves = { says = """
-- **Prefer the condition to the era.** Prose scoped to a window that closes
-  ("for the current line", "until the migration") goes stale the moment the
-  window does, and nothing re-reads it. State the condition that would
-  change the decision, so a sweep can evaluate it.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 4
-rendered_chars = 273
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "directive"
-key = "7"
-leaves = { says = """
-- **A count is a meaning, never a token.** A comment or page that counts
-  or names the target of a set the program holds — "every caller but one",
-  "the two notes" — stays on the bottom rung by construction: no suite arm
-  resolves it, and no sweep files the family. A stale count is corrected in
-  the commit that notices it, and a note about one cites this bullet.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 5
-rendered_chars = 368
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "directive"
-key = "8"
-leaves = { says = """
-- **The ladder governs the engine's behavior, and stops there.** Prose about
-  the harness itself — a rule page, PROTOCOL, a prompt, `spec/` — is held by
-  its authors and is never promoted into the suite. A check on how the
-  harness's own prose is written is harness governance, which this page does
-  not administer; a suite that reads prose against prose is that governance
-  wearing engine discipline, and every section here becomes a generator
-  against it. Three carve-outs, each reading prose against the program rather
-  than against prose. A doc comment reachable from the `exports` map's
-  `.d.ts` is the hover text a chain author reads, so it is engine surface and
-  may be pinned for what it says. A page under `docs/` or the README that
-  states what a shipped interface does — a verb's exit codes, a runner's
-  operations, the files a verb writes — is the surface a consumer reads
-  before the hover text, so it may be pinned for what it says against the interface it describes,
-  and never against another page — for a declaration, down to what an
-  author types by hand: each field the package ships and the level beneath
-  it, never a consumer's own keys: a passage that
-  restates a rule page is prose against prose and stays with its authors. A
-  page name such a passage cites resolves on disk, as a page name does
-  anywhere, so a note that names its neighbour in a series names one that
-  exists.
-  And a reference in a comment is not prose when it is a token the working
-  tree or the program can answer, read as the token and never its meaning —
-  that predicate is the rule, and the classes the suite resolves today are
-  its instances: a backticked identifier or a backticked repo-relative path
-  in `src/`, `harness/`, or `tests/`, where the program reaches, and a
-  backticked identifier on a page that states what a shipped interface does
-  — the authoring page, the CLI page, the README — resolved against the
-  package's exports, while a migration guide or a survey names retired
-  surface on purpose and is out by construction; a `*.md`
-  page name, with or without backticks, in any tree the sweep domain names,
-  since a filename resolves on disk and is never a sentence; the `#fragment`
-  a markdown link carries into such a page, which resolves against that
-  page's own headings the way a `per` cite already does; the section half of a `` (`page.md`, *Section*) `` or
-  `` (`page.md`, "Section") `` pair, italicized or quoted, with or without
-  the parenthetical and the comma so long as the emphasized half sits
-  adjacent to the page name, resolved against that page's headings, bolded bullet leads, and a bolded lead opening a
-  blockquote line, exact after backtick normalization — no prefix arm, so
-  an abbreviation is a rewrite, not a match; and a `§ N` cross-reference on
-  a `docs/` page, resolved against that page's own numbered headings where
-  it has any and left as prose where it has none. A pin may resolve each against the declarations those trees
-  hold and the working tree, so a deleted symbol, a renamed page, or a
-  renumbered section cannot leave its citations standing. A class this predicate admits and the suite does not yet resolve becomes a
-  plan entry when a drift in that class has been measured on the tree, and
-  the arm ships with the respelling it found; a class with no measured drift
-  stays unresolved, because precision is not itself a finding and every arm
-  is a generator of the next.
-  An identifier the citation pairs with a path, `` `name` (`src/file.ts`) ``,
-  resolves in that file — an all-caps name included; the capitals fence is
-  for a span standing alone in prose, and a pair has already claimed a
-  declaration at a home: where a declaration lives is the token's fact, not
-  its meaning, and a split that moves the job moves the pair or is caught.
-  A path named on its own is context, and no pair is read into it; nor is a
-  pair whose path is a `*.md` page — no declaration lives in a page, so the
-  identifier resolves repo-wide and the page against disk.
-  A test's title carries the page-name arm alone: a title is a string
-  literal, and a literal is itself a resolution arm, so an identifier in a
-  title would resolve itself; only the `*.md` name, read against the working
-  tree, can bite there. Prose the package never ships, read for what it says,
-  stays with its authors.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 59
-rendered_chars = 4376
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "invariant"
-key = "comment-citations"
-leaves = { check = "root/tool/vitest", held = "check", holder = "the `commentCitations.test.ts` pin.", level = "2", rule = "A citation a comment in `src/`, `harness/` or `tests/` makes — a backticked identifier, a repo-relative path, a page name — names something that exists.", serves = ["root/requirement/engineering-posture"], tell = "`commentCitations.test.ts` fails, naming the citation and its site.", title = "A comment's citation resolves" }
-placed_edges = []
-rendered_lines = 7
-rendered_chars = 315
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "invariant"
-key = "doc-comments"
-leaves = { check = "root/tool/vitest", held = "check", holder = "the `docComments.test.ts` pin.", level = "2", rule = "A doc comment the package's declarations ship names no one chain's vocabulary, restates no default the program holds, and names only surface the package has.", serves = ["root/requirement/engineering-posture"], tell = "`docComments.test.ts` fails, naming the doc comment and what it carries.", title = "A shipped doc comment says what the engine holds" }
-placed_edges = []
-rendered_lines = 7
-rendered_chars = 339
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "invariant"
-key = "narration"
-leaves = { held = "standards", level = "1", remainder = "the sweep's read for the rest.", rule = "Every check lives at the most deterministic layer that can express it — a **type**, then a **test or pin**, then a **gate**, and only at the bottom, **prose** (a doc comment, a rule, a prompt paragraph, a PROTOCOL line).", serves = ["root/requirement/engineering-posture"], tell = "prose asserting what a type, pin or gate already holds; a directive restated in a prompt and a rule; an expiry with no actor named to retire it.", through = ["skill:engineering/supporting-doc/narration/invariant/comment-citations", "skill:engineering/supporting-doc/narration/invariant/doc-comments", "skill:engineering/supporting-doc/narration/invariant/page-anchors"], title = "Narration is the ladder's bottom rung", why = """
-A defence that lives only in prose is one forgetful tick from
-being no defence at all; leaving it there when a rung above is available is
-a choice to keep it fragile.""" }
-placed_edges = ["through"]
-rendered_lines = 11
-rendered_chars = 658
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/narration"
-kind = "invariant"
-key = "page-anchors"
-leaves = { check = "root/tool/vitest", held = "check", holder = "the `pageAnchors.test.ts` pin.", level = "2", rule = "A link's `#fragment`, a `§ N` on a `docs/` page, and a section cite or backticked identifier on an interface page resolve against the page or surface they name.", serves = ["root/requirement/engineering-posture"], tell = "`pageAnchors.test.ts` fails, naming the citation and its site.", title = "A page's citation resolves" }
-placed_edges = []
-rendered_lines = 7
-rendered_chars = 310
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/non-vacuous"
-kind = "directive"
-key = "1"
-leaves = { says = """
-- A test that passes over zero of its subject is not a
-  test, and is residue fileable against this section.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 108
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/non-vacuous"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- A gate whose selection may legitimately be empty asserts the empty case
-  **explicitly**, in its own test. Vacuous-by-design is spelled, never
-  inherited.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 157
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/non-vacuous"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- **A test's title is a claim its body asserts, in the stated direction.** A
-  title naming a subject the body never exercises as titled — "both throw"
-  over a `not.toThrow` — is the same failure with `n > 0`: the pin fired and
-  the subject was wrong. A `pins[]` line buys exactly a title, so a mislabelled
-  test reads as covering a property it never touched. Fileable against this
-  section wherever a build or sweep tick reads one.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 6
-rendered_chars = 436
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/non-vacuous"
-kind = "invariant"
-key = "non-vacuous"
-leaves = { held = "review", holder = "the sweep's read; vacuity pins where a judge test carries one.", level = "1", rule = "A **vacuity pin rides every judge test**: assert the judged set was populated — `n > 0` of the thing the test exists to judge — *before* asserting the verdict.", serves = ["root/requirement/engineering-posture"], tell = "a judge test with no `n > 0` assertion before its verdict; a test title its body does not assert.", title = "A green verdict is proven non-vacuous", why = """
-A judge whose input set collapses to zero keeps passing. Green over nothing
-is the failure mode that hides longest.""" }
-placed_edges = []
-rendered_lines = 10
-rendered_chars = 503
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/one-job"
-kind = "directive"
-key = "1"
-leaves = { says = """
-Cohesion
-is not size — a long module holding one job is fine — but a module past
-which a second job was appended rather than homed is the shape autonomous
-ticks produce by default, and this section is how the sweep sees it.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 4
-rendered_chars = 223
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/one-job"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- A module whose header disclaims what its body carries — "the assembly
-  point, and nothing else" above ninety lines of gate logic — is residue
-  fileable against this section, and the fix is the split the header
-  already implies.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 4
-rendered_chars = 232
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/one-job"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- A job the tree gives no file to — a type every sibling imports from the
-  module that happens to hold it, an I/O family fronting an orchestrator —
-  is a cycle waiting to be named. It moves to the file its name is.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 216
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/one-job"
-kind = "directive"
-key = "4"
-leaves = { says = """
-- A helper spelled in three modules has one home; a request, site, or
-  verdict shape spelled three ways by three siblings has one vocabulary.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 142
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/one-job"
-kind = "directive"
-key = "5"
-leaves = { says = """
-- A second copy of a sequence — two legs that spell the same steps and
-  differ only in how they return — is one function with two callers.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 2
-rendered_chars = 139
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/one-job"
-kind = "directive"
-key = "6"
-leaves = { says = """
-- **A split re-homes the citations it strands.** A comment naming the old
-  file for a fact that moved with the job still resolves — the citation pin
-  reads the token, never its meaning, and the old file still exists — so the
-  pointer is the split's to move, in the same commit, or the split has left a
-  green citation at the wrong door.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 5
-rendered_chars = 340
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/one-job"
-kind = "directive"
-key = "7"
-leaves = { says = """
-A finding under this section is **debt until it recurs or bites**: the
-refactor is behavior-free, so it queues only when the shape can change
-behavior or hide a failure, when it violates a phrase this page changed inside
-the window, or when the same family is noted three times
-(`spec/harness.md`, *The sweep procedure*). When it does queue, the entry
-names the target shape — which file takes which job — so build moves code
-rather than judging it, and the typecheck, the suite, and the export and
-citation pins hold the move.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 8
-rendered_chars = 527
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/one-job"
-kind = "invariant"
-key = "one-job"
-leaves = { held = "review", holder = "the sweep's cohesion lens (`posture-sweep.md`).", level = "1", rule = "A module holds one job, named by its file and stated by its header.", serves = ["root/requirement/engineering-posture"], tell = "a header that disclaims what its body carries; one helper or shape spelled in three modules; a second copy of a sequence.", title = "A module is one job", why = """
-Seams stay sound while files accumulate, because nothing re-reads a
-module for what it has become; a job appended today is the module someone
-cannot find tomorrow.""" }
-placed_edges = []
-rendered_lines = 11
-rendered_chars = 450
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/seam-gate"
-kind = "directive"
-key = "2"
-leaves = { says = """
-- **The fixture reaches the whole output the pin claims.** A pin over a
-  producer's full set — every file a verb writes, every field a renderer
-  emits — asserts first that the input it handed the producer can produce
-  that set, because a populated set narrower than the claim passes `n > 0`
-  and reads as complete. A skeleton written into a repository with no
-  commit is the field-paid shape.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 6
-rendered_chars = 397
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/seam-gate"
-kind = "directive"
-key = "3"
-leaves = { says = """
-- **The scope is agreement claims only.** Refusal and shape tests keep their
-  hand-authored input — a real writer cannot produce the malformed input a
-  reader's refusal is tested on.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 3
-rendered_chars = 184
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/seam-gate"
-kind = "invariant"
-key = "seam-gate"
-leaves = { held = "review", holder = "the sweep's read.", level = "1", rule = "An **agreement gate drives the real producer's output through the real consumer** — the actual writer runs and the actual reader decodes what it wrote, however much cheaper a hermetic fixture would be.", serves = ["root/requirement/engineering-posture"], tell = "an agreement test fed hand-authored input, or a writer compared against its own prior output.", title = "A seam gate reads what the real writer wrote", why = """
-A check whose claim is "the two sides of a seam agree" proves nothing when
-both sides come from the same hand. Comparing a writer against its own prior
-output pins self-agreement; driving a reader over hand-authored fixtures
-re-authors the writer's vocabulary by the tester's hand. Either way a
-one-sided change ships green.""" }
-placed_edges = []
-rendered_lines = 13
-rendered_chars = 712
-
-[[declaration.nested_member]]
-host = "skill:engineering/supporting-doc/seam-gate"
-kind = "orientation"
-key = "1"
-leaves = { says = """
-- Standing instances in this repo: whatever renders a schema for a prompt
-  against whatever enforces that schema at parse time; whatever declares a
-  fence against whatever enforces it; a changelog against the diff it
-  describes.""", serves = ["root/requirement/engineering-posture"] }
-placed_edges = []
-rendered_lines = 4
-rendered_chars = 231
 
 [[declaration.nested_member]]
 host = "skill:platform-facts"
@@ -5027,55 +4836,11 @@ surface = "the guard's shell edge, judging the tree a `Bash` call left"
 [[declaration.pattern]]
 id = "playbook-engineering"
 title = "the `engineering` playbook"
-area = ["Its rule loads on a read of `src/**`, `harness/**`, `tests/**`, `bin/**`, `scripts/**`, `examples/**`, `docs/**`, `README.md`, `.flume/chain.ts`; its skill is listed always.", "Both the model and the user may invoke its skill."]
+area = ["Its rule loads on a read of `src/**`, `harness/**`, `tests/**`, `bin/**`, `scripts/**`, `examples/**`, `docs/**`, `README.md`, `.flume/chain.ts`.", "Every topic is a standard, so it emits no skill."]
 
 [[declaration.pattern.members]]
 member = "rule:engineering"
-surface = "the rule — the area's standing facts"
-
-[[declaration.pattern.members]]
-member = "skill:engineering"
-surface = "the skill — the router to its procedures"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/narration"
-surface = "the procedure for when writing a comment, a doc header, a rule or other prose"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/derived-state"
-surface = "the procedure for when storing or restating a value another value already determines"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/engine-reports"
-surface = "the procedure for when a consumer or hook would re-derive a fact the engine already holds"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/loud-or-nothing"
-surface = "the procedure for when handling a failure, a fallback or an unresolved input"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/non-vacuous"
-surface = "the procedure for when writing a test or gate that asserts a verdict or an absence"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/seam-gate"
-surface = "the procedure for when testing agreement between a writer and a reader across a seam"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/fix-ships-its-test"
-surface = "the procedure for when fixing a bug"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/fix-at-the-mechanism"
-surface = "the procedure for when fixing a defect one path or one case exposed"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/one-job"
-surface = "the procedure for when adding a function, module or helper, or growing a module"
-
-[[declaration.pattern.members]]
-member = "skill:engineering/supporting-doc/export-earns-consumer"
-surface = "the procedure for when adding or keeping an export"
+surface = "the rule — the area's standing facts and its standards"
 
 [[declaration.pattern]]
 id = "playbook-platform-facts"
@@ -5323,50 +5088,6 @@ member = "settings:settings"
 source_path = ".temper/settings/settings.ts"
 
 [[declaration.member_source]]
-member = "skill:engineering"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/derived-state"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/engine-reports"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/export-earns-consumer"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/fix-at-the-mechanism"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/fix-ships-its-test"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/loud-or-nothing"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/narration"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/non-vacuous"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/one-job"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
-member = "skill:engineering/supporting-doc/seam-gate"
-source_path = ".temper/playbooks/engineering.ts"
-
-[[declaration.member_source]]
 member = "skill:platform-facts"
 source_path = ".temper/playbooks/platform-facts.ts"
 
@@ -5535,27 +5256,27 @@ tool = "root/tool/tsc"
 project = ".temper/tsconfig.json"
 
 [[declaration.input]]
-member = "skill:engineering/supporting-doc/narration"
+member = "rule:engineering"
 source_path = "tests/commentCitations.test.ts"
 import_hash = "d68a5167213bd7933a8f055f74e9bd9c5711f9322e80cad5553d58fbe07256f0"
 
 [[declaration.input]]
-member = "skill:engineering/supporting-doc/narration"
+member = "rule:engineering"
 source_path = "tests/docComments.test.ts"
 import_hash = "796203b8da2d74658b92295ebb9f78da4cc1f7690f8881e31ad8662acad5d506"
 
 [[declaration.input]]
-member = "skill:engineering/supporting-doc/narration"
+member = "rule:engineering"
 source_path = "tests/pageAnchors.test.ts"
 import_hash = "c8cddf144e830f22d738ebb9f8e15aaf1c5f541c4a65bcb94788b611dec978d1"
 
 [[declaration.input]]
-member = "skill:engineering/supporting-doc/fix-ships-its-test"
+member = "rule:engineering"
 source_path = "harness/judge.ts"
 import_hash = "d4607646b0ec1aef36ff286eefc4694262354122c750279cd1b14ef67ec3ce7e"
 
 [[declaration.input]]
-member = "skill:engineering/supporting-doc/export-earns-consumer"
+member = "rule:engineering"
 source_path = "tests/exportConsumers.test.ts"
 import_hash = "def30490543916b93c5a30757929b04e08e4f837130fa9dceeb48a9ab04f302a"
 
@@ -5587,7 +5308,7 @@ import_hash = "57bf8ec372c67875dc45c256b15a5e8a00fa8a240f285c7038bc1eb773a222cd"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/engineering.ts"
-import_hash = "df4b9ee960761a1ac0415f8b4823854c2970dcc4e089bdb80614232c348c6d9f"
+import_hash = "905e4aad10956c694015ce5eaf8f03cd93c9b6016f833e95667bb528323705f2"
 
 [[declaration.module]]
 member = "root"

@@ -9,12 +9,12 @@
 import { vitestRunner, type DeclarationInput } from "../harness/index.ts";
 
 export const declaration: DeclarationInput = {
-  // Where a `per` cite may point: the engine contract, the rule pages, and the
-  // topics of the two playbooks temper projects under .claude/skills/.
+  // Where a `per` cite may point: the engine contract, the rule pages (the
+  // engineering rule carries each standard whole), and the platform-facts
+  // playbook's topics temper projects under .claude/skills/.
   specLocus: [
     "spec/**",
     ".claude/rules/**",
-    ".claude/skills/engineering/*.md",
     ".claude/skills/platform-facts/*.md",
   ],
 
@@ -148,9 +148,12 @@ export const declaration: DeclarationInput = {
     enabled: ["plan-inbox", "plan-derive", "plan-sweep"],
     sweep: {
       domain: ["src/**", "harness/**", "bin/**", "examples/**", "scripts/**"],
-      // The engineering playbook's topics, its facts rule beside them so a
-      // section moved word for word between the two reads as no phrase change,
-      // and the boundary rule.
+      // The engineering rule, which carries each standard whole, and the
+      // boundary rule. The skill glob names files temper 0.0.33 removed when
+      // the standards moved into the rule: kept so the sweep's range across
+      // that move pairs each moved line as a move rather than a changed
+      // phrase. Retire it once plan-sweep's `sweptThrough` stands past the
+      // commit that removed them.
       posturePages: [
         ".claude/rules/engineering.md",
         ".claude/skills/engineering/*.md",
