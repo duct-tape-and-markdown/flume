@@ -18,7 +18,10 @@ const base = defaultPatterns({ typecheck: { project: input(import.meta.url, "./t
 export default harness({
   ...base,
   // The guard refuses a hand edit to a projection (exit 2): warn mode's
-  // PreToolUse stdout never reaches the model, so only a deny does.
+  // PreToolUse stdout never reaches the model, so only a deny does. The same
+  // mode makes a stale input fingerprint (`root.fresh`) a blocking error on
+  // every Bash call: a build edit to a file a check holds an invariant in
+  // stales the lock, and an operator re-verifies the claim and re-emits.
   mode: "block",
   // Every body is typed under temper's admission: memory orients and directs, a rule adds
   // the summary of what its topics hold, and only a topic holds invariants and facts. An
