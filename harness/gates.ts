@@ -299,6 +299,39 @@ const refuse = (message: string, problems: readonly string[]): GateResult => ({
 });
 
 /**
+ * One committed artifact's bytes as JSON, or the words the decode failed
+ * with. Discriminated on `ok`, never on the value: `null` is JSON a state
+ * file could legitimately hold, and a union keyed on the value could not tell
+ * it from bytes that said nothing.
+ */
+type Decoded =
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false; readonly why: string };
+
+/**
+ * How every read of an artifact's raw bytes below decodes them — a gate's own
+ * `JSON.parse` over bytes it did not write, with the throw folded into a
+ * value its reader has to answer for.
+ *
+ * The engine records a throw out of a gate as that gate's failure
+ * (`src/gateRun.ts`), so an unguarded parse of the **base**'s artifact is the
+ * wall: a conflict marker or a hand edit left on trunk refuses every commit
+ * the gate is wired to, with a `SyntaxError` naming no file — the producer's
+ * commit reverts, trunk never moves, and the next tick meets the same base,
+ * which is a state only a hand edit clears and so a defect in the gate
+ * (`spec/harness.md`, *The gates the discipline needs*). Decoded through
+ * this, each reader names the artifact it could not read and states what it
+ * could still judge without it.
+ */
+const decode = (raw: string): Decoded => {
+  try {
+    return { ok: true, value: JSON.parse(raw) as unknown };
+  } catch (err) {
+    return { ok: false, why: thrownMessage(err) };
+  }
+};
+
+/**
  * Every entry's `per` cite resolves at the gated commit: the path is inside
  * the declared spec locus and present in the commit, and the section is in
  * the file — by heading text, or by the consumer's declared resolver.
@@ -376,6 +409,20 @@ function perGate(declaration: Declaration, engine: GateEngine): Gate {
  * in the other direction.
  */
 const PLACEMENT_ONLY = "placement-only";
+
+/**
+ * Why a gate that reads both ends of the span ruled with the base's artifact
+ * unread: the leg that compares against it was not judged, and the commit
+ * still landed — the discriminant a chain keys on instead of re-reading the
+ * message's English (`GateResult.verdict`, `src/Gate.ts`).
+ *
+ * One value across every gate here, rather than one spelling each, so a chain
+ * asking "was this judged against the base?" reads a single answer. Not
+ * `skipped` on the gates that carry another leg: the legs that do not read the
+ * base ran, and a gate claiming it judged nothing would be as wrong in the
+ * other direction.
+ */
+const BASE_UNREADABLE = "base-unreadable";
 
 /**
  * The goal rank's two rules, each read at the commit that could have broken
@@ -529,12 +576,33 @@ function goalRankGate(
         ...ctx,
         commitSha: ctx.baseSha,
       });
-      const held = new Map<string, unknown>(
-        (before.files ?? []).map((file) => {
-          const entry = JSON.parse(file.raw) as Record<string, unknown>;
-          return [String(entry.tag), rankOf(entry)];
-        }),
-      );
+      const held = new Map<string, unknown>();
+      const unread: string[] = [];
+      for (const file of before.files ?? []) {
+        const decoded = decode(file.raw);
+        if (!decoded.ok) {
+          unread.push(`${file.file}: ${decoded.why}`);
+          continue;
+        }
+        const entry = decoded.value as Record<string, unknown>;
+        held.set(String(entry.tag), rankOf(entry));
+      }
+      if (unread.length > 0) {
+        // All-or-nothing over the base's directory, which is the engine's own
+        // reading of a queue one of whose files did not resolve
+        // (`parsePendingQueue`, `src/PendingSchema.ts`): what the readable
+        // files held says nothing about the rank the unreadable one carried,
+        // and a tag missing from a half-read map reads exactly like a tag
+        // this commit ranked. So provenance goes unjudged, as it does under a
+        // relocated root, and the base file is named — because the base is
+        // trunk, and a refusal here would wall every producer commit off a
+        // queue no tick could repair.
+        return {
+          ok: true,
+          message: `${placed}; no rank can read as moved against ${before.rel} at ${short(ctx.baseSha)}, ${unread.length} of whose entry file(s) do not decode: ${unread.join("; ")}`,
+          verdict: BASE_UNREADABLE,
+        };
+      }
       const moved = parsed.entries.flatMap((entry: PendingEntry) => {
         const now = rankOf(entry);
         const then = held.get(entry.tag);
@@ -589,15 +657,29 @@ const edgeKey = (edge: BlockerEdge): string => `${edge.tag}\u0000${edge.blocker}
  * default the engine's parse would fold in. The base's listing is read the
  * same way and for one more reason: a base the *current* extension refuses is
  * history rather than this commit's defect.
+ *
+ * A file whose bytes do not decode is **reported, never thrown out of**
+ * ({@link decode}), because the two callers answer for it differently: at the
+ * commit it is this commit's own defect and the gate refuses by name, and at
+ * the base it leaves the standing set empty, which judges every edge rather
+ * than excusing one on a listing this read could not name the edges of.
  */
 function blockerEdges(files: readonly QueueFile[]): {
   readonly queued: Set<string>;
   readonly edges: BlockerEdge[];
+  /** One line per file whose bytes did not decode — its name, and why. */
+  readonly unreadable: string[];
 } {
   const queued = new Set<string>();
   const edges: BlockerEdge[] = [];
+  const unreadable: string[] = [];
   for (const file of files) {
-    const entry = JSON.parse(file.raw) as {
+    const decoded = decode(file.raw);
+    if (!decoded.ok) {
+      unreadable.push(`${file.file}: ${decoded.why}`);
+      continue;
+    }
+    const entry = decoded.value as {
       tag?: unknown;
       gate?: { kind?: unknown; tags?: unknown } | null;
     };
@@ -607,7 +689,7 @@ function blockerEdges(files: readonly QueueFile[]): {
     if (gate?.kind !== "blockedBy" || !Array.isArray(gate.tags)) continue;
     for (const blocker of gate.tags) edges.push({ tag, blocker: String(blocker) });
   }
-  return { queued, edges };
+  return { queued, edges, unreadable };
 }
 
 /**
@@ -650,7 +732,19 @@ function newBlockerGate(phaseName: string, engine: GateEngine): Gate {
           message: `${queue.rel} missing at ${short(ctx.commitSha)}`,
         };
       }
-      const { queued, edges } = blockerEdges(queue.files);
+      const { queued, edges, unreadable } = blockerEdges(queue.files);
+      if (unreadable.length > 0) {
+        // Normally the pending gate ahead of this one answers first, and the
+        // arm is still the refusal rather than a pass-through: a file that
+        // did not decode states edges this gate did not read, and the green
+        // below would report a queue that stated none
+        // (`.claude/rules/engineering.md`, *A green verdict is proven
+        // non-vacuous*).
+        return refuse(
+          `${unreadable.length} entry file(s) in ${queue.rel} do not decode at ${short(ctx.commitSha)}, so the \`blockedBy\` edges this commit states cannot be read`,
+          unreadable,
+        );
+      }
       if (edges.length === 0) {
         // Spelled, never inherited: a queue whose every gate is `open` states
         // no edge, and reporting that as a judged green is the false pass
@@ -689,14 +783,26 @@ function newBlockerGate(phaseName: string, engine: GateEngine): Gate {
         ...ctx,
         commitSha: ctx.baseSha,
       });
-      const standing = new Set(
-        blockerEdges(before.files ?? []).edges.map(edgeKey),
+      const base = blockerEdges(before.files ?? []);
+      // All-or-nothing over the base's directory, in the direction that
+      // cannot pass silently: a file that did not decode held edges this read
+      // cannot name, so nothing is excused as standing on a half-read
+      // listing. The exemption is the whole of what the base is read for, so
+      // losing it refuses nothing the commit's own queue has not earned — an
+      // edge the gate then names is repairable in the tree the commit holds,
+      // which is where plan writes.
+      const baseUnread =
+        base.unreadable.length === 0
+          ? ""
+          : `; ${base.unreadable.length} entry file(s) in ${before.rel} do not decode at ${short(ctx.baseSha)}, so no edge reads as already standing: ${base.unreadable.join("; ")}`;
+      const standing = new Set<string>(
+        base.unreadable.length > 0 ? [] : base.edges.map(edgeKey),
       );
       const added = edges.filter((edge) => !standing.has(edgeKey(edge)));
       const dangling = added.filter((edge) => !queued.has(edge.blocker));
       if (dangling.length > 0) {
         return refuse(
-          `${phaseName}'s commit adds ${dangling.length} \`blockedBy\` edge${dangling.length === 1 ? "" : "s"} naming an entry ${queue.rel} does not carry at ${short(ctx.commitSha)}; a blocker the queue does not hold reads as shipped, so the entry waiting on it goes pickable with its wait dropped and nothing downstream can tell the typo from the delivery`,
+          `${phaseName}'s commit adds ${dangling.length} \`blockedBy\` edge${dangling.length === 1 ? "" : "s"} naming an entry ${queue.rel} does not carry at ${short(ctx.commitSha)}; a blocker the queue does not hold reads as shipped, so the entry waiting on it goes pickable with its wait dropped and nothing downstream can tell the typo from the delivery${baseUnread}`,
           dangling.map(
             (edge) =>
               `${edge.tag}: \`blockedBy\` names \`${edge.blocker}\`, which no entry of the queue carries`,
@@ -706,9 +812,11 @@ function newBlockerGate(phaseName: string, engine: GateEngine): Gate {
       return {
         ok: true,
         message:
-          added.length === 0
+          (added.length === 0
             ? `${stated}; this commit adds none`
-            : `${stated}; ${added.length} added by this commit resolve: ${added.map((edge) => `${edge.tag} -> ${edge.blocker}`).join("; ")}`,
+            : `${stated}; ${added.length} added by this commit resolve: ${added.map((edge) => `${edge.tag} -> ${edge.blocker}`).join("; ")}`) +
+          baseUnread,
+        ...(baseUnread === "" ? {} : { verdict: BASE_UNREADABLE }),
       };
     },
   };
@@ -1026,6 +1134,14 @@ function cleanTreeGate(
  * against, so the rules and the descendant half are not reached and the
  * ancestor half still is.
  *
+ * **A base artifact that does not decode is read the same way, and says so**
+ * on {@link BASE_UNREADABLE}: the base is trunk and this commit is what moves
+ * it, so a refusal would wall every plan commit off a file no tick could
+ * repair (`spec/harness.md`, *The gates the discipline needs*: no state of
+ * the queue needs a hand edit). The commit's own artifact is the opposite
+ * direction — a state the next tick cannot read is this tick's defect, and it
+ * is refused with the path named rather than thrown out of.
+ *
  * **Plan phases are selected by the path, never by their name.** A commit
  * that touched no judged slice's state file moved nothing this gate holds,
  * and build's fence admits the artifacts at all, so the skip is read off
@@ -1080,6 +1196,8 @@ function sliceStateGate(engine: GateEngine): Gate {
       }
 
       const problems: string[] = [];
+      /** One line per base artifact the gate could not read, named. */
+      const unread: string[] = [];
       const judged: string[] = [
         `${touched.map(({ slice }) => slice).join(", ")} within its own rules`,
       ];
@@ -1091,17 +1209,35 @@ function sliceStateGate(engine: GateEngine): Gate {
           );
           continue;
         }
+        const committed = decode(raw);
+        if (!committed.ok) {
+          problems.push(
+            `${path} does not decode as JSON at ${short(ctx.commitSha)}, so the ${slice} slice's state the next tick reads says nothing: ${committed.why}`,
+          );
+          continue;
+        }
         const baseRaw = await engine.git.readFileAtRef(ctx.repoRoot, ctx.baseSha, path);
+        const basis = baseRaw === null ? undefined : decode(baseRaw);
+        if (basis !== undefined && !basis.ok) {
+          // The base is trunk, and this commit is the only thing that moves
+          // it: refusing here would wall every plan commit off a file no tick
+          // could repair. So the pair is read as the one a base with no
+          // artifact yet gives — the commit's own state against nothing — and
+          // the half that is not judged is stated on the verdict.
+          unread.push(
+            `${path} does not decode as JSON at ${short(ctx.baseSha)}, so ${slice}'s step is judged at the commit alone: ${basis.why}`,
+          );
+        }
         const state = judgeSliceState(
           slice,
           {
-            parsed: JSON.parse(raw),
+            parsed: committed.value,
             locus: `plan state at ${short(ctx.commitSha)}`,
           },
-          baseRaw === null
+          basis === undefined || !basis.ok
             ? undefined
             : {
-                parsed: JSON.parse(baseRaw),
+                parsed: basis.value,
                 locus: `plan state at ${short(ctx.baseSha)}`,
               },
         );
@@ -1142,9 +1278,11 @@ function sliceStateGate(engine: GateEngine): Gate {
           problems,
         );
       }
+      const within = `${judged.join("; ")}, within ${short(ctx.commitSha)}`;
       return {
         ok: true,
-        message: `${judged.join("; ")}, within ${short(ctx.commitSha)}`,
+        message: unread.length === 0 ? within : `${within}; ${unread.join("; ")}`,
+        ...(unread.length === 0 ? {} : { verdict: BASE_UNREADABLE }),
       };
     },
   };

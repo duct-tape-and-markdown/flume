@@ -295,6 +295,23 @@ const writeQueueOutside = async (
 };
 
 /**
+ * One entry file's bytes **verbatim**, under the name the tag gives it — a
+ * committed conflict marker, a truncated object, a hand edit left half
+ * finished. The one fixture `writeQueue` cannot stand in for: it renders
+ * every entry through `JSON.stringify`, so no queue it writes can carry the
+ * file a gate's own parse is what fails on.
+ */
+const writeRawEntry = (tag: string, raw: string): Promise<void> =>
+  write(`${STATE_ROOT}/plan/pending/${entryFileName(tag)}`, raw);
+
+/** Stage and commit whatever a case left on the tree, un-gated, as the span's base. */
+const commitBase = (message: string): string => {
+  git(repo, ["add", "-A"]);
+  git(repo, ["commit", "-q", "-m", message]);
+  return git(repo, ["rev-parse", "HEAD"]);
+};
+
+/**
  * The context a dispatcher builds for a gate on this repo — `.flume` at the
  * repo root by default, or the root a case names: `segments` under the repo
  * for a nested root, `at` for one that genuinely sits elsewhere on disk. The
@@ -946,6 +963,51 @@ it("a goal-rank verdict under a relocated state root states that it ruled on pla
   expect(refused.details).toContain("THE-WORK");
 });
 
+it("the goal-rank gate reports a base entry file it could not parse instead of throwing", async () => {
+  const gate = goalRankGateOf("plan-derive");
+
+  // A span over a base this gate can read, first: the provenance leg rules on
+  // it, so the arm below is this base's verdict and not the only one the gate
+  // ever reports.
+  await baseQueue([goal("A-GOAL", 1), queueEntry("THE-WORK")]);
+  await writeQueue([
+    goal("A-GOAL", 1),
+    queueEntry("THE-WORK"),
+    queueEntry("MORE-WORK"),
+  ]);
+  const judged = await gate.run(
+    ctxFor(commitAll("plan: derive files work beside the goal"), {
+      phaseName: "plan-derive",
+    }),
+  );
+  expect(judged, judged.details ?? judged.message).toMatchObject({ ok: true });
+  expect(judged.message).toContain("this commit moves none");
+  expect(judged.verdict).toBeUndefined();
+
+  // A merge's conflict marker left in one entry file on trunk. The queue the
+  // base holds parses nowhere, and no tick but the next producer's can move
+  // it.
+  await writeRawEntry("THE-WORK", '<<<<<<< HEAD\n{ "tag": "THE-WORK" }\n');
+  const base = commitBase("plan: a base whose entry file does not parse");
+
+  // The producer's next commit, whose own queue is well formed — the repair,
+  // which is the commit the wall would have reverted.
+  await writeQueue([goal("A-GOAL", 1), queueEntry("THE-WORK")]);
+  const span = commitAll("plan: derive repairs the entry file the base mangled");
+  expect(span.baseSha).toBe(base);
+
+  const verdict = await gate.run(ctxFor(span, { phaseName: "plan-derive" }));
+
+  expect(verdict, verdict.details ?? verdict.message).toMatchObject({ ok: true });
+  // Non-vacuity: the commit's own queue was read and placed, which is the
+  // half this verdict still earns.
+  expect(verdict.message).toContain("2 entries placed, 1 carrying a goal rank");
+  // And the unjudged half is stated, naming the base artifact and its sha.
+  expect(verdict.verdict).toBe("base-unreadable");
+  expect(verdict.message).toContain(entryFileName("THE-WORK"));
+  expect(verdict.message).toContain(short(span.baseSha));
+});
+
 /**
  * Build files no entry, so there is no rank on its commit to place and none
  * it could have moved — the same reasoning the merged-tree pending gate's
@@ -1191,6 +1253,38 @@ it("a new-blocker verdict under a relocated state root is reported skipped, not 
   expect(verdict.skipped).toBe(
     "no edge can be told from a standing one under a relocated state root",
   );
+});
+
+it("the new-blocker gate judges every edge over a base entry file it could not parse", async () => {
+  const gate = newBlockerGateOf("plan-sweep");
+
+  // The standing dangling edge the readable base exempts — the exemption a
+  // sibling case proves live on exactly this queue.
+  await baseQueue([waitsOn("THE-WAITER", "LONG-SHIPPED"), queueEntry("OTHER")]);
+  // One entry file on trunk truncated to bytes no parse reads.
+  await writeRawEntry("OTHER", '{ "tag": "OTHER",\n');
+  const base = commitBase("plan: a base whose entry file does not parse");
+
+  // The commit repairs that file and leaves the standing edge as it was: no
+  // edge of its own, and every edge in the queue judged all the same.
+  await writeQueue([waitsOn("THE-WAITER", "LONG-SHIPPED"), queueEntry("OTHER")]);
+  const span = commitAll("plan: sweep repairs the entry file the base mangled");
+  expect(span.baseSha).toBe(base);
+  expect(span.touchedPaths).toEqual([
+    `${STATE_ROOT}/plan/pending/${entryFileName("OTHER")}`,
+  ]);
+
+  const refused = await gate.run(ctxFor(span, { phaseName: "plan-sweep" }));
+
+  // Judged rather than exempted: a base this read cannot name the edges of
+  // grants no edge its standing.
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain("THE-WAITER");
+  expect(refused.details).toContain("`LONG-SHIPPED`");
+  // And the base file it could not read is named, so the edge reading as new
+  // is traceable to the base rather than to the commit that wrote none.
+  expect(refused.message).toContain(entryFileName("OTHER"));
+  expect(refused.message).toContain(short(span.baseSha));
 });
 
 /**
@@ -2509,6 +2603,47 @@ it("the slice-state gate judges both declared cursors in one commit that moves t
   expect((refused.details ?? "").split("\n")).toHaveLength(1);
   expect(refused.details).toContain(`sweptThrough ${short(stray)}`);
   expect(refused.details).not.toContain("derivedThrough");
+});
+
+it("the slice-state gate reports a base slice state it could not parse instead of throwing", async () => {
+  // A judged pair first, over a base with no artifact at all: the same gate
+  // on the same repo rules green without a verdict, so the one below is this
+  // base's and not the gate's only answer.
+  const first = git(repo, ["rev-parse", "HEAD"]);
+  writeState(first);
+  const stamped = commitAll("plan: stamp the first cursor");
+  const judged = await sliceState().run(
+    ctxFor(stamped, { phaseName: "plan-derive" }),
+  );
+  expect(judged, judged.details ?? judged.message).toMatchObject({ ok: true });
+  expect(judged.verdict).toBeUndefined();
+
+  // A hand edit left on trunk: the artifact is present and says nothing.
+  await write(STATE_PATH, '{ "derivedThrough":\n');
+  commitBase("plan: a base whose derive state does not parse");
+
+  // A commit for the cursor to step over, which carries that base forward,
+  // and the plan commit that stamps across it — the commit the wall reverted.
+  await write("src/widget.ts", `export const widget = "second";\n`);
+  const second = commitAll("build: a commit for the cursor to step over").commitSha;
+  writeState(second);
+  const span = commitAll("plan: stamp a cursor over the base it cannot read");
+  // Vacuity pin: the gate judges only a state file the span carries.
+  expect(span.touchedPaths).toContain(STATE_PATH);
+
+  const verdict = await sliceState().run(
+    ctxFor(span, { phaseName: "plan-derive" }),
+  );
+
+  expect(verdict, verdict.details ?? verdict.message).toMatchObject({ ok: true });
+  // The cursor the commit carries was read and bounded by the tip — the half
+  // that holds without the base.
+  expect(verdict.message).toContain(`derivedThrough ${short(second)}`);
+  // And the half that does not is stated, naming the artifact and its sha.
+  expect(verdict.verdict).toBe("base-unreadable");
+  expect(verdict.message).toContain(
+    `${STATE_PATH} does not decode as JSON at ${short(span.baseSha)}`,
+  );
 });
 
 it("the package's gates precede a consumer's declared gates for the same phase", async () => {
