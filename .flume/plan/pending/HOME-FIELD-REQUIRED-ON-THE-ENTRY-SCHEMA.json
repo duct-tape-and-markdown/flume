@@ -1,17 +1,34 @@
 {
   "tag": "HOME-FIELD-REQUIRED-ON-THE-ENTRY-SCHEMA",
-  "gate": { "kind": "blockedBy", "tags": ["HOME-FIELD-ACCEPTED-ON-THE-ENTRY-SCHEMA"] },
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
+    "new": [],
     "edit": [
-      { "path": "harness/entryExtension.ts", "description": "`home` moves from optional to required" },
-      { "path": "tests/harnessEntryExtension.test.ts", "description": "the refusal arm" }
-    ]
+      {
+        "path": "harness/entryExtension.ts",
+        "description": "`home` moves from optional to required"
+      },
+      {
+        "path": "tests/harnessEntryExtension.test.ts",
+        "description": "the refusal arm"
+      }
+    ],
+    "retire": []
   },
   "summary": "require `home` on every entry — ship 2 of the section's two-ship rule, once the standing queue carries the field",
-  "per": { "path": "spec/harness.md", "section": "The entry extension" },
+  "per": {
+    "path": "spec/harness.md",
+    "section": "The entry extension"
+  },
   "acceptance": "an entry with no `home` is refused by the queue's schema, naming the field",
   "tests": [
     "an entry with no home is refused by the queue's schema"
   ],
+  "pins": [],
+  "laneTests": [],
   "notes": "Ship 2 of 2. The derive tick that promotes this writes `home` onto every standing entry from that entry's own ruling in the same commit (or opens the question a silent ruling calls for); a queue missing one reverts this on the pending gate and every retry meets the same queue."
 }
