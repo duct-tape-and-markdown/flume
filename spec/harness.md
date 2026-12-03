@@ -534,7 +534,7 @@ declaration already resolves.
 
 | Field | What it decides |
 | --- | --- |
-| `specLocus` | Where a `per` cite may point: a list of path globs (this repo: `spec/**`, `.claude/rules/**`). The `per` gate resolves against it and the sweep's posture pages. |
+| `specLocus` | Where a `per` cite may point: a list of path globs. The `per` gate resolves against it and the sweep's posture pages. |
 | `fence` | Build's `writablePaths`, and per plan slice the paths that slice may write beyond the package's own plan artifacts. Build's fence may name the declaration file itself, so a change to the declaration's schema lands with the consumer's own edit in one commit. Build may change the environment the declaration states, never the rails it is judged by: the package refuses a build commit that changes the fence, the gates, or the agents a phase runs under, and such a change is a human's to land. |
 | `channelPaths` | Build's `entryChannelPaths`. Optional. |
 | `scopeWritesToEntry` | Off by default. The package documents both arguments and takes no side. |
