@@ -2076,13 +2076,20 @@ describe("the script runner", () => {
     // about are the judge's base-red leg's — none — so the per-name
     // reconciliation has no answer set to bound (`harness/judge.ts`).
     const bare = await mkTempDir("flume-script-runner-bare-");
+    // The one path in this file that nothing in the fixture printed: the
+    // cause here is node's own `ENOENT` text, which spells the path it was
+    // handed in the host's separator, so the expectation is built with
+    // `join` rather than written as a posix literal (`spec/cli.md`, *win32
+    // is a supported host*). Every other `checks/widget.checks` here came
+    // off a validator's own stdout and is host-neutral.
+    const nodeSpelled = join("checks", "widget.checks");
     try {
       // The premise, off the same command the runner drives: over no name at
       // all it exits non-zero having printed nothing a reader can read.
       const premise = await captureRun(process.execPath, args, bare);
       expect(premise.status).not.toBe(0);
       expect(premise.stdout).toBe("");
-      expect(premise.stderr).toContain("checks/widget.checks");
+      expect(premise.stderr).toContain(nodeSpelled);
 
       const refusal = await runner.run([], bare).then(
         () => undefined,
@@ -2098,7 +2105,7 @@ describe("the script runner", () => {
       // wrote, and the tree it ran in goes with the gate that drove it.
       expect(refusal!.message).toContain("Last stdout:");
       expect(refusal!.message).toContain("Last stderr:");
-      expect(refusal!.message).toContain("checks/widget.checks");
+      expect(refusal!.message).toContain(nodeSpelled);
     } finally {
       await rm(bare, { recursive: true, force: true });
     }
