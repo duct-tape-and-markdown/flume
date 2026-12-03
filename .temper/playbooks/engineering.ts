@@ -18,6 +18,30 @@ export const vitest = tool({ package: "vitest", bin: "vitest" });
 /** flume itself, whose build judge holds an invariant no suite pin can: a test red at the base. */
 export const flume = tool({ file: "src/cli.ts", name: "flume" });
 
+// The citation pins: standards beneath `narration`, each held by the suite file that
+// resolves one class of reference the ladder's carve-outs name, so a deleted symbol, page or
+// heading cannot leave its citations standing.
+const pin_commentCitations = invariantOf({
+  key: "comment-citations",
+  title: "A comment's citation resolves",
+  rule: "A citation a comment in `src/`, `harness/` or `tests/` makes — a backticked identifier, a repo-relative path, a page name — names something that exists.",
+  tell: "`commentCitations.test.ts` fails, naming the citation and its site.",
+  held: { check: vitest, in: input(import.meta.url, "../../tests/commentCitations.test.ts"), says: "the `commentCitations.test.ts` pin." },
+});
+const pin_docComments = invariantOf({
+  key: "doc-comments",
+  title: "A shipped doc comment says what the engine holds",
+  rule: "A doc comment the package's declarations ship names no one chain's vocabulary, restates no default the program holds, and names only surface the package has.",
+  tell: "`docComments.test.ts` fails, naming the doc comment and what it carries.",
+  held: { check: vitest, in: input(import.meta.url, "../../tests/docComments.test.ts"), says: "the `docComments.test.ts` pin." },
+});
+const pin_pageAnchors = invariantOf({
+  key: "page-anchors",
+  title: "A page's citation resolves",
+  rule: "A link's `#fragment`, a `§ N` on a `docs/` page, and a section cite or backticked identifier on an interface page resolve against the page or surface they name.",
+  tell: "`pageAnchors.test.ts` fails, naming the citation and its site.",
+  held: { check: vitest, in: input(import.meta.url, "../../tests/pageAnchors.test.ts"), says: "the `pageAnchors.test.ts` pin." },
+});
 const inv_narration = invariantOf({
   key: "narration",
   title: "Narration is the ladder's bottom rung",
@@ -26,7 +50,7 @@ const inv_narration = invariantOf({
 being no defence at all; leaving it there when a rung above is available is
 a choice to keep it fragile.`,
   tell: "prose asserting what a type, pin or gate already holds; a directive restated in a prompt and a rule; an expiry with no actor named to retire it.",
-  held: { check: vitest, in: input(import.meta.url, "../../tests/commentCitations.test.ts"), says: "the citation pins (`commentCitations`, `docComments`, `pageAnchors`) for the reference classes the suite resolves; the sweep's read for the rest." },
+  held: { standards: [pin_commentCitations, pin_docComments, pin_pageAnchors], review: "the sweep's read for the rest." },
 });
 const inv_derivedState = invariantOf({
   key: "derived-state",

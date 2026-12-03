@@ -249,8 +249,8 @@ emit_hash = "79a4b20579a1419eea6230acfac2b0251b4e41dd7d4bbbffa8fc6ace0df5b43b"
 name = "narration"
 host = "skill:engineering"
 source_path = ".claude/skills/engineering/narration.md"
-source_hash = "3e3aa2a071656cbd5a5f3dd1ffc41dcafce2835d0fbfe48b0ee71f6e9c4193bb"
-emit_hash = "3e3aa2a071656cbd5a5f3dd1ffc41dcafce2835d0fbfe48b0ee71f6e9c4193bb"
+source_hash = "a99f7ec8fe9afa1d44173b6c092c2dea468b34b80ced46e0c6f7a934739f53fb"
+emit_hash = "a99f7ec8fe9afa1d44173b6c092c2dea468b34b80ced46e0c6f7a934739f53fb"
 
 [[supporting-doc]]
 name = "no-prettier-config"
@@ -3532,14 +3532,41 @@ rendered_chars = 4376
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/narration"
 kind = "invariant"
+key = "comment-citations"
+leaves = { check = "root/tool/vitest", held = "check", holder = "the `commentCitations.test.ts` pin.", level = "2", rule = "A citation a comment in `src/`, `harness/` or `tests/` makes — a backticked identifier, a repo-relative path, a page name — names something that exists.", serves = ["root/requirement/engineering-posture"], tell = "`commentCitations.test.ts` fails, naming the citation and its site.", title = "A comment's citation resolves" }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 314
+
+[[declaration.nested_member]]
+host = "skill:engineering/supporting-doc/narration"
+kind = "invariant"
+key = "doc-comments"
+leaves = { check = "root/tool/vitest", held = "check", holder = "the `docComments.test.ts` pin.", level = "2", rule = "A doc comment the package's declarations ship names no one chain's vocabulary, restates no default the program holds, and names only surface the package has.", serves = ["root/requirement/engineering-posture"], tell = "`docComments.test.ts` fails, naming the doc comment and what it carries.", title = "A shipped doc comment says what the engine holds" }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 338
+
+[[declaration.nested_member]]
+host = "skill:engineering/supporting-doc/narration"
+kind = "invariant"
 key = "narration"
-leaves = { check = "root/tool/vitest", held = "check", holder = "the citation pins (`commentCitations`, `docComments`, `pageAnchors`) for the reference classes the suite resolves; the sweep's read for the rest.", level = "1", rule = "Every check lives at the most deterministic layer that can express it — a **type**, then a **test or pin**, then a **gate**, and only at the bottom, **prose** (a doc comment, a rule, a prompt paragraph, a PROTOCOL line).", serves = ["root/requirement/engineering-posture"], tell = "prose asserting what a type, pin or gate already holds; a directive restated in a prompt and a rule; an expiry with no actor named to retire it.", title = "Narration is the ladder's bottom rung", why = """
+leaves = { held = "standards", level = "1", remainder = "the sweep's read for the rest.", rule = "Every check lives at the most deterministic layer that can express it — a **type**, then a **test or pin**, then a **gate**, and only at the bottom, **prose** (a doc comment, a rule, a prompt paragraph, a PROTOCOL line).", serves = ["root/requirement/engineering-posture"], tell = "prose asserting what a type, pin or gate already holds; a directive restated in a prompt and a rule; an expiry with no actor named to retire it.", through = ["skill:engineering/supporting-doc/narration/invariant/comment-citations", "skill:engineering/supporting-doc/narration/invariant/doc-comments", "skill:engineering/supporting-doc/narration/invariant/page-anchors"], title = "Narration is the ladder's bottom rung", why = """
 A defence that lives only in prose is one forgetful tick from
 being no defence at all; leaving it there when a rung above is available is
 a choice to keep it fragile.""" }
-placed_edges = []
+placed_edges = ["through"]
 rendered_lines = 9
-rendered_chars = 744
+rendered_chars = 657
+
+[[declaration.nested_member]]
+host = "skill:engineering/supporting-doc/narration"
+kind = "invariant"
+key = "page-anchors"
+leaves = { check = "root/tool/vitest", held = "check", holder = "the `pageAnchors.test.ts` pin.", level = "2", rule = "A link's `#fragment`, a `§ N` on a `docs/` page, and a section cite or backticked identifier on an interface page resolve against the page or surface they name.", serves = ["root/requirement/engineering-posture"], tell = "`pageAnchors.test.ts` fails, naming the citation and its site.", title = "A page's citation resolves" }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 309
 
 [[declaration.nested_member]]
 host = "skill:engineering/supporting-doc/non-vacuous"
@@ -5461,6 +5488,16 @@ source_path = "tests/commentCitations.test.ts"
 import_hash = "d68a5167213bd7933a8f055f74e9bd9c5711f9322e80cad5553d58fbe07256f0"
 
 [[declaration.input]]
+member = "skill:engineering/supporting-doc/narration"
+source_path = "tests/docComments.test.ts"
+import_hash = "796203b8da2d74658b92295ebb9f78da4cc1f7690f8881e31ad8662acad5d506"
+
+[[declaration.input]]
+member = "skill:engineering/supporting-doc/narration"
+source_path = "tests/pageAnchors.test.ts"
+import_hash = "c8cddf144e830f22d738ebb9f8e15aaf1c5f541c4a65bcb94788b611dec978d1"
+
+[[declaration.input]]
 member = "skill:engineering/supporting-doc/fix-ships-its-test"
 source_path = "harness/judge.ts"
 import_hash = "452bc66f95d88b9f33a44f0e405a044d800daeccb3a3e95070e7205cec9c7396"
@@ -5498,7 +5535,7 @@ import_hash = "57bf8ec372c67875dc45c256b15a5e8a00fa8a240f285c7038bc1eb773a222cd"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/engineering.ts"
-import_hash = "98289ad716bc6d08c1f7ce9704bc2e38b522c8f151aa63126c20ae137f776591"
+import_hash = "6b63013dcc19de4b519241509616d7ccbe57201bab287cc695414a37091f6a71"
 
 [[declaration.module]]
 member = "root"
