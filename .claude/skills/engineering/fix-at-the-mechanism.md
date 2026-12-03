@@ -8,7 +8,9 @@ A special case layered on shared infrastructure — a tool name hardcoded
 inside a generic helper, a branch on one caller threaded through shared
 code — is the signature of a change pitched too shallow.
 
-**Tell:** a branch on one tool name, caller or path inside code generic over its type. **Held by:** the sweep's read.
+**Tell:** a branch on one tool name, caller or path inside code generic over its type.
+
+**Held by:** the sweep's read.
 
 - A branch on a *specific instance* inside code that is otherwise generic
   over its type is residue fileable against this section.

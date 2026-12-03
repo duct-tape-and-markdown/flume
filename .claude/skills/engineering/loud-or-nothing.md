@@ -7,7 +7,9 @@ No path silently degrades, reconciles, or **proceeds over an unresolved input**.
 A degraded input produces a confident wrong answer, which costs more
 than the failure it was avoiding.
 
-**Tell:** a placeholder for content that failed to resolve that nothing downstream refuses; a degraded path with no cited bound. **Held by:** the sweep's read.
+**Tell:** a placeholder for content that failed to resolve that nothing downstream refuses; a degraded path with no cited bound.
+
+**Held by:** the sweep's read.
 
 A failure the harness can detect is an error at the point of
 detection, not a marker downstream consumers must remember to inspect.

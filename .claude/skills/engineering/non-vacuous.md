@@ -7,7 +7,9 @@ A **vacuity pin rides every judge test**: assert the judged set was populated â€
 A judge whose input set collapses to zero keeps passing. Green over nothing
 is the failure mode that hides longest.
 
-**Tell:** a judge test with no `n > 0` assertion before its verdict; a test title its body does not assert. **Held by:** the sweep's read; vacuity pins where a judge test carries one.
+**Tell:** a judge test with no `n > 0` assertion before its verdict; a test title its body does not assert.
+
+**Held by:** the sweep's read; vacuity pins where a judge test carries one.
 
 - A test that passes over zero of its subject is not a
   test, and is residue fileable against this section.

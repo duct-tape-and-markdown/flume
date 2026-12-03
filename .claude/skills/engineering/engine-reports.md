@@ -7,7 +7,9 @@ Any value the engine computes or decodes that changes what it does next — a se
 A rebuilt copy reads as mechanism, so nothing re-litigates it, and it
 fails silently the moment the engine changes shape.
 
-**Tell:** a chain re-parsing, copying or inferring a fact the engine holds; dispatch state on no reporting surface. **Held by:** the sweep's consumer-restatement lens (`posture-sweep.md`).
+**Tell:** a chain re-parsing, copying or inferring a fact the engine holds; dispatch state on no reporting surface.
+
+**Held by:** the sweep's consumer-restatement lens (`posture-sweep.md`).
 
 The bar above does not stop at the package boundary. What the engine keeps only in
 memory, a chain cannot read and will rebuild.

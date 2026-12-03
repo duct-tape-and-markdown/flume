@@ -8,7 +8,9 @@ These files are re-injected verbatim into every tick, so a restated
 fact is both a per-tick token tax and a second thing that can go stale
 against the source it paraphrases.
 
-**Tell:** two fields updated together; a tick-written file listing what another on-disk artifact already holds; a sync step. **Held by:** the sweep's read.
+**Tell:** two fields updated together; a tick-written file listing what another on-disk artifact already holds; a sync step.
+
+**Held by:** the sweep's read.
 
 Two copies of one
 truth is a bug class no compiler checks, and the copy always wins the

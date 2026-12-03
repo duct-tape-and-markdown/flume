@@ -7,7 +7,9 @@ An entry in `src/index.ts`, or any widened visibility, needs a caller outside it
 Public surface with no consumer is residue: an export born as scaffolding
 outlives its scaffold and becomes API someone must excavate later.
 
-**Tell:** an `src/` or `harness/` export nothing outside its module reaches. **Held by:** `exportConsumers.test.ts` over the `exports` map; LSP references beyond it.
+**Tell:** an `src/` or `harness/` export nothing outside its module reaches.
+
+**Held by:** `exportConsumers.test.ts` over the `exports` map; LSP references beyond it.
 
 - Over the package's exports the verdict is mechanical: the suite resolves
   every `src/` and `harness/` export against the `exports` map and

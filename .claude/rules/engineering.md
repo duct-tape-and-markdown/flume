@@ -22,4 +22,4 @@ skill, and a `per` cites that topic.
 - **A module is one job.** A module holds one job, named by its file and stated by its header.
 - **An export earns its consumer.** An entry in `src/index.ts`, or any widened visibility, needs a caller outside its own module (a test counts) **or** its place in the package's public surface as declared API.
 
-For a procedure in this area, use the `engineering` skill: it routes to one topic per procedure.
+For a standard in this area, use the `engineering` skill: it routes to one topic per standard.
