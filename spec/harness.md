@@ -102,11 +102,13 @@ the package's.
   domain put their modules in it. A range that changes a posture phrase puts the
   whole domain in it, because a changed phrase has been applied to nothing yet,
   and the window carries the sentences each touched page changed. A phrase is
-  compared as a sentence: the page's text with every run of whitespace, line
-  breaks and blank lines included, folded to one space, then cut after each
-  sentence's closing punctuation. A re-render that only reflows a page — a
-  wrap moved, a paragraph split, a list re-indented — changes no phrase, and a
-  sentence whose words changed does. A sentence moved word for word from one
+  compared as a sentence: the page is cut at every blank line, each piece has
+  its runs of whitespace, line breaks included, folded to one space, and is
+  then cut after each sentence's closing punctuation — so a heading, which
+  carries none, stands as a phrase of its own rather than joining the
+  sentence after it. A re-render that only reflows a page — a wrap moved, a
+  paragraph split between two sentences, a list re-indented — changes no
+  phrase, and a sentence whose words changed does. A sentence moved word for word from one
   declared posture page to another changes no phrase, so a range whose posture
   edits are only reflows and such moves arms nothing; a sentence arriving from,
   or leaving to, a page outside the declared set is a change.
