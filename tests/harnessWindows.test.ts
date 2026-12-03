@@ -57,6 +57,7 @@ import { entryExtension } from "../harness/entryExtension.ts";
 import { readPlanState } from "../harness/planState.ts";
 import { checkoutRecords, listRecords } from "../harness/records.ts";
 import { entryDeclaredKey } from "../src/entryKey.ts";
+import { isAncestor } from "../src/git.ts";
 import type { EntryRefusalContext, TickResult } from "../src/Phase.ts";
 import {
   composePendingEntry,
@@ -98,6 +99,20 @@ afterEach(() => {
 function git(...args: string[]): string {
   return gitOutSync(repo, args);
 }
+
+/**
+ * Whether a cursor at `cursor` may be stamped at `advance` — the engine's own
+ * ancestor probe, which is the one the slice-state gate asks of every
+ * declared cursor (`engine.git.isAncestor`, `harness/gates.ts`;
+ * `spec/harness.md`, *The gates the discipline needs*).
+ *
+ * The real reader rather than a rule restated here: a case about an advance
+ * the gate accepts is judged by the check that accepts it
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*).
+ */
+const stepsForward = (cursor: string, advance: string): Promise<boolean> =>
+  isAncestor(repo, cursor, advance);
 
 /** Write `files` into the repo and commit them, returning the new sha. */
 function commit(files: Record<string, string>, subject: string): string {
@@ -1877,6 +1892,108 @@ it("a rendered window names the sha its cursor may advance to and defers the com
 });
 
 /**
+ * The same `may advance to` line over a window whose locus commit came in on
+ * a branch that forked **behind** the cursor. That commit is in the window
+ * and is no step forward from it: the slice-state gate judges every declared
+ * cursor as a descendant of the value the tick read (`spec/harness.md`, *The
+ * gates the discipline needs*), so a window naming it reverts the tick that
+ * obeyed it — the same window, the same revert, every tick, with the slice's
+ * whole output lost on each one.
+ *
+ * The merge is the commit on the cursor's own line that carries the work, so
+ * it is the sha the window names. Both legs are asked of the engine's own
+ * probe ({@link stepsForward}), so the case is judged by the check that
+ * refused.
+ */
+it("a derive window whose locus commit came in on a merged side branch names an advance on the cursor's own line", async () => {
+  commit({ "spec/loop.md": "# Loop\n" }, "spec: the loop");
+
+  git("checkout", "-q", "-b", "side");
+  const side = commit({ "spec/loop.md": body("side", 4) }, "spec: on the side");
+
+  git("checkout", "-q", "main");
+  const cursor = commit({ "src/a.ts": "export const a = 1;\n" }, "build: a");
+  writeState();
+  git("merge", "--no-ff", "-q", "-m", "merge: the side branch", "side");
+  const merge = git("rev-parse", "HEAD").trim();
+
+  const rendered = windows()["plan-derive"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SPEC_WINDOW;
+
+  // Vacuity: the locus commit this window renders really is off the cursor's
+  // own line — a fixture whose spec change descended from the cursor would be
+  // the linear case above wearing a merge — and the window really did render
+  // it, so there is work for the advance to be naming.
+  expect(await stepsForward(cursor, side)).toBe(false);
+  expect(addedLines(rendered)).toEqual(
+    Array.from({ length: 4 }, (_, i) => `+side line ${i}`),
+  );
+
+  // The sha the window names is the merge that carried that commit onto the
+  // line, and the gate's own check accepts it.
+  expect(advanceNamed(rendered)).toEqual([merge]);
+  expect(await stepsForward(cursor, merge)).toBe(true);
+});
+
+/**
+ * The window one step further out: a cursor the tip's own history has
+ * abandoned. It resolves to a commit, so the unresolved-cursor leg beside it
+ * says nothing, and no commit the tip reaches descends from it — so no sha in
+ * the window is a step forward and there is nothing to name. Named off the
+ * rendered commits, the window pointed at one anyway, and the tick that
+ * obeyed it was reverted (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+it("a derive window whose cursor is on no line the tip reaches refuses rather than naming an advance", async () => {
+  const base = commit({ "spec/loop.md": "# Loop\n" }, "spec: the loop");
+
+  git("checkout", "-q", "-b", "abandoned");
+  const orphan = commit(
+    { "spec/loop.md": body("orphan", 4) },
+    "spec: on a branch the tip abandoned",
+  );
+
+  git("checkout", "-q", "main");
+  const tip = commit({ "spec/loop.md": body("trunk", 4) }, "spec: on the trunk");
+  writeState({ derivedThrough: orphan });
+
+  const ctx = { cwd: repo, flumeDir: stateRoot() };
+  const window = windows()["plan-derive"].args(ctx).SPEC_WINDOW!;
+
+  // Vacuity: the cursor is a commit this tree holds, so what refuses below is
+  // the line and not the cursor that names nothing; and nothing the tip
+  // reaches descends from it, so no advance exists to be withheld.
+  expect(git("rev-parse", "--verify", "-q", `${orphan}^{commit}`).trim()).toBe(
+    orphan,
+  );
+  expect(await stepsForward(orphan, tip)).toBe(false);
+
+  expect({
+    refused: window.startsWith(REFUSAL_LEAD),
+    said: window.includes("no commit this tick's tip reaches descends from"),
+    stoodDown: window.includes("Process nothing and advance no cursor"),
+    advance: advanceNamed(window),
+    // Nothing of the locus past the refusal: a diff rendered beside it is
+    // material the tick cannot move its cursor through.
+    diffed: addedLines(window),
+  }).toEqual({
+    refused: true,
+    said: true,
+    stoodDown: true,
+    advance: undefined,
+    diffed: [],
+  });
+
+  // The control: the one fact flipped — the same tree and the same window,
+  // with the cursor on a line the tip reaches.
+  writeState({ derivedThrough: base });
+  const onLine = windows()["plan-derive"].args(ctx).SPEC_WINDOW;
+  expect(advanceNamed(onLine)).toEqual([tip]);
+  expect(await stepsForward(base, tip)).toBe(true);
+});
+
+/**
  * A filename may not contain `*` on win32, so this fixture cannot exist
  * there. The title is the queue entry's own `pins[]` line, matched on the
  * full name.
@@ -2417,6 +2534,23 @@ const backtickedNames = (rendered: string | undefined): string[] =>
   renderedLines(rendered).flatMap((line) =>
     [...line.matchAll(/`([^`]+)`/g)].map((hit) => hit[1]!),
   );
+
+/**
+ * Every sha the line naming a cursor's advance carries, cut out of that line
+ * — `undefined` where the render has no such line, which is a window that
+ * named no advance at all.
+ *
+ * The line's own total, so a case about which sha a window named is not
+ * answered by one the listing above it also spells
+ * (`.claude/rules/posture-sweep.md`, *A negative assertion over a whole
+ * rendered artifact*).
+ */
+const advanceNamed = (rendered: string | undefined): string[] | undefined => {
+  const named = renderedLines(rendered).find((line) =>
+    line.includes("may advance to"),
+  );
+  return named === undefined ? undefined : shasNamed(named);
+};
 
 /** The commits a window deferred past this tick's budget, cut out of its block. */
 const deferredCommits = (rendered: string | undefined): string[] =>

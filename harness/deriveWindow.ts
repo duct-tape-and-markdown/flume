@@ -19,7 +19,7 @@
  * `cursorWindow.ts`'s, shared with the sweep.
  */
 
-import { cursorWindow } from "./cursorWindow.js";
+import { cursorWindow, offLineCursorRefusal } from "./cursorWindow.js";
 import { diffPrefix, touchedPast, touches } from "./gitRange.js";
 import { readCursorBounded } from "./planState.js";
 import {
@@ -84,6 +84,17 @@ export function deriveWindow(
  * that fits the budget is rendered in full, the sha its cursor may advance to
  * is named, and the commits past the budget are listed so the next tick picks
  * them up — a window larger than one tick is progress, not a wall.
+ *
+ * **The sha named is one the cursor may stand at.** A locus commit a merge
+ * brought in from a branch that forked behind the cursor is in this window
+ * and is no step forward from it, so the advance is the commit on the
+ * cursor's own line that carries the prefix rather than the last commit
+ * rendered (`diffPrefix`, `gitRange.ts`). Named off the rendered commits
+ * alone, every derive tick over such a window stamped a sha the gate over
+ * every declared cursor refuses, and the slice lost its whole output on each
+ * one (`spec/harness.md`, *The gates the discipline needs*). Where the cursor
+ * is on no line the tip reaches there is no such sha, and the window refuses
+ * rather than naming one.
  */
 function renderSpecWindow(
   ctx: WindowContext,
@@ -109,7 +120,16 @@ function renderSpecWindow(
       return lines.join("\n");
     }
 
-    const prefix = diffPrefix(ctx.cwd, inLocus, locus, budgetOf(options));
+    const prefix = diffPrefix(
+      ctx.cwd,
+      cursor,
+      inLocus,
+      locus,
+      budgetOf(options),
+    );
+    if (prefix.advance === undefined) {
+      return offLineCursorRefusal("derivedThrough", cursor, ctx.flumeDir);
+    }
     lines.push(...prefix.rendered, "");
     lines.push(
       `=== rendered ${prefix.count} commit(s) in full; \`derivedThrough\` ` +

@@ -1,6 +1,7 @@
 /**
  * Every read a plan slice's window makes of the tree: the commits past a
- * cursor with the paths each touched, the diffs inside that range, the lines
+ * cursor with the paths each touched, the diffs inside that range, the
+ * commits of that range the cursor's own line to the tip carries, the lines
  * the range deleted, the sentences it reworded on a page, and the corpus
  * listing a window with no cursor yet opens over — all under one pathspec
  * dialect.
@@ -283,17 +284,145 @@ function diffOf(cwd: string, commit: RangeCommit, globs: string[]): string {
 }
 
 /**
+ * The commits on `cursor`'s own line to the tip, in topological order with
+ * each parent ahead of its children: every commit the tip reaches that
+ * descends from `cursor`, and so exactly the shas a cursor standing at
+ * `cursor` may step forward to — a descendant of the value the tick read and
+ * an ancestor of the commit it lands (`spec/harness.md`, *The gates the
+ * discipline needs*).
+ *
+ * **git states the line; nothing here reconstructs it.** `--ancestry-path` is
+ * git's own answer to which commits of a range lie on a path from the
+ * excluded end to the included one, so a commit a merge brought in from a
+ * branch that forked behind the cursor is absent from this list rather than
+ * walked out of it here (`.claude/rules/engine-boundary.md`, *Told, not
+ * inferred*). The line is not a chain in general — two branches that forked
+ * past the cursor and merged separately both lie on it — which is why
+ * {@link foldedOntoLine} pairs by reachability rather than by position.
+ *
+ * Empty exactly where the tip reaches nothing descending from the cursor: a
+ * cursor on a line the tip abandoned, past which no sha is a step forward at
+ * all.
+ */
+function cursorLine(cwd: string, cursor: string): string[] {
+  return git(cwd, [
+    "rev-list",
+    "--ancestry-path",
+    "--topo-order",
+    "--reverse",
+    `${cursor}..HEAD`,
+  ])
+    .split("\n")
+    .filter((sha) => sha.length > 0);
+}
+
+/**
+ * Every commit in `cursor..HEAD` under the parents git states for it — the
+ * range's own graph, read in one call so the reachability below costs no
+ * spawn per commit.
+ *
+ * A parent outside the range is printed by git all the same and absent as a
+ * key here, which is what bounds the walk: the cursor and everything behind
+ * it is not this range's to carry.
+ */
+function rangeParents(
+  cwd: string,
+  cursor: string,
+): Map<string, readonly string[]> {
+  const parents = new Map<string, readonly string[]>();
+  for (const line of git(cwd, [
+    "rev-list",
+    "--parents",
+    `${cursor}..HEAD`,
+  ]).split("\n")) {
+    const [sha = "", ...above] = line.split(" ");
+    if (sha.length === 0) continue;
+    parents.set(sha, above);
+  }
+  return parents;
+}
+
+/**
+ * Each commit on the cursor's line, in that line's own order, with the
+ * commits of `commits` it is the first on the line to carry — a stop, and the
+ * work a cursor stamped there would have stepped over.
+ *
+ * **A commit off the line folds onto the one that carries it.** A locus
+ * commit a merge brought in from a branch that forked behind the cursor is no
+ * step forward itself: a cursor stamped at it is neither a descendant of the
+ * value the tick read nor on any path to the tip, and the gate over every
+ * declared cursor refuses it (`spec/harness.md`, *The gates the discipline
+ * needs*). The merge that brought it in is on the line and reaches it, so it
+ * is the sha that names that work done.
+ *
+ * **Carried once, by the first stop that reaches it.** One walk over the
+ * range's own graph per stop, sharing the set of commits already carried:
+ * reaching one prunes its ancestors too, since an earlier stop that carried
+ * it carried everything behind it. So the stops partition the range, and that
+ * is what makes a prefix of them safe to stamp — a commit in a later stop's
+ * group is reachable from no earlier stop, or it would have been carried
+ * there, so a cursor at an earlier stop has stepped over nothing in it
+ * ({@link diffPrefix}). Position would not do: the line is a DAG, and a
+ * commit can sit behind a stop that is listed after the one it folds to.
+ *
+ * The groups read in `commits`' own order, so a stop that carries several
+ * renders them oldest-first as the range listed them rather than in the
+ * order a graph walk happened to reach them.
+ */
+function foldedOntoLine(
+  cwd: string,
+  cursor: string,
+  commits: readonly RangeCommit[],
+): { stop: string; group: RangeCommit[] }[] {
+  const line = cursorLine(cwd, cursor);
+  if (line.length === 0) return [];
+  const parents = rangeParents(cwd, cursor);
+  const carried = new Set<string>();
+  return line.map((stop) => {
+    const reached = new Set<string>();
+    const walk: string[] = [stop];
+    for (let sha = walk.pop(); sha !== undefined; sha = walk.pop()) {
+      const above = parents.get(sha);
+      if (above === undefined || carried.has(sha)) continue;
+      carried.add(sha);
+      reached.add(sha);
+      walk.push(...above);
+    }
+    return {
+      stop,
+      group: commits.filter((commit) => reached.has(commit.sha)),
+    };
+  });
+}
+
+/**
  * The oldest-first prefix of `commits` whose diffs fit `budget` lines, the
  * sha the cursor may advance to, and the commits deferred past it.
  *
  * **The window is rendered whole, or an oldest-first prefix of it.** A
  * truncated preview is the shape this replaces: too big to be a pointer, too
- * small to be the material. The first commit therefore renders whatever its
+ * small to be the material. The first group therefore renders whatever its
  * size — a diff larger than the whole budget would otherwise defer itself
  * forever, and a window that can never advance is a loop, not a bound.
+ *
+ * **The cut falls at a stop on the cursor's line, never between the commits
+ * one stop carries.** The advance is a sha a cursor may stand at
+ * ({@link foldedOntoLine}), so the unit the budget defers is the group a stop
+ * carries rather than the single commit: deferring half of one would leave
+ * the rendered half behind an advance that is also the deferred half's, which
+ * is the cursor stepping over work nobody read. A linear range gives every
+ * stop one commit, which is the per-commit cut unchanged.
+ *
+ * `advance` is the last stop whose group was rendered — never one whose group
+ * was empty, so the sha named is one a locus commit this tick read is
+ * reachable from and the cursor moves exactly through the work that was done
+ * (`harness/prompts.ts`). It is `undefined` only where the cursor is on no
+ * line the tip reaches, which is no advance at all and the window's to refuse
+ * (`deriveWindow.ts`).
  */
 export function diffPrefix(
   cwd: string,
+  cursor: string,
   commits: readonly RangeCommit[],
   globs: string[],
   budget: number,
@@ -310,22 +439,22 @@ export function diffPrefix(
   let advance: string | undefined;
   let stopped = false;
 
-  for (const commit of commits) {
+  for (const { stop, group } of foldedOntoLine(cwd, cursor, commits)) {
     if (stopped) {
-      deferred.push(commit);
+      deferred.push(...group);
       continue;
     }
-    const diff = diffOf(cwd, commit, globs).trimEnd();
-    const height = diff.split("\n").length;
+    const diffs = group.map((commit) => diffOf(cwd, commit, globs).trimEnd());
+    const height = diffs.reduce((n, diff) => n + diff.split("\n").length, 0);
     if (count > 0 && used + height > budget) {
       stopped = true;
-      deferred.push(commit);
+      deferred.push(...group);
       continue;
     }
-    rendered.push(diff, "");
+    for (const diff of diffs) rendered.push(diff, "");
     used += height;
-    count += 1;
-    advance = commit.sha;
+    count += group.length;
+    if (group.length > 0) advance = stop;
   }
   return { rendered, deferred, count, advance };
 }

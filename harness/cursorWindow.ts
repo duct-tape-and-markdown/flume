@@ -158,6 +158,39 @@ export const unresolvedCursorRefusal = (
   );
 
 /**
+ * The refusal a cursor the tip's own history has abandoned renders: it
+ * resolves to a commit, and no commit the tip reaches descends from it, so
+ * nothing in the window past it is a sha the cursor could step forward to.
+ *
+ * Every declared cursor is judged as a step — a descendant of the value the
+ * tick read and an ancestor of the commit that lands it (`spec/harness.md`,
+ * *The gates the discipline needs*) — so a window that named any advance over
+ * this cursor would be naming one the gate reverts the tick for taking, every
+ * tick, with the slice's whole output lost each time. The tick is told what
+ * the cursor is instead, and the repair is the same hand the unresolved
+ * cursor above asks for.
+ *
+ * Rendered by the window that would have named the advance
+ * ({@link cursorWindow}'s callers), rather than by the walk here: whether a
+ * line with no commit on it costs a slice anything is the slice's own — a
+ * window whose material is the delta between two trees reads the same delta
+ * either way — and this module names no advance.
+ */
+export const offLineCursorRefusal = (
+  field: CursorField,
+  cursor: string,
+  flumeDir: string,
+): string =>
+  refusal(
+    `\`${field}\` is \`${cursor}\`, which resolves here but which no commit ` +
+      `this tick's tip reaches descends from, so no sha in this window is a ` +
+      `step forward from it`,
+    `repair \`${field}\` in ${stateFileFor(field, flumeDir)} to a commit on ` +
+      `the tip's own history and say in the commit body what it was and what ` +
+      `you set it to.`,
+  );
+
+/**
  * The bound `answeredPast`'s fail-open already promises (`gitRange.ts`, which
  * is where that promise is stated and where both slices' liveness legs take
  * it): every way a render reads the tree — the bootstrap listing, the range
