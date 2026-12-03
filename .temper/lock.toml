@@ -3,8 +3,8 @@ engine = "0.0.33"
 [[memory]]
 name = "CLAUDE"
 source_path = "CLAUDE.md"
-source_hash = "e4bc153a6e0d0568e91361f58143321a85e4968eb55d69e2a44239acd1f8d60a"
-emit_hash = "e4bc153a6e0d0568e91361f58143321a85e4968eb55d69e2a44239acd1f8d60a"
+source_hash = "31717b3e86379079713a4de2c27a5edf222ca16cbdea2576011f77ff5f1140fd"
+emit_hash = "31717b3e86379079713a4de2c27a5edf222ca16cbdea2576011f77ff5f1140fd"
 
 [[rule]]
 name = "code-navigation"
@@ -1014,6 +1014,15 @@ rendered_chars = 53
 [[declaration.nested_member]]
 host = "memory:CLAUDE"
 kind = "directive"
+key = "28"
+leaves = { says = "**Context loading (a known Claude Code gap).** A path-scoped rule in `.claude/rules/` loads only when a file in its area is opened with Read, Edit or Write, or with a plain single-file `cat`, `head` or `sed -n` — no pipe, no redirect, no `cd &&`. A multi-file read, `grep -r`, a pipe, and every shell write load nothing. Before working in a directory, read one file there with the Read tool; after that, use whatever is most efficient. Compaction drops a path-scoped rule until the next such read, so repeat it after one. Interim, until the temper upgrade that attaches the matching rule from a Bash hook ships; that upgrade removes this paragraph.", serves = ["root/requirement/project-orientation"] }
+placed_edges = []
+rendered_lines = 1
+rendered_chars = 648
+
+[[declaration.nested_member]]
+host = "memory:CLAUDE"
+kind = "directive"
 key = "3"
 leaves = { says = "This is flume operating on flume: `.flume/chain.ts` is the harness package's factory (`../harness/`, `spec/harness.md`) applied to this repo's `.flume/declaration.ts`, and both import the runtime from `../src/` (this repo), never the published package. A breaking runtime change updates `harness/` in the same commit; a behavior this repo wants lives in `harness/`, where every consumer gets it, never in `.flume/` alone.", serves = ["root/requirement/project-orientation"] }
 placed_edges = []
@@ -1044,10 +1053,10 @@ kind = "directive"
 key = "7"
 leaves = { says = """
 Stack-specific conventions belong in `.temper/rules/<area>.ts` (projected to `.claude/rules/`) and should be path-scoped where possible.
-**.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped, and a scoped rule loads when a matching file is Read, never on a Grep or Glob hit (measured, Claude Code 2.1.332): read it before writing code that spawns a process, composes a path, or provisions a worktree.""", serves = ["root/requirement/project-orientation"] }
+**.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped (*Context loading*, below): read it before writing code that spawns a process, composes a path, or provisions a worktree.""", serves = ["root/requirement/project-orientation"] }
 placed_edges = []
 rendered_lines = 2
-rendered_chars = 722
+rendered_chars = 634
 
 [[declaration.nested_member]]
 host = "memory:CLAUDE"
@@ -1108,6 +1117,14 @@ host = "memory:CLAUDE"
 kind = "section"
 key = "common-commands"
 leaves = { level = "2", title = "Common Commands" }
+rendered_lines = 1
+rendered_chars = 18
+
+[[declaration.nested_member]]
+host = "memory:CLAUDE"
+kind = "section"
+key = "context-loading"
+leaves = { level = "2", title = "Context loading" }
 rendered_lines = 1
 rendered_chars = 18
 
@@ -5303,7 +5320,7 @@ import_hash = "52b8d97e291d7781bebb82c97af7bc6aa3452516ff8df85c8660cbc4da78b8d6"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
-import_hash = "57bf8ec372c67875dc45c256b15a5e8a00fa8a240f285c7038bc1eb773a222cd"
+import_hash = "4d17384ec885389c763edd2490a1acbdf69bf0243e309af4bb0c2dbc3df6535e"
 
 [[declaration.module]]
 member = "root"
