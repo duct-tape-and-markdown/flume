@@ -186,7 +186,10 @@ named a line its base could not run. A base run that collected the line's file a
 under the line's own name — a case it skipped, or one it reported nothing
 about — proves the line no better: the judge refuses with `base-silent`,
 carries that run's own reds under names no line carries, and leaves the blame
-on the span. The judge speaks to the consumer's test runner through the
+on the span. A line no passing test carried, over a run that reported no
+failure, is refused `unnamed`, and the refusal says what the run reported —
+no passing test carried the line — never that no test exists, which no
+runner states. The judge speaks to the consumer's test runner through the
 runner interface below and never assumes vitest. The judge accepts batches: over
 one it runs the suite once on the merged tree and proves each entry's `tests[]` red
 at that entry's own base, building one base tree per distinct base over the union
@@ -537,8 +540,9 @@ than exit codes the judge would have to interpret:
 - **`run(names, cwd)`** — run the consumer's suite, as its runner declaration
   scopes it, and report, per line in `names`, whether one passing test whose
   full name contains it carried it and whether a skipped test names it; every
-  failure the run met is reported beside them, which is what the merged-tree
-  regression run and the `base-red` re-run read (*The judges*). The skipped half is what a `laneTests[]` line is owed
+  failure the run met is reported beside them, a failing test whose name
+  carries a line included, which is what the merged-tree regression run and
+  the `base-red` re-run read (*The judges*). The skipped half is what a `laneTests[]` line is owed
   on (*The judges*): a runner whose tool cannot report skips reports `false`,
   and its consumer has no `laneTests[]`.
 - **`runAtBase(names, files, baseSha, cwd)`** — lay the merged bytes of `files`
@@ -575,7 +579,11 @@ is a validator rather than a test tool: a declared command the package runs
 once per operation in the tree under judgment, the named lines as its
 arguments, reading its report through a reader the declaration names. The
 default reader takes one verdict line per name from stdout — the name,
-whether a passing check carried it, and the file that did; a validator that
+whether a passing check carried it, and the file that did, or, for a check
+that ran under the name and did not pass, that check's file and its failure,
+which the reader reports as a failure of the run: a validator that saw a
+named check fail has said so, and a judge told only that no passing check
+carried the line would read a red check as a missing one; a validator that
 emits one document declares a reader over that document, a function in the
 declaration since the runner is a value with behavior, so the consumer's
 wrapper is the package's reader and never a script beside the script. Exit
