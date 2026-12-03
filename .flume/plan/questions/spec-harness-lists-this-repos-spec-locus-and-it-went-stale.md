@@ -37,10 +37,25 @@ outside every plan slice's, so this file is the handoff.
 - It went stale on the first locus change after it was written, and option 1
   buys only the interval until the next one.
 
-## The sibling half
+## The sibling half is closed; this row is the last copy
 
-`docs/INTENT.md:22` carries the same list (`spec/`, `.claude/rules/`) inside
-build's fence, filed as
-`DOCS-INTENT-POINTS-AT-THE-DECLARED-SPEC-LOCUS-INSTEAD-OF-LISTING-IT`. A ruling here
-should land both ways; if option 1 wins instead, that entry wants rewriting to
-match before it ships.
+`docs/INTENT.md:22` carried the same list (`spec/`, `.claude/rules/`) inside
+build's fence. 18e82535c shipped
+`DOCS-INTENT-POINTS-AT-THE-DECLARED-SPEC-LOCUS-INSTEAD-OF-LISTING-IT`: the
+Provenance bullet now names `.flume/declaration.ts` as the site and
+enumerates nothing.
+
+So this row is the only remaining copy of this repo's locus value in a human
+surface, and the handoff is no longer two-sided. Re-verified on the tree: a
+search over `docs/` and `README.md` for the locus globs and for `specLocus`
+turns up only page-specific cites, the field named with no value
+(`docs/LAYERS.md:58`), an example chain's own locus
+(`docs/CHAIN-AUTHORING.md:363`), and the historical `MIGRATING-*.md` pages —
+no second copy inside build's fence.
+
+That lands on the options above rather than leaving them even: option 2 is
+the shape already on disk one directory over, and option 1 now means
+*re-adding* a list to the INTENT bullet to keep the two surfaces matched,
+against the pointing shape that just shipped. Option 1 for `spec/harness.md`
+alone leaves the two human surfaces disagreeing about whether a locus value
+is stated in prose at all.
