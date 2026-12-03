@@ -175,18 +175,23 @@ that names a behavior and no home is underspecified, and derive opens a
 question naming the missing home instead of filing an entry
 (`.claude/rules/spec-writing.md`, *A ruling says which layer holds it*). The
 schema refuses an entry without one, and build's prompt renders it beside the
-acceptance criterion.
-
-A field the schema comes to require never invalidates the queue standing when
-it lands, since the strict read refuses a key the schema does not yet declare
-and build cannot write the queue. It enters in two ships: one that accepts the
-field, after which derive writes it onto every standing entry from that
-entry's own ruling (or opens the question the ruling's silence calls for),
-then one that requires it, `blockedBy` the first. A build that requires a
-field the standing queue lacks reverts on the pending gate, and the next
-retry meets the same queue. A gate judges an entry's shape and never where its code
+acceptance criterion. A gate judges an entry's shape and never where its code
 landed, so a home left to build is filled by whatever placement every gate
 passes — a vocabulary's own logic in the engine's generic path, green.
+
+A field the schema comes to require enters in two ships, because the strict
+read refuses a key the schema does not yet declare and build cannot write the
+queue. The first accepts the field and is contract-touching: the backfill it
+calls for is a write that a wave holding the earlier schema refuses on its
+ledger rewrite, so the run stops at that ship and the next supervisor reads
+the widened schema (`spec/loop.md`, *A run finishes on the contract it started
+with*). Derive then writes the field onto every standing entry from that
+entry's own ruling, or opens the question the ruling's silence calls for, and
+files the second ship, which requires it, `blockedBy` each standing entry it
+could not write — one claimed in flight — so the engine's promotion opens it
+exactly when no entry lacks the field. Only the accepting ship needs the
+stop: requiring narrows the schema, and a reader holding the earlier one still
+parses a queue whose every entry carries the field.
 
 
 ### The judges
