@@ -1,9 +1,9 @@
 {
   "drainedRuns": {
     "windows": {
-      "run": "47041438486",
+      "run": "47197514217",
       "titles": [
-        "the script runner > a declared command asked about no name that exits non-zero reporting nothing is refused"
+        "Dispatcher fanout — a merge carries a batch of spans, gated once (spec/worktrees.md 'Batched merges') > a merge carries up to mergeBatch finished spans of the same tick"
       ]
     },
     "posix": {
