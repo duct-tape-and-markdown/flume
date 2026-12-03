@@ -57,8 +57,8 @@ emit_hash = "47ffa2d7017f0b28c0898f69e3c63e6b0ecc4d45302233c994c1f4dfd90a5920"
 [[rule]]
 name = "spec-writing"
 source_path = ".claude/rules/spec-writing.md"
-source_hash = "94967273c827d5f1e0573ee4050fb43a54fff39ecad640a0866bdf4ddb3cc9af"
-emit_hash = "94967273c827d5f1e0573ee4050fb43a54fff39ecad640a0866bdf4ddb3cc9af"
+source_hash = "50f7d54bd369677b7c6304b6ed6be4a215d700d7d5c281c4b808c777a79a63dd"
+emit_hash = "50f7d54bd369677b7c6304b6ed6be4a215d700d7d5c281c4b808c777a79a63dd"
 
 [[rule]]
 name = "temper"
@@ -2841,6 +2841,32 @@ rendered_chars = 181
 
 [[declaration.nested_member]]
 host = "rule:spec-writing"
+kind = "directive"
+key = "layer"
+leaves = { says = """
+A sentence that rules a behavior also names the layer whose mechanism holds
+it: the engine, the harness package, or a chain's declaration, placed by
+`engine-boundary.md`'s second-implementation test. The layer is contract
+and belongs in the sentence; the file within it is layout and stays build's
+(*A claim names behavior, never location*).""", serves = ["root/requirement/spec-form"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 341
+
+[[declaration.nested_member]]
+host = "rule:spec-writing"
+kind = "directive"
+key = "layer-missing"
+leaves = { says = """
+A behavior with no stated layer is underspecified. Derive opens a question
+naming the missing layer rather than filing an entry, and an entry states the
+layer its ruling names (`spec/harness.md`, *The entry extension*).""", serves = ["root/requirement/spec-form"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 219
+
+[[declaration.nested_member]]
+host = "rule:spec-writing"
 kind = "orientation"
 key = "1"
 leaves = { says = """
@@ -2914,6 +2940,18 @@ rendered_chars = 147
 
 [[declaration.nested_member]]
 host = "rule:spec-writing"
+kind = "orientation"
+key = "layer-why"
+leaves = { says = """
+**Why:** gates judge shape and never placement. A build filling a ruling's
+silence puts the mechanism wherever every gate passes, and a convention
+lands in the generic path green.""", serves = ["root/requirement/spec-form"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 179
+
+[[declaration.nested_member]]
+host = "rule:spec-writing"
 kind = "section"
 key = "a-claim-names-behavior-never-location"
 leaves = { level = "2", title = "A claim names behavior, never location" }
@@ -2927,6 +2965,14 @@ key = "a-heading-is-an-identifier"
 leaves = { level = "2", title = "A heading is an identifier" }
 rendered_lines = 1
 rendered_chars = 29
+
+[[declaration.nested_member]]
+host = "rule:spec-writing"
+kind = "section"
+key = "a-ruling-says-which-layer-holds-it"
+leaves = { level = "2", title = "A ruling says which layer holds it" }
+rendered_lines = 1
+rendered_chars = 37
 
 [[declaration.nested_member]]
 host = "rule:spec-writing"
@@ -5581,7 +5627,7 @@ import_hash = "41440f457a454af4d9b9b8db2633cee1ee20040b561e5c7771d664b4edd081a9"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/spec-writing.ts"
-import_hash = "25743cbc47aa8c394af919d8269fe9352642f7cef09a7c8864eff4c8d08533c1"
+import_hash = "cfeb8632c105fb8323edf65ae68415cfa7a92fde928de0aef83f0116eec1134f"
 
 [[declaration.module]]
 member = "root"

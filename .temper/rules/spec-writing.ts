@@ -40,6 +40,20 @@ next extraction makes false.`),
 public name is the contract build is held to and stays true across moves.`),
       ),
       sectionOf(
+        "A ruling says which layer holds it",
+        direct("layer", `A sentence that rules a behavior also names the layer whose mechanism holds
+it: the engine, the harness package, or a chain's declaration, placed by
+\`engine-boundary.md\`'s second-implementation test. The layer is contract
+and belongs in the sentence; the file within it is layout and stays build's
+(*A claim names behavior, never location*).`),
+        direct("layer-missing", `A behavior with no stated layer is underspecified. Derive opens a question
+naming the missing layer rather than filing an entry, and an entry states the
+layer its ruling names (\`spec/harness.md\`, *The entry extension*).`),
+        orient("layer-why", `**Why:** gates judge shape and never placement. A build filling a ruling's
+silence puts the mechanism wherever every gate passes, and a convention
+lands in the generic path green.`),
+      ),
+      sectionOf(
         "One truth, in the present tense",
         direct("10", `The corpus states current truth and the ship target in one voice. A section
 that no longer matches \`src/\` is a defect in one of them, and derive decides
