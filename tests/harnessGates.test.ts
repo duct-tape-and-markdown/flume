@@ -241,6 +241,7 @@ const queueEntry = (
     path: "spec/harness.md",
     section: "The gates the discipline needs",
   },
+  home: "the package",
   acceptance: "what turns green",
   tests: [],
   pins: [],

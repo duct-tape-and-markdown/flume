@@ -1643,6 +1643,7 @@ it("the goals block reaches the rendered plan-inbox prompt", async () => {
       files: { new: [], edit: [], retire: [] },
       summary: "one line",
       per: { path: "spec/harness.md", section: "Goals and decomposition" },
+      home: "the package",
       acceptance: "it turns green",
       ...fields,
     });
@@ -1757,6 +1758,7 @@ const chainOfParents = (depth: number): string[] =>
       files: { new: [], edit: [], retire: [] },
       summary: "one line",
       per: { path: "spec/harness.md", section: "The phases" },
+      home: "the package",
       acceptance: "it turns green",
     }),
   );

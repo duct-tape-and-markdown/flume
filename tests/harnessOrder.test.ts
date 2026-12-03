@@ -85,6 +85,7 @@ const entry = (tag: string, over: EntryOver = {}): PendingEntry => ({
   },
   summary: "one line of what",
   per: { path: "spec/harness.md", section: "The phases" },
+  home: "the package",
   acceptance: "what turns green",
   tests: [],
   pins: [],

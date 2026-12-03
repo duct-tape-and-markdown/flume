@@ -216,9 +216,9 @@ const entry = (tag: string): PendingEntry => ({
  * fixture is the parser's output rather than an object shaped by hand here —
  * a `rank` the extension never declared, or a `kind` the core would refuse,
  * would not reach the block at all (`.claude/rules/engineering.md`, *A seam
- * gate reads what the real writer wrote*). The three fields every entry
- * carries are filled with the least an entry may carry, since the block reads
- * none of them.
+ * gate reads what the real writer wrote*). The fields the extension requires
+ * of every entry are filled with the least an entry may carry, since the
+ * block reads none of them.
  */
 const validator = composePendingEntry(entryExtension());
 
@@ -228,6 +228,7 @@ const queued = (fields: Record<string, unknown>): PendingEntry =>
     files: { new: [], edit: [], retire: [] },
     summary: "one line",
     per: { path: "spec/harness.md", section: "Goals and decomposition" },
+    home: "the package",
     acceptance: "it turns green",
     ...fields,
   });

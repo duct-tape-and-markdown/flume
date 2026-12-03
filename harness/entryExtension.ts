@@ -355,16 +355,15 @@ function packageFields(context: ExtensionContext) {
      * prompt's render order, and what a plan tick needs beside `home` is the
      * `per` it comes out of.
      *
-     * Optional for now, which is the first of the two ships a field the
-     * schema comes to require takes: the strict read refuses a key the schema
-     * does not declare, so the standing queue has to parse while derive
-     * backfills the field onto it. Nothing here judges where the work
-     * actually landed — a gate rules on an entry's shape and never on its
-     * code's placement, so the home reaches build as a statement build is
-     * answerable for.
+     * Required, so an entry that names no layer never reaches a build tick:
+     * the parse refuses it here, naming the field, rather than leaving the
+     * placement to whatever every gate happens to pass. Nothing here judges
+     * where the work actually landed — a gate rules on an entry's shape and
+     * never on its code's placement, so the home reaches build as a
+     * statement build is answerable for.
      */
     home: {
-      schema: z.string().min(1).optional(),
+      schema: z.string().min(1),
       hint: `"the layer whose mechanism carries this work, in the vocabulary the cited ruling uses for its layers" — read off the ruling the \`per\` cites, in that ruling's words, and never supplied here: a ruling that names a behavior and no home is underspecified, so the move is a question naming the missing home rather than an entry`,
     },
     acceptance: {

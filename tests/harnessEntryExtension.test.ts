@@ -114,10 +114,34 @@ const entryQueue = (fields: Record<string, unknown>): QueueFile[] => [
       acceptance: "the six fields render and parse",
       tests: ["a behavior"],
       pins: [],
+      // Carried by the base rather than by each caller: the field is
+      // required, so an entry short of one is the refusal case, and every
+      // case here about some *other* field needs a fixture that parses.
+      [HOME_FIELD]: HOME,
       ...fields,
     }),
   },
 ];
+
+/**
+ * The same queue file with one of the base entry's own keys absent — the
+ * shape an entry whose author never typed that field has, which is what a
+ * required field's refusal case needs and no spread of `undefined` states as
+ * plainly.
+ *
+ * Throws when the base never carried the key, so a field renamed out from
+ * under a refusal case reds here instead of leaving the case asserting a
+ * refusal over an input that was already whole.
+ */
+const entryQueueWithout = (field: string): QueueFile[] => {
+  const [only] = entryQueue({});
+  const entry = JSON.parse(only!.raw) as Record<string, unknown>;
+  if (!(field in entry)) {
+    throw new Error(`the base entry carries no "${field}" to omit`);
+  }
+  delete entry[field];
+  return [{ ...only!, raw: JSON.stringify(entry) }];
+};
 
 /**
  * The CI lanes a declaration carries, as the composition is handed them — the
@@ -712,20 +736,29 @@ it("the entry schema accepts a home naming the layer the work's mechanism lands 
   expect(blank.errors.map((error) => error.path)).toContain(HOME_FIELD);
 });
 
-it("an entry omitting home parses while the field is optional", () => {
+it("an entry with no home is refused by the queue's schema", () => {
   const extension = entryExtension();
 
-  // Non-vacuity: the field is declared, so this is a statement about an
-  // optional field rather than about a key the extension never had.
+  // Non-vacuity: the field is declared, so this is a statement about a
+  // required field rather than about a key the extension never had.
   expect(Object.keys(extension)).toContain(HOME_FIELD);
 
-  // The first of the field's two ships: the strict read refuses a key the
-  // schema does not declare and build cannot write the queue, so the queue
-  // standing when the field lands has to parse while derive backfills it.
-  const omitted = parsePendingQueue(entryQueue({}), extension);
-  expect(omitted.errors).toEqual([]);
-  expect(omitted.entries).toHaveLength(1);
-  expect(omitted.entries[0]).not.toHaveProperty(HOME_FIELD);
+  // And the base fixture is whole but for the home, so the refusal below is
+  // about the one missing key rather than about a fixture the parse would
+  // have refused anyway.
+  const whole = parsePendingQueue(entryQueue({}), extension);
+  expect(whole.errors).toEqual([]);
+
+  // Every entry states its home: an entry that names no layer never reaches
+  // a build tick, which would otherwise place the work wherever every gate
+  // passes green.
+  const omitted = parsePendingQueue(entryQueueWithout(HOME_FIELD), extension);
+  expect(omitted.ok).toBe(false);
+  expect(omitted.entries).toEqual([]);
+
+  // Naming the field, so the plan tick reading the refusal is told which key
+  // to supply rather than handed an entry that failed somewhere.
+  expect(omitted.errors.map((error) => error.path)).toContain(HOME_FIELD);
 });
 
 it("an entry whose interface carries all three parts parses", () => {
