@@ -10,10 +10,11 @@ import { direct, doc, invariantOf, orient, playbook, sectionOf, standard, summar
  * routes to, and the sweep's posture pages.
  */
 
-/** The test runner a pin holder runs: an invariant a suite pin holds draws its `check` edge here. */
-// The root pnpm-lock.yaml pins it, which temper does not read, so check reports
-// `tool.unlocked` (temper#84).
-export const vitest = tool({ package: "vitest", bin: "vitest" });
+/**
+ * The test runner a pin holder runs: an invariant a suite pin holds draws its `check` edge
+ * here. The repository root's `packageManager` and `pnpm-lock.yaml` pin it.
+ */
+export const vitest = tool({ package: "vitest", bin: "vitest", project: "." });
 
 /** flume itself, whose build judge holds an invariant no suite pin can: a test red at the base. */
 export const flume = tool({ file: "src/cli.ts", name: "flume" });

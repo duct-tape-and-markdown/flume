@@ -1325,7 +1325,7 @@ leaves = { bin = "tsc", package = "typescript" }
 host = "root"
 kind = "tool"
 key = "vitest"
-leaves = { bin = "vitest", package = "vitest" }
+leaves = { bin = "vitest", package = "vitest", project = "." }
 
 [[declaration.nested_member]]
 host = "rule:code-navigation"
@@ -5535,7 +5535,7 @@ import_hash = "57bf8ec372c67875dc45c256b15a5e8a00fa8a240f285c7038bc1eb773a222cd"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/engineering.ts"
-import_hash = "6b63013dcc19de4b519241509616d7ccbe57201bab287cc695414a37091f6a71"
+import_hash = "df4b9ee960761a1ac0415f8b4823854c2970dcc4e089bdb80614232c348c6d9f"
 
 [[declaration.module]]
 member = "root"
