@@ -488,6 +488,43 @@ it("the rendered contract-touching hint names the contracts two tick children sh
   }
 });
 
+it("the rendered contract-touching hint names the queue's own entry schema among the paths two children share", () => {
+  const extension = entryExtension();
+  const field = extension[CONTRACT_TOUCHING_FIELD];
+  if (field === undefined) {
+    throw new Error(`the package declares no "${CONTRACT_TOUCHING_FIELD}" field`);
+  }
+
+  // The declared hint reaching a prompt through the engine's own renderer, as
+  // the cases around this one drive it: judged on what a plan tick reads.
+  const rendered = renderSchemaForPrompt(extension);
+  expect(rendered).toContain(field.hint);
+
+  // The schema is named *among* the shared paths, not in a sentence of its
+  // own past them: the clause the second class is spelled in carries it
+  // beside the three the loop above pins. Anchored on the clause's own ends,
+  // so a mention that drifted outside it fails here.
+  const opens = field.hint.indexOf("every path two children read and write as one");
+  const closes = field.hint.indexOf("is the second kind");
+  expect(opens).toBeGreaterThan(-1);
+  expect(closes).toBeGreaterThan(opens);
+  const sharedPaths = field.hint.slice(opens, closes);
+  for (const shared of ["entry claims", "locks", "branch grammar", "entry schema"]) {
+    expect(sharedPaths).toContain(shared);
+  }
+
+  // And the write that makes it one: the ledger rewrite a wave holding the
+  // earlier schema refuses. Without this the phrase could name the schema as
+  // a thing two children parse with and leave the tick no reason to mark.
+  expect(field.hint).toContain("ledger rewrite");
+
+  // Which of the two ships carries the mark, since the second one requires
+  // the field and a tick told only "the schema moved" would stop the run
+  // twice.
+  expect(field.hint).toContain("accepts a field");
+  expect(field.hint).toContain("not the later one that requires the field");
+});
+
 it("the rendered contract-touching hint names the execution and spawn bounds a ship can close", () => {
   const extension = entryExtension();
   const field = extension[CONTRACT_TOUCHING_FIELD];

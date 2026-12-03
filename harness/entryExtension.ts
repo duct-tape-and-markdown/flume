@@ -198,9 +198,21 @@ export type LaneTest = z.output<typeof LaneTestsSchema>[number];
  * spawns. The second is child-to-child: a wave that refills outlasts merges,
  * so it runs the code it started on beside siblings spawned after one
  * changed it, and every path two children read and write as one — the entry
- * claims, the locks, the branch grammar — is a contract of the same kind. A
- * move of one of those leaves an older wave's claims invisible to a newer
- * drain, which is the second class's shape of the same livelock.
+ * claims, the locks, the branch grammar, the entry schema a ledger rewrite
+ * parses the queue with — is a contract of the same kind. A move of one of
+ * those leaves an older wave's claims invisible to a newer drain, which is
+ * the second class's shape of the same livelock.
+ *
+ * The queue's own schema is on that list for the reason the claims are: the
+ * ship that *accepts* a field the schema comes to require calls for a
+ * backfill onto every standing entry, and a wave holding the earlier schema
+ * refuses that write on its ledger rewrite, since the strict read refuses a
+ * key its schema does not declare (`spec/harness.md`, *The entry
+ * extension*). So the mark on a field-accepting ship is this rule's, not a
+ * filing tick's reading of the day — the hint below is where that tick reads
+ * it. Only the accepting ship: the second ship *requires* the field, which
+ * narrows the schema, and a wave holding the earlier one still parses a
+ * queue whose every entry carries it.
  *
  * The third is not a contract two processes agree on but a bound the engine
  * holds over itself: a ship that closes a path by which the engine executes
@@ -429,7 +441,7 @@ function packageFields(context: ExtensionContext) {
      */
     [CONTRACT_TOUCHING_FIELD]: {
       schema: z.boolean().optional(),
-      hint: `true when the work changes a contract a run already in flight cannot absorb — one a resident loop supervisor and a fresh tick child must agree on (the claim-inheritance env, the verdict paths, the exit-code map), or one two tick children share, since a wave that refills runs the code it started on beside siblings spawned after a merge changed it: every path two children read and write as one — the entry claims, the locks, the branch grammar — is the second kind. True too when the ship closes a path by which the engine executes or spawns what it should not — what a render may run, what a gate may spawn, how far a spawn's bound reaches — since a wave that refills keeps that path open for every entry it still admits. Narrow on purpose: a change that alters no execution or spawn bound is absorbed mid-run and goes unmarked. Shipping a marked entry ends the run; omit otherwise`,
+      hint: `true when the work changes a contract a run already in flight cannot absorb — one a resident loop supervisor and a fresh tick child must agree on (the claim-inheritance env, the verdict paths, the exit-code map), or one two tick children share, since a wave that refills runs the code it started on beside siblings spawned after a merge changed it: every path two children read and write as one — the entry claims, the locks, the branch grammar, the entry schema a ledger rewrite parses the queue with — is the second kind. The queue's schema is on that list for the reason the claims are: the ship that accepts a field the schema comes to require calls for a backfill onto every standing entry, and a wave holding the earlier schema refuses that write on its ledger rewrite, so mark the accepting ship and not the later one that requires the field. True too when the ship closes a path by which the engine executes or spawns what it should not — what a render may run, what a gate may spawn, how far a spawn's bound reaches — since a wave that refills keeps that path open for every entry it still admits. Narrow on purpose: a change that alters no execution or spawn bound is absorbed mid-run and goes unmarked. Shipping a marked entry ends the run; omit otherwise`,
     },
     /**
      * The interface the work intends, for an entry that adds to or changes
