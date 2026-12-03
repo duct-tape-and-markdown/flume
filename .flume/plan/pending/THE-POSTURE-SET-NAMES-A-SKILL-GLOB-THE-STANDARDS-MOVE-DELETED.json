@@ -1,0 +1,23 @@
+{
+  "tag": "THE-POSTURE-SET-NAMES-A-SKILL-GLOB-THE-STANDARDS-MOVE-DELETED",
+  "gate": {
+    "kind": "deferred",
+    "reason": "the glob pairs the standards' move as a move for a sweep range that spans it; retires once plan-sweep's sweptThrough stands past faed512b0, which it does not today"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": ".flume/declaration.ts",
+        "description": "slices.sweep.posturePages and the comment keeping the deleted skill glob"
+      }
+    ]
+  },
+  "summary": "the declared posture set names `.claude/skills/engineering/*.md`, files the standards' move deleted, kept only to pair that move for a range that spans it",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "home": "the chain",
+  "acceptance": "posturePages names only pages the tree holds — no `.claude/skills/engineering/*.md`, and no comment keeping it — and `flume render plan-sweep` over the range past sweptThrough renders the same phrase delta as with the glob",
+  "notes": "Verified: the ten deleted topics' 102 substantive paragraphs appear verbatim in the rule, so the standards carry no new intent, and this glob is the move's only surviving reference (declaration.ts, posturePages). No tests[]: the diff is one declaration edit, and a pin refusing a posture glob that matches nothing would have refused the commit that deliberately kept this one. sweptThrough stands at dd690e7e2, behind the move."
+}
