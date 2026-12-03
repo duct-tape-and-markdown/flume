@@ -1,0 +1,28 @@
+{
+  "tag": "A-MALFORMED-ARTIFACT-AT-THE-SPANS-BASE-WALLS-EVERY-PRODUCER-COMMIT",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/gates.ts",
+        "description": "the three unguarded reads of the base's artifacts"
+      },
+      {
+        "path": "tests/harnessGates.test.ts",
+        "description": "the base-unreadable cases, one per gate"
+      }
+    ]
+  },
+  "summary": "the gates read the base's queue and slice state through a bare JSON.parse, so one malformed artifact on trunk walls every producer commit and only a hand edit clears it",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "The gates the discipline needs"
+  },
+  "acceptance": "a producer commit lands over a base holding an entry file or a slice state the gate cannot parse, and the verdict names the base artifact it could not read rather than throwing",
+  "tests": [
+    "the goal-rank gate reports a base entry file it could not parse instead of throwing",
+    "the new-blocker gate judges every edge over a base entry file it could not parse",
+    "the slice-state gate reports a base slice state it could not parse instead of throwing"
+  ],
+  "notes": "Sites: goalRankGate's `held` map (harness/gates.ts:534), `blockerEdges` over `before.files` (:600), sliceStateGate's base read (:1104). `QueueFile.raw` is unparsed bytes and `readGatedQueue` parses nothing, so a committed conflict marker or hand edit on trunk throws; src/gateRun.ts:111 records a throw as that gate's failure, the commit reverts, trunk never moves, the next tick meets the same base. railsGate already wraps its load and refuses — the pattern to extend."
+}
