@@ -1,8 +1,10 @@
 /**
  * One job — *what a suite driving a real tick needs around it*: the temp-repo
  * fixture and the verdict/chain fixtures `Dispatcher.test.ts` and
- * `loopSupervisor.test.ts` both drive, and the wrapper a fake agent's body
- * runs under so a wait blown in there survives the tick's absorption of it.
+ * `loopSupervisor.test.ts` both drive, the wrapper a fake agent's body
+ * runs under so a wait blown in there survives the tick's absorption of it,
+ * and the door a case reads a wave's shipped set through
+ * ({@link expectShippedTags}) so an absent result reds as the absence it is.
  * Shared rather than copied when the supervisor suites moved out of
  * `Dispatcher.test.ts` alongside `src/loopSupervisor.ts` — two copies of one
  * fixture is a second thing that can go stale (`.claude/rules/engineering.md`, "Derived state is computed,
@@ -16,7 +18,10 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+import { expect } from "vitest";
+
 import type { Logger } from "../../src/log.ts";
+import type { TickResult } from "../../src/Phase.ts";
 import type { TickChildRequest } from "../../src/loopSupervisor.ts";
 import { tickVerdictPath, type TickVerdict } from "../../src/tickVerdict.ts";
 import { RUNTIME_IGNORES } from "../../src/runtimeIgnores.ts";
@@ -168,6 +173,152 @@ export function blownWaitsInAgentBodies(): readonly string[] {
  */
 export function forgetBlownWaits(): void {
   blownInBodies.length = 0;
+}
+
+// ---------- a wave's shipped set ----------
+
+/**
+ * Every failure family a {@link TickResult} carries. Each is the record of
+ * work a wave selected and did not ship, so a shipped set narrower than a
+ * case expected is explained by whichever of them the result filled.
+ *
+ * Read off the result rather than listed in each case's own message: the
+ * engine already holds them (`.claude/rules/engineering.md`, *A fact the
+ * engine holds is reported, never rediscovered*), and a family added to
+ * `TickResult` and not to this list is a family the mismatch below stops
+ * naming.
+ */
+const FAILURE_FAMILIES: readonly (readonly [
+  string,
+  (result: TickResult) => readonly ReportedFailure[] | undefined,
+])[] = [
+  ["provision", (r) => r.provisionFailures],
+  ["render", (r) => r.renderFailures],
+  ["merge", (r) => r.mergeFailures],
+  ["gate", (r) => r.gateFailures],
+  ["platform", (r) => r.platformFailures],
+  ["ship", (r) => r.shipFailures],
+];
+
+/**
+ * What every failure family has in common for reporting: the message the
+ * stage raised, and the entry it was blamed on where one could be
+ * (`StageFailureEntry`, `src/tickVerdict.ts`) — a platform preempt is blamed
+ * on no entry at all, so the blame half is read as absent rather than
+ * required here.
+ */
+interface ReportedFailure {
+  readonly tag?: string | undefined;
+  readonly message: string;
+}
+
+/** What {@link waveFailureLine} renders over a result that filled no family. */
+export const NO_WAVE_FAILURES =
+  "no provision/render/merge/gate/platform/ship failure recorded";
+
+/**
+ * Every non-empty failure family a result carried, rendered to **one line**.
+ *
+ * One line because one line is what a reverted tick's detail carries: the
+ * failing assertion's first line and nothing else (`TestFailure`,
+ * `harness/runner.ts`). A stage message is folded on its whitespace for the
+ * same reason — git's stderr arrives with newlines, and the second one would
+ * take the rest of the line with it.
+ *
+ * A caller passes this as the message argument of its shipped-set assertion,
+ * because chai elides the arrays themselves
+ * (`.claude/rules/platform-facts.md`, *chai truncates an inspected value in
+ * an assertion message at 40 characters*): without it a wave that shipped
+ * nothing reds as a bare tag mismatch and the walls it hit go unnamed
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+export function waveFailureLine(result: TickResult): string {
+  const named = FAILURE_FAMILIES.flatMap(([family, read]) => {
+    const rows = read(result);
+    if (rows === undefined || rows.length === 0) return [];
+    const each = rows
+      .map((f) => `${f.tag ?? "<unblamed>"}: ${foldWhitespace(f.message)}`)
+      .join(", ");
+    return [`${family} x${rows.length} [${each}]`];
+  });
+  return named.length === 0 ? NO_WAVE_FAILURES : named.join("; ");
+}
+
+/** A message folded to one line, so nothing after its first newline is lost. */
+const foldWhitespace = (s: string): string => s.replace(/\s+/g, " ").trim();
+
+/**
+ * The result a wave's tick really produced, refusing when there was none.
+ *
+ * `TickOutcome.result` is optional (`src/Dispatcher.ts`): a tick that failed
+ * to mount, and a wave torn down by a throw, carry `verdict` alone. Reading
+ * that absence as an empty shipped set is the degradation this door exists to
+ * close — `expect(outcome.result?.shippedTags ?? []).toEqual([])` passes over
+ * a wave that never ran, and the sorted form reds as `expected [] to deeply
+ * equal [...]`, which reads as a wave that shipped nothing
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+function presentResult(
+  result: TickResult | undefined,
+  wanted: string,
+): TickResult {
+  if (result === undefined)
+    throw new Error(
+      `the tick produced no TickResult, so there is no shipped set to read ` +
+        `${wanted}: a tick that never mounted and a wave torn down by a ` +
+        `throw carry their verdict alone. Assert what this case actually ` +
+        `reached — outcome.verdict, outcome.failed, outcome.ledgerRefusal — ` +
+        `not a shipped set.`,
+    );
+  return result;
+}
+
+/**
+ * The one message a shipped-set verdict carries: both sets, which chai elides
+ * from its own rendering, and every failure family behind them. One spelling,
+ * because the count verdict below owes exactly the same line as the tag
+ * verdict above it (`.claude/rules/engineering.md`, *A module is one job*).
+ */
+const shippedSetLine = (result: TickResult, against: string): string =>
+  `shipped ${JSON.stringify([...result.shippedTags].sort())} against ` +
+  `${against} — ${waveFailureLine(result)}`;
+
+/**
+ * Assert the tags a wave shipped, naming every failure it carried when they
+ * disagree.
+ *
+ * Order-insensitive, both sides sorted: the order spans land is a wave's
+ * finish order, which no case driving more than one entry pins. A case that
+ * does pin an order asserts `result.shippedTags` directly, where an absent
+ * result reds as `undefined` against the tags it named rather than as a wave
+ * that shipped nothing.
+ */
+export function expectShippedTags(
+  result: TickResult | undefined,
+  expected: readonly string[],
+): void {
+  const want = [...expected].sort();
+  const r = presentResult(result, `against ${JSON.stringify(want)}`);
+  expect(
+    [...r.shippedTags].sort(),
+    shippedSetLine(r, `expected ${JSON.stringify(want)}`),
+  ).toEqual(want);
+}
+
+/**
+ * Assert how many tags a wave shipped, for a case whose point is the count
+ * and whose winner is the race's own — naming every failure it carried when
+ * the count disagrees, exactly as {@link expectShippedTags} does.
+ */
+export function expectShippedCount(
+  result: TickResult | undefined,
+  count: number,
+): void {
+  const r = presentResult(result, `against a count of ${count}`);
+  expect(
+    r.shippedTags,
+    shippedSetLine(r, `an expected count of ${count}`),
+  ).toHaveLength(count);
 }
 
 // ---------- temp-repo fixture ----------

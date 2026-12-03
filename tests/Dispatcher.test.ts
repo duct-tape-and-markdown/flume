@@ -222,6 +222,8 @@ import { deadPid } from "./helpers/deadPid.ts";
 import { denyFile } from "./helpers/denial.ts";
 import {
   blownWaitsInAgentBodies,
+  expectShippedCount,
+  expectShippedTags,
   forgetBlownWaits,
   makeFixture,
   runAgentBody,
@@ -2615,7 +2617,7 @@ describe("Dispatcher fanout — two disjoint entries both ship", () => {
     // (spec/worktrees.md, "Fanout and worktrees — provisioning, isolation,
     // teardown"), so the order two clean siblings reach trunk in is finish
     // order and is no part of this case.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual(["TEST-A", "TEST-B"]);
+    expectShippedTags(outcome.result, ["TEST-A", "TEST-B"]);
 
     // Trunk advanced past preHead — two cherry-picks + chore commit.
     const trunkHead = await head(fx.repo);
@@ -2999,10 +3001,7 @@ describe("Dispatcher fanout — wave auto-unblock (spec/pending.md § Wave auto-
 
     // CHILD-MULTI wasn't pickable this wave (both parents still pending at
     // pick time) — only the two parents shipped.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "PARENT-A",
-      "PARENT-B",
-    ]);
+    expectShippedTags(outcome.result, ["PARENT-A", "PARENT-B"]);
 
     const onDisk = readPendingFromDisk(fx.repo);
     expect(onDisk).toEqual([
@@ -3137,11 +3136,7 @@ describe("Dispatcher fanout — supervisorPolicy.maxParallel overrides the batch
     // (spec/worktrees.md, "Fanout and worktrees — provisioning, isolation,
     // teardown"), so the order clean siblings reach trunk in is finish
     // order and is no part of this case.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "MP-A",
-      "MP-B",
-      "MP-C",
-    ]);
+    expectShippedTags(outcome.result, ["MP-A", "MP-B", "MP-C"]);
     expect(outcome.result?.pendingAfter).toEqual([]);
     expect(readPendingFromDisk(fx.repo)).toEqual([]);
   });
@@ -3202,7 +3197,7 @@ describe("Dispatcher fanout — supervisorPolicy.maxParallel overrides the batch
     // Sorted: a wave carries each span as its own agent finishes
     // (spec/worktrees.md, "Fanout and worktrees — provisioning, isolation,
     // teardown"), so which of the five reaches trunk first is finish order.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
+    expectShippedTags(outcome.result, [
       "MPD-A",
       "MPD-B",
       "MPD-C",
@@ -3378,12 +3373,7 @@ describe("Dispatcher fanout — a freed slot pulls the next disjoint entry (WAVE
     expect(order[2]).toBe("rf-d");
     // RF-C only became pickable-into-a-slot once RF-B left flight.
     expect(order[3]).toBe("rf-c");
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "RF-A",
-      "RF-B",
-      "RF-C",
-      "RF-D",
-    ]);
+    expectShippedTags(outcome.result, ["RF-A", "RF-B", "RF-C", "RF-D"]);
     expect(outcome.result?.pendingAfter).toEqual([]);
   });
 
@@ -3448,10 +3438,7 @@ describe("Dispatcher fanout — a freed slot pulls the next disjoint entry (WAVE
     const preHead = await head(fx.repo);
     const outcome = await dispatcher.tick();
 
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "TB-A",
-      "TB-B",
-    ]);
+    expectShippedTags(outcome.result, ["TB-A", "TB-B"]);
     // The wave-level base is the tip the tick started on, and it is TB-A's
     // own: TB-A was the initial fill.
     expect(outcome.result?.baseSha).toBe(preHead);
@@ -3527,10 +3514,7 @@ describe("Dispatcher fanout — a freed slot pulls the next disjoint entry (WAVE
     // Non-vacuity, three ways: both slots ran, PT-B really was the refill of
     // the freed slot rather than a second initial fill, and the edit really
     // landed on the file a render resolves.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "PT-A",
-      "PT-B",
-    ]);
+    expectShippedTags(outcome.result, ["PT-A", "PT-B"]);
     expect(Object.keys(promptBySlug).sort()).toEqual(["pt-a", "pt-b"]);
     expect(await readFile(templateFile, "utf8")).toBe(AFTER);
     expect(before).not.toBe(AFTER);
@@ -3700,7 +3684,7 @@ describe("Dispatcher fanout — a freed slot reads the live queue and the stop f
     // and the wave served it after the entry it started with — its filing is
     // the newest of the three.
     expect(order).toEqual(["mw-a-head", "mw-c-tail", "mw-b-midwave"]);
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
+    expectShippedTags(outcome.result, [
       "MW-A-HEAD",
       "MW-B-MIDWAVE",
       "MW-C-TAIL",
@@ -3782,10 +3766,7 @@ describe("Dispatcher fanout — a freed slot reads the live queue and the stop f
     expect([...order].sort()).toEqual(["sf-a", "sf-b"]);
     // And both of those finished and merged — a stop ends the pulling, never
     // the spans already in flight.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "SF-A",
-      "SF-B",
-    ]);
+    expectShippedTags(outcome.result, ["SF-A", "SF-B"]);
     expect(readPendingFromDisk(fx.repo).map((e) => e.tag)).toEqual(["SF-C"]);
   });
 
@@ -5333,7 +5314,7 @@ describe("Dispatcher fanout — supervisorPolicy.partitionIgnore narrows the col
     // (spec/worktrees.md, "Fanout and worktrees — provisioning, isolation,
     // teardown"), so the order two clean siblings reach trunk in is finish
     // order and is no part of this case.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual(["PI-A", "PI-B"]);
+    expectShippedTags(outcome.result, ["PI-A", "PI-B"]);
     expect(outcome.result?.pendingAfter).toEqual([]);
   });
 
@@ -6755,7 +6736,7 @@ describe("Dispatcher fanout — stale-slug N≥2 wave: serialized worktree creat
     // (spec/worktrees.md, "Fanout and worktrees — provisioning, isolation,
     // teardown"), so the order two clean siblings reach trunk in is finish
     // order and is no part of this case.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual(["RACE-A", "RACE-B"]);
+    expectShippedTags(outcome.result, ["RACE-A", "RACE-B"]);
     expect(await readFile(join(fx.repo, "src/race-a.ts"), "utf8")).toBe("A\n");
     expect(await readFile(join(fx.repo, "src/race-b.ts"), "utf8")).toBe("B\n");
     expect(readPendingFromDisk(fx.repo)).toEqual([]);
@@ -8125,10 +8106,7 @@ describe("Dispatcher — a span trunk already holds is absorbed at the merge (AN
     // Answered `true`, so both entries ship and the queue drains — the whole
     // point: an entry whose work is already on trunk leaves the ledger
     // instead of retrying its empty pick forever.
-    expect([...(handedToHandoff?.shippedTags ?? [])].sort()).toEqual([
-      "ABSORB-A",
-      "ABSORB-B",
-    ]);
+    expectShippedTags(handedToHandoff, ["ABSORB-A", "ABSORB-B"]);
     expect(readPendingFromDisk(fx.repo)).toEqual([]);
     expect(outcome.mergeFailures ?? []).toEqual([]);
     expect(await readFile(join(fx.repo, "src", "shared.ts"), "utf8")).toBe(
@@ -8987,10 +8965,7 @@ describe("Dispatcher fanout — a wave merges each entry as its agent finishes",
     // And the wave still carried both — the rolling merge is the whole
     // difference, not a wave that dropped its slower half. Sorted, because
     // the order spans land is now finish order and this case does not pin it.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "WAVE-FAST",
-      "WAVE-SLOW",
-    ]);
+    expectShippedTags(outcome.result, ["WAVE-FAST", "WAVE-SLOW"]);
     expect(readPendingFromDisk(fx.repo)).toEqual([]);
     // Each landed as its own commit on trunk, picked one at a time rather
     // than as one batch: two spans, two subjects, both reachable from HEAD.
@@ -9062,10 +9037,7 @@ describe("Dispatcher fanout — the ledger commit lands with its own merge", () 
     expect(shipLog).toContain("chore(flume): ship LEDGER-FAST");
     // The wave still carried both — the rolling ledger is the whole
     // difference, not a wave that dropped its slower half.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "LEDGER-FAST",
-      "LEDGER-SLOW",
-    ]);
+    expectShippedTags(outcome.result, ["LEDGER-FAST", "LEDGER-SLOW"]);
     expect(readPendingFromDisk(fx.repo)).toEqual([]);
   });
 
@@ -9103,10 +9075,7 @@ describe("Dispatcher fanout — the ledger commit lands with its own merge", () 
     // its event rather than its ceiling (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
     expectNoFindings(blownWaitsInAgentBodies());
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "LEDGER-A",
-      "LEDGER-B",
-    ]);
+    expectShippedTags(outcome.result, ["LEDGER-A", "LEDGER-B"]);
     const { stdout } = await exec("git", ["log", "--format=%s", "-n", "20"], {
       cwd: fx.repo,
     });
@@ -9175,10 +9144,7 @@ describe("Dispatcher fanout — the ledger commit lands with its own merge", () 
     expectNoFindings(blownWaitsInAgentBodies());
     // Vacuity: "both ledger commits" means nothing over a wave that shipped
     // one entry, so the two-entry ship is asserted before the set is.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "LEDGER-SET-A",
-      "LEDGER-SET-B",
-    ]);
+    expectShippedTags(outcome.result, ["LEDGER-SET-A", "LEDGER-SET-B"]);
 
     // The ship commits as the trunk holds them, oldest first — read out of
     // git rather than out of the field under test.
@@ -9577,7 +9543,7 @@ describe("Dispatcher — trunk moves only by fast-forward to a judged candidate"
     );
 
     // The entry stays pending and its content never reached the checkout.
-    expect(outcome.result?.shippedTags ?? []).toEqual([]);
+    expectShippedTags(outcome.result, []);
     expect(readPendingFromDisk(fx.repo).map((e) => e.tag)).toEqual(["FF-RED"]);
     expect(existsSync(join(fx.repo, "src", "ff-red.ts"))).toBe(false);
   });
@@ -9730,7 +9696,7 @@ describe("Dispatcher — trunk moves only by fast-forward to a judged candidate"
     expect(await git.isAncestor(fx.repo, judged!, await head(fx.repo))).toBe(
       false,
     );
-    expect(outcome.result?.shippedTags ?? []).toEqual([]);
+    expectShippedTags(outcome.result, []);
     expect(readPendingFromDisk(fx.repo).map((e) => e.tag)).toEqual(["FF-BOOM"]);
   });
 
@@ -10014,7 +9980,7 @@ describe("Dispatcher — trunk moves only by fast-forward to a judged candidate"
 
     // Nothing of the span on trunk, the writer's own commits untouched, the
     // entry pending, and the refusal named as the tick fact it is.
-    expect(outcome.result?.shippedTags ?? []).toEqual([]);
+    expectShippedTags(outcome.result, []);
     expect(outcome.verdict?.tipMoved).toBe(true);
     expect(
       outcome.verdict?.mergeOutcomes.find((m) => m.entryTag === "FF-CHASE")
@@ -10082,7 +10048,7 @@ describe("Dispatcher — trunk moves only by fast-forward to a judged candidate"
     // Trunk stands exactly where it stood: the span is unshipped and its
     // entry stays in the queue for a fresh retry.
     expect(await head(fx.repo)).toBe(trunkBefore);
-    expect(outcome.result?.shippedTags ?? []).toEqual([]);
+    expectShippedTags(outcome.result, []);
     expect(readPendingFromDisk(fx.repo).map((e) => e.tag)).toEqual([
       "FF-COLLIDE",
     ]);
@@ -10703,7 +10669,7 @@ describe("Dispatcher — a gate that throws is a gate that failed", () => {
     // Vacuity: the entry really was picked and really was gated.
     expect(outcome.verdict?.mergeOutcomes ?? []).not.toHaveLength(0);
     // The merge came back off trunk, and the entry stayed in the queue.
-    expect(outcome.result?.shippedTags ?? []).toEqual([]);
+    expectShippedTags(outcome.result, []);
     expect(existsSync(join(fx.repo, "src", "throw-r.ts"))).toBe(false);
     expect((readPendingFromDisk(fx.repo)).map((e) => e.tag)).toEqual([
       "THROW-R",
@@ -11780,10 +11746,7 @@ describe("Dispatcher fanout — ship classification is the chain's call, not the
     const outcome = await dispatcher.tick();
 
     // Both entries shipped — the predicate accepted both.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "LEAK-FIRST",
-      "LEAK-SECOND",
-    ]);
+    expectShippedTags(outcome.result, ["LEAK-FIRST", "LEAK-SECOND"]);
 
     // Every entry the predicate saw — first-processed or not — carries
     // exactly its own gate results (its own afterCommit writable-paths
@@ -11920,11 +11883,7 @@ describe("Phase.shipped — the tags a span ships out of its work entry and its 
     expect(outcome.result?.committed).toBe(true);
     // The set, in the queue's order rather than the order a directory walk
     // happened to return: every tag of the one session left together.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "STEP-ONE",
-      "STEP-TWO",
-      "THE-WORK",
-    ]);
+    expectShippedTags(outcome.result, ["STEP-ONE", "STEP-TWO", "THE-WORK"]);
     // And the files are gone — the whole queue, not just the entry's own
     // file, which is the half a chain reads on the next tick.
     expect(queuedTags()).toEqual([]);
@@ -12197,11 +12156,7 @@ describe("Phase.shipped — the tags a span ships out of its work entry and its 
 
     // Non-vacuity: the whole nested subtree was named, and the span landed.
     expect(outcome.result?.committed).toBe(true);
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "STEP-ONE",
-      "SUBSTEP-ONE",
-      "THE-WORK",
-    ]);
+    expectShippedTags(outcome.result, ["STEP-ONE", "SUBSTEP-ONE", "THE-WORK"]);
     expect(queuedTags()).toEqual([]);
   });
 });
@@ -15573,7 +15528,7 @@ describe("Dispatcher — gate-failure feedback to the retrying tick", () => {
     // Reverted: a span that cannot be judged does not land. Nothing reached
     // trunk and the entry is still queued for the next wave.
     expect(existsSync(join(fx.repo, "src/stands.ts"))).toBe(false);
-    expect(outcome.result?.shippedTags ?? []).toEqual([]);
+    expectShippedTags(outcome.result, []);
     expect((readPendingFromDisk(fx.repo)).map((e) => e.tag)).toEqual([
       "STANDS",
     ]);
@@ -18598,7 +18553,7 @@ describe("TickVerdict invocations — usage/cost facts (spec/loop.md 'Every agen
     // (spec/worktrees.md, "Fanout and worktrees — provisioning, isolation,
     // teardown"), so the order two clean siblings reach trunk in is finish
     // order and is no part of this case.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual(["TEST-A", "TEST-B"]);
+    expectShippedTags(outcome.result, ["TEST-A", "TEST-B"]);
 
     const invocations = outcome.verdict!.invocations;
     expect(invocations).toHaveLength(2);
@@ -18775,10 +18730,7 @@ describe("TickVerdict invocations — usage/cost facts (spec/loop.md 'Every agen
     });
 
     const outcome = await dispatcher.tick();
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "COMPOSE-A",
-      "COMPOSE-B",
-    ]);
+    expectShippedTags(outcome.result, ["COMPOSE-A", "COMPOSE-B"]);
     // Agreement (.claude/rules/engineering.md, "A seam gate reads what the
     // real writer wrote"): the rows the legs wrote, decoded by the reader the
     // verdict composes through, against the verdict the same tick produced.
@@ -18974,10 +18926,7 @@ describe("TickVerdict timings — gate and merge cost, measured not differenced"
     // Non-vacuity: both spans really merged, and every gate the wave declares
     // really ran — two entries × (probe-commit, the engine-appended
     // writable-paths, probe-merge).
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "TEST-A",
-      "TEST-B",
-    ]);
+    expectShippedTags(outcome.result, ["TEST-A", "TEST-B"]);
     const verdict = outcome.verdict!;
     expect(verdict.gateResults).toHaveLength(6);
 
@@ -19174,7 +19123,7 @@ describe("Uncommitted tracked edits ride the tick verdict (spec/loop.md 'Tip ver
     // (spec/worktrees.md, "Fanout and worktrees — provisioning, isolation,
     // teardown"), so the order two clean siblings reach trunk in is finish
     // order and is no part of this case.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual(["TEST-A", "TEST-B"]);
+    expectShippedTags(outcome.result, ["TEST-A", "TEST-B"]);
     const byTag = new Map(
       outcome.verdict!.invocations.map((i) => [i.entryTag, i.uncommittedTracked]),
     );
@@ -19386,7 +19335,7 @@ describe("The rendered prompt is persisted before the agent runs (spec/prompt.md
     // (spec/worktrees.md, "Fanout and worktrees — provisioning, isolation,
     // teardown"), so the order two clean siblings reach trunk in is finish
     // order and is no part of this case.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual(["REC-A", "REC-B"]);
+    expectShippedTags(outcome.result, ["REC-A", "REC-B"]);
     expect(handed.size).toBe(2);
 
     const rows = outcome.verdict!.invocations;
@@ -20014,8 +19963,9 @@ describe("TickContext.pickable / priorAttempts — dispatcher-computed facts a h
     // singleton hook's ctx.pickable named — the two reads cannot disagree
     // because both are the same `selectBatch` computation over the same
     // on-disk pending.json.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual(
-      capturedPickable!.map((e) => e.tag).sort(),
+    expectShippedTags(
+      outcome.result,
+      capturedPickable!.map((e) => e.tag),
     );
   });
 
@@ -28415,10 +28365,7 @@ describe("Dispatcher fanout — the per-entry claim", () => {
     // the wait shipped — so it really was still running, not a slot that had
     // already settled.
     expect(sawTeardown).toBe(true);
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "SETTLES",
-      "STILL-RUNNING",
-    ]);
+    expectShippedTags(outcome.result, ["SETTLES", "STILL-RUNNING"]);
     // And the settled slot's own claim went with its teardown.
     expect(existsSync(await claimPathFor("SETTLES"))).toBe(false);
   });
@@ -29377,11 +29324,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     // Which of the three finished first is a fact about the machine, so the
     // claim is the shape of the partition and not which tag sits where.
     expect(seen.map((g) => g.length)).toEqual([2, 1]);
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "CAP-A",
-      "CAP-B",
-      "CAP-C",
-    ]);
+    expectShippedTags(outcome.result, ["CAP-A", "CAP-B", "CAP-C"]);
   });
 
   it("a batch row carries its span's assignment whole", async () => {
@@ -29436,7 +29379,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     // Non-vacuity: one merge carried both spans, so the pairing below is a
     // batch's reading and not two single-span contexts in sequence.
     expect(seen.map((g) => g.length)).toEqual([2]);
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
+    expectShippedTags(outcome.result, [
       "BATCH-STEP-A",
       "BATCH-STEP-B1",
       "BATCH-STEP-B2",
@@ -29524,10 +29467,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     }
     // One candidate for the batch, not one per gate.
     expect(new Set(runs.map((r) => r.tree)).size).toBe(1);
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "ONCE-A",
-      "ONCE-B",
-    ]);
+    expectShippedTags(outcome.result, ["ONCE-A", "ONCE-B"]);
   });
 
   it("a green batch ships every span in one ledger commit and one fast-forward", async () => {
@@ -29548,10 +29488,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
       },
     });
 
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "LEDGER-A",
-      "LEDGER-B",
-    ]);
+    expectShippedTags(outcome.result, ["LEDGER-A", "LEDGER-B"]);
     // One rewrite for the pair, not one per span — half the claim.
     expect(outcome.result?.ledgerCommitShas).toHaveLength(1);
     expect(readPendingFromDisk(fx.repo)).toEqual([]);
@@ -29609,10 +29546,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     // race happened to produce (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
     expectNoFindings(blownWaitsInAgentBodies());
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "SUBJECT-A",
-      "SUBJECT-Z",
-    ]);
+    expectShippedTags(outcome.result, ["SUBJECT-A", "SUBJECT-Z"]);
     // One ledger commit for the pair, which is what makes the subject on top
     // of the log the batch's own rather than one span's.
     expect(outcome.result?.ledgerCommitShas).toHaveLength(1);
@@ -29704,10 +29638,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     // The second half: both spans are on trunk over the commit that moved it,
     // under the one ledger commit that retired the pair, and the absorption
     // is no one's interference.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "ABSORB-A",
-      "ABSORB-B",
-    ]);
+    expectShippedTags(outcome.result, ["ABSORB-A", "ABSORB-B"]);
     expect(outcome.result?.ledgerCommitShas).toHaveLength(1);
     expect(outcome.verdict?.tipMoved ?? false).toBe(false);
     expect(readPendingFromDisk(fx.repo)).toEqual([]);
@@ -29790,10 +29721,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     // have taken a third had one been waiting.
     expect(seen).toHaveLength(1);
     expect([...seen[0]!].sort()).toEqual(["MINE-A", "MINE-B"]);
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "MINE-A",
-      "MINE-B",
-    ]);
+    expectShippedTags(outcome.result, ["MINE-A", "MINE-B"]);
     expect(readPendingFromDisk(fx.repo).map((e) => e.tag)).toEqual([
       "SIBLING-HELD",
     ]);
@@ -29847,10 +29775,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     expect(await candidatesLeft()).toEqual([]);
     // Both entries ship, so the red batch cost nothing but a gate run — and
     // each landed through a rewrite of its own.
-    expect([...(outcome.result?.shippedTags ?? [])].sort()).toEqual([
-      "RED-A",
-      "RED-B",
-    ]);
+    expectShippedTags(outcome.result, ["RED-A", "RED-B"]);
     expect(outcome.result?.ledgerCommitShas).toHaveLength(2);
 
     const rows = outcome.verdict?.mergeOutcomes ?? [];
@@ -29914,7 +29839,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     // The conflict is a pick, so no gate ever saw the batch: the only gate run
     // is the one span the serial pass carried clean.
     expect(gated).toEqual([null]);
-    expect(outcome.result?.shippedTags ?? []).toHaveLength(1);
+    expectShippedCount(outcome.result, 1);
     const rows = outcome.verdict?.mergeOutcomes ?? [];
     expect(rows.filter((m) => m.outcome === "merged")).toHaveLength(1);
     expect(rows.filter((m) => m.outcome === "cherry-pick-conflict")).toHaveLength(
