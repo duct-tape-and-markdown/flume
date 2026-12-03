@@ -161,11 +161,21 @@ flume stop
 Observational; prints the last `N` tick verdicts (default `10`) from
 `tick-verdicts.jsonl`, oldest first. The human form is one fixed-format line per
 verdict carrying only fields the record already holds — phase, whether it committed,
-gate results, shipped tags, merge outcomes: `<phase>  committed=<bool>
-gates=[<gate>:ok|FAIL,...]  shipped=[<tag>,...]  merge=[<tag>:<outcome>,...]`.
+gate results, shipped tags, merge outcomes, and one segment per agent invocation
+naming that invocation's entry tag, duration and reported cost: `<phase>
+committed=<bool> gates=[<gate>:ok|FAIL,...]  shipped=[<tag>,...]
+merge=[<tag>:<outcome>,...]  agents=[<tag> <secs>s $<cost>,...]`. The invocation
+segments are what make a run's spend — and a retry's price beside the failed
+attempt it repeats — readable off the verb an operator already runs, without
+`--json`. Each of the three fields is absent from its segment where the agent
+reported none of it: a singleton phase's row carries no entry tag, and an agent
+that never reported usage carries neither number. A row that reported none of the
+three prints as a bare `-`, so an invocation that said nothing about itself still
+reads as an invocation.
 `--json` emits the records verbatim as JSONL, one per line, for a supervising agent
 to parse instead of scrape. Facts only, never reclassified — `log` prints what the
-verdict record states and nothing derived; park/bail vocabulary belongs to the
+verdict record states and nothing derived, and nothing totalled; park/bail
+vocabulary belongs to the
 chain, not to this verb. No verdicts file present prints nothing and exits `0`.
 Mutates nothing. Exits `0` on success; exits `2` if `-n` is missing its value
 or not a decimal integer — the empty string, whitespace, a signed, fractional,
@@ -188,9 +198,9 @@ Exits `2`, too, where the state-root resolution every verb starts with refused a
 
 ```sh
 flume log -n 3
-# plan  committed=true  gates=[tsc:ok,vitest:ok]  shipped=[]  merge=[]
-# build  committed=true  gates=[tsc:ok,vitest:ok]  shipped=[DOCS-CLI-1]  merge=[DOCS-CLI-1:merged]
-# build  committed=false  gates=[tsc:FAIL]  shipped=[]  merge=[]
+# plan  committed=true  gates=[tsc:ok,vitest:ok]  shipped=[]  merge=[]  agents=[211.4s $1.8302]
+# build  committed=true  gates=[tsc:ok,vitest:ok]  shipped=[DOCS-CLI-1]  merge=[DOCS-CLI-1:merged]  agents=[DOCS-CLI-1 486.9s $4.1177]
+# build  committed=false  gates=[tsc:FAIL]  shipped=[]  merge=[]  agents=[DOCS-CLI-2 92.0s $0.7741]
 
 flume log --json
 # {"phaseName":"build","committed":true,"gateResults":[...],"shippedTags":["DOCS-CLI-1"],"mergeOutcomes":[...]}

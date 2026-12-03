@@ -541,6 +541,34 @@ async function writeTickVerdictsLog(
   );
 }
 
+/**
+ * One usage row as a real tick writes it: `promptPath` and
+ * `uncommittedTracked` are present on every row by contract, while the usage
+ * facts themselves are absent per field when the agent reported none — which
+ * is what the sparse rows below exercise.
+ */
+function usageRow(
+  over: Partial<TickVerdictInvocation>,
+): TickVerdictInvocation {
+  return {
+    promptPath: "rendered-prompts/tick.md",
+    uncommittedTracked: [],
+    ...over,
+  };
+}
+
+/**
+ * The human line's `agents=[…]` group alone, so an assertion about what an
+ * invocation segment does *not* spell reads its own block rather than the
+ * whole rendered line — a `$` or a tag spelling elsewhere on the line would
+ * otherwise decide the case (`.claude/rules/posture-sweep.md`, *A negative
+ * assertion over a whole rendered artifact*). `undefined` when the line
+ * carries no such group at all, which is itself a failure the caller states.
+ */
+function agentsBlock(line: string): string | undefined {
+  return /agents=\[([^\]]*)\]/.exec(line)?.[1];
+}
+
 describe("flume log (spec/cli.md §Subcommand surface)", () => {
   it("default prints the last 10 verdicts oldest-first as fixed-format lines", async () => {
     const repo = await makeJobRepo("main");
@@ -761,6 +789,83 @@ describe("flume log (spec/cli.md §Subcommand surface)", () => {
       const line = r.out.trim();
       expect(line).toContain("merge=[TAG-A:merged,TAG-B:not-shipped]");
       expect(line).not.toContain("undefined");
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  // The spend read: a wave's rows carry what each agent cost, and the human
+  // form states them, so `flume log` answers "what did this run cost" without
+  // `--json`. Both numbers are the record's own — nothing summed, nothing
+  // averaged (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+  it("the human log line carries each invocation's entry tag, duration and reported cost", async () => {
+    const repo = await makeJobRepo("main");
+    try {
+      await writeTickVerdictsLog(repo.dir, [
+        makeVerdict({
+          phaseName: "build",
+          committed: true,
+          shippedTags: ["TAG-A"],
+          mergeOutcomes: [{ entryTag: "TAG-A", outcome: "merged" }],
+          invocations: [
+            usageRow({
+              entryTag: "TAG-A",
+              durationMs: 12_340,
+              costUsd: 0.0421,
+            }),
+            usageRow({ entryTag: "TAG-B", durationMs: 4_500, costUsd: 1.5 }),
+          ],
+        }),
+      ]);
+
+      const r = await runCli(repo.dir, ["log"]);
+      expect(r.code).toBe(0);
+      const line = r.out.trim();
+      expect(agentsBlock(line), `no agents group in: ${line}`).toBe(
+        "TAG-A 12.3s $0.0421,TAG-B 4.5s $1.5000",
+      );
+      // The groups the line already carried are untouched beside the new one.
+      expect(line).toContain("merge=[TAG-A:merged]");
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  // Every field of a row is optional: a singleton phase's row has no entry to
+  // tag, and an agent that never emitted a result event reported neither
+  // number. The present fields render first, so the absence below is read off
+  // a line that does spell the rest rather than off one that spells nothing.
+  it("a human log line omits an invocation field the agent reported none for", async () => {
+    const repo = await makeJobRepo("main");
+    try {
+      await writeTickVerdictsLog(repo.dir, [
+        makeVerdict({
+          phaseName: "plan",
+          committed: true,
+          invocations: [
+            // Tagless — a singleton phase's own span.
+            usageRow({ durationMs: 8_000, costUsd: 0.25 }),
+            // Ran, cost nothing the agent would state.
+            usageRow({ entryTag: "TAG-C", durationMs: 1_000 }),
+            // Reported nothing at all, and still reads as an invocation.
+            usageRow({}),
+          ],
+        }),
+      ]);
+
+      const r = await runCli(repo.dir, ["log"]);
+      expect(r.code).toBe(0);
+      const line = r.out.trim();
+      const block = agentsBlock(line);
+      expect(block, `no agents group in: ${line}`).toBe(
+        "8.0s $0.2500,TAG-C 1.0s,-",
+      );
+      // Nothing stands in for a field the row never carried.
+      expect(block).not.toContain("undefined");
+      expect(block).not.toContain("NaN");
+      // The tagless row is not the phase name in a tag's place, the same rule
+      // the merge group follows.
+      expect(block).not.toContain("plan");
     } finally {
       await repo.cleanup();
     }

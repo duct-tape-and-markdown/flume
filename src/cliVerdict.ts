@@ -7,7 +7,10 @@ import { type TickOutcome } from "./Dispatcher.js";
 import { clauseOf, type ExitCauseLabel } from "./exitCauses.js";
 import { EX_TERMINAL_MISCONFIG, EX_MOUNT_DEAD } from "./exitCodes.js";
 import { type PhaseAgentUsage } from "./agentSpend.js";
-import { type TickVerdict } from "./tickVerdict.js";
+import {
+  type TickVerdict,
+  type TickVerdictInvocation,
+} from "./tickVerdict.js";
 import type { SuperviseResult } from "./loopSupervisor.js";
 import type { CurrentRef } from "./git.js";
 
@@ -356,7 +359,7 @@ export function agentUsageLine(
 function phaseUsageSegment(usage: PhaseAgentUsage): string {
   return (
     `${usage.phase} ×${usage.invocations} ` +
-    `(${usage.turns} turns, ${(usage.durationMs / 1000).toFixed(1)}s, ` +
+    `(${usage.turns} turns, ${seconds(usage.durationMs)}, ` +
     `${usage.inputTokens} in / ${usage.outputTokens} out tokens, ` +
     `${usage.cacheCreationInputTokens} cache-write / ` +
     `${usage.cacheReadInputTokens} cache-read, ` +
@@ -365,12 +368,60 @@ function phaseUsageSegment(usage: PhaseAgentUsage): string {
 }
 
 /**
- * `flume log`'s human-form line for one `TickVerdict` — the exact five field
+ * A millisecond span as every spend surface in this module spells it — the
+ * phase totals of a run and one invocation's own row state a duration the
+ * same way, because one spelling is what makes a row's share of a total
+ * readable beside it (`.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*).
+ */
+function seconds(ms: number): string {
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+/**
+ * A reported cost as those same surfaces spell it. Four decimal places, the
+ * precision an agent invocation's cost actually varies at; leading `$` so a
+ * reader scanning a fixed-format line needs no column header to know what
+ * the number is.
+ */
+function dollars(usd: number): string {
+  return `$${usd.toFixed(4)}`;
+}
+
+/**
+ * One `invocations[]` row as `flume log`'s human line spells it: the entry
+ * tag the agent was provisioned for, how long it ran, and the cost it
+ * reported — the three fields spec/cli.md's "Subcommand surface" names for
+ * that form, each omitted where the row carries none of it. A singleton
+ * phase's row carries no tag (`TickVerdictInvocation.entryTag`) and an agent
+ * that never emitted a result event reports neither number, so every field
+ * here is conditional.
+ *
+ * A row that reported none of the three renders as `-` rather than as the
+ * empty string it would otherwise be: the row's existence is the fact that
+ * an agent ran, and a run that stated nothing about itself may not read as
+ * no run at all (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+function invocationSegment(row: TickVerdictInvocation): string {
+  const fields = [
+    row.entryTag,
+    row.durationMs === undefined ? undefined : seconds(row.durationMs),
+    row.costUsd === undefined ? undefined : dollars(row.costUsd),
+  ].filter((field): field is string => field !== undefined);
+  return fields.length > 0 ? fields.join(" ") : "-";
+}
+
+/**
+ * `flume log`'s human-form line for one `TickVerdict` — the exact six field
  * groups spec/cli.md's "Subcommand surface" names for that form: phase,
- * committed, gate results, shipped tags, merge outcomes. A rendering of
+ * committed, gate results, shipped tags, merge outcomes, and one segment per
+ * agent invocation. A rendering of
  * those fields alone, nothing derived or reclassified from them — no
  * park/bail vocabulary, which is the chain's own reading, not engine
- * vocabulary (.claude/rules/engine-boundary.md, "Told, not inferred").
+ * vocabulary (.claude/rules/engine-boundary.md, "Told, not inferred") — and
+ * nothing totalled either: the invocation segments are the rows the record
+ * holds, so a retry's price reads against its failed attempt's without the
+ * line deciding which rows belong to which attempt.
  */
 export function formatTickVerdictLine(v: TickVerdict): string {
   const gates = v.gateResults
@@ -384,8 +435,10 @@ export function formatTickVerdictLine(v: TickVerdict): string {
     // computed, never restated beside its source").
     .map((m) => (m.entryTag === undefined ? m.outcome : `${m.entryTag}:${m.outcome}`))
     .join(",");
+  const agents = v.invocations.map(invocationSegment).join(",");
   return (
     `${v.phaseName}  committed=${v.committed}  gates=[${gates}]  ` +
-    `shipped=[${v.shippedTags.join(",")}]  merge=[${merge}]`
+    `shipped=[${v.shippedTags.join(",")}]  merge=[${merge}]  ` +
+    `agents=[${agents}]`
   );
 }

@@ -933,8 +933,13 @@ ${sharedRootRow(6)}
 Print the last N tick verdicts (default ${DEFAULT_LOG_VERDICTS}) from ${VERDICTS_LOG_NAME}, oldest
 first. The human form is one fixed-format line per verdict, carrying only
 fields the record already holds: phase, committed, gate results, shipped
-tags, merge outcomes — facts only, never reclassified (park/bail vocabulary
-is the chain's, not the engine's). --json emits the TickVerdict records
+tags, merge outcomes, and one agents=[] segment per agent invocation naming
+its entry tag, duration and reported cost — so a run's spend, and a retry's
+price against its failed attempt, read off this verb without --json. A field
+the agent reported none of is absent from its segment; a row reporting none
+of the three renders as a bare -. Facts only, never reclassified (park/bail
+vocabulary is the chain's, not the engine's), and nothing totalled. --json
+emits the TickVerdict records
 verbatim as JSONL, one per line, for a supervising agent. Read-only: no
 baton flag is touched, no agent runs.
 
