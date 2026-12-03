@@ -11,7 +11,7 @@ paths: ["**/.claude/rules/**/*.md"]
 - `engine-scope`: what belongs in the generic engine and what belongs to one chain's configuration, and how a finding is routed between them
   Satisfied by `rule:engine-boundary`.
 - `engineering-posture`: the shape code in this repository must take: each rule stated in one line, with its full reasoning reachable on demand
-  Satisfied by `rule:engineering`, `skill:engineering`.
+  Satisfied by `rule:engineering`.
 - `platform-knowledge`: facts about the toolchain and the host OS that this project has already paid to learn, each with its source and what to do instead
   Satisfied by `rule:platform-facts`, `skill:platform-facts`.
 - `pushback`: how a session and an autonomous phase each handle a gap in the spec, an uncited claim about a tool, or a complicated solution, and which register each kind of artifact is written in

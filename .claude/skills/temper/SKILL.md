@@ -93,7 +93,8 @@ invariants or facts it rolls up, so it cannot disagree with them. Any node may d
 
 `admission()` is temper's opinion of where each node belongs: memory and rules
 orient, instruct and summarize; a skill routes to its topics, or instructs and walks
-a procedure when it stands alone; only a topic holds invariants and facts. A node in a host that does not admit it, or untyped prose in an admitted
+a procedure when it stands alone; a rule also holds the invariants of its standards,
+since it loads on the touch they govern, and only a topic holds facts. A node in a host that does not admit it, or untyped prose in an admitted
 host, refuses at `emit`. Bind `vocabularyContracts` to make an invariant held by
 nothing, and a fact typed unverified, a finding; bind `intentTrace` to make every invariant and directive name
 the requirement it serves.

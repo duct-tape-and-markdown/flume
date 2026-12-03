@@ -5,9 +5,9 @@ import { direct, doc, invariantOf, orient, playbook, sectionOf, standard, summar
  * The engineering shape: how code enters this repository, as one playbook. Each section is
  * an invariant typed with its one-line rule, its why, the tell a violation shows and what
  * holds it; the sentences it entails follow it as directives, in its own words. The rule's
- * list is derived from the invariants, so it cannot disagree with the topics. The rule loads
- * when a session reads a file in the trees it governs; each topic is a standard the skill
- * routes to, and the sweep's posture pages.
+ * list is derived from the invariants, so it cannot disagree with the sections. Every topic
+ * is a standard, so the playbook emits its rule alone: the rule loads when a session reads a
+ * file in the trees it governs, carries each standard whole, and is the sweep's posture page.
  */
 
 /**
@@ -143,7 +143,7 @@ export const playbook_engineering = playbook({
   name: "engineering",
   description:
     "The engineering shape of this repository: each rule code here must hold, one section per rule. Use before adding or changing code under src/, harness/, tests/, bin/, scripts/ or examples/, and when a sweep, review or entry cites one of its sections.",
-  satisfies: { rule: ["engineering-posture"], skill: ["engineering-posture"] },
+  satisfies: { rule: ["engineering-posture"] },
   trigger: { paths: ["src/**", "harness/**", "tests/**", "bin/**", "scripts/**", "examples/**", "docs/**", "README.md", ".flume/chain.ts"] },
   facts: doc(
     sectionOf(
@@ -151,8 +151,8 @@ export const playbook_engineering = playbook({
       direct("about", `How code enters this repository — the form standard plan derives against and
 build ships to. \`engine-boundary.md\` governs *where* a change belongs; this
 page governs *what shape it takes* once it belongs here.`),
-      orient("index", `Each line below is one rule. Its full section is a topic of the \`engineering\`
-skill, and a \`per\` cites that topic.`),
+      orient("index", `Each line below is one rule. Its full section follows on this page, and a
+\`per\` cites that section.`),
       summaryOf(
         "rules",
         invariants,
@@ -167,35 +167,35 @@ skill, and a \`per\` cites that topic.`),
       prose: standard({
         invariants: [inv_narration],
         after: [
-          direct("1", `- Prose is where intent lives **while nothing mechanical can hold it yet**.
+          direct("narration-1", `- Prose is where intent lives **while nothing mechanical can hold it yet**.
   It is a queue for the ladder, never an archive beside it.`),
-          direct("2", `- When a property gains its type, pin, or gate, the prose that hand-held it
+          direct("narration-2", `- When a property gains its type, pin, or gate, the prose that hand-held it
   **shrinks to a pointer in the promoting commit**. Prose asserting a property
   a test now pins is residue fileable against this section.`),
-          direct("3", `- A directive repeated in a prompt *and* a rule is drift: the rule is the
+          direct("narration-3", `- A directive repeated in a prompt *and* a rule is drift: the rule is the
   home, the prompt points at it.`),
-          direct("4", `- **A shrink is not complete until the facts the removed prose was covering
+          direct("narration-4", `- **A shrink is not complete until the facts the removed prose was covering
   for are re-homed.** A doc comment shrunk to a pointer may have been the only
   citation a sibling site in the same file was leaning on; the promoting
   commit moves that cite to the site that decides on the fact, or the shrink
   has orphaned a claim while looking like tidying.`),
-          direct("5", `- **Narration that anticipates its own obsolescence names both the trigger
+          direct("narration-5", `- **Narration that anticipates its own obsolescence names both the trigger
   and the actor that retires it.** "Unpin when X", "revisit after Y", "for
   the v0.N line" — each is a decision carrying an expiry predicate. A
   checkable predicate belongs a rung up: a pin, a gate, or a named sweep
   lens. An uncheckable one names, in the prose itself, who retires it and in
   which commit. An unowned trigger is how a scoped decision outlives its
   scope silently, in a form that still reads as current.`),
-          direct("6", `- **Prefer the condition to the era.** Prose scoped to a window that closes
+          direct("narration-6", `- **Prefer the condition to the era.** Prose scoped to a window that closes
   ("for the current line", "until the migration") goes stale the moment the
   window does, and nothing re-reads it. State the condition that would
   change the decision, so a sweep can evaluate it.`),
-          direct("7", `- **A count is a meaning, never a token.** A comment or page that counts
+          direct("narration-7", `- **A count is a meaning, never a token.** A comment or page that counts
   or names the target of a set the program holds — "every caller but one",
   "the two notes" — stays on the bottom rung by construction: no suite arm
   resolves it, and no sweep files the family. A stale count is corrected in
   the commit that notices it, and a note about one cites this bullet.`),
-          direct("8", `- **The ladder governs the engine's behavior, and stops there.** Prose about
+          direct("narration-8", `- **The ladder governs the engine's behavior, and stops there.** Prose about
   the harness itself — a rule page, PROTOCOL, a prompt, \`spec/\` — is held by
   its authors and is never promoted into the suite. A check on how the
   harness's own prose is written is harness governance, which this page does
@@ -263,18 +263,18 @@ skill, and a \`per\` cites that topic.`),
       prose: standard({
         invariants: [inv_derivedState],
         after: [
-          direct("1", `Two copies of one
+          direct("derived-state-1", `Two copies of one
 truth is a bug class no compiler checks, and the copy always wins the
 argument it should lose — it reads as authoritative while being stale.`),
-          direct("2", `- In code: a field derivable from other fields is a getter, not storage.
+          direct("derived-state-2", `- In code: a field derivable from other fields is a getter, not storage.
   Caching a derivation is the sanctioned exception, taken for a measured
   cost, with one home and one invalidation.`),
-          direct("3", `- **In artifacts, the same bar.** A tick-written file restating what
+          direct("derived-state-3", `- **In artifacts, the same bar.** A tick-written file restating what
   another on-disk artifact already holds — a queue listing beside
   the ledger, a question listing beside \`questions/\`, a HEAD sha
   beside git — is the same defect wearing prose. The artifact that owns the
   fact is the only one that states it; everything else points.`),
-          direct("4", `- The test is ownership, not convenience: if regenerating the copy from its
+          direct("derived-state-4", `- The test is ownership, not convenience: if regenerating the copy from its
   source would be mechanical, the copy should not exist.`),
         ],
       }),
@@ -285,17 +285,17 @@ argument it should lose — it reads as authoritative while being stale.`),
       prose: standard({
         invariants: [inv_engineReports],
         after: [
-          direct("1", `The bar above does not stop at the package boundary. What the engine keeps only in
+          direct("engine-reports-1", `The bar above does not stop at the package boundary. What the engine keeps only in
 memory, a chain cannot read and will rebuild.`),
-          direct("2", `- Internal state that affects dispatch and appears on no reporting surface is
+          direct("engine-reports-2", `- Internal state that affects dispatch and appears on no reporting surface is
   residue fileable against this section — before a consumer hits it, not
   after.`),
-          direct("3", `- **A chain restating an engine fact is evidence against the engine, not the
+          direct("engine-reports-3", `- **A chain restating an engine fact is evidence against the engine, not the
   chain.** Re-parsing an agent stream the engine already decoded, copying a
   filename rule the engine owns, inferring whether a phase ran from the shape
   of its commit: each is a fact the engine failed to hand out. The finding is
   filed here, and the chain's copy is deleted in the adopting commit.`),
-          direct("4", `- Reported means a **fact, never a verdict**. The engine says what it skipped
+          direct("engine-reports-4", `- Reported means a **fact, never a verdict**. The engine says what it skipped
   and why; what to do about it stays the chain's (\`engine-boundary.md\`).`),
         ],
       }),
@@ -306,11 +306,11 @@ memory, a chain cannot read and will rebuild.`),
       prose: standard({
         invariants: [inv_loudOrNothing],
         after: [
-          direct("1", `A failure the harness can detect is an error at the point of
+          direct("loud-or-nothing-1", `A failure the harness can detect is an error at the point of
 detection, not a marker downstream consumers must remember to inspect.`),
-          direct("2", `- A substituted placeholder standing in for content that failed to resolve is
+          direct("loud-or-nothing-2", `- A substituted placeholder standing in for content that failed to resolve is
   a silent degradation unless something downstream **refuses** on it.`),
-          direct("3", `- A degraded-but-proceeding path is declared and cited at the site, with the
+          direct("loud-or-nothing-3", `- A degraded-but-proceeding path is declared and cited at the site, with the
   refusal that bounds it named — never left looking like an accident.`),
         ],
       }),
@@ -321,12 +321,12 @@ detection, not a marker downstream consumers must remember to inspect.`),
       prose: standard({
         invariants: [inv_nonVacuous],
         after: [
-          direct("1", `- A test that passes over zero of its subject is not a
+          direct("non-vacuous-1", `- A test that passes over zero of its subject is not a
   test, and is residue fileable against this section.`),
-          direct("2", `- A gate whose selection may legitimately be empty asserts the empty case
+          direct("non-vacuous-2", `- A gate whose selection may legitimately be empty asserts the empty case
   **explicitly**, in its own test. Vacuous-by-design is spelled, never
   inherited.`),
-          direct("3", `- **A test's title is a claim its body asserts, in the stated direction.** A
+          direct("non-vacuous-3", `- **A test's title is a claim its body asserts, in the stated direction.** A
   title naming a subject the body never exercises as titled — "both throw"
   over a \`not.toThrow\` — is the same failure with \`n > 0\`: the pin fired and
   the subject was wrong. A \`pins[]\` line buys exactly a title, so a mislabelled
@@ -341,17 +341,17 @@ detection, not a marker downstream consumers must remember to inspect.`),
       prose: standard({
         invariants: [inv_seamGate],
         after: [
-          orient("1", `- Standing instances in this repo: whatever renders a schema for a prompt
+          orient("seam-gate-1", `- Standing instances in this repo: whatever renders a schema for a prompt
   against whatever enforces that schema at parse time; whatever declares a
   fence against whatever enforces it; a changelog against the diff it
   describes.`),
-          direct("2", `- **The fixture reaches the whole output the pin claims.** A pin over a
+          direct("seam-gate-2", `- **The fixture reaches the whole output the pin claims.** A pin over a
   producer's full set — every file a verb writes, every field a renderer
   emits — asserts first that the input it handed the producer can produce
   that set, because a populated set narrower than the claim passes \`n > 0\`
   and reads as complete. A skeleton written into a repository with no
   commit is the field-paid shape.`),
-          direct("3", `- **The scope is agreement claims only.** Refusal and shape tests keep their
+          direct("seam-gate-3", `- **The scope is agreement claims only.** Refusal and shape tests keep their
   hand-authored input — a real writer cannot produce the malformed input a
   reader's refusal is tested on.`),
         ],
@@ -363,14 +363,14 @@ detection, not a marker downstream consumers must remember to inspect.`),
       prose: standard({
         invariants: [inv_fixShipsItsTest],
         after: [
-          direct("1", `The entry's \`tests[]\`
+          direct("fix-ships-its-test-1", `The entry's \`tests[]\`
 names it and the commit body says what it pins.`),
-          direct("2", `- A fix derived from a downstream report does not ship until the report's
+          direct("fix-ships-its-test-2", `- A fix derived from a downstream report does not ship until the report's
   **repro is reduced to a case this suite runs**. A fix aimed at a described
   symptom instead of a reproduced one is a guess.`),
-          direct("3", `- A fix whose regression genuinely cannot be pinned decidably says so out
+          direct("fix-ships-its-test-3", `- A fix whose regression genuinely cannot be pinned decidably says so out
   loud in the commit body — the named exception, never the default.`),
-          direct("4", `- A defect only one host exhibits ships its case gated to that host; the
+          direct("fix-ships-its-test-4", `- A defect only one host exhibits ships its case gated to that host; the
   lane that runs there is the proof, the case need not red on the build
   host's base, and the commit body names the lane.`),
         ],
@@ -382,11 +382,11 @@ names it and the commit body says what it pins.`),
       prose: standard({
         invariants: [inv_fixAtTheMechanism],
         after: [
-          direct("1", `- A branch on a *specific instance* inside code that is otherwise generic
+          direct("fix-at-the-mechanism-1", `- A branch on a *specific instance* inside code that is otherwise generic
   over its type is residue fileable against this section.`),
-          direct("2", `- Detection a sibling surface already performs is **shared, never
+          direct("fix-at-the-mechanism-2", `- Detection a sibling surface already performs is **shared, never
   re-derived** beside it.`),
-          direct("3", `- A divergence that genuinely is the right depth is declared and cited at the
+          direct("fix-at-the-mechanism-3", `- A divergence that genuinely is the right depth is declared and cited at the
   site.`),
         ],
       }),
@@ -397,27 +397,27 @@ names it and the commit body says what it pins.`),
       prose: standard({
         invariants: [inv_oneJob],
         after: [
-          direct("1", `Cohesion
+          direct("one-job-1", `Cohesion
 is not size — a long module holding one job is fine — but a module past
 which a second job was appended rather than homed is the shape autonomous
 ticks produce by default, and this section is how the sweep sees it.`),
-          direct("2", `- A module whose header disclaims what its body carries — "the assembly
+          direct("one-job-2", `- A module whose header disclaims what its body carries — "the assembly
   point, and nothing else" above ninety lines of gate logic — is residue
   fileable against this section, and the fix is the split the header
   already implies.`),
-          direct("3", `- A job the tree gives no file to — a type every sibling imports from the
+          direct("one-job-3", `- A job the tree gives no file to — a type every sibling imports from the
   module that happens to hold it, an I/O family fronting an orchestrator —
   is a cycle waiting to be named. It moves to the file its name is.`),
-          direct("4", `- A helper spelled in three modules has one home; a request, site, or
+          direct("one-job-4", `- A helper spelled in three modules has one home; a request, site, or
   verdict shape spelled three ways by three siblings has one vocabulary.`),
-          direct("5", `- A second copy of a sequence — two legs that spell the same steps and
+          direct("one-job-5", `- A second copy of a sequence — two legs that spell the same steps and
   differ only in how they return — is one function with two callers.`),
-          direct("6", `- **A split re-homes the citations it strands.** A comment naming the old
+          direct("one-job-6", `- **A split re-homes the citations it strands.** A comment naming the old
   file for a fact that moved with the job still resolves — the citation pin
   reads the token, never its meaning, and the old file still exists — so the
   pointer is the split's to move, in the same commit, or the split has left a
   green citation at the wrong door.`),
-          direct("7", `A finding under this section is **debt until it recurs or bites**: the
+          direct("one-job-7", `A finding under this section is **debt until it recurs or bites**: the
 refactor is behavior-free, so it queues only when the shape can change
 behavior or hide a failure, when it violates a phrase this page changed inside
 the window, or when the same family is noted three times
@@ -434,12 +434,12 @@ citation pins hold the move.`),
       prose: standard({
         invariants: [inv_exportEarnsConsumer],
         after: [
-          orient("1", `- Over the package's exports the verdict is mechanical: the suite resolves
+          orient("export-earns-consumer-1", `- Over the package's exports the verdict is mechanical: the suite resolves
   every \`src/\` and \`harness/\` export against the \`exports\` map and
   cross-module references through the TypeScript program, and an unearned
   export reds the default lane. Reachability reads type positions only — a
   helper a public method calls is not public surface for having been called.`),
-          direct("2", `- Beyond that pin, an absence verdict never rests on a bare text search.
+          direct("export-earns-consumer-2", `- Beyond that pin, an absence verdict never rests on a bare text search.
   Confirm a dead-symbol finding with a search that resolves symbols — LSP
   references (\`code-navigation.md\`), a host prerequisite
   (\`platform-facts.md\`, *nvm scopes global packages to one node version*) —
