@@ -148,10 +148,30 @@ export interface TestFailure {
   /** Run-relative path of the file the failure was attributed to. */
   readonly file: string;
   /**
-   * The failing test's full name. Absent when the file itself never got as
-   * far as a test — a collection error, an import that does not resolve.
+   * The failing test's full name, where this failure was one test's. Absent
+   * when the failure is the file's rather than a case's — a collection error,
+   * or a check the consumer's validator ran under none of the names it was
+   * asked about.
    */
   readonly name?: string;
+  /**
+   * True when the run got as far as a case in {@link file} — the fact the
+   * judge rules `base-uncollected` on, and the runner's to state because only
+   * the tool that ran the file knows it.
+   *
+   * Reported rather than read off the absence of {@link name}, for the reason
+   * {@link NamedResult.skipped} is reported: a failure under no test name is
+   * two unlike facts spelled the same way — a file that never loaded, and a
+   * file whose checks all ran and whose red answered no requested name — and
+   * a judge handed only the absence would rule the second a silence
+   * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
+   * never rediscovered*).
+   *
+   * A runner whose tool cannot tell the two apart reports `true`: a base run
+   * is then read as having answered, which is the reading a tool that
+   * collects everything it is handed earns.
+   */
+  readonly collected: boolean;
   /** The failure's first line; the rest is the consumer's to fetch. */
   readonly message: string;
 }

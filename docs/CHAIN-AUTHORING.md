@@ -455,7 +455,12 @@ the operations below. The work is not the signatures, it is what they return.
 
 - `run` reports structured results and never an exit code: a passed count for
   the judge's vacuity check, per requested line whether one passing test
-  carried it and in which files, and per failure the file it was attributed to.
+  carried it and in which files, and per failure the file it was attributed to
+  and whether the run got as far as a case in that file. The judge rules the
+  base-run refusals off that last fact rather than off the absence of a test
+  name, which a collection error and a failure answering no requested name
+  spell the same way; a tool that cannot tell the two apart says the file
+  collected.
   A tool that cannot name tests and attribute failures machine-readably needs
   an adapter written before it can be declared at all — and where that adapter
   can be one command plus a function over what it prints, `scriptRunner()` is

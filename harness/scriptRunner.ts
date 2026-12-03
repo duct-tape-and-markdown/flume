@@ -81,6 +81,12 @@
  * is no part of the reconciliation below, and {@link ScriptVerdicts} states
  * the run's failures beside the per-name answers for the same reason: nothing
  * requires a failure to answer a name, under this reader or a declared one.
+ * It is a failure over a file whose checks *ran* — a validator reporting what
+ * a check found ran that check — so this reader states it collected
+ * (`runner.ts`, {@link TestFailure.collected}), and a loose red at the base
+ * leaves the line `base-silent` rather than blinding it (`judge.ts`). The
+ * encoding has no word for a file the validator could not load: a consumer
+ * whose validator distinguishes one declares a reader that says so.
  *
  * A verdict line says `pass`, `fail`, `red` or `loose` and nothing else, so
  * an answer this reader builds is never a **skipped** carrier
@@ -291,10 +297,11 @@ function readLine(line: string, where: string): LineAnswer {
   }
   if (verdict === LOOSE) {
     // A failure and no answer: it names no requested line, so it is no part
-    // of the reconciliation, and the judge reads it under no name — the same
-    // fact a test tool reports when a file never reached a case
-    // (`runner.ts`, {@link TestFailure.name}).
-    return { failure: { file, message } };
+    // of the reconciliation, and the judge reads it under no name. Collected,
+    // because a validator that reported a check's result ran that check: the
+    // line is a red this run met beside the question, never a file that would
+    // not load (`runner.ts`, {@link TestFailure.collected}).
+    return { failure: { file, message, collected: true } };
   }
   // Uncarried, and no file on the answer: the file is the one the failure is
   // attributed to, which is where the judge reads it from (`runner.ts`,
@@ -302,7 +309,7 @@ function readLine(line: string, where: string): LineAnswer {
   // itself, because that is what the check ran under.
   return {
     result: { name: trailing, carried: false, skipped: false, files: [] },
-    failure: { file, name: trailing, message },
+    failure: { file, name: trailing, message, collected: true },
   };
 }
 

@@ -419,11 +419,17 @@ function readRun(
     if (f.status === "passed") continue;
     const failed = f.assertionResults.filter((a) => a.status === "failed");
     if (failed.length === 0) {
-      // The file never reached a test — a collection error, an import that
-      // does not resolve. There is no assertion to hang the message on, so
-      // the file's own message is the failure and `name` stays absent.
+      // The file failed outside any case of its own. There is no assertion to
+      // hang the message on, so the file's own message is the failure and
+      // `name` stays absent — and whether a case ran there at all is the
+      // separate fact the judge rules `base-uncollected` on (`runner.ts`,
+      // {@link TestFailure.collected}), read off whether vitest reported any
+      // case for the file: none is a collection error, an import that does
+      // not resolve; some is a file that collected and then failed around
+      // them — a hook, a teardown.
       failures.push({
         file: rel(f.name),
+        collected: f.assertionResults.length > 0,
         message: firstLine(f.message) ?? `the file did not run (status: ${f.status})`,
       });
       continue;
@@ -432,6 +438,7 @@ function readRun(
       failures.push({
         file: rel(f.name),
         name: a.fullName,
+        collected: true,
         message: firstLine(a.failureMessages?.[0]) ?? "failed with no message",
       });
     }

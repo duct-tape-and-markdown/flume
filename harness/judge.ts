@@ -118,9 +118,9 @@ export interface LineVerdict {
   readonly owedTo?: string;
   /**
    * The files among {@link files} the base run never collected — the ones it
-   * reported a failure for under no test name, which is the runner's own
-   * statement that the file never got as far as a case (`runner.ts`,
-   * `TestFailure.name`). Present only on a `base-uncollected` line, and the
+   * reported a failure for and stated it never got as far as a case in
+   * (`runner.ts`, `TestFailure.collected`). Present only on a
+   * `base-uncollected` line, and the
    * fact a reader acts on: the line becomes judgeable when the file holding
    * it loads against the base. What the base run *said* about each is on
    * {@link JudgeVerdict.baseFailures} — a file name alone does not say what
@@ -220,13 +220,14 @@ export interface JudgeVerdict {
    *   outcome that leg rules reports what those runs said. A failure whose
    *   test name carries one of the asked lines is the answer the base half
    *   wanted and is not reported here. Every other failure answered no line,
-   *   in one of two shapes. Under **no** name: the runner's statement that
-   *   the file never reached a case (`runner.ts`, `TestFailure.name`), which
-   *   is why the lines that file carries went unjudged and the one thing
-   *   that says what would not load. Under a name no asked line carries: a
-   *   hook, a setup file, a sibling case in the very file a line is carried
-   *   in — the base's own red standing beside the silence, which on a
-   *   `base-silent` refusal is the only account of that run anything holds.
+   *   in one of two shapes. Over a file the runner says never reached a case
+   *   (`runner.ts`, `TestFailure.collected`): why the lines that file carries
+   *   went unjudged, and the one thing that says what would not load. Over a
+   *   file that did collect: a hook, a setup file, a sibling case in the very
+   *   file a line is carried in, or a check the consumer's validator ran
+   *   under none of the asked names — the base's own red standing beside the
+   *   silence, which on a `base-silent` refusal is the only account of that
+   *   run anything holds.
    */
   readonly baseFailures: readonly TestFailure[];
 }
@@ -612,16 +613,16 @@ export async function judgeNamedLines(
     // own name is the answer the base half asks for and the only red that is
     // one.
     const answers = atBase.failures.filter((f) => answersALine(f, names));
-    // Everything else answered no line, and is kept whole: a failure under no
-    // test name is the runner's statement that the file itself never reached
-    // a case (`runner.ts`, `TestFailure.name`), and its message is the only
-    // account of why it would not load; a failure under a name no line
-    // carries is the base's own red beside the question, and the only account
-    // of a run that answered nothing. Either way the tree that produced it is
-    // reclaimed when this gate returns.
+    // Everything else answered no line, and is kept whole: a failure the
+    // runner reports over an uncollected file (`runner.ts`,
+    // `TestFailure.collected`) carries the only account of why that file
+    // would not load; a failure over a file that did collect is the base's
+    // own red beside the question, and the only account of a run that
+    // answered nothing. Either way the tree that produced it is reclaimed
+    // when this gate returns.
     unansweredAtBase.push(...atBase.failures.filter((f) => !answersALine(f, names)));
     const uncollected = new Set(
-      atBase.failures.flatMap((f) => (f.name === undefined ? [f.file] : [])),
+      atBase.failures.flatMap((f) => (f.collected ? [] : [f.file])),
     );
     for (const d of own) {
       d.lines = d.lines.map((l): LineVerdict => {

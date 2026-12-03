@@ -247,6 +247,24 @@ const UNWRITTEN = "a case nobody has written a body for";
 const EVERYWHERE = "runs on whichever host collected it";
 
 /**
+ * A test file that never gets as far as its own case: it imports a module no
+ * tree holds, so vitest reports the file and no assertion of it. That is the
+ * collection failure the judge's `base-uncollected` ruling turns on, off the
+ * real tool rather than a hand-authored report (`.claude/rules/engineering.md`,
+ * *A seam gate reads what the real writer wrote*).
+ */
+const UNCOLLECTED_TEST = `import { expect, it } from "vitest";
+import { widget } from "../src/absent.ts";
+
+it("never gets as far as a case of its own", () => {
+  expect(widget).toBe("merged");
+});
+`;
+
+/** The title that file names, which no run of it ever reaches. */
+const NEVER_RUN = "never gets as far as a case of its own";
+
+/**
  * A test file that fails the ordinary way: one red assertion, which vitest
  * reports as a failure *and* exits non-zero over. The other side of the same
  * disagreement check — a non-zero exit the report accounts for.
@@ -1422,6 +1440,38 @@ describe("the vitest runner", () => {
     }
   }, SPAWN_BUDGET_MS);
 
+  it("a vitest file that never reached a case reports its failure as uncollected", async () => {
+    const solo = await soloProject("uncollected", UNCOLLECTED_TEST);
+    try {
+      const r = await runner.run([NEVER_RUN], solo);
+
+      // Vacuity: the run reported exactly one failure, over the one file the
+      // project holds — so what is read below is that file's own failure and
+      // not a count of the asked set.
+      expect(r.failures).toHaveLength(1);
+      expect(r.failures[0]!.file).toBe("tests/solo.test.ts");
+      expect(r.ok).toBe(false);
+
+      // No case to hang it on, and the fact the judge rules on stated beside
+      // it: the file never collected, so a base run saying this leaves the
+      // lines that file carries unjudged rather than silent
+      // (`harness/judge.ts`).
+      expect(r.failures[0]!.name).toBeUndefined();
+      expect(r.failures[0]!.collected).toBe(false);
+      // And what would not load, which is the only account of it the base
+      // tree leaves behind.
+      expect(r.failures[0]!.message).toContain("absent");
+
+      // The line the file names is uncarried, not skipped: nothing collected
+      // it, so there was no case for the run to decline.
+      expect(r.names).toEqual([
+        { name: NEVER_RUN, carried: false, skipped: false, files: [] },
+      ]);
+    } finally {
+      await rm(solo, { recursive: true, force: true });
+    }
+  }, SPAWN_BUDGET_MS);
+
   it("a vitest run reporting failures over a non-zero exit reads as those failures rather than refusing", async () => {
     const solo = await soloProject("failing", FAILING_TEST);
     try {
@@ -1807,6 +1857,7 @@ describe("the script runner", () => {
     expect(r.failures[0]).toEqual({
       file: "checks/widget.checks",
       name: DRIFTED,
+      collected: true,
       message: DRIFTED_FAILURE,
     });
   });
@@ -1860,14 +1911,31 @@ describe("the script runner", () => {
     expect(r.failures).toHaveLength(1);
 
     // The file it blames and how it failed, with no name on it at all — the
-    // shape a test tool reports for a file that never reached a case, and
-    // what the judge's base-red and base-silent rulings read
-    // (`harness/judge.ts`). `toStrictEqual` is the assertion that holds the
-    // absent name: `toEqual` passes over a `name: undefined` key either way.
+    // shape a failure answering none of the asked names takes, and what the
+    // judge's base-red and base-silent rulings read (`harness/judge.ts`).
+    // `toStrictEqual` is the assertion that holds the absent name: `toEqual`
+    // passes over a `name: undefined` key either way.
     expect(r.failures[0]).toStrictEqual({
       file: "checks/widget.checks",
+      collected: true,
       message: DRIFTED_FAILURE,
     });
+  });
+
+  it("a loose verdict line reports its failure over a collected file", async () => {
+    const r = await sweeping.run([CARRIED], fixture);
+
+    // Vacuity: one failure was read, off the real validator's own loose line
+    // — the asked name reported none of its own.
+    expect(r.failures).toHaveLength(1);
+    expect(r.failures[0]!.name).toBeUndefined();
+
+    // A validator reporting what a check found ran that check, so the file
+    // reached its cases. Stated here rather than left to the absence of the
+    // name above, which is the same spelling a collection failure takes: a
+    // base run saying this leaves the line `base-silent`, never blinded
+    // (`harness/judge.ts`).
+    expect(r.failures[0]!.collected).toBe(true);
   });
 
   it("an unnamed failure line saying nothing where the failure goes is refused", async () => {

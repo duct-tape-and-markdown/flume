@@ -102,6 +102,7 @@ const answer = (suite: FakeSuite, names: readonly string[]): RunResult => {
  */
 const redAtBase = (fullName: string, file: string): TestFailure => ({
   file,
+  collected: true,
   name: fullName,
   message: `expected the behavior ${JSON.stringify(fullName)} names, got the old one`,
 });
@@ -274,16 +275,18 @@ describe("the judge", () => {
       {
         // The base ran, and one of the two files it was handed never got as
         // far as a case: the merged bytes of `widget.test.ts` import a symbol
-        // the base's own source does not export. A failure under no test name
-        // is how the runner states that (`harness/runner.ts`, `TestFailure`).
+        // the base's own source does not export. The runner states that on
+        // the failure itself (`harness/runner.ts`, `TestFailure.collected`).
         passing: [],
         failures: [
           {
             file: "tests/widget.test.ts",
+            collected: false,
             message: "Cannot find module '../src/shellWord.ts'",
           },
           {
             file: "tests/gadget.test.ts",
+            collected: true,
             name: `gadget > ${answered}`,
             message: "expected 7 to be 9",
           },
@@ -344,6 +347,7 @@ describe("the judge", () => {
     const line = "the widget refuses a negative count";
     const uncollected: TestFailure = {
       file: "tests/widget.test.ts",
+      collected: false,
       message: "Cannot find module '../src/shellWord.ts'",
     };
     const { runner, asked } = fakeRunner(
@@ -400,6 +404,7 @@ describe("the judge", () => {
     const answered = "the gadget reports its own width";
     const uncollected: TestFailure = {
       file: "tests/widget.test.ts",
+      collected: false,
       message: "Cannot find module '../src/shellWord.ts'",
     };
     /**
@@ -409,6 +414,7 @@ describe("the judge", () => {
      */
     const ran: TestFailure = {
       file: "tests/gadget.test.ts",
+      collected: true,
       name: `gadget > ${answered}`,
       message: "expected 7 to be 9",
     };
@@ -451,6 +457,7 @@ describe("the judge", () => {
     const line = "the widget refuses a negative count";
     const uncollected: TestFailure = {
       file: "tests/widget.test.ts",
+      collected: false,
       message: "Cannot find module '../src/shellWord.ts'",
     };
     const { runner } = fakeRunner(
@@ -481,14 +488,15 @@ describe("the judge", () => {
     const line = "the widget refuses a negative count";
     const named: TestFailure = {
       file: "tests/widget.test.ts",
+      collected: true,
       name: `widget > ${line}`,
       message: "expected a refusal, got 0",
     };
     const { runner, asked } = fakeRunner(
       { passing: [{ fullName: named.name!, file: named.file }] },
       // The base collected the file and ran the case; the case failed. That
-      // is the answer the base half exists to get, and the one a nameless
-      // collection red is not.
+      // is the answer the base half exists to get, and the one a red over a
+      // file the runner reports uncollected is not.
       { passing: [], failures: [named] },
     );
 
@@ -515,6 +523,103 @@ describe("the judge", () => {
     expect(verdict.outcome).toBe("proven");
     expect(verdict.lines).toEqual([
       { line, lane: "tests", state: "proven", files: [named.file] },
+    ]);
+  });
+
+  it("a base failure the runner reports over an uncollected file rules the line base-uncollected", async () => {
+    const line = "the widget refuses a negative count";
+    /**
+     * The base's own account of a file that never got as far as a case, as
+     * the runner states it: a failure over the file, and `collected` false
+     * beside it (`harness/runner.ts`, `TestFailure.collected`).
+     */
+    const uncollected: TestFailure = {
+      file: "tests/widget.test.ts",
+      collected: false,
+      message: "Cannot find module '../src/shellWord.ts'",
+    };
+    const { runner, asked } = fakeRunner(
+      { passing: [{ fullName: `widget > ${line}`, file: uncollected.file }] },
+      { passing: [], failures: [uncollected] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the base run happened and reported the one failure this case
+    // states, so the ruling below is read off that statement.
+    expect(asked.runAtBase).toHaveLength(1);
+    expect(verdict.baseFailures).toEqual([uncollected]);
+
+    // The line went unjudged, and the file it went unjudged over is named on
+    // its verdict: the base answered nothing about the behavior because the
+    // file carrying it never loaded there.
+    expect(verdict.outcome).toBe("base-uncollected");
+    expect(verdict.lines).toEqual([
+      {
+        line,
+        lane: "tests",
+        state: "base-uncollected",
+        files: [uncollected.file],
+        uncollectedAtBase: [uncollected.file],
+      },
+    ]);
+  });
+
+  it("a base failure over a file the runner reports as collected rules the line base-silent", async () => {
+    const line = "the widget refuses a negative count";
+    /**
+     * A failure under no test name over a file that *did* reach its cases —
+     * the shape a validator's loose line takes, over the very file a line is
+     * carried in (`harness/scriptRunner.ts`). Read off the absence of a test
+     * name, this would blind the line; the runner states the collection fact
+     * itself, so the base's silence is the line's own
+     * (`harness/runner.ts`, `TestFailure.collected`).
+     */
+    const loose: TestFailure = {
+      file: "tests/widget.test.ts",
+      collected: true,
+      message: "the source does not name drifted",
+    };
+    const { runner, asked } = fakeRunner(
+      { passing: [{ fullName: `widget > ${line}`, file: loose.file }] },
+      { passing: [], failures: [loose] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the base run happened and the failure it reported is the one
+    // this case is about, so the ruling below is read off a run that spoke.
+    expect(asked.runAtBase).toHaveLength(1);
+    expect(verdict.baseFailures).toEqual([loose]);
+
+    // The file collected, so nothing went unjudged for want of a file that
+    // would not load: the refusal is the silence under the line's own name,
+    // and no file is named as uncollected on its verdict.
+    expect(verdict.outcome).toBe("base-silent");
+    expect(verdict.lines).toEqual([
+      { line, lane: "tests", state: "base-silent", files: [loose.file] },
     ]);
   });
 
@@ -576,6 +681,7 @@ describe("the judge", () => {
      */
     const sibling: TestFailure = {
       file: "tests/widget.test.ts",
+      collected: true,
       name: "widget > renders",
       message: "expected 7 to be 9",
     };
@@ -811,7 +917,14 @@ describe("the judge", () => {
     const line = "the widget refuses a negative count";
     const { runner, asked } = fakeRunner({
       passing: [{ fullName: `widget > ${line}`, file: "tests/widget.test.ts" }],
-      failures: [{ file: "tests/other.test.ts", name: "other > adds", message: "expected 1 to be 2" }],
+      failures: [
+        {
+          file: "tests/other.test.ts",
+          name: "other > adds",
+          collected: true,
+          message: "expected 1 to be 2",
+        },
+      ],
     });
 
     const verdict = await judgeNamedLines(runner, {
@@ -843,6 +956,7 @@ describe("the judge", () => {
   /** A cite pin failing in a file no span below declares — the measured shape. */
   const INHERITED: TestFailure = {
     file: "tests/cite.test.ts",
+    collected: true,
     name: "comment citations > every backticked page name resolves",
     message: "expected 0 unresolved citations, got 1",
   };
@@ -901,7 +1015,12 @@ describe("the judge", () => {
     const { runner, asked } = fakeRunner({
       passing: [{ fullName: `widget > ${line}`, file: own }],
       failures: [
-        { file: own, name: "widget > clamps at zero", message: "expected 0 to be 1" },
+        {
+          file: own,
+          name: "widget > clamps at zero",
+          collected: true,
+          message: "expected 0 to be 1",
+        },
         INHERITED,
       ],
     });
@@ -984,9 +1103,24 @@ describe("the judge", () => {
     const { runner } = fakeRunner({
       passing: [{ fullName: `widget > ${line}`, file: "tests/widget.test.ts" }],
       failures: [
-        { file: "tests/zebra.test.ts", name: "zebra > stripes", message: "expected 1 to be 2" },
-        { file: "tests/apple.test.ts", name: "apple > core", message: "expected 3 to be 4" },
-        { file: "tests/zebra.test.ts", name: "zebra > hooves", message: "expected 5 to be 6" },
+        {
+          file: "tests/zebra.test.ts",
+          name: "zebra > stripes",
+          collected: true,
+          message: "expected 1 to be 2",
+        },
+        {
+          file: "tests/apple.test.ts",
+          name: "apple > core",
+          collected: true,
+          message: "expected 3 to be 4",
+        },
+        {
+          file: "tests/zebra.test.ts",
+          name: "zebra > hooves",
+          collected: true,
+          message: "expected 5 to be 6",
+        },
       ],
     });
 
@@ -1099,6 +1233,7 @@ describe("the named-lines gate", () => {
   const finished = (): undefined => undefined;
   const inherited: TestFailure = {
     file: "tests/cite.test.ts",
+    collected: true,
     name: "comment citations > every backticked page name resolves",
     message: "expected 0 unresolved citations, got 1",
   };
