@@ -11,6 +11,17 @@ Pre-1.0: minor versions may introduce breaking changes to the public API surface
 
 ## [Unreleased]
 
+### Breaking
+
+- **A script reader returns `ScriptVerdicts`.** A declared `ScriptReader` now
+  hands back per-name answers beside the run's failures, so a failed named
+  check reports as a run failure; `ok`, `passed` and `failed` stay composed by
+  the runner. A consumer with its own reader returns the new shape. (bbb85d3f)
+- **`TestFailure.collected` is required.** Every failure a runner reports
+  states whether its file reached its cases, and the judge partitions a base
+  run on it. A consumer's own `Runner` or `ScriptReader` sets it; a tool that
+  cannot tell a collection error from a nameless red says `true`. (f6c88ea4)
+
 ## [0.24.0] - 2026-11-27
 
 The posture-in-the-harness release. A consumer can now keep its engineering
