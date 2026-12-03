@@ -1,21 +1,15 @@
 import { doc, factOf, orient, direct, playbook, sectionOf, summaryOf } from "@dtmd/temper/patterns";
-import type { FactInit } from "@dtmd/temper/patterns";
 
 /**
  * The toolchain and host facts this repository has paid to learn, as one playbook. Each is
  * a fact node: its claim, what it means for the work, and its source, a cited document or a
- * probe with its version, or `UNVERIFIED` where neither was ever recorded. Each fact is a
- * topic of its own, and the rule's list is derived from the claims, so it cannot disagree
- * with them. The rule loads when a session reads code that spawns, composes a path or
- * provisions.
+ * probe with its version, or typed unverified with what is missing where neither was
+ * ever recorded. Each fact is a topic of its own, and the rule's list is derived from the
+ * claims, so it cannot disagree with them. The rule loads when a session reads code that
+ * spawns, composes a path or provisions.
  */
 
-const serves = "root/requirement/platform-knowledge";
-// Each fact restates the requirement the playbook satisfies (temper#87). An
-// `UNVERIFIED` source is visible on the page but not yet a finding (temper#85).
-const fact = (init: Omit<FactInit, "serves">) => factOf({ ...init, serves });
-
-const fact_pnpmSymlinkedNodeModules = fact({
+const fact_pnpmSymlinkedNodeModules = factOf({
   key: "pnpm-symlinked-node-modules",
   claim: `pnpm deletes a symlinked \`node_modules\` on install`,
   detail: `Never symlink or junction \`node_modules\` into a worktree and then run an
@@ -34,7 +28,7 @@ sentinel derives from the worktree's own manifest rather than a hardcoded name.`
   source: `pnpm issue pnpm/pnpm#9973 (pnpm removes a symlinked \`node_modules\` on install): https://github.com/pnpm/pnpm/issues/9973; pnpm docs, git worktrees (\`enableGlobalVirtualStore\`): https://pnpm.io/git-worktrees`,
 });
 
-const fact_nodeRefusesCmdShim = fact({
+const fact_nodeRefusesCmdShim = factOf({
   key: "node-refuses-cmd-shim",
   claim: `Node refuses to spawn a \`.cmd\` shim without a shell`,
   detail: `Package-manager binaries are \`.cmd\` shims on Windows, and Node will not spawn
@@ -51,7 +45,7 @@ defect rather than the fix.`,
   source: `CVE-2024-27980 (the hardening that stops node spawning a \`.cmd\` shim without a shell): https://nvd.nist.gov/vuln/detail/CVE-2024-27980`,
 });
 
-const fact_worktreeAddLongPaths = fact({
+const fact_worktreeAddLongPaths = factOf({
   key: "worktree-add-long-paths",
   claim: `\`git worktree add\` refuses long paths on win32, below MAX_PATH`,
   detail: `Around 200 characters, git fails with \`fatal: '$GIT_DIR' too big\`. The limit
@@ -65,10 +59,10 @@ and keep the full value everywhere it is read.
 
 Separately, still pin \`core.longpaths\` repo-locally before creating worktrees —
 it covers the ordinary \`MAX_PATH\` cases this limit is not.`,
-  source: `UNVERIFIED: no document, probe or git version recorded.`,
+  source: { unverified: `no document, probe or git version recorded.` },
 });
 
-const fact_win32MaxPath = fact({
+const fact_win32MaxPath = factOf({
   key: "win32-max-path",
   claim: `Windows MAX_PATH (~260 chars) breaks fs calls with no long component`,
   detail: `Node's \`fs\` calls fail past Windows' ~260-character **total** path length even
@@ -84,10 +78,10 @@ a bare \`join\` — and instead of restating this fact in a new comment.
 This is **not** the \`git worktree add\` limit above. That one is git's own
 ~200-char refusal, which \`toNamespacedPath\` cannot reach because git builds the
 path itself. This one is the general Node fs limit, which it does fix.`,
-  source: `UNVERIFIED: no document, probe or version recorded.`,
+  source: { unverified: `no document, probe or version recorded.` },
 });
 
-const fact_commonjsChainTs = fact({
+const fact_commonjsChainTs = factOf({
   key: "commonjs-chain-ts",
   claim: `A CommonJS-scoped \`chain.ts\` stops loading the ESM-only package at node 22.23`,
   detail: `\`tsx\` loads \`.flume/chain.ts\` in the module mode the nearest \`package.json\`
@@ -112,7 +106,7 @@ place.`,
   source: `Measured against the published 0.16.0 on linux.`,
 });
 
-const fact_npmInstallResolvesRanges = fact({
+const fact_npmInstallResolvesRanges = factOf({
   key: "npm-install-resolves-ranges",
   claim: `\`npm install\` resolves every manifest range from the registry, whatever the install supplies`,
   detail: `\`npm install <tarball>\` still resolves each range the manifest names against
@@ -129,7 +123,7 @@ declare at its site.`,
   source: `Measured against the packed 0.16.0 while shipping the adoption smoke.`,
 });
 
-const fact_noPrettierConfig = fact({
+const fact_noPrettierConfig = factOf({
   key: "no-prettier-config",
   claim: `This tree has no prettier config, and prettier reflows it at 80`,
   detail: `The repository declares no prettier configuration and no prettier dependency;
@@ -138,10 +132,10 @@ reflows a whole file at prettier's default 80, and its other defaults do not
 match what is on disk either, so the first write is a large unrelated diff.
 Format by hand. Adopting a formatter is a posture decision with its own ask,
 not a side effect of this footgun.`,
-  source: `The tree itself, for the missing config and the width; UNVERIFIED for prettier's defaults (no document, probe or version recorded).`,
+  source: { unverified: `prettier's defaults: no document, probe or version recorded. The tree itself shows the missing config and the width.` },
 });
 
-const fact_reapedPidReuse = fact({
+const fact_reapedPidReuse = factOf({
   key: "reaped-pid-reuse",
   claim: `A reaped pid returns to the host's allocation pool`,
   detail: `Never plant a "dead" pid harvested from a child that just exited: between the
@@ -152,10 +146,10 @@ helper is the door (\`tests/helpers/deadPid.ts\`), and its refusal is the whole
 defence, since no decidable scan separates a dead-holder plant from a
 legitimate live-child pid read. win32 recycles soonest, which is why that
 lane reds first.`,
-  source: `UNVERIFIED: no document or probe recorded; observed as the win32 lane failing first.`,
+  source: { unverified: `no document or probe recorded; observed as the win32 lane failing first.` },
 });
 
-const fact_capturedStreamCap = fact({
+const fact_capturedStreamCap = factOf({
   key: "captured-stream-cap",
   claim: `Node caps a captured child stream at 1 MiB, and reports the overrun as a spawn failure`,
   detail: `\`execFile\`, \`exec\`, and their sync forms keep at most \`maxBuffer\` bytes of a
@@ -173,10 +167,10 @@ Either way a large-but-correct run reads as a child that failed to run or
 was signalled. Every spawn site declares its cap; a site that inherits the
 default has chosen 1 MiB silently, and \`git log\` over an unreleased range has
 exceeded it. The cap's size is the site's decision and stays there.`,
-  source: `UNVERIFIED: no document or probe recorded; observed as \`git log\` over an unreleased range overrunning the cap.`,
+  source: { unverified: `no document or probe recorded; observed as \`git log\` over an unreleased range overrunning the cap.` },
 });
 
-const fact_realpathNamespacePrefix = fact({
+const fact_realpathNamespacePrefix = factOf({
   key: "realpath-namespace-prefix",
   claim: `\`realpathSync\` keeps the \`\\\\?\\\` prefix only where nothing resolved`,
   detail: `Node's JS \`realpathSync\` builds its answer from the argument it was handed.
@@ -203,10 +197,10 @@ the native call the answer's fold is a no-op, and \`plainPath\` is load-bearing
 on the throwing leg alone. The fold is unconditional: no posix path or posix
 \`realpathSync\` answer can begin with the prefix, so nothing is gated on the
 platform.`,
-  source: `UNVERIFIED: no document, issue, probe or exact node version recorded.`,
+  source: { unverified: `no document, issue, probe or exact node version recorded.` },
 });
 
-const fact_nameMax = fact({
+const fact_nameMax = factOf({
   key: "name-max",
   claim: `Filesystem \`NAME_MAX\` is 255, and scaffolding eats into it`,
   detail: `Conservatively shared across ext4, APFS, and NTFS. Any identifier that becomes
@@ -214,10 +208,10 @@ a filename must leave room for whatever wraps it — a timestamp prefix, a
 suffix, an extension. Size the bound off the **tightest** consumer, compute the
 arithmetic at that writer rather than restating the number, and pin it against
 the real writer with the longest input the schema accepts.`,
-  source: `UNVERIFIED: no document or probe recorded for the shared 255-byte limit.`,
+  source: { unverified: `no document or probe recorded for the shared 255-byte limit.` },
 });
 
-const fact_importIsPinned = fact({
+const fact_importIsPinned = factOf({
   key: "import-is-pinned",
   claim: `A plain \`import()\` is pinned; \`tsImport\` re-reads`,
   detail: `A plain \`import()\` of a fixed path is pinned to its first evaluation for the
@@ -235,7 +229,7 @@ now. A re-read that leans on that holds only while the load goes through
   source: `Measured on tsx 4.21 under node 22.20, 22.23 and 24.21.`,
 });
 
-const fact_execfileStdinPipe = fact({
+const fact_execfileStdinPipe = factOf({
   key: "execfile-stdin-pipe",
   claim: `\`execFile\` forwards no \`stdio\`; its child always gets a stdin pipe`,
   detail: `\`execFile\` and \`exec\` compose their own spawn options: a \`stdio\` option on
@@ -245,7 +239,7 @@ is the child the call returns: end its stdin (\`child.stdin.end()\`).`,
   source: `Measured on node 22.20 and 24.21.`,
 });
 
-const fact_nodeEOpts = fact({
+const fact_nodeEOpts = factOf({
   key: "node-e-opts",
   claim: `\`node -e <code>\` parses later \`--opts\` as node's own`,
   detail: `\`node -e <code> --reporter=json\` exits 9, \`bad option\`, before the code
@@ -258,7 +252,7 @@ subcommand.`,
   source: `Measured on node 22.21 and 24.21.`,
 });
 
-const fact_posixReadIfs = fact({
+const fact_posixReadIfs = factOf({
   key: "posix-read-ifs",
   claim: `A POSIX shell's \`read\` strips a line's edges unless \`IFS\` is empty`,
   detail: `\`while read -r path\` hands back each line with its leading and trailing \`IFS\`
@@ -270,7 +264,7 @@ value rather than trusting the reader to recover it.`,
   source: `Probed on dash 0.5.12 and bash 5.2.21.`,
 });
 
-const fact_msys2ArgvNonAscii = fact({
+const fact_msys2ArgvNonAscii = factOf({
   key: "msys2-argv-non-ascii",
   claim: `MSYS2 corrupts non-ASCII in argv; use stdin`,
   detail: `\`execFile("sh", ["-c", cmd])\` fails for **any non-ASCII byte anywhere in
@@ -294,17 +288,17 @@ measured non-viable; do not re-propose them.`,
   source: `Measured: the alternatives listed, and the locale and argv-encoding fixes found non-viable. No MSYS2, node or host version recorded.`,
 });
 
-const fact_sysexits = fact({
+const fact_sysexits = factOf({
   key: "sysexits",
   claim: `Exit codes come from \`sysexits.h\``,
   detail: `Reuse the conventional numbers rather than inventing a scheme: \`EX_CONFIG\`
 (78) for a declared-world inconsistency, \`EX_UNAVAILABLE\` (69) for a mount or
 resolution failure. A caller must be able to classify a failure from the exit
 status without reading logs, which is the whole reason the codes are distinct.`,
-  source: `UNVERIFIED: no link to \`sysexits.h\` recorded.`,
+  source: { unverified: `no link to \`sysexits.h\` recorded.` },
 });
 
-const fact_tsxImportMetaUrl = fact({
+const fact_tsxImportMetaUrl = factOf({
   key: "tsx-import-meta-url",
   claim: `\`tsx\` decorates \`import.meta.url\` with a namespace query`,
   detail: `A chain module loads under \`tsx\`, and \`import.meta.url\` can then arrive as
@@ -315,7 +309,7 @@ Strip the query first: \`createRequire(import.meta.url.split("?")[0])\`.`,
   source: `Measured as a worktree hook failing on every tick in a consumer chain. No tsx or node version recorded.`,
 });
 
-const fact_packageManagerShimState = fact({
+const fact_packageManagerShimState = factOf({
   key: "package-manager-shim-state",
   claim: `A package-manager shim carries the manager's state into a gate`,
   detail: `\`pnpm exec tsc\` runs under pnpm's own configuration — build-approval state,
@@ -325,10 +319,10 @@ moved their gates to the binary itself for this reason.
 
 Invoke the tool, not the manager, where the verdict must not depend on manager
 state: \`node node_modules/typescript/bin/tsc --noEmit\`.`,
-  source: `UNVERIFIED: no document, probe or pnpm version recorded; observed as two consumer chains moving their gates to the binary.`,
+  source: { unverified: `no document, probe or pnpm version recorded; observed as two consumer chains moving their gates to the binary.` },
 });
 
-const fact_pnpmBinShimResolution = fact({
+const fact_pnpmBinShimResolution = factOf({
   key: "pnpm-bin-shim-resolution",
   claim: `A pnpm \`.bin\` shim can resolve its own tool from every tree`,
   detail: `With \`extend-node-path\` on, which is pnpm's default, a \`node_modules/.bin/<tool>\`
@@ -353,7 +347,7 @@ put there.`,
   source: `Observed on pnpm 10.26 (a provisioned worktree's shim carrying \`NODE_PATH\`, the primary checkout's older one not).`,
 });
 
-const fact_claudePMcpServers = fact({
+const fact_claudePMcpServers = factOf({
   key: "claude-p-mcp-servers",
   claim: `A headless \`claude -p\` inherits the user's MCP servers`,
   detail: `The agent binary boots every MCP server the user's own configuration names
@@ -364,10 +358,10 @@ open and stalled a whole fanout wave.
 The engine passes \`--strict-mcp-config\` by default, so a tick loads only the
 MCP configuration the chain hands it; \`ClaudeCodeOptions.inheritUserMcp\` is
 the declared opt-out.`,
-  source: `UNVERIFIED: no document or probe recorded; observed as a wedged MCP child holding a finished agent's process open, no version named.`,
+  source: { unverified: `no document or probe recorded; observed as a wedged MCP child holding a finished agent's process open, no version named.` },
 });
 
-const fact_gitPorcelainQuoting = fact({
+const fact_gitPorcelainQuoting = factOf({
   key: "git-porcelain-quoting",
   claim: `Git quotes porcelain output per subcommand and per config; \`-z\` is the one spelling right everywhere`,
   detail: `\`status --porcelain\` C-quotes and octal-escapes a path
@@ -384,7 +378,7 @@ by hand. \`worktree list -z\` is git 2.36+, which is the engine's git floor
   source: `Measured on git 2.43; git 2.36's release note (calls \`worktree list --porcelain\` printing raw paths a defect worked around by \`-z\`).`,
 });
 
-const fact_gitPathspecs = fact({
+const fact_gitPathspecs = factOf({
   key: "git-pathspecs",
   claim: `Git pathspecs over-match, and the literal spelling depends on position`,
   detail: `A pathspec is matched literally first and then as a glob, so a name carrying a
@@ -397,10 +391,10 @@ is accepted by the main command only (\`ls-tree\` exits 129 on it),
 \`:(top,literal)<path>\` applies to that one argument, anchored at the repo
 root. Compose git's pathspecs at one spelling and pin the over-match case,
 not the matched one.`,
-  source: `UNVERIFIED: no document, probe or git version recorded.`,
+  source: { unverified: `no document, probe or git version recorded.` },
 });
 
-const fact_nvmGlobalPackages = fact({
+const fact_nvmGlobalPackages = factOf({
   key: "nvm-global-packages",
   claim: `nvm scopes global packages to one node version`,
   detail: `\`npm install -g\` writes into the active node version's own tree
@@ -413,10 +407,10 @@ empty while the previous version's \`bin/\` still holds it; the fix is
 --reinstall-packages-from=<old>\` at upgrade time. Nothing in the repo holds
 this: no gate reads PATH, and an agent that lacks the tool parks the finding
 rather than rebuilding the verdict from grep.`,
-  source: `UNVERIFIED: no document, probe or nvm version recorded; observed as \`which typescript-language-server\` coming back empty after a node upgrade.`,
+  source: { unverified: `no document, probe or nvm version recorded; observed as \`which typescript-language-server\` coming back empty after a node upgrade.` },
 });
 
-const fact_tsDeniedLookup = fact({
+const fact_tsDeniedLookup = factOf({
   key: "ts-denied-lookup",
   claim: `TypeScript abandons a module lookup whose directory the host denies`,
   detail: `\`ts.createProgram\` over a custom \`CompilerHost\` resolves an import by asking
@@ -430,10 +424,10 @@ and a scan over it reports an empty reach graph as a clean surface. Answer
 \`directoryExists\` (and \`getDirectories\`) for every virtual path, and pin the
 scan's judged count above zero so a silent resolution failure reds rather
 than passes.`,
-  source: `UNVERIFIED: no document, probe or TypeScript version recorded.`,
+  source: { unverified: `no document, probe or TypeScript version recorded.` },
 });
 
-const fact_win32Chmod = fact({
+const fact_win32Chmod = factOf({
   key: "win32-chmod",
   claim: `\`chmod\` denies nothing on win32`,
   detail: `A POSIX permission bit is the suite's denial primitive — \`chmod(dir, 0o000)\`
@@ -449,10 +443,10 @@ that it fired, the case asserts the count instead of reading its own planted
 file back (\`engineering.md\`, *A green verdict is proven non-vacuous*). Where no structural
 substitute exists, the case declares its host and skips on win32 with the
 reason stated, never silently.`,
-  source: `Measured on the windows lane for the gitfile case; UNVERIFIED for the \`chmod\` claim itself (no document, probe or version recorded).`,
+  source: { unverified: `the \`chmod\` claim itself: no document, probe or version recorded. The gitfile case was measured on the windows lane.` },
 });
 
-const fact_win32Shebang = fact({
+const fact_win32Shebang = factOf({
   key: "win32-shebang",
   claim: `win32 spawns no shebang script`,
   detail: `A shebang script is not an executable form on win32: no loader reads the
@@ -462,10 +456,10 @@ at all. A case whose subject is the spawn of such a script declares posix
 (\`chmod denies nothing on win32\` above covers the exec bit; this covers the
 loader). A \`.cmd\` substitute is a different subject, since cmd.exe re-parses
 the argv, so it is not the same case ported.`,
-  source: `UNVERIFIED: no document, probe or version recorded.`,
+  source: { unverified: `no document, probe or version recorded.` },
 });
 
-const fact_tmpdirShortPath = fact({
+const fact_tmpdirShortPath = factOf({
   key: "tmpdir-short-path",
   claim: `\`tmpdir()\` can return an 8.3 short path git never spells`,
   detail: `On win32 \`os.tmpdir()\` may hand back the DOS short form
@@ -476,10 +470,10 @@ worktree registry, name-only output, or a pathspec reads two spellings of
 one directory and fails on the comparison, not on the behavior. Canonicalize
 with \`realpath\` on both sides before comparing; a separator fold alone does
 not close it.`,
-  source: `UNVERIFIED: no document, probe or version recorded.`,
+  source: { unverified: `no document, probe or version recorded.` },
 });
 
-const fact_win32NonDirectoryPath = fact({
+const fact_win32NonDirectoryPath = factOf({
   key: "win32-non-directory-path",
   claim: `win32 reports a path through a non-directory as not found`,
   detail: `POSIX answers a lookup that passes through a plain file with \`ENOTDIR\`; win32
@@ -494,10 +488,10 @@ denying the read — that un-arms the case on both hosts. The one exception is
 its converse: a reader that carries the descent is exercised *only* by an
 obstructed ancestor, so a case pinning that reader denies the parent on
 purpose and says so at the site.`,
-  source: `UNVERIFIED: no document, probe or version recorded.`,
+  source: { unverified: `no document, probe or version recorded.` },
 });
 
-const fact_win32LongCwd = fact({
+const fact_win32LongCwd = factOf({
   key: "win32-long-cwd",
   claim: `win32 refuses to spawn a process whose working directory exceeds MAX_PATH`,
   detail: `Beside the ~260-character limit \`toNamespacedPath\` clears and the \`git
@@ -509,10 +503,10 @@ working directory itself. A fixture proving a long-path behavior therefore
 puts its depth on the *subject* path — a long job name, a deep config dir, a
 deep queue path — and never on a directory git or any process is spawned in,
 or asked to create a worktree under.`,
-  source: `UNVERIFIED: no document, probe or version recorded.`,
+  source: { unverified: `no document, probe or version recorded.` },
 });
 
-const fact_chaiTruncation = fact({
+const fact_chaiTruncation = factOf({
   key: "chai-truncation",
   claim: `chai truncates an inspected value in an assertion message at 40 characters`,
   detail: `\`expect(list).toEqual([])\` reports its received side through chai's
@@ -525,7 +519,7 @@ twice — as the compared value and as the message; \`renderFindings\`
   source: `Measured on vitest 2.1.9.`,
 });
 
-const fact_vitestJsonSuccess = fact({
+const fact_vitestJsonSuccess = factOf({
   key: "vitest-json-success",
   claim: `vitest's JSON reporter can claim success over a non-zero exit`,
   detail: `The JSON reporter computes \`success\` from the files that reported, and
@@ -553,7 +547,7 @@ that case reds there.`,
   source: `Measured on vitest 2.1.9: the \`success\` over a non-zero exit, and the unhandled-error account absent from the JSON report and both streams.`,
 });
 
-const fact_streamJsonUsage = fact({
+const fact_streamJsonUsage = factOf({
   key: "stream-json-usage",
   claim: `stream-json assistant events carry per-message usage`,
   detail: `\`claude -p --output-format stream-json --verbose\` emits each \`assistant\`
@@ -570,7 +564,7 @@ budget hook's transcript read returns nothing and the hook says so.`,
   source: `Measured on a captured session, 2026-09-24.`,
 });
 
-const fact_vitestImportMetaResolve = fact({
+const fact_vitestImportMetaResolve = factOf({
   key: "vitest-import-meta-resolve",
   claim: `vitest's transform leaves \`import.meta.resolve\` undefined`,
   detail: `Under vitest 2.1.9's SSR transform \`typeof import.meta.resolve\` is
@@ -585,7 +579,7 @@ and the sweep's expired-narration lens retires it.`,
   source: `Measured on a one-case suite against a scratch root, 2026-09-24 (vitest 2.1.9's SSR transform against plain node 22 ESM).`,
 });
 
-const fact_tsxInteropShape = fact({
+const fact_tsxInteropShape = factOf({
   key: "tsx-interop-shape",
   claim: `tsx decides a module's interop shape from the nearest \`package.json\` \`type\``,
   detail: `Whether \`tsImport\` hands back a module as CJS interop — \`__esModule\` set,
@@ -606,7 +600,7 @@ lens is what retires this section.`,
   source: `Measured through the real loader path, tsx 4.21 under node 22, six fixtures, 2026-09-24.`,
 });
 
-const fact_readErrorNoPath = fact({
+const fact_readErrorNoPath = factOf({
   key: "read-error-no-path",
   claim: `A read that fails after the open names no path`,
   detail: `An fs failure node raises after the open succeeded carries the syscall that
@@ -624,7 +618,7 @@ accident. The fact expires when node attaches the path to a post-open failure.`,
   source: `Measured on a directory read, node 22 and node 24.21.`,
 });
 
-const fact_tsxLoaderEsm = fact({
+const fact_tsxLoaderEsm = factOf({
   key: "tsx-loader-esm",
   claim: `A registered tsx loader parses a \`.ts\` module as ESM whatever \`type\` says`,
   detail: `Once tsx's ESM loader is registered process-wide — \`node --import tsx\`, or
@@ -644,7 +638,7 @@ expires when a registered loader starts honouring \`type\`.`,
   source: `Measured, tsx 4.21 under node 22.`,
 });
 
-const fact_gitWorktreeRealpath = fact({
+const fact_gitWorktreeRealpath = factOf({
   key: "git-worktree-realpath",
   claim: `git records a worktree's realpath, whatever spelling \`add\` reached it through`,
   detail: `\`git worktree add <path>\` resolves \`<path>\` and stores the realpath in
@@ -661,7 +655,7 @@ key against the registry. The fact expires when git stops resolving at \`add\`.`
   source: `Measured, git 2.43 on linux.`,
 });
 
-const fact_rangeDiffTwoTrees = fact({
+const fact_rangeDiffTwoTrees = factOf({
   key: "range-diff-two-trees",
   claim: `A range diff compares two trees, so a path born and died inside the span is named by neither`,
   detail: `\`git diff --name-only <base> <head>\` compares the two end trees, not the
@@ -777,15 +771,16 @@ export const playbook_platform_facts = playbook({
       orient("about", `Facts about the toolchain and the host OS that this repo has already paid to
 learn. Each one is external — it lives in git, node, pnpm, or Windows, not in
 this code — so no test can pin it and no type can hold it. Rediscovering one
-costs a broken run and a debugging session.`, { serves }),
+costs a broken run and a debugging session.`),
       direct("upkeep", `A fact leaves this page only when it stops being true upstream. Add to it when
 a run teaches something the same way: cite the source, state the consequence,
-name what to do instead.`, { serves }),
+name what to do instead.`),
       orient("index", `Each line below is one fact. Its full section is a topic of the
-\`platform-facts\` skill, and a \`per\` cites that topic.`, { serves }),
+\`platform-facts\` skill, and a \`per\` cites that topic.`),
       summaryOf(
         "facts",
-        facts.map((node) => ({ line: `**${node.line}**` })),
+        facts,
+        (node) => `**${node.claim}**`,
       ),
     ),
   ),

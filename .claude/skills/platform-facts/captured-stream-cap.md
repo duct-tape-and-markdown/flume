@@ -18,4 +18,4 @@ was signalled. Every spawn site declares its cap; a site that inherits the
 default has chosen 1 MiB silently, and `git log` over an unreleased range has
 exceeded it. The cap's size is the site's decision and stays there.
 
-**Source:** UNVERIFIED: no document or probe recorded; observed as `git log` over an unreleased range overrunning the cap.
+**Source:** unverified — no document or probe recorded; observed as `git log` over an unreleased range overrunning the cap.

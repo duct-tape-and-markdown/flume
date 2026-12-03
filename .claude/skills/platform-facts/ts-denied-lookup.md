@@ -14,4 +14,4 @@ and a scan over it reports an empty reach graph as a clean surface. Answer
 scan's judged count above zero so a silent resolution failure reds rather
 than passes.
 
-**Source:** UNVERIFIED: no document, probe or TypeScript version recorded.
+**Source:** unverified — no document, probe or TypeScript version recorded.

@@ -8,4 +8,4 @@ suffix, an extension. Size the bound off the **tightest** consumer, compute the
 arithmetic at that writer rather than restating the number, and pin it against
 the real writer with the longest input the schema accepts.
 
-**Source:** UNVERIFIED: no document or probe recorded for the shared 255-byte limit.
+**Source:** unverified — no document or probe recorded for the shared 255-byte limit.

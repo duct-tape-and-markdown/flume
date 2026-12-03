@@ -14,4 +14,4 @@ and keep the full value everywhere it is read.
 Separately, still pin `core.longpaths` repo-locally before creating worktrees —
 it covers the ordinary `MAX_PATH` cases this limit is not.
 
-**Source:** UNVERIFIED: no document, probe or git version recorded.
+**Source:** unverified — no document, probe or git version recorded.

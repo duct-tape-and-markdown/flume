@@ -11,4 +11,4 @@ defence, since no decidable scan separates a dead-holder plant from a
 legitimate live-child pid read. win32 recycles soonest, which is why that
 lane reds first.
 
-**Source:** UNVERIFIED: no document or probe recorded; observed as the win32 lane failing first.
+**Source:** unverified — no document or probe recorded; observed as the win32 lane failing first.

@@ -25,11 +25,11 @@ export default harness({
   // untyped span, or a node in a host that does not admit it, refuses at emit.
   admit: admission(),
   // An invariant held by nothing reports at check rather than passing in silence, and so
-  // does a directive or invariant that serves no requirement: every binding statement here
-  // names the requirement it exists for.
+  // do a fact typed unverified and a directive or invariant that serves no requirement.
+  // `reviewRemainder` stays unbound: the SessionStart reporter injects every advisory into
+  // every session and tick, and a principle held by review on purpose is no finding a tick
+  // can act on. Its holder is on its page and in the lock.
   expect: [...vocabularyContracts, ...intentTrace],
-  // Each playbook's pointer directive is the one node that reports here: the
-  // playbook composes it and gives it no serves (temper#83).
   // What this harness must provide, one domain each. Every member below states
   // the domain it fills, so `check` reports a domain left with no member, and
   // `temper explain <name>` names what fills it.

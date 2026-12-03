@@ -9,4 +9,4 @@ match what is on disk either, so the first write is a large unrelated diff.
 Format by hand. Adopting a formatter is a posture decision with its own ask,
 not a side effect of this footgun.
 
-**Source:** The tree itself, for the missing config and the width; UNVERIFIED for prettier's defaults (no document, probe or version recorded).
+**Source:** unverified — prettier's defaults: no document, probe or version recorded. The tree itself shows the missing config and the width.

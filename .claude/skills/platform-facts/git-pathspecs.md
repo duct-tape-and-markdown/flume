@@ -13,4 +13,4 @@ is accepted by the main command only (`ls-tree` exits 129 on it),
 root. Compose git's pathspecs at one spelling and pin the over-match case,
 not the matched one.
 
-**Source:** UNVERIFIED: no document, probe or git version recorded.
+**Source:** unverified — no document, probe or git version recorded.

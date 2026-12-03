@@ -13,4 +13,4 @@ empty while the previous version's `bin/` still holds it; the fix is
 this: no gate reads PATH, and an agent that lacks the tool parks the finding
 rather than rebuilding the verdict from grep.
 
-**Source:** UNVERIFIED: no document, probe or nvm version recorded; observed as `which typescript-language-server` coming back empty after a node upgrade.
+**Source:** unverified — no document, probe or nvm version recorded; observed as `which typescript-language-server` coming back empty after a node upgrade.

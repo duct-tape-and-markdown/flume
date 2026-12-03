@@ -1,4 +1,4 @@
-engine = "0.0.30"
+engine = "0.0.31"
 
 [[memory]]
 name = "CLAUDE"
@@ -123,15 +123,15 @@ emit_hash = "ca33f2529397fd4e6543f946af9e3d9a43709f70c0bc91a2ff62059303360b36"
 [[skill]]
 name = "temper"
 source_path = ".claude/skills/temper/SKILL.md"
-source_hash = "31d30586784b748431cfcba07486067aa4fb6691baa5043112ec65b761faf748"
-emit_hash = "31d30586784b748431cfcba07486067aa4fb6691baa5043112ec65b761faf748"
+source_hash = "c0dbeb3c6f5b54f91ae8007ab29063d8393773d7cddd784281f841ddb09cca93"
+emit_hash = "c0dbeb3c6f5b54f91ae8007ab29063d8393773d7cddd784281f841ddb09cca93"
 
 [[supporting-doc]]
 name = "captured-stream-cap"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/captured-stream-cap.md"
-source_hash = "f131a6dfa0e28ba05983afe50acea227b9d2d82ab9d1c67f1a17dd57b31ab681"
-emit_hash = "f131a6dfa0e28ba05983afe50acea227b9d2d82ab9d1c67f1a17dd57b31ab681"
+source_hash = "f054646b60c216a3708183507b5a894579623a5f3582fa347ab11edc11b0eeb9"
+emit_hash = "f054646b60c216a3708183507b5a894579623a5f3582fa347ab11edc11b0eeb9"
 
 [[supporting-doc]]
 name = "chai-truncation"
@@ -144,8 +144,8 @@ emit_hash = "0bff689eda2641adff910798f32727ef929ecdd8550a32ab2c74e5fc00016ddb"
 name = "claude-p-mcp-servers"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/claude-p-mcp-servers.md"
-source_hash = "2f4a618bec8343cbdba36cc5bb9df9272f348fc9ade32234adb4eb0bea6d9020"
-emit_hash = "2f4a618bec8343cbdba36cc5bb9df9272f348fc9ade32234adb4eb0bea6d9020"
+source_hash = "e24466ea453ac825260ca6ea3516b4f30222891c789857c41cd4c9a08648713c"
+emit_hash = "e24466ea453ac825260ca6ea3516b4f30222891c789857c41cd4c9a08648713c"
 
 [[supporting-doc]]
 name = "commonjs-chain-ts"
@@ -200,8 +200,8 @@ emit_hash = "b1f4f5350fcdd27b47bf761024e940f9678e532e842b2f0d23a7921dce98cf85"
 name = "git-pathspecs"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/git-pathspecs.md"
-source_hash = "cf202fe35084b97a59368b414bcb1fb47a4fb56ab9112863a87953e3be5187fc"
-emit_hash = "cf202fe35084b97a59368b414bcb1fb47a4fb56ab9112863a87953e3be5187fc"
+source_hash = "f6b31313c56e8369260ec6a7cdade06e62002164c45383831a046931caf9607d"
+emit_hash = "f6b31313c56e8369260ec6a7cdade06e62002164c45383831a046931caf9607d"
 
 [[supporting-doc]]
 name = "git-porcelain-quoting"
@@ -242,8 +242,8 @@ emit_hash = "f96cc9c567789220a02afe1f81f670d9dace851f36329f7caf7a0a6266b83081"
 name = "name-max"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/name-max.md"
-source_hash = "c15fedaadb5ac18110d0095c3db0b3b33be9c40d52a5b4cf7b156c04e834e47a"
-emit_hash = "c15fedaadb5ac18110d0095c3db0b3b33be9c40d52a5b4cf7b156c04e834e47a"
+source_hash = "79a4b20579a1419eea6230acfac2b0251b4e41dd7d4bbbffa8fc6ace0df5b43b"
+emit_hash = "79a4b20579a1419eea6230acfac2b0251b4e41dd7d4bbbffa8fc6ace0df5b43b"
 
 [[supporting-doc]]
 name = "narration"
@@ -256,8 +256,8 @@ emit_hash = "3e3aa2a071656cbd5a5f3dd1ffc41dcafce2835d0fbfe48b0ee71f6e9c4193bb"
 name = "no-prettier-config"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/no-prettier-config.md"
-source_hash = "dd642364225eef53812548608c0c579e47a0aa2f427444a49323f05090e9e10d"
-emit_hash = "dd642364225eef53812548608c0c579e47a0aa2f427444a49323f05090e9e10d"
+source_hash = "1ca7e6360dbb9adee3dc6620618c13cd0e30c552a5484f06b1a18931b600780c"
+emit_hash = "1ca7e6360dbb9adee3dc6620618c13cd0e30c552a5484f06b1a18931b600780c"
 
 [[supporting-doc]]
 name = "node-e-opts"
@@ -291,8 +291,8 @@ emit_hash = "56be3e9ecc99041d19ff2c8692221d841c5f93c0de2e44fcc621ed5bb20986bf"
 name = "nvm-global-packages"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/nvm-global-packages.md"
-source_hash = "24efc7919a23e1d2015d681a69680ca7caa30e0e88d10a7c0e7cd3e329336c8e"
-emit_hash = "24efc7919a23e1d2015d681a69680ca7caa30e0e88d10a7c0e7cd3e329336c8e"
+source_hash = "a0ceacad3aacf6a2914248cc39e532180cf730a3662fdc297e0555b5f64adc99"
+emit_hash = "a0ceacad3aacf6a2914248cc39e532180cf730a3662fdc297e0555b5f64adc99"
 
 [[supporting-doc]]
 name = "one-job"
@@ -305,8 +305,8 @@ emit_hash = "877c03a3f67290d2cc0659cb650ddb2db9204042b08f3cfcd8fe01b02f62c387"
 name = "package-manager-shim-state"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/package-manager-shim-state.md"
-source_hash = "0f4ec5d0838865bdfda01b7d7d348a9a3e961429572723aa0fbfba64e9bcb798"
-emit_hash = "0f4ec5d0838865bdfda01b7d7d348a9a3e961429572723aa0fbfba64e9bcb798"
+source_hash = "c412f1423230e5ba5c1a9f3deb955f9390645a66a636c9c313670cac624d5133"
+emit_hash = "c412f1423230e5ba5c1a9f3deb955f9390645a66a636c9c313670cac624d5133"
 
 [[supporting-doc]]
 name = "pnpm-bin-shim-resolution"
@@ -347,15 +347,15 @@ emit_hash = "3270c05aa2b838575a7d1e96f5bcdcd769ae2608cc632338505414aa7c14645d"
 name = "realpath-namespace-prefix"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/realpath-namespace-prefix.md"
-source_hash = "e57735ff67696ffcd5f19e15381f0e7ebc61d21b5ad9251096835f66f6b3ee11"
-emit_hash = "e57735ff67696ffcd5f19e15381f0e7ebc61d21b5ad9251096835f66f6b3ee11"
+source_hash = "8e42965ccb4202f5003ce3fc56a95fc0c38a050aeb5ca5ff247c9d3c33be769b"
+emit_hash = "8e42965ccb4202f5003ce3fc56a95fc0c38a050aeb5ca5ff247c9d3c33be769b"
 
 [[supporting-doc]]
 name = "reaped-pid-reuse"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/reaped-pid-reuse.md"
-source_hash = "62e943a0536efb93597a18b3037f23f913f54321e37ae7b91adb8383f3f4a9f7"
-emit_hash = "62e943a0536efb93597a18b3037f23f913f54321e37ae7b91adb8383f3f4a9f7"
+source_hash = "079710c0187315547db261f64b023edfd006db42e0cd5e5d66bcc1588e9f6a37"
+emit_hash = "079710c0187315547db261f64b023edfd006db42e0cd5e5d66bcc1588e9f6a37"
 
 [[supporting-doc]]
 name = "seam-gate"
@@ -375,22 +375,22 @@ emit_hash = "ee9c9a53b29f0f7d91489387c456431d3576b6a6560826d08bdadc8789e8836e"
 name = "sysexits"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/sysexits.md"
-source_hash = "310ffe07b38f921b965299d5ba4ee3c0a5d368d3e776895197d0d8e090927d52"
-emit_hash = "310ffe07b38f921b965299d5ba4ee3c0a5d368d3e776895197d0d8e090927d52"
+source_hash = "75720a5c5e0ab379ef0421c8d5110176bbf95224f50fe4c04b1158f9891cc8b1"
+emit_hash = "75720a5c5e0ab379ef0421c8d5110176bbf95224f50fe4c04b1158f9891cc8b1"
 
 [[supporting-doc]]
 name = "tmpdir-short-path"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/tmpdir-short-path.md"
-source_hash = "c707673f7060f4b61254e582f47c8416f2a818745712b7e5f05d8e0c82d511e5"
-emit_hash = "c707673f7060f4b61254e582f47c8416f2a818745712b7e5f05d8e0c82d511e5"
+source_hash = "8c4732cda1aead41e39be2c4c89748257288b63404f41273ad17d7830e5bbde1"
+emit_hash = "8c4732cda1aead41e39be2c4c89748257288b63404f41273ad17d7830e5bbde1"
 
 [[supporting-doc]]
 name = "ts-denied-lookup"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/ts-denied-lookup.md"
-source_hash = "44d3aee94bb2c7c427c1064b854d3bbd20039e0a08aa833295cce06bb5a8d174"
-emit_hash = "44d3aee94bb2c7c427c1064b854d3bbd20039e0a08aa833295cce06bb5a8d174"
+source_hash = "b502e4f25b83e46b31b3ebf504b07075f078273d9cf48f9063095eb4f1ccca57"
+emit_hash = "b502e4f25b83e46b31b3ebf504b07075f078273d9cf48f9063095eb4f1ccca57"
 
 [[supporting-doc]]
 name = "tsx-import-meta-url"
@@ -431,43 +431,43 @@ emit_hash = "0f80cdd6bfc5aa14714ac1cdb5ee68c521b3b3b675c05f88f54a602df234d76e"
 name = "win32-chmod"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/win32-chmod.md"
-source_hash = "cfacb74e0c31b88479a9164f90a363214b48525e076c005281ed2c377fd0b05b"
-emit_hash = "cfacb74e0c31b88479a9164f90a363214b48525e076c005281ed2c377fd0b05b"
+source_hash = "2483543fc4116b225fdeffe8cb845eab54bb442ea3016f22fe7b1e20332299a4"
+emit_hash = "2483543fc4116b225fdeffe8cb845eab54bb442ea3016f22fe7b1e20332299a4"
 
 [[supporting-doc]]
 name = "win32-long-cwd"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/win32-long-cwd.md"
-source_hash = "84afc402f2f192a582f5f1d192f1d7aa9f6faae70ac1e2d8733b0aabe17040db"
-emit_hash = "84afc402f2f192a582f5f1d192f1d7aa9f6faae70ac1e2d8733b0aabe17040db"
+source_hash = "2e9873920cd699aca6b8f4fb2aae4582c93831e107ea2c74c8dc9b436985a69a"
+emit_hash = "2e9873920cd699aca6b8f4fb2aae4582c93831e107ea2c74c8dc9b436985a69a"
 
 [[supporting-doc]]
 name = "win32-max-path"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/win32-max-path.md"
-source_hash = "00d70cbaa6435d5772d7b67e84328e88bf340ef249c74ad51104b9aa227ca3da"
-emit_hash = "00d70cbaa6435d5772d7b67e84328e88bf340ef249c74ad51104b9aa227ca3da"
+source_hash = "bcaeaf663d0659da05495f966ee97eddee0c6677d9df5f1f0a060c8553295569"
+emit_hash = "bcaeaf663d0659da05495f966ee97eddee0c6677d9df5f1f0a060c8553295569"
 
 [[supporting-doc]]
 name = "win32-non-directory-path"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/win32-non-directory-path.md"
-source_hash = "a0a953c37801218d913f9430d6a475b320d240bc84cc3cd84b2b0519a9e726c2"
-emit_hash = "a0a953c37801218d913f9430d6a475b320d240bc84cc3cd84b2b0519a9e726c2"
+source_hash = "d931107ce1541617450d5c5eaa15178d9cc432f11155586fd8aa084394ec407c"
+emit_hash = "d931107ce1541617450d5c5eaa15178d9cc432f11155586fd8aa084394ec407c"
 
 [[supporting-doc]]
 name = "win32-shebang"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/win32-shebang.md"
-source_hash = "573b8b19ca920257878605967b4ced6cd06545697801eb3f79aa67942b691133"
-emit_hash = "573b8b19ca920257878605967b4ced6cd06545697801eb3f79aa67942b691133"
+source_hash = "79071c50e33bc4654a32a031809ba79d216a4799f990195c0fa0a4c64be22fea"
+emit_hash = "79071c50e33bc4654a32a031809ba79d216a4799f990195c0fa0a4c64be22fea"
 
 [[supporting-doc]]
 name = "worktree-add-long-paths"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/worktree-add-long-paths.md"
-source_hash = "b5971c99242c4c3209fb5df7bf99b6c63acb801944cc4a3fd6e156be62d7983b"
-emit_hash = "b5971c99242c4c3209fb5df7bf99b6c63acb801944cc4a3fd6e156be62d7983b"
+source_hash = "3d047d9036209a857a340eca0afcbd52c89035b83d5adf5b46c42d8dbb0e44a9"
+emit_hash = "3d047d9036209a857a340eca0afcbd52c89035b83d5adf5b46c42d8dbb0e44a9"
 
 [[declaration.kind]]
 name = "directive"
@@ -477,7 +477,7 @@ leaves = ["says", "serves"]
 [[declaration.kind]]
 name = "fact"
 unit_shape = "file"
-leaves = ["claim", "level", "detail", "source", "serves"]
+leaves = ["claim", "level", "detail", "source", "sourced", "serves"]
 
 [[declaration.kind]]
 name = "handler"
@@ -508,7 +508,7 @@ collection_address = { key_path = "enabledPlugins.*", entry_shape = "scalar(enab
 [[declaration.kind]]
 name = "invariant"
 unit_shape = "file"
-leaves = ["title", "level", "rule", "why", "tell", "holder", "held", "check", "fix", "serves"]
+leaves = ["title", "level", "rule", "why", "tell", "holder", "held", "check", "through", "remainder", "fix", "serves"]
 
 [[declaration.kind]]
 name = "memory"
@@ -595,7 +595,7 @@ cite = "https://code.claude.com/docs/en/skills (retrieved 2026-11-25)"
 name = "tool"
 unit_shape = "file"
 shape = "fields"
-leaves = ["package", "bin", "file", "system"]
+leaves = ["package", "bin", "project", "file", "system"]
 
 [[declaration.clause]]
 id = "directive.degree.serves"
@@ -606,6 +606,15 @@ severity = "advisory"
 guidance = "A binding statement that serves no requirement has no stated intent: name the requirement it exists for."
 degree = { outgoing = { min = 1 } }
 fields = ["serves"]
+
+[[declaration.clause]]
+id = "fact.deny.sourced"
+kind = "fact"
+predicate = "deny"
+field = "sourced"
+severity = "advisory"
+guidance = "A fact typed unverified is a claim nobody has cited yet: fetch the document or run the probe its marker names, then cite it as the source."
+values = ["unverified"]
 
 [[declaration.clause]]
 id = "invariant.deny.held"
@@ -759,6 +768,10 @@ from = "directive"
 
 [[declaration.assembly]]
 fact = "contract"
+from = "fact"
+
+[[declaration.assembly]]
+fact = "contract"
 from = "invariant"
 
 [[declaration.assembly]]
@@ -794,6 +807,12 @@ fact = "edge"
 from = "invariant"
 field = "check"
 to = ["tool"]
+
+[[declaration.assembly]]
+fact = "edge"
+from = "invariant"
+field = "through"
+to = ["invariant"]
 
 [[declaration.assembly]]
 fact = "edge"
@@ -2129,7 +2148,8 @@ rendered_chars = 209
 host = "rule:engineering"
 kind = "directive"
 key = "pointer"
-leaves = { says = "For a procedure in this area, use the `engineering` skill: it routes to one topic per procedure." }
+leaves = { says = "For a procedure in this area, use the `engineering` skill: it routes to one topic per procedure.", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
 rendered_lines = 1
 rendered_chars = 96
 
@@ -2281,7 +2301,8 @@ rendered_chars = 6
 host = "rule:platform-facts"
 kind = "directive"
 key = "pointer"
-leaves = { says = "For a procedure in this area, use the `platform-facts` skill: it routes to one topic per procedure." }
+leaves = { says = "For a procedure in this area, use the `platform-facts` skill: it routes to one topic per procedure.", serves = ["root/requirement/platform-knowledge"] }
+placed_edges = []
 rendered_lines = 1
 rendered_chars = 99
 
@@ -4104,10 +4125,10 @@ status would be, never as a truncation anything downstream can see:
 Either way a large-but-correct run reads as a child that failed to run or
 was signalled. Every spawn site declares its cap; a site that inherits the
 default has chosen 1 MiB silently, and `git log` over an unreleased range has
-exceeded it. The cap's size is the site's decision and stays there.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document or probe recorded; observed as `git log` over an unreleased range overrunning the cap." }
+exceeded it. The cap's size is the site's decision and stays there.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document or probe recorded; observed as `git log` over an unreleased range overrunning the cap.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 19
-rendered_chars = 1097
+rendered_chars = 1098
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/chai-truncation"
@@ -4120,7 +4141,7 @@ eight sites names one, and a runner keeping a failure's first line hands
 the retry nothing it can act on. The message argument is not truncated,
 so a verdict whose detail must name several sites passes its rendering
 twice — as the compared value and as the message; `renderFindings`
-(`tests/helpers/repoProgram.ts`) is the idiom.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on vitest 2.1.9." }
+(`tests/helpers/repoProgram.ts`) is the idiom.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on vitest 2.1.9.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 11
 rendered_chars = 587
@@ -4137,10 +4158,10 @@ open and stalled a whole fanout wave.
 
 The engine passes `--strict-mcp-config` by default, so a tick loads only the
 MCP configuration the chain hands it; `ClaudeCodeOptions.inheritUserMcp` is
-the declared opt-out.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document or probe recorded; observed as a wedged MCP child holding a finished agent's process open, no version named." }
+the declared opt-out.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document or probe recorded; observed as a wedged MCP child holding a finished agent's process open, no version named.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 12
-rendered_chars = 643
+rendered_chars = 644
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/commonjs-chain-ts"
@@ -4165,7 +4186,7 @@ package is ESM-only.
 every node and touches none of the consumer's own files; a `tsconfig.json`
 does not. A node patch upgrade is enough to cross the boundary, so an
 existing consumer is one upgrade from a dead chain until the manifest is in
-place.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured against the published 0.16.0 on linux." }
+place.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured against the published 0.16.0 on linux.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 23
 rendered_chars = 1207
@@ -4178,7 +4199,7 @@ leaves = { claim = "`execFile` forwards no `stdio`; its child always gets a stdi
 `execFile` and `exec` compose their own spawn options: a `stdio` option on
 the call is ignored, and the child's stdin is always an open pipe, so a
 `stdio: ["ignore", …]` there is inert while reading as correct. The one seam
-is the child the call returns: end its stdin (`child.stdin.end()`).""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on node 22.20 and 24.21." }
+is the child the call returns: end its stdin (`child.stdin.end()`).""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on node 22.20 and 24.21.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 8
 rendered_chars = 408
@@ -4197,10 +4218,10 @@ is accepted by the main command only (`ls-tree` exits 129 on it),
 `GIT_LITERAL_PATHSPECS=1` applies to the whole invocation from anywhere, and
 `:(top,literal)<path>` applies to that one argument, anchored at the repo
 root. Compose git's pathspecs at one spelling and pin the over-match case,
-not the matched one.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or git version recorded." }
+not the matched one.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or git version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 14
-rendered_chars = 832
+rendered_chars = 833
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/git-porcelain-quoting"
@@ -4217,7 +4238,7 @@ is wrong at another.
 
 Read every porcelain-shaped output NUL-separated (`-z`) and never parse quoting
 by hand. `worktree list -z` is git 2.36+, which is the engine's git floor
-(`spec/chain.md`, *The package a chain loads through*).""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on git 2.43; git 2.36's release note (calls `worktree list --porcelain` printing raw paths a defect worked around by `-z`)." }
+(`spec/chain.md`, *The package a chain loads through*).""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on git 2.43; git 2.36's release note (calls `worktree list --porcelain` printing raw paths a defect worked around by `-z`).", sourced = "cited" }
 placed_edges = []
 rendered_lines = 15
 rendered_chars = 849
@@ -4237,7 +4258,7 @@ verbs forgive the second spelling, so the asymmetry reaches only a caller that
 compares a path it composed against one git printed. So a state root reached under a second name — a `FLUME_DIR` typed
 through a link, a linked checkout — composes worktree paths git never prints:
 decide membership by canonicalizing both sides, never by matching a composed
-key against the registry. The fact expires when git stops resolving at `add`.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured, git 2.43 on linux." }
+key against the registry. The fact expires when git stops resolving at `add`.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured, git 2.43 on linux.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 15
 rendered_chars = 1017
@@ -4258,7 +4279,7 @@ it answers the first evaluation, which no URL query busts.
 
 So an in-process `tsImport` under `"type": "module"` sees the disk as it is
 now. A re-read that leans on that holds only while the load goes through
-`tsImport`, and only under that manifest.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on tsx 4.21 under node 22.20, 22.23 and 24.21." }
+`tsImport`, and only under that manifest.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on tsx 4.21 under node 22.20, 22.23 and 24.21.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 16
 rendered_chars = 904
@@ -4285,7 +4306,7 @@ Measured alternatives:
   file lifecycle and cleanup-on-crash.
 
 Pass shell commands through **stdin**. Locale and argv-encoding fixes are
-measured non-viable; do not re-propose them.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured: the alternatives listed, and the locale and argv-encoding fixes found non-viable. No MSYS2, node or host version recorded." }
+measured non-viable; do not re-propose them.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured: the alternatives listed, and the locale and argv-encoding fixes found non-viable. No MSYS2, node or host version recorded.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 22
 rendered_chars = 1069
@@ -4299,10 +4320,10 @@ Conservatively shared across ext4, APFS, and NTFS. Any identifier that becomes
 a filename must leave room for whatever wraps it — a timestamp prefix, a
 suffix, an extension. Size the bound off the **tightest** consumer, compute the
 arithmetic at that writer rather than restating the number, and pin it against
-the real writer with the longest input the schema accepts.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document or probe recorded for the shared 255-byte limit." }
+the real writer with the longest input the schema accepts.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document or probe recorded for the shared 255-byte limit.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 9
-rendered_chars = 517
+rendered_chars = 518
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/no-prettier-config"
@@ -4314,10 +4335,10 @@ the tree is hand-formatted at width 100. `npx prettier --write` therefore
 reflows a whole file at prettier's default 80, and its other defaults do not
 match what is on disk either, so the first write is a large unrelated diff.
 Format by hand. Adopting a formatter is a posture decision with its own ask,
-not a side effect of this footgun.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "The tree itself, for the missing config and the width; UNVERIFIED for prettier's defaults (no document, probe or version recorded)." }
+not a side effect of this footgun.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "prettier's defaults: no document, probe or version recorded. The tree itself shows the missing config and the width.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 10
-rendered_chars = 628
+rendered_chars = 626
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/node-e-opts"
@@ -4330,7 +4351,7 @@ positional, and none after it. `node -e <code> run --reporter=json` exits 0
 with the flag in `process.argv`. So a fixture standing in for a tool as
 `process.execPath -e …` needs `--` ending its own arguments only where the
 flags a runner appends are not led by a positional of their own, such as a
-subcommand.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on node 22.21 and 24.21." }
+subcommand.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on node 22.21 and 24.21.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 11
 rendered_chars = 558
@@ -4350,7 +4371,7 @@ parser, which is a different bug.
 
 This applies to gate binaries. It does **not** apply to `sh -c` — see the MSYS2
 entry below, where cmd.exe is the wrong interpreter and the fallback is the
-defect rather than the fix.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "CVE-2024-27980 (the hardening that stops node spawning a `.cmd` shim without a shell): https://nvd.nist.gov/vuln/detail/CVE-2024-27980" }
+defect rather than the fix.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "CVE-2024-27980 (the hardening that stops node spawning a `.cmd` shim without a shell): https://nvd.nist.gov/vuln/detail/CVE-2024-27980", sourced = "cited" }
 placed_edges = []
 rendered_lines = 15
 rendered_chars = 737
@@ -4370,7 +4391,7 @@ So a step that installs a pack into a consumer whose manifest names the
 package's own unpublished version cannot install anything else afterward.
 Give the pack a consumer directory of its own, with the tarball as the only
 handoff between steps; the install order within one step is that step's to
-declare at its site.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured against the packed 0.16.0 while shipping the adoption smoke." }
+declare at its site.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured against the packed 0.16.0 while shipping the adoption smoke.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 15
 rendered_chars = 848
@@ -4389,10 +4410,10 @@ empty while the previous version's `bin/` still holds it; the fix is
 `npm install -g` under the active version, or `nvm install <new>
 --reinstall-packages-from=<old>` at upgrade time. Nothing in the repo holds
 this: no gate reads PATH, and an agent that lacks the tool parks the finding
-rather than rebuilding the verdict from grep.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or nvm version recorded; observed as `which typescript-language-server` coming back empty after a node upgrade." }
+rather than rebuilding the verdict from grep.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or nvm version recorded; observed as `which typescript-language-server` coming back empty after a node upgrade.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 14
-rendered_chars = 911
+rendered_chars = 912
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/package-manager-shim-state"
@@ -4405,10 +4426,10 @@ a fresh worktree and the primary checkout. Two consumer chains independently
 moved their gates to the binary itself for this reason.
 
 Invoke the tool, not the manager, where the verdict must not depend on manager
-state: `node node_modules/typescript/bin/tsc --noEmit`.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or pnpm version recorded; observed as two consumer chains moving their gates to the binary." }
+state: `node node_modules/typescript/bin/tsc --noEmit`.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or pnpm version recorded; observed as two consumer chains moving their gates to the binary.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 11
-rendered_chars = 624
+rendered_chars = 625
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/pnpm-bin-shim-resolution"
@@ -4433,7 +4454,7 @@ wherever the shim exports `NODE_PATH`, and sound under a direct
 the tree structurally: plant `node_modules/<tool>/package.json` exporting
 something other than the subpath under test, since the nearest
 `node_modules` answers ahead of every `NODE_PATH` entry, whatever the shim
-put there.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Observed on pnpm 10.26 (a provisioned worktree's shim carrying `NODE_PATH`, the primary checkout's older one not)." }
+put there.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Observed on pnpm 10.26 (a provisioned worktree's shim carrying `NODE_PATH`, the primary checkout's older one not).", sourced = "cited" }
 placed_edges = []
 rendered_lines = 23
 rendered_chars = 1446
@@ -4455,7 +4476,7 @@ an **experimental opt-in**, never a default this repo teaches.
 
 Whichever strategy: verify rather than assume. A sentinel gate that fails loud
 when a dependency stops resolving from the worktree root is cheap, and the
-sentinel derives from the worktree's own manifest rather than a hardcoded name.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "pnpm issue pnpm/pnpm#9973 (pnpm removes a symlinked `node_modules` on install): https://github.com/pnpm/pnpm/issues/9973; pnpm docs, git worktrees (`enableGlobalVirtualStore`): https://pnpm.io/git-worktrees" }
+sentinel derives from the worktree's own manifest rather than a hardcoded name.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "pnpm issue pnpm/pnpm#9973 (pnpm removes a symlinked `node_modules` on install): https://github.com/pnpm/pnpm/issues/9973; pnpm docs, git worktrees (`enableGlobalVirtualStore`): https://pnpm.io/git-worktrees", sourced = "cited" }
 placed_edges = []
 rendered_lines = 17
 rendered_chars = 1076
@@ -4470,7 +4491,7 @@ whitespace stripped, so `  a b  ` reads as `a b`; only `IFS= read -r` keeps a
 line's own edges. POSIX leaves the
 splitting to `IFS`. So a one-value-per-line channel that a consumer's shell
 reads cannot carry a value with fringe whitespace: the writer refuses such a
-value rather than trusting the reader to recover it.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Probed on dash 0.5.12 and bash 5.2.21." }
+value rather than trusting the reader to recover it.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Probed on dash 0.5.12 and bash 5.2.21.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 10
 rendered_chars = 518
@@ -4491,7 +4512,7 @@ content at `<head>` nothing. Over a single commit none of this arises. So a snap
 the files its head still holds, and a fixture exercising the deleted-path arm
 commits the doomed path before the span, or the range never names it and the
 case is vacuous. The fact expires when `git diff` stops being a two-tree
-comparison.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured, git 2.43 on linux, a two-commit span." }
+comparison.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured, git 2.43 on linux, a two-commit span.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 16
 rendered_chars = 1048
@@ -4512,7 +4533,7 @@ the same way. So a
 per-file reader that rethrows states the path it read, or the operator is
 handed a bare errno under a state root that may be relocated; and a test
 asserts the reader's own refusal, never the errno, which would pin one host's
-accident. The fact expires when node attaches the path to a post-open failure.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on a directory read, node 22 and node 24.21." }
+accident. The fact expires when node attaches the path to a post-open failure.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on a directory read, node 22 and node 24.21.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 16
 rendered_chars = 966
@@ -4545,10 +4566,10 @@ is the idiom, `namespacedJoin`'s inverse — on every leg of the comparison. Wit
 the native call the answer's fold is a no-op, and `plainPath` is load-bearing
 on the throwing leg alone. The fold is unconditional: no posix path or posix
 `realpathSync` answer can begin with the prefix, so nothing is gated on the
-platform.''', level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, issue, probe or exact node version recorded." }
+platform.''', level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, issue, probe or exact node version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 28
-rendered_chars = 1716
+rendered_chars = 1717
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/reaped-pid-reuse"
@@ -4562,10 +4583,10 @@ one above the host's range and probe it with signal 0 at the point of use — on
 helper is the door (`tests/helpers/deadPid.ts`), and its refusal is the whole
 defence, since no decidable scan separates a dead-holder plant from a
 legitimate live-child pid read. win32 recycles soonest, which is why that
-lane reds first.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document or probe recorded; observed as the win32 lane failing first." }
+lane reds first.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document or probe recorded; observed as the win32 lane failing first.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 12
-rendered_chars = 706
+rendered_chars = 707
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/stream-json-usage"
@@ -4582,7 +4603,7 @@ usage on the final `result` event only, so a reader that trusts the page
 builds a budget on the result and learns nothing until the run is over.
 The fact expires when an
 `assistant` event arrives without `message.usage`, at which point the
-budget hook's transcript read returns nothing and the hook says so.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on a captured session, 2026-09-24." }
+budget hook's transcript read returns nothing and the hook says so.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on a captured session, 2026-09-24.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 15
 rendered_chars = 867
@@ -4595,10 +4616,10 @@ leaves = { claim = "Exit codes come from `sysexits.h`", detail = """
 Reuse the conventional numbers rather than inventing a scheme: `EX_CONFIG`
 (78) for a declared-world inconsistency, `EX_UNAVAILABLE` (69) for a mount or
 resolution failure. A caller must be able to classify a failure from the exit
-status without reading logs, which is the whole reason the codes are distinct.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no link to `sysexits.h` recorded." }
+status without reading logs, which is the whole reason the codes are distinct.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no link to `sysexits.h` recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 8
-rendered_chars = 405
+rendered_chars = 406
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/tmpdir-short-path"
@@ -4612,10 +4633,10 @@ composes a path from `mkdtemp(tmpdir())` and asserts it against git's
 worktree registry, name-only output, or a pathspec reads two spellings of
 one directory and fails on the comparison, not on the behavior. Canonicalize
 with `realpath` on both sides before comparing; a separator fold alone does
-not close it.''', level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or version recorded." }
+not close it.''', level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 12
-rendered_chars = 641
+rendered_chars = 642
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/ts-denied-lookup"
@@ -4632,10 +4653,10 @@ ends the lookup there. A host that serves a virtual tree — an in-memory
 and a scan over it reports an empty reach graph as a clean surface. Answer
 `directoryExists` (and `getDirectories`) for every virtual path, and pin the
 scan's judged count above zero so a silent resolution failure reds rather
-than passes.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or TypeScript version recorded." }
+than passes.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or TypeScript version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 15
-rendered_chars = 908
+rendered_chars = 909
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/tsx-import-meta-url"
@@ -4646,7 +4667,7 @@ A chain module loads under `tsx`, and `import.meta.url` can then arrive as
 `file:///…/chain.ts?tsx-namespace=…`. Handing that URL to `createRequire`
 fails on every call, because the specifier is no longer a plain file URL.
 
-Strip the query first: `createRequire(import.meta.url.split("?")[0])`.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured as a worktree hook failing on every tick in a consumer chain. No tsx or node version recorded." }
+Strip the query first: `createRequire(import.meta.url.split("?")[0])`.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured as a worktree hook failing on every tick in a consumer chain. No tsx or node version recorded.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 9
 rendered_chars = 471
@@ -4670,7 +4691,7 @@ CJS root always arrives interop, and a loader keying on export shape reads
 the wrong one for half its consumers. The fact expires when tsx returns one
 shape regardless of `type`; nothing pins it, since a test asserting the raw
 namespace would pin the external tool, and the sweep's expired-narration
-lens is what retires this section.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured through the real loader path, tsx 4.21 under node 22, six fixtures, 2026-09-24." }
+lens is what retires this section.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured through the real loader path, tsx 4.21 under node 22, six fixtures, 2026-09-24.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 19
 rendered_chars = 1310
@@ -4693,7 +4714,7 @@ plain node, as the published build does: drive that arm at the loader
 directly, and take the top-level-await arm when a verb must be driven. A
 different claim from *tsx decides a module's interop shape from the nearest
 `package.json` `type`*, which is the shape of a load that succeeds; this one
-expires when a registered loader starts honouring `type`.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured, tsx 4.21 under node 22." }
+expires when a registered loader starts honouring `type`.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured, tsx 4.21 under node 22.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 18
 rendered_chars = 1125
@@ -4711,7 +4732,7 @@ that would catch the mistake is the lane it breaks. Resolve through
 `createRequire(import.meta.url).resolve(...)` instead, which the budget
 hook's loader lookup does. The fact expires when a vitest transform ships
 `import.meta.resolve`, at which point the workaround's cite here goes stale
-and the sweep's expired-narration lens retires it.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on a one-case suite against a scratch root, 2026-09-24 (vitest 2.1.9's SSR transform against plain node 22 ESM)." }
+and the sweep's expired-narration lens retires it.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on a one-case suite against a scratch root, 2026-09-24 (vitest 2.1.9's SSR transform against plain node 22 ESM).", sourced = "cited" }
 placed_edges = []
 rendered_lines = 13
 rendered_chars = 823
@@ -4742,7 +4763,7 @@ reporter beside the JSON one: the quietest that prints the `Unhandled
 Errors` block, on stderr, writing no file of its own (`dot`). It is held by the case that asserts the absence off the real
 writer. This half expires on its own trigger: a vitest that prints the block
 under the JSON reporter alone makes the appended reporter dead weight, and
-that case reds there.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on vitest 2.1.9: the `success` over a non-zero exit, and the unhandled-error account absent from the JSON report and both streams." }
+that case reds there.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on vitest 2.1.9: the `success` over a non-zero exit, and the unhandled-error account absent from the JSON report and both streams.", sourced = "cited" }
 placed_edges = []
 rendered_lines = 26
 rendered_chars = 1660
@@ -4764,10 +4785,10 @@ missing gitdir is not one of them: on win32 it denies nothing. Wherever a case's
 that it fired, the case asserts the count instead of reading its own planted
 file back (`engineering.md`, *A green verdict is proven non-vacuous*). Where no structural
 substitute exists, the case declares its host and skips on win32 with the
-reason stated, never silently.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "Measured on the windows lane for the gitfile case; UNVERIFIED for the `chmod` claim itself (no document, probe or version recorded)." }
+reason stated, never silently.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "the `chmod` claim itself: no document, probe or version recorded. The gitfile case was measured on the windows lane.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 17
-rendered_chars = 1153
+rendered_chars = 1150
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/win32-long-cwd"
@@ -4782,10 +4803,10 @@ path is involved, so the `\\?\` prefix cannot reach it; the OS resolves the
 working directory itself. A fixture proving a long-path behavior therefore
 puts its depth on the *subject* path — a long job name, a deep config dir, a
 deep queue path — and never on a directory git or any process is spawned in,
-or asked to create a worktree under.''', level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or version recorded." }
+or asked to create a worktree under.''', level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 13
-rendered_chars = 776
+rendered_chars = 777
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/win32-max-path"
@@ -4804,10 +4825,10 @@ a bare `join` — and instead of restating this fact in a new comment.
 
 This is **not** the `git worktree add` limit above. That one is git's own
 ~200-char refusal, which `toNamespacedPath` cannot reach because git builds the
-path itself. This one is the general Node fs limit, which it does fix.''', level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or version recorded." }
+path itself. This one is the general Node fs limit, which it does fix.''', level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 17
-rendered_chars = 961
+rendered_chars = 962
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/win32-non-directory-path"
@@ -4825,10 +4846,10 @@ next segment is probed, and never deny a fixture's *parent* to stand in for
 denying the read — that un-arms the case on both hosts. The one exception is
 its converse: a reader that carries the descent is exercised *only* by an
 obstructed ancestor, so a case pinning that reader denies the parent on
-purpose and says so at the site.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or version recorded." }
+purpose and says so at the site.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 16
-rendered_chars = 1001
+rendered_chars = 1002
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/win32-shebang"
@@ -4841,10 +4862,10 @@ A shebang script is not an executable form on win32: no loader reads the
 at all. A case whose subject is the spawn of such a script declares posix
 (`chmod denies nothing on win32` above covers the exec bit; this covers the
 loader). A `.cmd` substitute is a different subject, since cmd.exe re-parses
-the argv, so it is not the same case ported.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or version recorded." }
+the argv, so it is not the same case ported.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 11
-rendered_chars = 593
+rendered_chars = 594
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/worktree-add-long-paths"
@@ -4861,10 +4882,10 @@ truncate and append a hash of the full value so distinct inputs stay distinct,
 and keep the full value everywhere it is read.
 
 Separately, still pin `core.longpaths` repo-locally before creating worktrees —
-it covers the ordinary `MAX_PATH` cases this limit is not.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "UNVERIFIED: no document, probe or git version recorded." }
+it covers the ordinary `MAX_PATH` cases this limit is not.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = "no document, probe or git version recorded.", sourced = "unverified" }
 placed_edges = []
 rendered_lines = 15
-rendered_chars = 783
+rendered_chars = 784
 
 [[declaration.registration]]
 kind = "hook"
@@ -5462,7 +5483,7 @@ import_hash = "d169ad7c79eb7bad17afd46378c07acb094381a76402e1f0167011ec17e44b86"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "b37d29e0d88b6aec62fdfb38ac98ae23dfa929ede0aa443c0b7e23db138128bc"
+import_hash = "51e6c566d2bc43f424a397d31f576b530f3199d36984e49461db20c033c16455"
 
 [[declaration.module]]
 member = "root"
@@ -5472,52 +5493,52 @@ import_hash = "52b8d97e291d7781bebb82c97af7bc6aa3452516ff8df85c8660cbc4da78b8d6"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
-import_hash = "a99d6306afe837e34a7a2afc36be57bf4b57e5a2b6c1968e80faa7e489734ae2"
+import_hash = "57bf8ec372c67875dc45c256b15a5e8a00fa8a240f285c7038bc1eb773a222cd"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/engineering.ts"
-import_hash = "3448f21fe0ff12e31c5e61720e8da5c3a1d771930cb66e0310780f0bf7197fb0"
+import_hash = "98289ad716bc6d08c1f7ce9704bc2e38b522c8f151aa63126c20ae137f776591"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/platform-facts.ts"
-import_hash = "77af9ab401f2e15f990c6dfbffdb1ae4001b97bd4c4a11ed98b750ee68cc5860"
+import_hash = "f9c82438c5bbed0a7dbe791acc099237db825f51d48f458f121847844a8f1a12"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/code-navigation.ts"
-import_hash = "f9dad9eb2b36822aad0785dfafd34006af3a060a6fa5bf1d3c142f5a7b61151d"
+import_hash = "8ca65bcb60b1a92ed090258282572d03264ccbd6693ac858e8ccbca6452367ce"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/collaboration.ts"
-import_hash = "20a4f8edcf3901186e2ef51a352f8afc422ef56ceeb9b4468c621d29e251b34c"
+import_hash = "11db1598b60ce740e38d6ccdc7fcefeb4827041089b68aae1f8aedc5b8007d40"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/engine-boundary.ts"
-import_hash = "a991d5d1dbd3b2f8315e4d853dcdedf5951b74ad3cb308a04452d4199ace94ba"
+import_hash = "d30e402998bf8f59368ce44280407ee1a920f61a06b0eb6fe8564d1b8e36857b"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/memory.ts"
-import_hash = "f2b30a5b45b6e2b27311e301ca5ff7f9cbb08b9a5dbe690950166c2615847d74"
+import_hash = "d048bad717243548f5e648619b94cd7273534112a86e1eaa6c29cded1519ff8c"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/posture-sweep.ts"
-import_hash = "bf348894131d8957b90fc8aa9fe7e8ce44e16c08d4557bf5b7b327c8fe750d60"
+import_hash = "b8f1d24234a3a4ae89986ccc8417b37787893888586cb663f0a09ac75143cc5c"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/spec-plan-build.ts"
-import_hash = "cc9477db706160020d3a193c416344a58e17c7b3c94ea74e9767b550a94f801d"
+import_hash = "41440f457a454af4d9b9b8db2633cee1ee20040b561e5c7771d664b4edd081a9"
 
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/spec-writing.ts"
-import_hash = "19f1e4051fbbdf74d133ba52b56d35b2e3725ab6d7b9755ebced8609b25f2201"
+import_hash = "25743cbc47aa8c394af919d8269fe9352642f7cef09a7c8864eff4c8d08533c1"
 
 [[declaration.module]]
 member = "root"

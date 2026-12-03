@@ -10,4 +10,4 @@ at all. A case whose subject is the spawn of such a script declares posix
 loader). A `.cmd` substitute is a different subject, since cmd.exe re-parses
 the argv, so it is not the same case ported.
 
-**Source:** UNVERIFIED: no document, probe or version recorded.
+**Source:** unverified — no document, probe or version recorded.
