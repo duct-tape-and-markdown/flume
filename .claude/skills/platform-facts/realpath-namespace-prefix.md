@@ -27,4 +27,4 @@ on the throwing leg alone. The fold is unconditional: no posix path or posix
 `realpathSync` answer can begin with the prefix, so nothing is gated on the
 platform.
 
-**Source:** UNVERIFIED: no document, issue, probe or exact node version recorded.
+**Source:** unverified — no document, issue, probe or exact node version recorded.

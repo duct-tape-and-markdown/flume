@@ -7,4 +7,4 @@ Reuse the conventional numbers rather than inventing a scheme: `EX_CONFIG`
 resolution failure. A caller must be able to classify a failure from the exit
 status without reading logs, which is the whole reason the codes are distinct.
 
-**Source:** UNVERIFIED: no link to `sysexits.h` recorded.
+**Source:** unverified — no link to `sysexits.h` recorded.

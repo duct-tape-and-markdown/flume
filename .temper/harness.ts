@@ -25,11 +25,11 @@ export default harness({
   // untyped span, or a node in a host that does not admit it, refuses at emit.
   admit: admission(),
   // An invariant held by nothing reports at check rather than passing in silence, and so
-  // does a directive or invariant that serves no requirement: every binding statement here
-  // names the requirement it exists for.
+  // do a fact typed unverified and a directive or invariant that serves no requirement.
+  // `reviewRemainder` stays unbound: the SessionStart reporter injects every advisory into
+  // every session and tick, and a principle held by review on purpose is no finding a tick
+  // can act on. Its holder is on its page and in the lock.
   expect: [...vocabularyContracts, ...intentTrace],
-  // Each playbook's pointer directive is the one node that reports here: the
-  // playbook composes it and gives it no serves (temper#83).
   // What this harness must provide, one domain each. Every member below states
   // the domain it fills, so `check` reports a domain left with no member, and
   // `temper explain <name>` names what fills it.
@@ -71,16 +71,17 @@ export default harness({
       required: true,
     },
     // Whether the posture reaches the model: a tick carries a rule only if its
-    // rule loads, and reaches a topic only if a skill is invoked. The tap
-    // records those loads to a field record, so that is read rather than
+    // rule loads, and reaches a topic only if a skill is invoked, by the model
+    // or by a person typing its slash command. The tap records those loads to
+    // a field record (`.temper/tap.jsonl`), so that is read rather than
     // measured once by hand. Judged from the record, never by check, so it
-    // is advisory: nothing satisfies it. The tap appends inside the session's
-    // own checkout, and a tick's worktree is removed when its attempt ends, so
-    // the record holds interactive sessions only.
+    // is advisory: nothing satisfies it. A session in a linked worktree, a
+    // tick's included, appends to the primary checkout's record marked by its
+    // population, so the record outlives the worktree that wrote it.
     "context-arrives": requirement({
       prose:
         "every always-on and path-scoped rule this harness declares should reach the model when its trigger fires, and each playbook's skill should be reachable from its description",
-      verifier: telemetry(["InstructionsLoaded", "SkillInvoked", "Compaction"]),
+      verifier: telemetry(["InstructionsLoaded", "SkillInvoked", "UserPromptExpansion", "Compaction"]),
       required: false,
     }),
   },

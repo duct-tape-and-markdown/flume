@@ -83,9 +83,10 @@ the nodes beneath it, at the level its position gives it; an **orientation** sta
 a **directive** instructs (the only node with imperative force); a **route** links a
 router line to its topic; a **procedure** says what done means, its steps and its
 check; an **invariant** states its rule, why, the tell a violation shows and what
-holds it (a **check**, an edge to the tool that executes the judgment; a review; or an
-explicit none), and its **fix**, an edge to the procedure that restores it; a **fact**
-states an external fact with its source; and a **summary** is derived from the
+holds it (a **check**, an edge to the tool that executes the judgment; a review; the
+**standards** beneath it, each an invariant with its own holder; or an explicit
+none), and its **fix**, an edge to the procedure that restores it; a **fact** states
+an external fact with its source, or is typed unverified with what is missing; and a **summary** is derived from the
 invariants or facts it rolls up, so it cannot disagree with them. Any node may draw
 **serves** edges, a list naming each requirement whose intent it carries. Compose a body with
 `doc()` and `sectionOf()`; cite a member with a mention inside a node's words.
@@ -94,7 +95,7 @@ invariants or facts it rolls up, so it cannot disagree with them. Any node may d
 orient, instruct and summarize; a skill routes to its topics, or instructs and walks
 a procedure when it stands alone; only a topic holds invariants and facts. A node in a host that does not admit it, or untyped prose in an admitted
 host, refuses at `emit`. Bind `vocabularyContracts` to make an invariant held by
-nothing a finding; bind `intentTrace` to make every invariant and directive name
+nothing, and a fact typed unverified, a finding; bind `intentTrace` to make every invariant and directive name
 the requirement it serves.
 
 ## Read a diagnostic

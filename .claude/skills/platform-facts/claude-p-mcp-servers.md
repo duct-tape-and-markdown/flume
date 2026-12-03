@@ -11,4 +11,4 @@ The engine passes `--strict-mcp-config` by default, so a tick loads only the
 MCP configuration the chain hands it; `ClaudeCodeOptions.inheritUserMcp` is
 the declared opt-out.
 
-**Source:** UNVERIFIED: no document or probe recorded; observed as a wedged MCP child holding a finished agent's process open, no version named.
+**Source:** unverified — no document or probe recorded; observed as a wedged MCP child holding a finished agent's process open, no version named.

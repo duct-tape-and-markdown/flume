@@ -16,4 +16,4 @@ This is **not** the `git worktree add` limit above. That one is git's own
 ~200-char refusal, which `toNamespacedPath` cannot reach because git builds the
 path itself. This one is the general Node fs limit, which it does fix.
 
-**Source:** UNVERIFIED: no document, probe or version recorded.
+**Source:** unverified — no document, probe or version recorded.

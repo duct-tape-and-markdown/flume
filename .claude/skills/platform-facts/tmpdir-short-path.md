@@ -11,4 +11,4 @@ one directory and fails on the comparison, not on the behavior. Canonicalize
 with `realpath` on both sides before comparing; a separator fold alone does
 not close it.
 
-**Source:** UNVERIFIED: no document, probe or version recorded.
+**Source:** unverified — no document, probe or version recorded.

@@ -16,4 +16,4 @@ file back (`engineering.md`, *A green verdict is proven non-vacuous*). Where no 
 substitute exists, the case declares its host and skips on win32 with the
 reason stated, never silently.
 
-**Source:** Measured on the windows lane for the gitfile case; UNVERIFIED for the `chmod` claim itself (no document, probe or version recorded).
+**Source:** unverified — the `chmod` claim itself: no document, probe or version recorded. The gitfile case was measured on the windows lane.

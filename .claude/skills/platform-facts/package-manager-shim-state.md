@@ -10,4 +10,4 @@ moved their gates to the binary itself for this reason.
 Invoke the tool, not the manager, where the verdict must not depend on manager
 state: `node node_modules/typescript/bin/tsc --noEmit`.
 
-**Source:** UNVERIFIED: no document, probe or pnpm version recorded; observed as two consumer chains moving their gates to the binary.
+**Source:** unverified — no document, probe or pnpm version recorded; observed as two consumer chains moving their gates to the binary.

@@ -12,4 +12,4 @@ puts its depth on the *subject* path — a long job name, a deep config dir, a
 deep queue path — and never on a directory git or any process is spawned in,
 or asked to create a worktree under.
 
-**Source:** UNVERIFIED: no document, probe or version recorded.
+**Source:** unverified — no document, probe or version recorded.

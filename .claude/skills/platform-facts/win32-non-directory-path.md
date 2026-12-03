@@ -15,4 +15,4 @@ its converse: a reader that carries the descent is exercised *only* by an
 obstructed ancestor, so a case pinning that reader denies the parent on
 purpose and says so at the site.
 
-**Source:** UNVERIFIED: no document, probe or version recorded.
+**Source:** unverified — no document, probe or version recorded.
