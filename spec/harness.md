@@ -609,7 +609,11 @@ whether a passing check carried it, and the file that did, or, for a check
 that ran under the name and did not pass, that check's file and its failure,
 which the reader reports as a failure of the run: a validator that saw a
 named check fail has said so, and a judge told only that no passing check
-carried the line would read a red check as a missing one; a validator that
+carried the line would read a red check as a missing one. A failure the
+validator met that answers no requested name takes a line of its own, its file
+and its failure with no name, so a red outside the entry's lines reaches the
+judge's `base-red` and `base-silent` rulings rather than reading as a green
+run; a validator that
 emits one document declares a reader over that document, a function in the
 declaration since the runner is a value with behavior, so the consumer's
 wrapper is the package's reader and never a script beside the script. Exit
