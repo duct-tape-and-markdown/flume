@@ -1697,6 +1697,46 @@ it("the plan prompt renders the interface field's hint", async () => {
 }, SPAWN_BUDGET_MS);
 
 /**
+ * The work's home reaching the tick that places the code: the field the
+ * package declares, and the shipped build prompt naming it where build reads
+ * it — beside the acceptance criterion (`spec/harness.md`, *The entry
+ * extension*). No gate rules on placement, so this prose is the whole of what
+ * carries a home into the tree, and a prompt that lost it would leave the
+ * field green and unread.
+ *
+ * Read as two bullets of the rendered prompt rather than as a substring of
+ * all of it: the render also carries the queue, the repository's own log and
+ * every other artifact, and a phrase asserted over the whole thing turns on
+ * whatever those happen to quote (`.claude/rules/posture-sweep.md`, *Standing
+ * lenses*).
+ */
+it("build's rendered prompt names the entry's home beside the acceptance criterion", async () => {
+  // Non-vacuity on the field: the package declares a home at all, so what
+  // the prompt names below is a key an entry can really carry.
+  expect(Object.keys(entryExtension())).toContain("home");
+
+  const bullets = (await render("build"))
+    .split("\n")
+    .filter((line) => line.startsWith("- "));
+  const at = (field: string) =>
+    bullets.findIndex((line) => line.includes(`\`entry.${field}\``));
+  const acceptance = at("acceptance");
+  const home = at("home");
+
+  // Both bullets are really there — without this the adjacency below is a
+  // comparison of two absences.
+  expect({ acceptance: acceptance >= 0, home: home >= 0 }).toEqual({
+    acceptance: true,
+    home: true,
+  });
+
+  // And beside it: the home is the layer the acceptance criterion is met on,
+  // so the two are one read rather than a placement rule the tick meets
+  // paragraphs away from the goal it serves.
+  expect(home - acceptance).toBe(1);
+}, SPAWN_BUDGET_MS);
+
+/**
  * The forest rules a plan tick is shown against the read that enforces them
  * for *this package* (`.claude/rules/engineering.md`, *A seam gate reads what
  * the real writer wrote*). The engine renders the cap it is handed, and what

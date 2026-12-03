@@ -49,6 +49,16 @@ const SPEC_FIELDS = ["summary", "per", "acceptance", "tests", "pins", "notes"];
 const INTERFACE_FIELD = "interface";
 const INTERFACE_PARTS = ["changes", "hides", "rejected"] as const;
 
+/**
+ * The key the package declares the work's home under, and one home in this
+ * repo's own vocabulary for its layers. Spelled here for the same reason the
+ * interface's key is: an entry's author types it by hand, and the value is
+ * the consumer's word rather than anything a reader of the declaration could
+ * read back off it.
+ */
+const HOME_FIELD = "home";
+const HOME = "the harness package";
+
 /** One complete interface, as an entry carrying all three parts states it. */
 const wholeInterface: Record<string, string> = {
   changes: "entryExtension() declares one more optional field",
@@ -64,13 +74,22 @@ const wholeInterface: Record<string, string> = {
 const NAMED_LINE_FIELDS = ["tests", "pins", "laneTests"];
 
 /**
+ * The fields the package declares among the six, keyed by the one each
+ * follows: the work's home sits beside the cite it is read off, and the
+ * host-gated named-line field sits beside the two it shares a bar with.
+ */
+const BESIDE: Record<string, readonly string[]> = {
+  per: [HOME_FIELD],
+  pins: ["laneTests"],
+};
+
+/**
  * Every field the package declares, in declaration order — which is render
- * order: those six, with the host-gated named-line field among them beside
- * the two it shares a bar with, then the package's risk flag, the intended
- * interface, and the goal rank last.
+ * order: those six, with {@link BESIDE}'s among them, then the package's risk
+ * flag, the intended interface, and the goal rank last.
  */
 const PACKAGE_FIELDS = [
-  ...SPEC_FIELDS.flatMap((field) => (field === "notes" ? ["laneTests", field] : [field])),
+  ...SPEC_FIELDS.flatMap((field) => [field, ...(BESIDE[field] ?? [])]),
   CONTRACT_TOUCHING_FIELD,
   INTERFACE_FIELD,
   GOAL_RANK_FIELD,
@@ -128,6 +147,7 @@ const DECLARED_LANE = CI[0]!.name;
 const everyPackageField: Record<string, unknown> = {
   summary: "extract the package's entry extension",
   per: { path: "spec/harness.md", section: "The entry extension" },
+  [HOME_FIELD]: HOME,
   acceptance: "every declared field parses",
   tests: ["a behavior this entry introduces"],
   pins: ["a property that already holds"],
@@ -656,6 +676,56 @@ it("a coverage read nothing asks about is never made, and is made once when it i
   // And the three fields carrying the clause are three readers of one fact.
   for (const field of NAMED_LINE_FIELDS) expect(hintOf(extension, field)).toContain(RUNNING.name);
   expect(asked).toBe(1);
+});
+
+it("the entry schema accepts a home naming the layer the work's mechanism lands in", () => {
+  const extension = entryExtension();
+
+  // Non-vacuity: the field is really declared, so what follows is a
+  // statement about the package's own schema rather than about a key a
+  // strict parse would have refused outright.
+  expect(Object.keys(extension)).toContain(HOME_FIELD);
+
+  // Through the real parser, with the value surviving to the entry build
+  // reads: a home the schema accepted and dropped would leave build the
+  // placement question the field exists to answer.
+  const parsed = parsePendingQueue(entryQueue({ [HOME_FIELD]: HOME }), extension);
+  expect(parsed.errors).toEqual([]);
+  expect(parsed.entries[0]).toMatchObject({ [HOME_FIELD]: HOME });
+
+  // The layer is the consumer's own word for it, so the schema holds no
+  // roster of names: a vocabulary the package never heard of parses, which is
+  // the whole reason the field is a string rather than three names the
+  // package picked.
+  const elsewhere = parsePendingQueue(
+    entryQueue({ [HOME_FIELD]: "the firmware image" }),
+    extension,
+  );
+  expect(elsewhere.errors).toEqual([]);
+  expect(elsewhere.entries[0]).toMatchObject({ [HOME_FIELD]: "the firmware image" });
+
+  // And a present home is a named layer: blank is the degraded input a field
+  // whose one job is to name one cannot carry, and nothing downstream could
+  // refuse on it later.
+  const blank = parsePendingQueue(entryQueue({ [HOME_FIELD]: "" }), extension);
+  expect(blank.ok).toBe(false);
+  expect(blank.errors.map((error) => error.path)).toContain(HOME_FIELD);
+});
+
+it("an entry omitting home parses while the field is optional", () => {
+  const extension = entryExtension();
+
+  // Non-vacuity: the field is declared, so this is a statement about an
+  // optional field rather than about a key the extension never had.
+  expect(Object.keys(extension)).toContain(HOME_FIELD);
+
+  // The first of the field's two ships: the strict read refuses a key the
+  // schema does not declare and build cannot write the queue, so the queue
+  // standing when the field lands has to parse while derive backfills it.
+  const omitted = parsePendingQueue(entryQueue({}), extension);
+  expect(omitted.errors).toEqual([]);
+  expect(omitted.entries).toHaveLength(1);
+  expect(omitted.entries[0]).not.toHaveProperty(HOME_FIELD);
 });
 
 it("an entry whose interface carries all three parts parses", () => {

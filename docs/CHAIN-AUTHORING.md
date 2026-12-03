@@ -58,7 +58,7 @@ the first of them is what this page documents:
   the same package, the same version, the same `exports` map. Flume's opinion
   about how to run the engine, shipped beside it: three plan slices
   (`plan-inbox`, `plan-derive`, `plan-sweep`), a fanout `build` phase, their
-  prompts and discipline, the entry extension (`summary`, `per`,
+  prompts and discipline, the entry extension (`summary`, `per`, `home`,
   `acceptance`, `tests[]`, `pins[]`, `laneTests[]`, `notes`,
   `contractTouching`, `interface`, `rank`), the judge
   that proves a `tests[]` line green on the merged tree and red on the base

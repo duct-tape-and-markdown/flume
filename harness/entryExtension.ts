@@ -1,7 +1,7 @@
 /**
  * The entry extension the harness package declares (`spec/harness.md`, *The
- * entry extension*) — `summary`, `per`, `acceptance`, `tests[]`, `pins[]`,
- * `laneTests[]`, `notes`, with their caps and their hints, plus the optional
+ * entry extension*) — `summary`, `per`, `home`, `acceptance`, `tests[]`,
+ * `pins[]`, `laneTests[]`, `notes`, with their caps and their hints, plus the optional
  * {@link CONTRACT_TOUCHING_FIELD} build's ship consult acts on
  * (`stopAfterContractTouchingShip`, `harness/contractStop.ts`), the
  * optional interface an entry states when it changes what its callers call,
@@ -334,6 +334,38 @@ function packageFields(context: ExtensionContext) {
     per: {
       schema: PerSchema,
       hint: `{ "path": "the file that justifies this work, inside the declared spec locus", "section": "exact heading text, no leading '#'" }`,
+    },
+    /**
+     * The layer whose mechanism carries the work (`spec/harness.md`, *The
+     * entry extension*): the engine, the package, or the consumer's own
+     * declaration, in whatever vocabulary the consumer's rulings use for
+     * its layers — which is why the schema is a string and not an enum of
+     * three names the package picked (`.claude/rules/engine-boundary.md`,
+     * *Capability vs convention*).
+     *
+     * Not a judgment a plan tick makes: the home is **read off the ruling
+     * the `per` cites**, in that ruling's words, and a ruling that names a
+     * behavior and no home is underspecified — the move there is a question
+     * naming the missing home, never an entry carrying a home derive chose
+     * for it. The hint carries that rule, because the tick that would invent
+     * one reads the hint.
+     *
+     * Declared beside the cite it is read from rather than beside the
+     * acceptance criterion build renders it next to: this order is the plan
+     * prompt's render order, and what a plan tick needs beside `home` is the
+     * `per` it comes out of.
+     *
+     * Optional for now, which is the first of the two ships a field the
+     * schema comes to require takes: the strict read refuses a key the schema
+     * does not declare, so the standing queue has to parse while derive
+     * backfills the field onto it. Nothing here judges where the work
+     * actually landed — a gate rules on an entry's shape and never on its
+     * code's placement, so the home reaches build as a statement build is
+     * answerable for.
+     */
+    home: {
+      schema: z.string().min(1).optional(),
+      hint: `"the layer whose mechanism carries this work, in the vocabulary the cited ruling uses for its layers" — read off the ruling the \`per\` cites, in that ruling's words, and never supplied here: a ruling that names a behavior and no home is underspecified, so the move is a question naming the missing home rather than an entry`,
     },
     acceptance: {
       schema: z.string().min(1),
