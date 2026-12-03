@@ -18,6 +18,7 @@
     "path": "spec/harness.md",
     "section": "The gates the discipline needs"
   },
+  "home": "the package",
   "acceptance": "a producer commit lands over a base holding an entry file or a slice state the gate cannot parse, and the verdict names the base artifact it could not read rather than throwing",
   "tests": [
     "the goal-rank gate reports a base entry file it could not parse instead of throwing",

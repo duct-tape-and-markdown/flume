@@ -1,7 +1,11 @@
 {
   "tag": "HOME-FIELD-REQUIRED-ON-THE-ENTRY-SCHEMA",
   "gate": {
-    "kind": "open"
+    "kind": "blockedBy",
+    "tags": [
+      "SCRIPT-RUNNER-REPORTS-A-FAILED-NAMED-CHECK-AS-A-RUN-FAILURE",
+      "UNNAMED-REFUSAL-SAYS-WHAT-THE-RUN-REPORTED"
+    ]
   },
   "dependsOnForks": [],
   "kind": "work",
@@ -14,7 +18,7 @@
       },
       {
         "path": "tests/harnessEntryExtension.test.ts",
-        "description": "the refusal arm"
+        "description": "the optional arm inverts to the refusal arm"
       }
     ],
     "retire": []
@@ -24,11 +28,12 @@
     "path": "spec/harness.md",
     "section": "The entry extension"
   },
+  "home": "the package",
   "acceptance": "an entry with no `home` is refused by the queue's schema, naming the field",
   "tests": [
     "an entry with no home is refused by the queue's schema"
   ],
   "pins": [],
   "laneTests": [],
-  "notes": "Ship 2 of 2. The derive tick that promotes this writes `home` onto every standing entry from that entry's own ruling in the same commit (or opens the question a silent ruling calls for); a queue missing one reverts this on the pending gate and every retry meets the same queue."
+  "notes": "Ship 2 of 2, re-gated. `blockedBy` names the two standing entries that carry no `home` — not ship 1, which the engine's ship bookkeeping promoted off with no plan tick between, which is what parked this. They leave the queue on ship and the queue is complete; if one reverts, its backfill is the next plan tick's. The optional-arm case inverts. The two-ship rule's own defect is a question."
 }
