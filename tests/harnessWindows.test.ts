@@ -2557,7 +2557,7 @@ it("a sweep window whose range changed a posture page carries the changed phrase
   commit(
     {
       "src/a.ts": "export const a = 1;\n",
-      "rules/posture.md": "# Posture\n\nA kept phrase.\n\nAn old phrase.\n",
+      "rules/posture.md": "A kept phrase.\n\nAn old phrase.\n",
     },
     "build: a",
   );
@@ -2566,7 +2566,7 @@ it("a sweep window whose range changed a posture page carries the changed phrase
   commit(
     {
       "rules/posture.md":
-        "# Posture\n\nA kept phrase.\n\nA new phrase.\n\n--A phrase opening on two dashes.\n",
+        "A kept phrase.\n\nA new phrase.\n\n--A phrase opening on two dashes.\n",
     },
     "rules: change a phrase",
   );
@@ -2586,7 +2586,6 @@ it("a sweep window whose range changed a posture page carries the changed phrase
     "=== changed in rules/posture.md ===",
     "-An old phrase.",
     "+A new phrase.",
-    "+",
     "+--A phrase opening on two dashes.",
   ]);
   // The block's banner states the routing the changed phrases carry.
@@ -2610,19 +2609,19 @@ it("a sweep window whose range changed no posture page renders no phrase delta",
 });
 
 /**
- * The posture pages are one corpus, and the window diffs them one page at a
- * time: a line lifted word for word from one page to another is a deletion
- * there and an addition here, and a tick handed that files every site still
- * standing on the line as a violation of a phrase nobody changed
- * (`spec/harness.md`, *The sweep procedure*). The move cancels across the
- * set; the reword beside it does not.
+ * The posture pages are one corpus, and the window reads each page against
+ * itself: a sentence lifted word for word from one page to another is a
+ * deletion there and an addition here, and a tick handed that files every
+ * site still standing on the sentence as a violation of a phrase nobody
+ * changed (`spec/harness.md`, *The sweep procedure*). The move cancels across
+ * the set; the reword beside it does not.
  */
-it("a line moved verbatim between two posture pages renders in the phrase delta on neither page", () => {
+it("a sentence moved verbatim between two posture pages renders in the phrase delta on neither page", () => {
   const base = commit(
     {
       "src/a.ts": "export const a = 1;\n",
-      "rules/one.md": "# One\nA moving phrase.\nAn old phrase.\n",
-      "rules/two.md": "# Two\nAnother settled phrase.\n",
+      "rules/one.md": "A moving phrase.\nAn old phrase.\n",
+      "rules/two.md": "Another settled phrase.\n",
     },
     "build: a",
   );
@@ -2630,8 +2629,8 @@ it("a line moved verbatim between two posture pages renders in the phrase delta 
 
   commit(
     {
-      "rules/one.md": "# One\nA new phrase.\n",
-      "rules/two.md": "# Two\nAnother settled phrase.\nA moving phrase.\n",
+      "rules/one.md": "A new phrase.\n",
+      "rules/two.md": "Another settled phrase.\nA moving phrase.\n",
     },
     "rules: move a phrase and reword another",
   );
@@ -2671,8 +2670,8 @@ it("a range whose only posture edit is a verbatim move between two declared page
     {
       "src/a.ts": "export const a = 1;\n",
       "src/quiet.ts": "export const q = 1;\n",
-      "rules/one.md": "# One\nA moving phrase.\n",
-      "rules/two.md": "# Two\n",
+      "rules/one.md": "A kept phrase.\nA moving phrase.\n",
+      "rules/two.md": "A settled phrase.\n",
     },
     "build: a",
   );
@@ -2680,8 +2679,8 @@ it("a range whose only posture edit is a verbatim move between two declared page
 
   commit(
     {
-      "rules/one.md": "# One\n",
-      "rules/two.md": "# Two\nA moving phrase.\n",
+      "rules/one.md": "A kept phrase.\n",
+      "rules/two.md": "A settled phrase.\nA moving phrase.\n",
     },
     "rules: move a phrase",
   );
@@ -2716,8 +2715,8 @@ it("the sweep window is not live for a range whose only posture edit is a verbat
   const base = commit(
     {
       "src/a.ts": "export const a = 1;\n",
-      "rules/one.md": "# One\nA moving phrase.\n",
-      "rules/two.md": "# Two\n",
+      "rules/one.md": "A kept phrase.\nA moving phrase.\n",
+      "rules/two.md": "A settled phrase.\n",
     },
     "build: a",
   );
@@ -2732,8 +2731,8 @@ it("the sweep window is not live for a range whose only posture edit is a verbat
 
   commit(
     {
-      "rules/one.md": "# One\n",
-      "rules/two.md": "# Two\nA moving phrase.\n",
+      "rules/one.md": "A kept phrase.\n",
+      "rules/two.md": "A settled phrase.\nA moving phrase.\n",
     },
     "rules: move a phrase",
   );
@@ -2742,7 +2741,7 @@ it("the sweep window is not live for a range whose only posture edit is a verbat
   // The one fact flipped: the same line reworded where it landed is a phrase
   // the range changed, and the window is live over it.
   commit(
-    { "rules/two.md": "# Two\nA reworded phrase.\n" },
+    { "rules/two.md": "A settled phrase.\nA reworded phrase.\n" },
     "rules: reword the moved phrase",
   );
   const afterReword = live();
@@ -2761,17 +2760,17 @@ it("the sweep window is not live for a range whose only posture edit is a verbat
 
 /**
  * The cancellation is a claim about the declared corpus, and nothing wider: a
- * line arriving from a page outside the declared set pairs with nothing, so
- * the page that gained it changed a phrase and the domain arms whole
+ * sentence arriving from a page outside the declared set pairs with nothing,
+ * so the page that gained it changed a phrase and the domain arms whole
  * (`spec/harness.md`, *The frontier is read off git*).
  */
-it("a posture line arriving from a page outside the declared set arms the sweep domain whole", () => {
+it("a sentence arriving from a page outside the declared posture set renders in the phrase delta", () => {
   const base = commit(
     {
       "src/a.ts": "export const a = 1;\n",
       "src/quiet.ts": "export const q = 1;\n",
-      "elsewhere/x.md": "# Elsewhere\nA travelling phrase.\n",
-      "rules/one.md": "# One\n",
+      "elsewhere/x.md": "A settled note.\nA travelling phrase.\n",
+      "rules/one.md": "A kept phrase.\n",
     },
     "build: a",
   );
@@ -2779,8 +2778,8 @@ it("a posture line arriving from a page outside the declared set arms the sweep 
 
   commit(
     {
-      "elsewhere/x.md": "# Elsewhere\n",
-      "rules/one.md": "# One\nA travelling phrase.\n",
+      "elsewhere/x.md": "A settled note.\n",
+      "rules/one.md": "A kept phrase.\nA travelling phrase.\n",
     },
     "rules: lift a phrase in from outside the declared set",
   );
@@ -2790,9 +2789,9 @@ it("a posture line arriving from a page outside the declared set arms the sweep 
     flumeDir: stateRoot(),
   }).SWEEP_WINDOW;
 
-  // Vacuity guards: the line really did leave the outside page inside the
-  // range, and that page really is outside the declared set — so the arming
-  // below is the un-cancelled arrival and not a page the window diffed.
+  // Vacuity guards: the sentence really did leave the outside page inside
+  // the range, and that page really is outside the declared set — so the
+  // arming below is the un-cancelled arrival and not a page the window read.
   expect(git("diff", "-U0", `${base}..HEAD`, "--", "elsewhere")).toContain(
     "\n-A travelling phrase.",
   );
@@ -2807,17 +2806,18 @@ it("a posture line arriving from a page outside the declared set arms the sweep 
 
 /**
  * The deleting side of a move is a page the range removed outright as readily
- * as one it edited: the touched-page union is drawn off git's own `--name-only`
- * listing, which names a deleted path, so the lines that left with the page
- * pair against the page that gained them. The heading that went with it
- * pairs with nothing and stands.
+ * as one it edited: the touched-page union is drawn off git's own
+ * `--name-only` listing, which names a deleted path, and the page is read as
+ * one of no sentences at the revision that has it gone — so the sentences
+ * that left with it pair against the page that gained them. The one that went
+ * nowhere pairs with nothing and stands.
  */
-it("a posture page deleted and its lines added on another renders no phrase delta for the moved lines", () => {
+it("a posture page deleted and its sentences added on another renders no phrase delta for the moved sentences", () => {
   const base = commit(
     {
       "src/a.ts": "export const a = 1;\n",
-      "rules/gone.md": "# Gone\nA travelling phrase.\n",
-      "rules/home.md": "# Home\n",
+      "rules/gone.md": "A page of its own.\nA travelling phrase.\n",
+      "rules/home.md": "A home phrase.\n",
     },
     "build: a",
   );
@@ -2825,7 +2825,7 @@ it("a posture page deleted and its lines added on another renders no phrase delt
 
   rmSync(join(repo, "rules/gone.md"));
   commit(
-    { "rules/home.md": "# Home\nA travelling phrase.\n" },
+    { "rules/home.md": "A home phrase.\nA travelling phrase.\n" },
     "rules: fold a page into its neighbour",
   );
 
@@ -2847,21 +2847,21 @@ it("a posture page deleted and its lines added on another renders no phrase delt
 
   expect(phraseDelta(rendered)).toEqual([
     "=== changed in rules/gone.md ===",
-    "-# Gone",
+    "-A page of its own.",
   ]);
 });
 
 /**
- * The converse, and what keeps the cancellation a claim about moves: a line
- * whose text changed as it moved pairs with nothing on either side, so both
- * pages report it. The reword is the phrase change.
+ * The converse, and what keeps the cancellation a claim about moves: a
+ * sentence whose words changed as it moved pairs with nothing on either side,
+ * so both pages report it. The reword is the phrase change.
  */
-it("a line reworded as it moves between posture pages renders in the phrase delta as changed", () => {
+it("a sentence reworded as it moves between posture pages renders in the phrase delta as changed", () => {
   commit(
     {
       "src/a.ts": "export const a = 1;\n",
-      "rules/one.md": "# One\nA moving phrase.\n",
-      "rules/two.md": "# Two\n",
+      "rules/one.md": "A kept phrase.\nA moving phrase.\n",
+      "rules/two.md": "A settled phrase.\n",
     },
     "build: a",
   );
@@ -2869,8 +2869,8 @@ it("a line reworded as it moves between posture pages renders in the phrase delt
 
   commit(
     {
-      "rules/one.md": "# One\n",
-      "rules/two.md": "# Two\nA moved phrase.\n",
+      "rules/one.md": "A kept phrase.\n",
+      "rules/two.md": "A settled phrase.\nA moved phrase.\n",
     },
     "rules: reword a phrase as it moves",
   );
@@ -2889,6 +2889,195 @@ it("a line reworded as it moves between posture pages renders in the phrase delt
     "=== changed in rules/two.md ===",
     "+A moved phrase.",
   ]);
+});
+
+/**
+ * A phrase is compared as a whitespace-folded sentence, so a re-render that
+ * only moved the wraps changed no phrase and the window renders no delta: the
+ * line a page's author or a formatter happened to break at is layout, and a
+ * ruling nothing has been applied to yet is what the delta is for
+ * (`spec/harness.md`, *The frontier is read off git*).
+ */
+it("a sweep window whose range only reflowed a posture page renders no phrase delta", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "src/quiet.ts": "export const q = 1;\n",
+      "rules/posture.md":
+        "A ruling that wraps across\ntwo lines of this page.\n\nA second ruling.\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit(
+    {
+      "rules/posture.md":
+        "A ruling that wraps\nacross two lines of this page.\nA second ruling.\n",
+    },
+    "rules: re-wrap the page",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: the window really was drawn over the range, the page
+  // really is in it, git's own line reading really does carry the re-wrap on
+  // both sides, and the domain really holds modules a widening would have
+  // listed — so the absences below are the fold and not an empty range.
+  expect(rendered).toContain(`touched since ${base}, by 1 commit(s) ===`);
+  expect(posturePageHits(rendered)).toEqual(["rules/posture.md"]);
+  const bothSides = git("diff", "-U0", `${base}..HEAD`, "--", "rules");
+  expect(bothSides).toContain("\n-A ruling that wraps across");
+  expect(bothSides).toContain("\n+A ruling that wraps");
+  expect(gitLines("ls-files", "src")).toEqual(["src/a.ts", "src/quiet.ts"]);
+
+  expect(phraseDelta(rendered)).toBeUndefined();
+  expect(armedModules(rendered)).toBeUndefined();
+});
+
+/**
+ * The same reading on the wake side: a slice live over a reflow it folded
+ * away opens a rotation across the whole domain with no ruling to sweep it
+ * against, and liveness is unrouted work rather than a signal alone
+ * (`spec/harness.md`, *The phases*).
+ */
+it("a range whose only posture edit is a reflow leaves the sweep slice asleep", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "A ruling that wraps across\ntwo lines of this page.\n",
+    },
+    "build: a",
+  );
+  writeState();
+  const sweep = windows()["plan-sweep"];
+  const live = (): boolean =>
+    sweep.live({ flumeDir: stateRoot(), pickable: false });
+
+  // The stamp sits at the tip over a closed rotation, so nothing but the
+  // range below moves the answer.
+  const atCursor = live();
+
+  commit(
+    {
+      "rules/posture.md": "A ruling that wraps\nacross two lines of this page.\n",
+    },
+    "rules: re-wrap the page",
+  );
+  const afterReflow = live();
+
+  // The one fact flipped: a word changed inside the same sentence is a phrase
+  // the range changed, and the window is live over it.
+  commit(
+    {
+      "rules/posture.md": "A ruling that wraps\nacross two lines of that page.\n",
+    },
+    "rules: reword the wrapped ruling",
+  );
+  const afterReword = live();
+
+  // Vacuity guard: the reflow really was in the range the middle arm read.
+  expect(gitLines("log", "--format=%s", `${base}..HEAD`)).toEqual([
+    "rules: reword the wrapped ruling",
+    "rules: re-wrap the page",
+  ]);
+  expect({ atCursor, afterReflow, afterReword }).toEqual({
+    atCursor: false,
+    afterReflow: false,
+    afterReword: true,
+  });
+});
+
+/**
+ * And what the tick is handed for a phrase that did change: the sentence
+ * whole on one line, each side of it, rather than the fragments the wrap cut
+ * it into — a phrase the window broke across lines is a ruling the tick has
+ * to reassemble before it can sweep anything against it.
+ */
+it("a sweep window renders a reworded posture phrase as one whitespace-folded sentence", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "A ruling that spans\ntwo lines and ends here.\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit(
+    { "rules/posture.md": "A ruling that spans two\nlines and ends there.\n" },
+    "rules: reword the wrapped ruling",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guard: git's own line reading cuts this phrase into fragments on
+  // both sides, so the two lines below are the fold's doing.
+  expect(deletionsIn(base, "rules")).toEqual([
+    "-A ruling that spans",
+    "-two lines and ends here.",
+  ]);
+
+  expect(phraseDelta(rendered)).toEqual([
+    "=== changed in rules/posture.md ===",
+    "-A ruling that spans two lines and ends here.",
+    "+A ruling that spans two lines and ends there.",
+  ]);
+  // A changed phrase still arms the domain whole.
+  expect(armedModules(rendered)).toEqual(["src/a.ts"]);
+});
+
+/**
+ * The cancellation reads the same unit: a sentence lifted word for word onto
+ * another declared page under a wrap of its own moved, however differently
+ * the two pages break it, so neither page changed a phrase. Read line by
+ * line, nothing pairs and every site standing on the sentence files as a
+ * violation of a ruling nobody made.
+ */
+it("a sentence moved between two posture pages under a different wrap renders in the phrase delta on neither page", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/one.md":
+        "A kept phrase.\nA travelling sentence that\nwraps here.\n",
+      "rules/two.md": "A settled phrase.\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit(
+    {
+      "rules/one.md": "A kept phrase.\n",
+      "rules/two.md":
+        "A settled phrase.\nA travelling sentence\nthat wraps here.\n",
+    },
+    "rules: move a sentence under a wrap of its own",
+  );
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: both pages really are in the range, the sentence really
+  // did travel, and git's own line reading really does pair nothing — the
+  // lines it deleted and the lines it added share no text.
+  expect(posturePageHits(rendered)).toEqual(["rules/one.md", "rules/two.md"]);
+  expect(git("show", "HEAD:rules/two.md")).toContain("A travelling sentence");
+  expect(git("show", "HEAD:rules/one.md")).not.toContain("travelling");
+  const bothSides = git("diff", "-U0", `${base}..HEAD`, "--", "rules");
+  expect(bothSides).toContain("\n-A travelling sentence that\n");
+  expect(bothSides).toContain("\n+A travelling sentence\n");
+
+  expect(phraseDelta(rendered)).toBeUndefined();
+  expect(armedModules(rendered)).toBeUndefined();
 });
 
 /**
@@ -2970,6 +3159,42 @@ it("the retired-claim delta carries a deleted line that begins with two dashes",
   // The dashed one is the claim git renders as `--- a dashed claim.`: a
   // deletion, not the `--- a/spec/loop.md` header it reads as.
   expect(delta).toContain("--- a dashed claim.");
+});
+
+/**
+ * The two deltas read two units, and that is the section's own ruling: a
+ * retired claim is hunted through the tree by its words as the page stated
+ * them, so the block carries the locus's deleted **lines**, whatever wrap the
+ * page broke them at (`spec/harness.md`, *The sweep procedure*). The phrase
+ * delta beside it folds instead, because a posture phrase is applied to code
+ * and never searched for as text.
+ */
+it("the retired-claim delta renders the spec locus's deleted lines line by line", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "spec/loop.md": "A claim that wraps across\ntwo lines of this page.\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit({ "spec/loop.md": "Another claim entirely.\n" }, "spec: retire it");
+
+  const delta = retiredDelta(
+    windows()["plan-sweep"].args({ cwd: repo, flumeDir: stateRoot() })
+      .SWEEP_WINDOW,
+  );
+
+  // Vacuity guard: the claim really is one sentence broken across two lines,
+  // so a folded block would have carried one line and this one carries two.
+  expect(deletionsIn(base, "spec").length).toBe(2);
+
+  expect(delta).toEqual([
+    "=== deleted from spec/loop.md ===",
+    "-A claim that wraps across",
+    "-two lines of this page.",
+  ]);
 });
 
 /**
@@ -3297,14 +3522,17 @@ it("a phrase delta larger than the window budget renders whole", () => {
   const base = commit(
     {
       "src/a.ts": "export const a = 1;\n",
-      "rules/one.md": "# One\n\nfirst\nsecond\nthird\n",
-      "rules/two.md": "# Two\n\nfourth\n",
+      "rules/one.md": "First phrase.\nSecond phrase.\nThird phrase.\n",
+      "rules/two.md": "Fourth phrase.\n",
     },
     "build: a",
   );
   writeState();
   commit(
-    { "rules/one.md": "# One\n", "rules/two.md": "# Two\n" },
+    {
+      "rules/one.md": "A kept phrase.\n",
+      "rules/two.md": "A kept phrase too.\n",
+    },
     "rules: retire every phrase",
   );
 
@@ -3321,13 +3549,13 @@ it("a phrase delta larger than the window budget renders whole", () => {
 
   expect(delta).toEqual([
     "=== changed in rules/one.md ===",
-    "-",
-    "-first",
-    "-second",
-    "-third",
+    "-First phrase.",
+    "-Second phrase.",
+    "-Third phrase.",
+    "+A kept phrase.",
     "=== changed in rules/two.md ===",
-    "-",
-    "-fourth",
+    "-Fourth phrase.",
+    "+A kept phrase too.",
   ]);
 });
 

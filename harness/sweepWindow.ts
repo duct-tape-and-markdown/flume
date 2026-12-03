@@ -26,11 +26,11 @@
  * **One derivation, two readers.** The wake set asks whether the range armed
  * anything; the prompt asks what it armed and what the window retired. Both
  * come off the same scan, and both read a touched posture page through the
- * same phrase delta — the arming is what {@link changedLines} returns over
- * the touched pages, never the touched pages themselves, so a verbatim move
- * between two declared pages cancels once and is cancelled for both readers
- * (`.claude/rules/engineering.md`, *Derived state is computed, never restated
- * beside its source*).
+ * same phrase delta — the arming is what {@link changedSentences} returns
+ * over the touched pages, never the touched pages themselves, so a reflow or
+ * a verbatim move between two declared pages cancels once and is cancelled
+ * for both readers (`.claude/rules/engineering.md`, *Derived state is
+ * computed, never restated beside its source*).
  *
  * The three states a cursor itself can be in are `cursorWindow.ts`'s, shared
  * with the derive.
@@ -42,7 +42,7 @@ import { cursorWindow, unresolvedCursorRefusal } from "./cursorWindow.js";
 import type { Declaration } from "./declaration.js";
 import {
   answeredPast,
-  changedLines,
+  changedSentences,
   commitsPast,
   deletedLines,
   filesMatching,
@@ -188,8 +188,9 @@ function renderSweepWindow(
       lines.push(
         "",
         `=== the phrases the posture pages changed since ${cursor} ` +
-          `(phrase delta): a violation of a changed phrase files as an ` +
-          `entry at first noting, whatever its shape ===`,
+          `(phrase delta): one whitespace-folded sentence per line, and a ` +
+          `violation of a changed phrase files as an entry at first noting, ` +
+          `whatever its shape ===`,
         ...pageBlock(delta, (path) => `=== changed in ${path} ===`),
       );
     }
@@ -267,26 +268,29 @@ function retiredCursor(
 }
 
 /**
- * The phrase delta a range carries: the lines its commits changed on the
+ * The phrase delta a range carries: the sentences its commits reworded on the
  * declared posture pages they touched, with the moves inside that corpus
- * cancelled ({@link changedLines}, `gitRange.ts`).
+ * cancelled ({@link changedSentences}, `gitRange.ts`).
  *
- * **A touched page is not a changed phrase.** A line lifted word for word
- * from one declared page to another changes no phrase, so a range whose
- * posture edits are only such moves carries no delta at all — and a line
- * arriving from, or leaving to, a page outside the declared set pairs with
- * nothing and is a change (`spec/harness.md`, *The frontier is read off
- * git*). The cancellation is the diff set's, taken once here, so the arming
- * and the rendered block cannot disagree about what the range changed.
+ * **A touched page is not a changed phrase.** A re-render that only reflowed
+ * a page changes no sentence, and a sentence lifted word for word from one
+ * declared page to another changes none either, so a range whose posture
+ * edits are only those carries no delta at all — while a sentence arriving
+ * from, or leaving to, a page outside the declared set pairs with nothing and
+ * is a change (`spec/harness.md`, *The frontier is read off git*). The
+ * cancellation is the corpus's, taken once here, so the arming and the
+ * rendered block cannot disagree about what the range changed.
  *
- * An empty page list runs no diff: `changedLines` reads one per path.
+ * An empty page list reads no revision: `changedSentences` answers off the
+ * pages it was handed.
  */
 const phraseDelta = (
   cwd: string,
   cursor: string,
   commits: readonly RangeCommit[],
   posturePages: string[],
-): ChangedPage[] => changedLines(cwd, cursor, unionOf(commits, posturePages));
+): ChangedPage[] =>
+  changedSentences(cwd, cursor, unionOf(commits, posturePages));
 
 /**
  * Whether the range past the stamp armed a frontier: a declared domain path
@@ -350,11 +354,12 @@ const unionOf = (
  * one-line addition to a list, which is the opposite of what it means.
  *
  * **The arming reads the delta, never the touched union.** A page the range
- * touched and a phrase the range changed are different facts: a line moved
- * word for word between two declared pages touches two pages and changes
- * neither's phrases (`spec/harness.md`, *The frontier is read off git*). The
- * delta is handed in rather than recomputed here, so the listing and the
- * block below it are one derivation ({@link phraseDelta}).
+ * touched and a phrase the range changed are different facts: a page
+ * re-wrapped at a new column, or a sentence moved word for word between two
+ * declared pages, is touched and changes no phrase (`spec/harness.md`, *The
+ * frontier is read off git*). The delta is handed in rather than recomputed
+ * here, so the listing and the block below it are one derivation
+ * ({@link phraseDelta}).
  *
  * **And a frontier that sentence names is enumerated, not left to the tick.**
  * A window whose widest arm is a sentence about "every module" hands the tick
@@ -394,8 +399,8 @@ function frontierListing(
     "",
     `=== ${pages.length} posture page(s) touched in the same range; a page ` +
       `whose edits changed a phrase puts every sweep-domain module in the ` +
-      `frontier, and one whose every edit was a verbatim move to another ` +
-      `declared page changed none ===`,
+      `frontier, and one the range only reflowed, or whose every edit was a ` +
+      `verbatim move to another declared page, changed none ===`,
     ...(pages.length === 0 ? ["(none)"] : pages),
     ...(delta.length === 0 ? [] : armedDomain(cwd, domain)),
   ];
@@ -450,8 +455,10 @@ function retiredLines(
 
 /**
  * A delta's lines, each under the page it belongs to — the retired-claim
- * delta's under the locus page each left, the phrase delta's under the
- * posture page each changed in.
+ * delta's deleted lines under the locus page each left, the phrase delta's
+ * folded sentences under the posture page each changed in. One line per unit
+ * either way ({@link ChangedPage}, `gitRange.ts`), so one block shape reads
+ * both.
  *
  * **The page is half of what a line says.** The frontier this delta arms is
  * every site that may still assert the claim, and a tick draws it by

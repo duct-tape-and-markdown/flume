@@ -1,8 +1,9 @@
 /**
  * Every read a plan slice's window makes of the tree: the commits past a
  * cursor with the paths each touched, the diffs inside that range, the lines
- * the range deleted, and the corpus listing a window with no cursor yet opens
- * over — all under one pathspec dialect.
+ * the range deleted, the sentences it reworded on a page, and the corpus
+ * listing a window with no cursor yet opens over — all under one pathspec
+ * dialect.
  *
  * **This module knows nothing about slices.** It is handed a working tree, a
  * revision and a list of path globs, and it answers in commits, paths and
@@ -26,6 +27,7 @@ import { literalPathspecEnv, nameOnlyPaths } from "../src/git.js";
 import { matchesAny } from "../src/paths.js";
 
 import { captureSync, exitStatusOf } from "./exec.js";
+import { foldedSentences } from "./sentences.js";
 
 /** One commit in a window's range, with the paths it touched. */
 export interface RangeCommit {
@@ -361,8 +363,14 @@ export interface DeletedPage {
 }
 
 /**
- * The lines one path gained and lost across a range, under that path, each
- * back under the `+` or `-` a diff conventionally spells it with.
+ * What one path gained and lost across a range, under that path, each back
+ * under the `+` or `-` a diff conventionally spells it with.
+ *
+ * One line per unit changed, whichever unit the reader compared: a line of
+ * the diff ({@link changedLines}) or a whitespace-folded sentence
+ * ({@link changedSentences}), which is one line by construction. So a
+ * consumer renders a page's block the same way for either
+ * (`pageBlock`, `harness/sweepWindow.ts`).
  */
 export interface ChangedPage {
   readonly path: string;
@@ -406,8 +414,13 @@ const textOf = (line: string): string => line.slice(1);
  * shape across time already — the clause above — and the caller is the only
  * thing that knows which paths are one corpus, which is what handing them
  * together says.
+ *
+ * The line is the unit the retired-claim delta is read in, and this module's
+ * own: a claim a tick hunts the tree for is a line of a spec page as that
+ * page states it ({@link deletedLines}). A phrase is compared as a sentence
+ * instead ({@link changedSentences}).
  */
-export function changedLines(
+function changedLines(
   cwd: string,
   cursor: string,
   paths: readonly string[],
@@ -439,23 +452,147 @@ function pageDiff(cwd: string, cursor: string, path: string): string[] {
 }
 
 /**
- * The set's pages with the moves inside it dropped: for each line of text, as
- * many deletions and additions as pair off across the whole set are gone, and
- * a page left with no lines at all is gone with them.
+ * The sentences `cursor..HEAD` reworded in `paths`, grouped under the path
+ * each belongs to and marked the same way {@link changedLines} marks a line,
+ * with the moves inside the set cancelled the same way too. A path whose
+ * sentences the range left alone is absent rather than empty.
  *
- * **A move is not a change, and one page's diff cannot see one.** git is
- * asked a diff per path, so a line lifted word for word out of one page and
- * dropped into another is a deletion there and an addition here; read page by
- * page, every site standing on that line files as a violation of a phrase the
- * set never changed, when a rewording that changes nothing a phrase requires
- * changes no phrase (`spec/harness.md`, *The sweep procedure*). A page the
- * range deleted outright is on the deleting side like any other, since the
- * caller's set is drawn from a listing that names it.
+ * **The unit is the phrase, not the layout.** A page is read whole at each
+ * revision and cut into whitespace-folded sentences
+ * ({@link foldedSentences}, `harness/sentences.ts`), so a re-render that only
+ * reflowed it changes nothing here, and a sentence whose words changed is a
+ * deletion and an addition (`spec/harness.md`, *The frontier is read off
+ * git*). A diff cannot answer this: it reports the lines a reflow moved, and
+ * the sentence a reflow split spans lines on one side and not the other.
+ *
+ * **Each page's own delta first, the set's moves second.** The pairing across
+ * pages is {@link cancelMoves} — the one mechanism, generalized over the unit
+ * rather than copied beside it (`.claude/rules/engineering.md`, *The fix
+ * lands at the mechanism*) — and it is handed what each page itself changed,
+ * never every sentence each page carries. Over whole pages a sentence one
+ * page lost would pair against the copy a second page holds *unchanged*, and
+ * the deletion would be reported against the page that never touched it.
+ *
+ * An empty `paths` runs no read at all: the two listings below cost a tree
+ * apiece, and a range that touched no declared page has nothing to spend
+ * them on.
+ */
+export function changedSentences(
+  cwd: string,
+  cursor: string,
+  paths: readonly string[],
+): ChangedPage[] {
+  if (paths.length === 0) return [];
+  const before = pathsAt(cwd, cursor);
+  const after = pathsAt(cwd, "HEAD");
+  return cancelMoves(
+    paths.map((path) => ({
+      path,
+      lines: sentenceDelta(
+        pageSentences(cwd, cursor, path, before),
+        pageSentences(cwd, "HEAD", path, after),
+      ),
+    })),
+  );
+}
+
+/**
+ * Every path the tree at `rev` holds.
+ *
+ * What the caller asks it is whether a page exists at a revision: a page the
+ * range added is absent at the cursor and one it deleted is absent at the
+ * tip, and either is a page of no sentences rather than a read to fail on.
+ * Answered off the revision's own listing, so the absence is git's own
+ * statement rather than a failure this module would have to tell apart from
+ * a tree git could not read (`.claude/rules/engine-boundary.md`, *Told, not
+ * inferred*).
+ *
+ * **Listed whole and judged here, never narrowed by a pathspec.** The paths
+ * a delta is drawn over come from the caller, and handing them to git is a
+ * second reading of a declaration this module reads once — the reason
+ * {@link filesMatching} lists the index whole and filters in process. One
+ * listing per revision is also one spawn per revision, whatever the corpus.
+ *
+ * `-r` because a page lives under a tree and the default listing stops at
+ * the top level; `-z`, decoded by the engine's own {@link nameOnlyPaths},
+ * for the reason {@link commitsPast} reads its listing that way.
+ */
+const pathsAt = (cwd: string, rev: string): ReadonlySet<string> =>
+  new Set(nameOnlyPaths(git(cwd, ["ls-tree", "-r", "--name-only", "-z", rev])));
+
+/**
+ * One page's sentences at `rev` — none at all for a revision whose tree
+ * `present` says has no such page, which is the same answer an empty page
+ * gives and the same one the delta wants from either.
+ *
+ * `rev:path` is an object name rather than a pathspec, so the path is taken
+ * literally there whatever glob bytes it carries, and the content is the blob
+ * as it was committed.
+ */
+const pageSentences = (
+  cwd: string,
+  rev: string,
+  path: string,
+  present: ReadonlySet<string>,
+): string[] =>
+  present.has(path)
+    ? foldedSentences(git(cwd, ["show", `${rev}:${path}`]))
+    : [];
+
+/**
+ * One page's own sentence delta: what it no longer states, then what it now
+ * does, each marked the side a diff spells it with.
+ *
+ * **Compared as a multiset, not as a sequence.** A sentence a page carries at
+ * both revisions is unchanged wherever it sits, so moving a paragraph inside
+ * one page changes no phrase on it, exactly as moving one between two pages
+ * changes none across the set. Two copies at one revision against one at the
+ * other leaves one standing, for the reason {@link cancelMoves} pairs that
+ * way.
+ *
+ * Deletions lead, in the order the page stated them, and additions follow in
+ * the order it states them now: a reader sees the phrase that was and the
+ * phrase that is, and the same range renders the same block every tick.
+ */
+const sentenceDelta = (
+  before: readonly string[],
+  after: readonly string[],
+): string[] => [
+  ...surplusOf(before, after).map((text) => `${DELETED_SIDE}${text}`),
+  ...surplusOf(after, before).map((text) => `${ADDED_SIDE}${text}`),
+];
+
+/**
+ * The copies of each text in `these` that `those` has no copy of, in
+ * `these`'s own order — the multiset difference.
+ */
+const surplusOf = (
+  these: readonly string[],
+  those: readonly string[],
+): string[] => {
+  const owed = countOf(those);
+  return these.filter((text) => !takeOwed(owed, text));
+};
+
+/**
+ * The set's pages with the moves inside it dropped: for each text, as many
+ * deletions and additions as pair off across the whole set are gone, and a
+ * page left with nothing at all is gone with them.
+ *
+ * **A move is not a change, and one page's own delta cannot see one.** Each
+ * page is read against itself — one diff per path, or one page's sentences at
+ * each revision — so a line or a sentence lifted word for word out of one
+ * page and dropped into another is a deletion there and an addition here;
+ * read page by page, every site standing on it files as a violation of a
+ * phrase the set never changed, when a rewording that changes nothing a
+ * phrase requires changes no phrase (`spec/harness.md`, *The sweep
+ * procedure*). A page the range deleted outright is on the deleting side like
+ * any other, since the caller's set is drawn from a listing that names it.
  *
  * **Paired by multiset, never by position.** Two copies deleted against one
  * added leaves one deletion standing — the set did lose a copy, and which of
- * the two is not a fact any diff states. A line whose text changed as it
- * moved pairs with nothing and reports on both pages, which is the point: the
+ * the two is not a fact any diff states. A text that changed as it moved
+ * pairs with nothing and reports on both pages, which is the point: the
  * reword is the phrase change.
  *
  * Rename detection is the alternative this rejects. `git diff -M` pairs whole
@@ -470,11 +607,7 @@ function cancelMoves(pages: readonly ChangedPage[]): ChangedPage[] {
   for (const page of pages) {
     const lines = page.lines.filter((line) => {
       const side = line.startsWith(ADDED_SIDE) ? owed.added : owed.deleted;
-      const text = textOf(line);
-      const left = side.get(text) ?? 0;
-      if (left === 0) return true;
-      side.set(text, left - 1);
-      return false;
+      return !takeOwed(side, textOf(line));
     });
     if (lines.length > 0) kept.push({ path: page.path, lines });
   }
@@ -482,26 +615,48 @@ function cancelMoves(pages: readonly ChangedPage[]): ChangedPage[] {
 }
 
 /**
- * How many copies of each line of text the set moved: the smaller of the
- * copies it deleted and the copies it added, counted across every page, and
- * absent for a text either side never carried.
+ * Whether `owed` still owes a copy of `text`, taking that copy where it does.
+ *
+ * The one place a pairing is spent, for both readers that spend one: the
+ * moves one set cancels across its pages, and the sentences one page carries
+ * at both revisions. Two counters decremented by two copies of the same four
+ * lines is the shape this replaces (`.claude/rules/engineering.md`, *The fix
+ * lands at the mechanism*).
+ */
+function takeOwed(owed: Map<string, number>, text: string): boolean {
+  const left = owed.get(text) ?? 0;
+  if (left === 0) return false;
+  owed.set(text, left - 1);
+  return true;
+}
+
+/**
+ * How many copies of each text the set moved: the smaller of the copies it
+ * deleted and the copies it added, counted across every page, and absent for
+ * a text either side never carried.
  */
 function pairedMoves(pages: readonly ChangedPage[]): Map<string, number> {
-  const added = new Map<string, number>();
-  const deleted = new Map<string, number>();
-  for (const page of pages) {
-    for (const line of page.lines) {
-      const into = line.startsWith(ADDED_SIDE) ? added : deleted;
-      const text = textOf(line);
-      into.set(text, (into.get(text) ?? 0) + 1);
-    }
-  }
+  const added = countOf(sideTexts(pages, ADDED_SIDE));
+  const deleted = countOf(sideTexts(pages, DELETED_SIDE));
   const paired = new Map<string, number>();
   for (const [text, gained] of added) {
     const lost = deleted.get(text) ?? 0;
     if (lost > 0) paired.set(text, Math.min(gained, lost));
   }
   return paired;
+}
+
+/** Every text on one side of the set, each with its side mark cut off. */
+const sideTexts = (pages: readonly ChangedPage[], side: string): string[] =>
+  pages.flatMap((page) =>
+    page.lines.filter((line) => line.startsWith(side)).map(textOf),
+  );
+
+/** How many copies of each text `texts` carries. */
+function countOf(texts: readonly string[]): Map<string, number> {
+  const counted = new Map<string, number>();
+  for (const text of texts) counted.set(text, (counted.get(text) ?? 0) + 1);
+  return counted;
 }
 
 /**
