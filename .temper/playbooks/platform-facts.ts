@@ -762,7 +762,7 @@ const when: Record<(typeof facts)[number]["value"]["key"], string> = {
 export const playbook_platform_facts = playbook({
   name: "platform-facts",
   description:
-    "Facts about the toolchain and host OS (git, node, pnpm, npm, tsx, vitest, Windows) this repository has paid to learn, one per topic. Use before writing code that spawns a process, composes a path, provisions a worktree or reads a tool's output, and when an entry cites one of its facts.",
+    "Invoke this skill first when you are about to write code that spawns a process, composes or compares a path, provisions a worktree, or parses a tool's output, and when an entry or review cites one of its facts. It holds the toolchain and host-OS facts (git, node, pnpm, npm, tsx, vitest, Windows) this repository has paid to learn, one per topic. Not for the shape code must take: that is the engineering rule.",
   satisfies: { rule: ["platform-knowledge"], skill: ["platform-knowledge"] },
   trigger: { paths: ["src/**", "harness/**", "tests/**", "bin/**", "scripts/**", "examples/**", ".flume/chain.ts"] },
   facts: doc(

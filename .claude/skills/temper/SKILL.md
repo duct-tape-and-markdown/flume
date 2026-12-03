@@ -1,7 +1,7 @@
 ---
 # temper: managed projection — a direct edit here is drift; edit the owning .temper/ module or document and re-run temper emit, never this generated file.
 name: "temper"
-description: "Use when operating the temper gate on this harness — running `temper emit`, `temper check` or `temper explain`, reading a temper finding, deciding whether to fix a member or challenge its contract — or before adding to or restructuring the harness."
+description: "Invoke this skill first, before you run `temper emit`, `temper check` or `temper explain` on this harness, read a temper finding, decide whether to fix a member or challenge its contract, or add to or restructure the harness."
 ---
 # Operating the temper gate
 

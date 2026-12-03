@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "@dtmd/temper": "0.0.33"
+    "@dtmd/temper": "0.0.34"
   },
   "devDependencies": {
     "@types/node": "^22.20.1",

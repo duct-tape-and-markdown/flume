@@ -1,10 +1,10 @@
-engine = "0.0.33"
+engine = "0.0.34"
 
 [[memory]]
 name = "CLAUDE"
 source_path = "CLAUDE.md"
-source_hash = "31717b3e86379079713a4de2c27a5edf222ca16cbdea2576011f77ff5f1140fd"
-emit_hash = "31717b3e86379079713a4de2c27a5edf222ca16cbdea2576011f77ff5f1140fd"
+source_hash = "db1d4a2906a9aa3e796c95912d12eff063dee95c16a79b03051eec8a4b82f4af"
+emit_hash = "db1d4a2906a9aa3e796c95912d12eff063dee95c16a79b03051eec8a4b82f4af"
 
 [[rule]]
 name = "code-navigation"
@@ -105,20 +105,20 @@ emit_hash = "6fbf50e05365df8109c0d48c0054263cd6b7e64c285af872850cae8c5517fa17"
 [[settings]]
 name = "settings"
 source_path = ".claude/settings.json"
-source_hash = "1c29ea0a183ac1233a17b638801b193ba87b9b39f896622c2f7b4e2e60299c33"
-emit_hash = "1c29ea0a183ac1233a17b638801b193ba87b9b39f896622c2f7b4e2e60299c33"
+source_hash = "e2a97dd733f95dd4e3d5a462a4673e4e1169300cd14bb0a1471be6328e799390"
+emit_hash = "e2a97dd733f95dd4e3d5a462a4673e4e1169300cd14bb0a1471be6328e799390"
 
 [[skill]]
 name = "platform-facts"
 source_path = ".claude/skills/platform-facts/SKILL.md"
-source_hash = "ca33f2529397fd4e6543f946af9e3d9a43709f70c0bc91a2ff62059303360b36"
-emit_hash = "ca33f2529397fd4e6543f946af9e3d9a43709f70c0bc91a2ff62059303360b36"
+source_hash = "4c141cebc57ac28fa4ebe98a71a3399a6ff9716022bfb8233a697930ca20f151"
+emit_hash = "4c141cebc57ac28fa4ebe98a71a3399a6ff9716022bfb8233a697930ca20f151"
 
 [[skill]]
 name = "temper"
 source_path = ".claude/skills/temper/SKILL.md"
-source_hash = "ae821969cb24fb65d42d84d8f10547c26e88e2700e428f826c8ceaf7dc6a19f9"
-emit_hash = "ae821969cb24fb65d42d84d8f10547c26e88e2700e428f826c8ceaf7dc6a19f9"
+source_hash = "caed00d45748a8c7cea574032e2fc516a40fa72ea129436248c3868948725509"
+emit_hash = "caed00d45748a8c7cea574032e2fc516a40fa72ea129436248c3868948725509"
 
 [[supporting-doc]]
 name = "captured-stream-cap"
@@ -1014,15 +1014,6 @@ rendered_chars = 53
 [[declaration.nested_member]]
 host = "memory:CLAUDE"
 kind = "directive"
-key = "28"
-leaves = { says = "**Context loading (a known Claude Code gap).** A path-scoped rule in `.claude/rules/` loads only when a file in its area is opened with Read, Edit or Write, or with a plain single-file `cat`, `head` or `sed -n` — no pipe, no redirect, no `cd &&`. A multi-file read, `grep -r`, a pipe, and every shell write load nothing. Before working in a directory, read one file there with the Read tool; after that, use whatever is most efficient. Compaction drops a path-scoped rule until the next such read, so repeat it after one. Interim, until the temper upgrade that attaches the matching rule from a Bash hook ships; that upgrade removes this paragraph.", serves = ["root/requirement/project-orientation"] }
-placed_edges = []
-rendered_lines = 1
-rendered_chars = 648
-
-[[declaration.nested_member]]
-host = "memory:CLAUDE"
-kind = "directive"
 key = "3"
 leaves = { says = "This is flume operating on flume: `.flume/chain.ts` is the harness package's factory (`../harness/`, `spec/harness.md`) applied to this repo's `.flume/declaration.ts`, and both import the runtime from `../src/` (this repo), never the published package. A breaking runtime change updates `harness/` in the same commit; a behavior this repo wants lives in `harness/`, where every consumer gets it, never in `.flume/` alone.", serves = ["root/requirement/project-orientation"] }
 placed_edges = []
@@ -1053,10 +1044,10 @@ kind = "directive"
 key = "7"
 leaves = { says = """
 Stack-specific conventions belong in `.temper/rules/<area>.ts` (projected to `.claude/rules/`) and should be path-scoped where possible.
-**.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped (*Context loading*, below): read it before writing code that spawns a process, composes a path, or provisions a worktree.""", serves = ["root/requirement/project-orientation"] }
+**.claude/rules/platform-facts.md** is the home for facts about the toolchain and host OS — a pnpm behavior, a git limit, a Node constraint, a measured platform failure. Each is external, so no test pins it and no type holds it; a code comment carrying one is a copy the harness should own instead, seen only by an agent that already opened that file. The page is path-scoped: read it before writing code that spawns a process, composes a path, or provisions a worktree.""", serves = ["root/requirement/project-orientation"] }
 placed_edges = []
 rendered_lines = 2
-rendered_chars = 634
+rendered_chars = 607
 
 [[declaration.nested_member]]
 host = "memory:CLAUDE"
@@ -1117,14 +1108,6 @@ host = "memory:CLAUDE"
 kind = "section"
 key = "common-commands"
 leaves = { level = "2", title = "Common Commands" }
-rendered_lines = 1
-rendered_chars = 18
-
-[[declaration.nested_member]]
-host = "memory:CLAUDE"
-kind = "section"
-key = "context-loading"
-leaves = { level = "2", title = "Context loading" }
 rendered_lines = 1
 rendered_chars = 18
 
@@ -4788,6 +4771,24 @@ rendered_chars = 784
 
 [[declaration.registration]]
 kind = "hook"
+key = "InstructionsLoaded"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
+[[declaration.registration]]
+kind = "hook"
+key = "PostCompact"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
+[[declaration.registration]]
+kind = "hook"
+key = "PostToolUse"
+manifest = "settings.json"
+key_path = "hooks.<Event>"
+
+[[declaration.registration]]
+kind = "hook"
 key = "PostToolUse"
 manifest = "settings.json"
 key_path = "hooks.<Event>"
@@ -4833,6 +4834,22 @@ kind = "hook"
 key = "UserPromptExpansion"
 manifest = "settings.json"
 key_path = "hooks.<Event>"
+
+[[declaration.pattern]]
+id = "delivery"
+title = "the delivery"
+
+[[declaration.pattern.members]]
+member = "hook:PostToolUse:Bash|Grep"
+surface = "the path rules a `Bash` or `Grep` call touched and the context does not hold"
+
+[[declaration.pattern.members]]
+member = "hook:InstructionsLoaded"
+surface = "the rules the runtime loaded, held"
+
+[[declaration.pattern.members]]
+member = "hook:PostCompact"
+surface = "the held rules, cleared at compaction"
 
 [[declaration.pattern]]
 id = "gate-hooks"
@@ -5029,7 +5046,19 @@ member = "skill:platform-facts/supporting-doc/range-diff-two-trees"
 surface = "the procedure for when listing the paths a commit range touched"
 
 [[declaration.member_source]]
+member = "hook:InstructionsLoaded"
+source_path = ".temper/harness.ts"
+
+[[declaration.member_source]]
+member = "hook:PostCompact"
+source_path = ".temper/harness.ts"
+
+[[declaration.member_source]]
 member = "hook:PostToolUse:Bash"
+source_path = ".temper/harness.ts"
+
+[[declaration.member_source]]
+member = "hook:PostToolUse:Bash|Grep"
 source_path = ".temper/harness.ts"
 
 [[declaration.member_source]]
@@ -5320,7 +5349,7 @@ import_hash = "52b8d97e291d7781bebb82c97af7bc6aa3452516ff8df85c8660cbc4da78b8d6"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
-import_hash = "4d17384ec885389c763edd2490a1acbdf69bf0243e309af4bb0c2dbc3df6535e"
+import_hash = "fec3d93bc916cd900137d2462618e15fe936192eab2c73a5541d30e8f381e226"
 
 [[declaration.module]]
 member = "root"
@@ -5330,7 +5359,7 @@ import_hash = "905e4aad10956c694015ce5eaf8f03cd93c9b6016f833e95667bb528323705f2"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/platform-facts.ts"
-import_hash = "f9c82438c5bbed0a7dbe791acc099237db825f51d48f458f121847844a8f1a12"
+import_hash = "6a01cce1671c9913a905c8edcb338882aa351287fc281a76c7ff34bdc73687f6"
 
 [[declaration.module]]
 member = "root"
