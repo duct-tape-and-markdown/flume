@@ -634,30 +634,37 @@ const rulesFor = <S extends PlanSlice>(
   SLICE_STATE_RULES[slice] as unknown as readonly SliceStateRule<S>[];
 
 /**
- * One cursor a plan slice window may be drawn past: the slice whose file
- * holds it, the read of it off that file, and the read of it off a state
- * already parsed.
+ * One cursor a plan slice keeps: the slice whose file holds it, and the read
+ * of it off a state already parsed.
  *
- * The bundle rather than the field name alone, because a window owes two
+ * The bundle rather than the field name alone, because a caller owes two
  * answers about a cursor — its value, and where a tick repairs it when it
- * names no commit — and the second one is a different file per cursor.
+ * names no commit — and the second one is a different file per cursor. The
+ * read off a state root is composed from the pair rather than carried beside
+ * it ({@link readCursor}): the slice names the file, so a second stored
+ * reader would be the same read spelled twice
+ * (`.claude/rules/engineering.md`, *Derived state is computed, never restated
+ * beside its source*).
  */
 interface Cursor {
   /** The slice whose state file holds it — where a repair to it is made. */
   readonly slice: PlanSlice;
-  /** Its value, or `undefined` where that slice has written no file yet. */
-  readonly at: (stateRoot: string) => string | undefined;
   /**
    * Its value inside a state **already parsed through its own slice's
    * schema** — the read a caller that decoded the artifact once takes, so a
    * judge holding one state file never decodes the same bytes again to
    * answer about a second cursor in it.
    *
+   * `undefined` only where the slice's own schema makes the field optional
+   * ({@link AnyOptionalCursorField}): the cursor names no git object at that
+   * state, so there is no step for a judge to bound and the slice's own rules
+   * are what say whether its absence is a loss.
+   *
    * The table pairs this reader with `slice` above, and that pairing is what
    * the narrowing here stands on: a caller reaches it only through the
    * slice's own list ({@link cursorsOf}).
    */
-  readonly in: (state: SliceState) => string;
+  readonly in: (state: SliceState) => string | undefined;
 }
 
 /**
@@ -669,27 +676,30 @@ interface Cursor {
  */
 function cursorOf<S extends PlanSlice>(
   slice: S,
-  field: (state: PlanStateOf<S>) => string,
+  field: (state: PlanStateOf<S>) => string | undefined,
 ): Cursor {
-  return {
-    slice,
-    at: (stateRoot) => {
-      const state = readPlanState(stateRoot, slice);
-      return state === undefined ? undefined : field(state);
-    },
-    in: (state) => field(state as PlanStateOf<S>),
-  };
+  return { slice, in: (state) => field(state as PlanStateOf<S>) };
 }
 
 /**
- * Every cursor the package's slices keep, under the field name a window is
- * drawn past it by — each with its value and the slice whose file holds it.
+ * Every cursor the package's slices keep, under the field name it is read by
+ * — each with the slice whose file holds it and the read off that slice's
+ * parsed state.
  *
- * Keyed by the string-valued fields the slice states declare
- * ({@link AnyCursorField}), so a cursor the schemas rename, drop or add is a
- * typecheck failure at this table rather than a window drawn past a field
- * nothing holds (`.claude/rules/engineering.md`, *Derived state is computed,
- * never restated beside its source*).
+ * Keyed by every field across the slice states that names a git object,
+ * required ({@link AnyCursorField}) or optional
+ * ({@link AnyOptionalCursorField}), so a cursor the schemas rename, drop or
+ * add is a typecheck failure at this table rather than a cursor nothing holds
+ * or a step nothing bounds (`.claude/rules/engineering.md`, *Derived state is
+ * computed, never restated beside its source*). **Optional is a reading of
+ * the value, never a reason to leave the field out of the judgement**: a
+ * cursor absent at a commit names nothing to bound, and one present is held
+ * to the same two halves every other cursor is (`spec/harness.md`, *The gates
+ * the discipline needs*).
+ *
+ * Which of these a *window* may be drawn past is the narrower
+ * {@link CursorField} — the optional ones are read inside their own slice's
+ * render, where absence is a declared state rather than an unreadable cursor.
  *
  * What a slice's own state says about *moving* one of these is not here: it
  * is a rule over the whole file at two refs, and it rides
@@ -698,7 +708,8 @@ function cursorOf<S extends PlanSlice>(
 const CURSORS = {
   derivedThrough: cursorOf("plan-derive", (state) => state.derivedThrough),
   sweptThrough: cursorOf("plan-sweep", (state) => state.sweptThrough),
-} as const satisfies Record<AnyCursorField, Cursor>;
+  retiredThrough: cursorOf("plan-sweep", (state) => state.retiredThrough),
+} as const satisfies Record<AnyCursorField | AnyOptionalCursorField, Cursor>;
 
 /**
  * The **required** string-valued fields of `S`'s own state — the cursors that
@@ -710,26 +721,53 @@ const CURSORS = {
  * sweep's `retiredThrough` is out of this set while naming a git object as
  * surely as `sweptThrough` does ({@link SweepStateSchema}) — and `-?` is
  * load-bearing beside the check, because an optional key left optional puts
- * `undefined` in the union the index access takes. Out is where both tables
- * below want it: that cursor is read inside the sweep's own render rather
- * than drawn a window past, and a seed cannot state a field whose absence is
- * its declared value.
+ * `undefined` in the union the index access takes. Out is where the two
+ * tables keyed on *this* set want it: a window drawn past it would read its
+ * declared absence as an unreadable cursor, and a seed cannot state a field
+ * whose absence is its declared value. The judgement wants it in, and reaches
+ * it through {@link OptionalCursorFieldsOf} instead.
  *
- * Spelled once because two tables stand on it: {@link CURSORS}, which must
- * name every cursor across the slices, and {@link PLAN_STATE_SEEDS}, which
- * must carry a starting state for every slice that has one and none for the
- * slice that has not.
+ * Spelled once because two tables stand on it: {@link CursorField}, the set a
+ * window may be drawn past, and {@link PLAN_STATE_SEEDS}, which must carry a
+ * starting state for every slice that has one and none for the slice that has
+ * not.
  */
 type CursorFieldsOf<S extends PlanSlice> = {
   [K in keyof PlanStateOf<S>]-?: PlanStateOf<S>[K] extends string ? K : never;
 }[keyof PlanStateOf<S>];
 
 /**
- * Every field across the slice states that holds a git object name — read off
- * the schemas' own shapes rather than listed, which is what makes
- * {@link CURSORS} exhaustive by the typecheck.
+ * The **optional** string-valued fields of `S`'s own state — the cursors one
+ * slice carries whose absence its own schema declares a state, read off that
+ * schema's shape rather than listed.
+ *
+ * The complement {@link CursorFieldsOf} leaves behind, and spelled the one
+ * way that holds under `exactOptionalPropertyTypes`: the index access carries
+ * `undefined` in its union, so the arm reads *that* and then asks what is
+ * left. A field this picks up is a cursor as surely as a required one — it
+ * names a git object, and a tick that steps it backwards or sideways costs
+ * every tick after (`spec/harness.md`, *The frontier is read off git*) — so
+ * {@link CURSORS} is keyed by both sets and the judgement reads the union.
+ */
+type OptionalCursorFieldsOf<S extends PlanSlice> = {
+  [K in keyof PlanStateOf<S>]-?: undefined extends PlanStateOf<S>[K]
+    ? NonNullable<PlanStateOf<S>[K]> extends string
+      ? K
+      : never
+    : never;
+}[keyof PlanStateOf<S>];
+
+/**
+ * Every **required** field across the slice states that holds a git object
+ * name — read off the schemas' own shapes rather than listed, which is half
+ * of what makes {@link CURSORS} exhaustive by the typecheck.
  */
 type AnyCursorField = { [S in PlanSlice]: CursorFieldsOf<S> }[PlanSlice];
+
+/** The same across the slices for the **optional** ones — the other half. */
+type AnyOptionalCursorField = {
+  [S in PlanSlice]: OptionalCursorFieldsOf<S>;
+}[PlanSlice];
 
 /**
  * What each slice's state file says at a tip nothing has been derived or
@@ -790,8 +828,24 @@ export function seedPlanState(
   return seeded;
 }
 
-/** A cursor a plan slice window may be drawn past, by name. */
-export type CursorField = keyof typeof CURSORS;
+/**
+ * A cursor a plan slice window may be drawn past, by name — the **required**
+ * cursors alone ({@link CursorFieldsOf}).
+ *
+ * An optional cursor is out by construction: its absence is a state its own
+ * slice declares, and a window drawing past it would have to read that state
+ * as a cursor it could not resolve ({@link SweepStateSchema}). The slice that
+ * owns one renders it itself; what judges its *step* is the wider set
+ * {@link CURSORS} is keyed by.
+ */
+export type CursorField = AnyCursorField;
+
+/**
+ * A cursor a judge of a slice's state at two refs bounds, by name — every
+ * field across the slice states that names a git object, optional ones
+ * included.
+ */
+type JudgedCursorField = keyof typeof CURSORS;
 
 /**
  * Which slice's state file holds `field` — where the tick that repairs an
@@ -813,20 +867,28 @@ export const cursorSlice = (field: CursorField): PlanSlice =>
  * holds a slice's state file, never the cursor set, and asks
  * {@link judgeSliceState} what that file's cursors say.
  */
-const CURSOR_FIELDS = Object.keys(CURSORS) as readonly CursorField[];
+const CURSOR_FIELDS = Object.keys(CURSORS) as readonly JudgedCursorField[];
 
 /** The cursors `slice`'s own state file holds, in the table's order. */
-const cursorsOf = (slice: PlanSlice): readonly CursorField[] =>
+const cursorsOf = (slice: PlanSlice): readonly JudgedCursorField[] =>
   CURSOR_FIELDS.filter((field) => CURSORS[field].slice === slice);
 
 /**
  * The cursor `field` names under `stateRoot`, or `undefined` where the slice
  * that owns it has written no state file yet.
+ *
+ * Composed from the table's pair rather than read off a second stored reader:
+ * the slice names the file this cursor lives in, so the read is that file's
+ * ({@link readPlanState}) and this cursor's read inside it ({@link Cursor}).
  */
 export const readCursor = (
   stateRoot: string,
   field: CursorField,
-): string | undefined => CURSORS[field].at(stateRoot);
+): string | undefined => {
+  const cursor = CURSORS[field];
+  const state = readPlanState(stateRoot, cursor.slice);
+  return state === undefined ? undefined : cursor.in(state);
+};
 
 /**
  * {@link readCursor} under {@link boundedRead}'s bound — the read the derive
@@ -862,22 +924,34 @@ export interface SliceStateAt {
   readonly locus: string;
 }
 
-/** One cursor across a judged pair: its value, and the value it stepped from. */
+/**
+ * One cursor across a judged pair: its value, and the value it stepped from.
+ *
+ * A cursor the commit's own state does not carry has no step at all and is
+ * not one of these: an optional cursor absent at the commit names no git
+ * object, so there is nothing for a bound to read, and whether its absence is
+ * a loss is its slice's own rule to say ({@link SLICE_STATE_RULES}).
+ */
 interface CursorStep {
-  readonly field: CursorField;
+  readonly field: JudgedCursorField;
   /** Its value at the commit. */
   readonly value: string;
   /**
    * Its value at the base, or `undefined` where the base carried no artifact
-   * — a state root with no cursor yet, which every window reads as "run" and
-   * which is no step at all.
+   * — or carried one this optional cursor was absent from. Both are a cursor
+   * the tick read nothing for, which every window reads as "run" and which is
+   * no step at all.
    */
   readonly before: string | undefined;
 }
 
 /** What one slice's state file at two refs says, judged against that slice's own rules. */
 interface SliceStateJudgement {
-  /** Every cursor that slice holds, with both ends of its step. */
+  /**
+   * Every cursor that slice's state at the commit carries, with both ends of
+   * its step — an optional one the commit left absent among none of them
+   * ({@link CursorStep}).
+   */
   readonly cursors: readonly CursorStep[];
   /** Every one of the slice's own invariants the pair breaks, in table order. */
   readonly problems: readonly string[];
@@ -912,14 +986,20 @@ export function judgeSliceState<S extends PlanSlice>(
       : parseOrThrow(schema, base.parsed, base.locus);
 
   return {
-    cursors: cursorsOf(slice).map((field) => ({
-      field,
-      value: CURSORS[field].in(after as SliceState),
-      before:
-        before === undefined
-          ? undefined
-          : CURSORS[field].in(before as SliceState),
-    })),
+    cursors: cursorsOf(slice).flatMap<CursorStep>((field) => {
+      const value = CURSORS[field].in(after as SliceState);
+      if (value === undefined) return [];
+      return [
+        {
+          field,
+          value,
+          before:
+            before === undefined
+              ? undefined
+              : CURSORS[field].in(before as SliceState),
+        },
+      ];
+    }),
     problems: rulesFor(slice)
       .map((rule) => rule(after, before))
       .filter((clause): clause is string => clause !== undefined),

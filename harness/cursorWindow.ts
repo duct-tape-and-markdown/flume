@@ -146,8 +146,9 @@ const refusal = (cause: string, repair: string): string =>
  * must refuse under its own name, or the tick is sent to repair a sibling
  * that resolves (`.claude/rules/engineering.md`, *Loud or nothing*).
  * Taking the name and the state file as values is what lets this spelling be
- * the one refusal both reads render, without a field only one slice has
- * entering the shared table ({@link CursorField}, `planState.ts`).
+ * the one refusal both reads render, without a field whose absence its own
+ * slice declares a state entering the set a window is drawn past
+ * ({@link CursorField}, `planState.ts`).
  */
 export const unresolvedCursorRefusal = (
   name: string,

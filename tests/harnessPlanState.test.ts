@@ -215,23 +215,44 @@ it("the sweep's retired-claim cursor is carried as a field, and dropping it unde
     DERIVED,
   );
 
-  // Advancing it under a standing stamp is the sweep's ordinary tick: where
-  // it moves to is git's to order, not this file's.
+  // Advancing it under a standing stamp is the sweep's ordinary tick, and
+  // **where** it moves to is git's to order rather than this file's — so the
+  // judgement hands it out as a step with both ends, beside the stamp's own.
+  // Optional on the schema is a reading of its value, never a cursor left out
+  // of the set a judge bounds.
   const advanced = await artifactOf("plan-sweep", {
     ...searching,
     retiredThrough: SWEPT,
   });
-  expect(judgeSliceState("plan-sweep", advanced, base).problems).toEqual([]);
+  expect(judgeSliceState("plan-sweep", advanced, base)).toEqual({
+    problems: [],
+    cursors: [
+      { field: "sweptThrough", value: SWEPT, before: SWEPT },
+      { field: "retiredThrough", value: SWEPT, before: DERIVED },
+    ],
+  });
+
+  // A base with no artifact at all is no pair, and the cursor says so at both
+  // fields: the tick read nothing for either, which is no step to order.
+  expect(judgeSliceState("plan-sweep", advanced, undefined).cursors).toEqual([
+    { field: "sweptThrough", value: SWEPT, before: undefined },
+    { field: "retiredThrough", value: SWEPT, before: undefined },
+  ]);
 
   // Dropping it is the loss no cursor can show: absent reads as the stamp, so
-  // the next tick re-renders every line the locus retired since it.
-  const dropped = judgeSliceState(
+  // the next tick re-renders every line the locus retired since it. Absent at
+  // the commit is no step either — it names no git object for a judge to
+  // bound — and the stamp beside it is judged all the same.
+  const drop = judgeSliceState(
     "plan-sweep",
     await artifactOf("plan-sweep", stateOf("plan-sweep")),
     base,
-  ).problems;
-  expect(dropped).toHaveLength(1);
-  expect(dropped[0]).toContain("retired-claim cursor");
+  );
+  expect(drop.problems).toHaveLength(1);
+  expect(drop.problems[0]).toContain("retired-claim cursor");
+  expect(drop.cursors).toEqual([
+    { field: "sweptThrough", value: SWEPT, before: SWEPT },
+  ]);
 
   // The closing tick drops it with the rotation it indexed, and that is the
   // rotation's verdict rather than a loss — the next delta is drawn over the

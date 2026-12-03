@@ -2005,22 +2005,29 @@ const writeState = (derivedThrough: string): void =>
   writePlanState(join(repo, STATE_ROOT), "plan-derive", { derivedThrough });
 
 /**
- * The sweep slice's state, same writer — the second cursor the package
- * declares, in the second slice's own file. One file per writer, so a commit
- * carrying this one is judged on `sweptThrough` alone (`spec/harness.md`,
- * *Plan state as declared state*).
+ * The sweep slice's state, same writer — the stamp, the rotation it stands
+ * under, and the retired-claim cursor that moves on its own ahead of it, all
+ * in the one slice's own file (`spec/harness.md`, *Plan state as declared
+ * state*).
  *
- * The rotation rides the same write because it is the same file and the same
- * writer: a case about a cursor stamped under an open rotation cannot hand
- * the gate a rotation the slice's own writer never accepted.
+ * The rotation and the retired-claim cursor ride the same write because they
+ * are the same file and the same writer: a case about a cursor stamped under
+ * an open rotation, or about a retired-claim cursor stepped somewhere, cannot
+ * hand the gate a state the slice's own writer never accepted.
+ *
+ * The retired-claim cursor is left out where a case does not name one, which
+ * is the artifact a sweep that has searched nothing past its stamp writes —
+ * absence is its declared state, not a field the writer fills.
  */
 const writeSweepState = (
   sweptThrough: string,
   rotation: PlanStateWriteOf<"plan-sweep">["rotation"] = { kind: "closed" },
+  retiredThrough?: string,
 ): void =>
   writePlanState(join(repo, STATE_ROOT), "plan-sweep", {
     sweptThrough,
     rotation,
+    ...(retiredThrough === undefined ? {} : { retiredThrough }),
   });
 
 /** Every lane's drained-run stamp as the inbox slice's own writer takes them. */
@@ -2053,9 +2060,10 @@ async function offHistory(): Promise<string> {
 }
 
 /**
- * The slice-state gate, and the two state paths it keys the package's two
- * cursor-holding slices on — derive's file for `derivedThrough`, sweep's for
- * `sweptThrough` (`harness/planState.ts`, `JUDGED_SLICES`).
+ * The slice-state gate, and the state paths it keys the package's slices on —
+ * derive's file for `derivedThrough`, sweep's for `sweptThrough` and the
+ * retired-claim cursor beside it, the inbox's for the lane stamps that hold
+ * no cursor at all (`harness/planState.ts`, `JUDGED_SLICES`).
  */
 const sliceState = (): Gate => named("slice-state");
 const STATE_PATH = planStatePath(STATE_ROOT, "plan-derive");
@@ -2387,6 +2395,109 @@ it("a plan commit whose sweptThrough is not a descendant of its pre-commit value
 });
 
 /**
+ * The retired-claim cursor, held to the same two halves as the stamp beside
+ * it. It is optional on the sweep's own schema — absent reads as the stamp —
+ * and it moves on its own tick, which is exactly what left it out of the
+ * table the gate's ancestry check reads; a cursor the gate never sees lands
+ * green off-line or stepped back, and the next tick draws its delta from a
+ * sha the tree cannot order (`spec/harness.md`, *The gates the discipline
+ * needs*).
+ *
+ * Each case writes sweep's file through the package's own writer, so nothing
+ * here re-authors what a searching sweep's state looks like on disk.
+ */
+it("the slice-state gate refuses a plan commit whose retired-claim cursor is not an ancestor of the tip", async () => {
+  const stray = await offHistory();
+  const reachable = git(repo, ["rev-parse", "HEAD"]);
+
+  // A retired-claim cursor the commit does reach, first: the same gate over
+  // the same file rules green, so the refusal below is the ancestry probe and
+  // not a gate that refuses every searching sweep state it is handed.
+  writeSweepState(reachable, { kind: "closed" }, reachable);
+  const within = commitAll("plan: a retired-claim cursor inside the commit's own history");
+  expect(within.touchedPaths).toContain(SWEEP_STATE_PATH);
+  const passed = await sliceState().run(ctxFor(within, { phaseName: "plan-sweep" }));
+  expect(passed, passed.details ?? passed.message).toMatchObject({ ok: true });
+  expect(passed.skipped).toBeUndefined();
+  // Vacuity pin: the judged set really carried this cursor, so the arm below
+  // is a bound that fired rather than a field the gate skips either way. No
+  // pre-commit value — the base carries no sweep state at all — so the tip
+  // half is the only one reached here.
+  expect(passed.message).toContain(`retiredThrough ${short(reachable)},`);
+
+  writeSweepState(reachable, { kind: "closed" }, stray);
+  const span = commitAll("plan: a retired-claim cursor stepped onto a sha this history has not got");
+  const refused = await sliceState().run(ctxFor(span, { phaseName: "plan-sweep" }));
+
+  expect(refused.ok).toBe(false);
+  // Named by its own field, because the fix is that cursor's value and the
+  // message is what says which field of which slice's file to repair.
+  expect(refused.details).toContain(
+    `retiredThrough ${short(stray)} is not an ancestor of the gated commit ${short(span.commitSha)}`,
+  );
+  // The stamp beside it never moved, so the one half that could fire did.
+  expect((refused.details ?? "").split("\n")).toHaveLength(1);
+});
+
+it("the slice-state gate refuses a plan commit whose retired-claim cursor is not a descendant of its pre-commit value", async () => {
+  const first = git(repo, ["rev-parse", "HEAD"]);
+  await write("src/widget.ts", `export const widget = "second";\n`);
+  const second = commitAll("build: a second commit for the retired-claim cursor to search past").commitSha;
+
+  writeSweepState(first, { kind: "closed" }, second);
+  const ahead = commitAll("plan: search the claims the locus retired through the tip");
+  const passed = await sliceState().run(ctxFor(ahead, { phaseName: "plan-sweep" }));
+  expect(passed, passed.details ?? passed.message).toMatchObject({ ok: true });
+  expect(passed.skipped).toBeUndefined();
+
+  // Backwards onto a commit whose retired claims this rotation had already
+  // searched the tree for. Still an ancestor of the tip, so only the
+  // pre-commit half can catch it — and the cursor is present at both ends, so
+  // the slice's own drop rule is not what fires either.
+  writeSweepState(first, { kind: "closed" }, first);
+  const span = commitAll("plan: step the retired-claim cursor back over searched history");
+  const refused = await sliceState().run(ctxFor(span, { phaseName: "plan-sweep" }));
+
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain(
+    `retiredThrough ${short(second)} -> ${short(first)} is not a step forward`,
+  );
+  // The one half that could fire did; the tip half agrees the cursor is reachable.
+  expect((refused.details ?? "").split("\n")).toHaveLength(1);
+  expect(refused.details).not.toContain("is not an ancestor of the gated commit");
+});
+
+it("the slice-state gate passes a plan commit whose sweep state carries no retired-claim cursor at either end", async () => {
+  const first = git(repo, ["rev-parse", "HEAD"]);
+  writeSweepState(first);
+  const stamped = commitAll("plan: stamp the sweep cursor, nothing searched past it");
+  // Vacuity pin: the base really carries sweep's state, so the pair below is
+  // a move this gate judged and not a first write it had no base for.
+  expect(stamped.touchedPaths).toContain(SWEEP_STATE_PATH);
+  expect(
+    await sliceState().run(ctxFor(stamped, { phaseName: "plan-sweep" })),
+  ).toMatchObject({ ok: true });
+
+  await write("src/widget.ts", `export const widget = "second";\n`);
+  const second = commitAll("build: a commit for the sweep to stamp past").commitSha;
+  writeSweepState(second);
+  const span = commitAll("plan: close over the tip, still searching nothing past the stamp");
+
+  const passed = await sliceState().run(ctxFor(span, { phaseName: "plan-sweep" }));
+
+  expect(passed.ok).toBe(true);
+  // Judged, not skipped, and the stamp's own step is the whole judgement: a
+  // cursor the commit's state does not carry names no git object, so it is a
+  // cursor with no step rather than a slice the gate stops reading. Read as
+  // the one line this gate composed, so the absent cursor is proven absent
+  // from the judged set rather than from whatever else a verdict quotes.
+  expect(passed.skipped).toBeUndefined();
+  expect(passed.message).toBe(
+    `plan-sweep within its own rules; sweptThrough ${short(first)} -> ${short(second)}, within ${short(span.commitSha)}`,
+  );
+});
+
+/**
  * The sweep's third half: its own state at the commit has to allow the step.
  * A rotation stands open over the frontier the *old* stamp drew, and its
  * covered set is settled for that window — so a tick that moves the stamp
@@ -2577,7 +2688,7 @@ it("a plan commit that empties an open rotation's covered set is refused", async
   expect(refused.details).toContain("src/widget.ts, src/other.ts");
 });
 
-it("the slice-state gate judges both declared cursors in one commit that moves them", async () => {
+it("the slice-state gate judges two slices' cursors in one commit that moves them", async () => {
   const first = git(repo, ["rev-parse", "HEAD"]);
   writeState(first);
   writeSweepState(first);

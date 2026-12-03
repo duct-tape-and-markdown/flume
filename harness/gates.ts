@@ -1090,8 +1090,13 @@ function cleanTreeGate(
  * (`spec/harness.md`, *The gates the discipline needs*).
  *
  * **One check is this gate's own**, made over every declared cursor whatever
- * slice holds it: an ancestor of the gated commit, and a descendant of the
- * value the tick read before it.
+ * slice holds it and whatever that slice's schema makes of it: an ancestor of
+ * the gated commit, and a descendant of the value the tick read before it. A
+ * cursor the commit's own state leaves absent — one its slice declares
+ * optional, where absence is a state — names no git object, so it reaches
+ * this loop as no step at all and the rest of that slice's cursors are judged
+ * beside it (`planState.ts`, `judgeSliceState`). Whether that absence is a
+ * loss is the slice's own rule to say, which is the half below.
  *
  * **Every other invariant rides the table, never this gate.** Each slice's
  * rules sit beside its accessors — `SLICE_STATE_RULES` (`planState.ts`) —
