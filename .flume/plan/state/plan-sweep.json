@@ -1,5 +1,38 @@
 {
   "sweptThrough": "dd690e7e2362f4e4641a107cbcdc5bf0c251793d",
-  "rotation": { "kind": "closed" },
-  "retiredThrough": "dd690e7e2362f4e4641a107cbcdc5bf0c251793d"
+  "rotation": {
+    "kind": "open",
+    "covered": [
+      "harness/agent.ts",
+      "harness/citeResolver.ts",
+      "harness/contractStop.ts",
+      "harness/cursorWindow.ts",
+      "harness/deriveWindow.ts",
+      "harness/dirListing.ts",
+      "harness/exec.ts",
+      "harness/friction.ts",
+      "harness/gates.ts",
+      "harness/gitRange.ts",
+      "harness/goals.ts",
+      "harness/ignores.ts",
+      "harness/inboxWindow.ts",
+      "harness/index.ts",
+      "harness/layout.ts",
+      "harness/order.ts",
+      "harness/planState.ts",
+      "harness/putDown.ts",
+      "harness/questions.ts",
+      "harness/records.ts",
+      "harness/refusal.ts",
+      "harness/sentences.ts",
+      "harness/sliceWindow.ts",
+      "harness/standingRefusal.ts",
+      "harness/sweepWindow.ts",
+      "harness/windows.ts",
+      "src/cliCheck.ts",
+      "src/fsProbe.ts",
+      "src/thrown.ts"
+    ]
+  },
+  "retiredThrough": "52aff70e03ece807e904e55b335c33857197c1c5"
 }
