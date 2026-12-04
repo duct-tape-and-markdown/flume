@@ -149,14 +149,9 @@ export const declaration: DeclarationInput = {
     sweep: {
       domain: ["src/**", "harness/**", "bin/**", "examples/**", "scripts/**"],
       // The engineering rule, which carries each standard whole, and the
-      // boundary rule. The skill glob names files temper 0.0.33 removed when
-      // the standards moved into the rule: kept so the sweep's range across
-      // that move pairs each moved line as a move rather than a changed
-      // phrase. Retire it once plan-sweep's `sweptThrough` stands past the
-      // commit that removed them.
+      // boundary rule.
       posturePages: [
         ".claude/rules/engineering.md",
-        ".claude/skills/engineering/*.md",
         ".claude/rules/engine-boundary.md",
       ],
     },
