@@ -1,0 +1,69 @@
+{
+  "tag": "A-TICK-LOADS-ONLY-THE-PLUGINS-THE-CHAIN-NAMES",
+  "gate": {
+    "kind": "open"
+  },
+  "contractTouching": true,
+  "files": {
+    "edit": [
+      {
+        "path": "src/claudeCode.ts",
+        "description": "the plugins allowlist and the settings blob that names each plugin it disables"
+      },
+      {
+        "path": "harness/declaration.ts",
+        "description": "the agents schema's plugins row"
+      },
+      {
+        "path": "harness/agent.ts",
+        "description": "the forward of agents.<phase>.plugins to the phase's claudeCode options"
+      },
+      {
+        "path": ".flume/declaration.ts",
+        "description": "names typescript-lsp@claude-plugins-official, the adoption the breaking default needs here"
+      },
+      {
+        "path": "docs/CHAIN-AUTHORING.md",
+        "description": "the claudeCode option and the agents declaration row"
+      },
+      {
+        "path": "CHANGELOG.md",
+        "description": "the breaking entry for the empty default"
+      },
+      {
+        "path": "tests/claudeCode.test.ts",
+        "description": "the adapter arms"
+      },
+      {
+        "path": "tests/harnessChain.test.ts",
+        "description": "the forwarding arm"
+      },
+      {
+        "path": "tests/chain.test.ts",
+        "description": "the arm over this repo's own declaration"
+      }
+    ]
+  },
+  "summary": "a tick loads every plugin the repository's settings enable, so a mod reaches its prompt and tool calls outside the declaration, and flume's own ticks need the allowlist to keep LSP",
+  "per": {
+    "path": "spec/chain.md",
+    "section": "Per-phase agent assignment"
+  },
+  "home": "the engine",
+  "acceptance": "the adapter takes a plugins allowlist, empty by default, that disables by name every plugin the repository's settings enable and the list does not, fails the invocation on a settings file that will not read or parse, and never enables one the settings leave off; the harness forwards agents.<phase>.plugins; this repo's declaration names typescript-lsp@claude-plugins-official for every phase",
+  "tests": [
+    "a declared plugins list disables every plugin the repository's settings enable that it does not name",
+    "an agent declaring no plugins disables every plugin the repository's settings enable",
+    "a plugins list never enables a plugin the repository's settings leave off",
+    "a repository settings file that is present and will not parse fails the invocation",
+    "under inheritUserSettings a plugins list governs the repository's enabled set alone",
+    "a declared agents plugins reaches the phase's claudeCode options",
+    "this repo's declaration names the typescript-lsp plugin for every phase"
+  ],
+  "interface": {
+    "changes": "a chain declares plugins on claudeCode, and agents.<phase>.plugins in the harness declaration; that list is the whole set a tick loads",
+    "hides": "which plugins the repository's settings enable, and that the provider suppresses one only by naming it",
+    "rejected": "keeping the repository's whole enabled set as the default, which is the defect itself; and an enabling allowlist, which would make the adapter a second plugin installer where extraArgs --plugin-dir already reaches"
+  },
+  "notes": "Verified on this tree: no `plugins` anywhere in src/ or harness/, .claude/settings.json enables typescript-lsp@claude-plugins-official, and the declaration's agents block names none — so the empty default alone silently takes LSP off every tick here, which is why the declaration rides this entry. The per-name disable is the probed fact (platform-facts, *A headless `claude -p` loads every plugin the project enables...*). contractTouching: the ship narrows what a spawned tick loads and runs."
+}
