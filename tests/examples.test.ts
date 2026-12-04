@@ -27,13 +27,15 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resolveVitest } from "../harness/index.ts";
 import type { Gate, GateContext } from "../src/Gate.ts";
 import type { Chain, Phase, TickContext, TickResult } from "../src/Phase.ts";
 import { entryFileName } from "../src/PendingSchema.ts";
@@ -1839,6 +1841,41 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
 });
 
 /**
+ * A gate context whose assignment names `tests` as the entry's `tests[]`, over
+ * the tree at `tree`.
+ *
+ * Two blocks judge cascade's `tests[]` wrapper — the one below over a
+ * hand-authored payload on its refusal arms, the one after it over a report
+ * vitest itself wrote — and what a per-entry gate is handed is the same fact
+ * for both: the wrapper reads the entry off `assignment` and the tree the
+ * reporter's filenames are relative to off `cwd`.
+ */
+const ctxJudging = (tests: unknown, tree: string): GateContext => ({
+  cwd: tree,
+  repoRoot: tree,
+  flumeDir: join(tree, ".flume"),
+  stateRootRel: ".flume",
+  configDir: join(tree, ".flume"),
+  pendingDir: join(tree, ".flume", "plan", "pending"),
+  phaseName: "build",
+  commitSha: "c".repeat(40),
+  baseSha: "b".repeat(40),
+  touchedPaths: [],
+  assignment: {
+    entry: {
+      tag: "NAMED-BEHAVIOR",
+      gate: { kind: "open" },
+      dependsOnForks: [],
+      kind: "work",
+      files: { new: [], edit: [], retire: [] },
+      tests,
+    } satisfies PendingEntry,
+    steps: [],
+  },
+  log: () => {},
+});
+
+/**
  * `.claude/rules/engine-boundary.md`, *Surface, not prescription* — the engine
  * offers the injection points (`GateContext.assignment`, `GateResult.details`) and
  * reads none of `tests[]`; judging a declared extension field is the chain's.
@@ -1851,8 +1888,10 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
  * real writer wrote*): the stub suite enters through a doctored
  * `api.shellGate`, so the composition under test — wrapper, options, placement
  * — is the one cascade hands `build`. The reporter payload stays hand-authored,
- * which the same section's carve-out allows: a real vitest run cannot be made
- * to emit "a named behavior with no passing test" on demand.
+ * which the same section's carve-out allows for these arms: a real vitest run
+ * cannot be made to emit "a named behavior with no passing test" on demand.
+ * The credit arm is an agreement claim and is driven over the reporter's own
+ * output in the block after this one.
  */
 describe("cascade-chain.ts — the entry's tests[] is judged on the merge candidate", () => {
   /** vitest's `--reporter=json` shape, trimmed to the keys the judge reads. */
@@ -1891,30 +1930,7 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
     return gate!;
   };
 
-  const ctxNaming = (tests: unknown): GateContext => ({
-    cwd: "/repo",
-    repoRoot: "/repo",
-    flumeDir: "/repo/.flume",
-    stateRootRel: ".flume",
-    configDir: "/repo/.flume",
-    pendingDir: "/repo/.flume/plan/pending",
-    phaseName: "build",
-    commitSha: "c".repeat(40),
-    baseSha: "b".repeat(40),
-    touchedPaths: [],
-    assignment: {
-      entry: {
-        tag: "NAMED-BEHAVIOR",
-        gate: { kind: "open" },
-        dependsOnForks: [],
-        kind: "work",
-        files: { new: [], edit: [], retire: [] },
-        tests,
-      } satisfies PendingEntry,
-      steps: [],
-    },
-    log: () => {},
-  });
+  const ctxNaming = (tests: unknown): GateContext => ctxJudging(tests, "/repo");
 
   const PINNED = "a behavior somebody pinned";
   const FILE = "tests/thing.test.ts";
@@ -2014,6 +2030,160 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
     ).run(ctxNaming(undefined));
     expect(nothingNamed.ok).toBe(true);
     expect(nothingNamed.message).toBe("vitest green");
+  });
+});
+
+/**
+ * The same wrapper, over a report vitest itself wrote
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*). The block above drives the refusal arms, whose inputs no real run
+ * can be asked to produce; crediting a declared line is an agreement claim —
+ * the reporter writes a payload, the chain's reader locates it in the captured
+ * stdout and judges the line against it — and both sides of that coming from
+ * the tester's hand would pin this file's idea of the reporter's vocabulary,
+ * leaving a one-sided change green.
+ *
+ * What is substituted is the launcher and nothing above it: the fixture's
+ * suite is reached as node over vitest's own entry point rather than through
+ * `pnpm`, which is how a suite reaches the tool it is testing with
+ * (`.claude/rules/platform-facts.md`, *A package-manager shim carries the
+ * manager's state into a gate*). The flags after the tool's own name are the
+ * chain's, passed through unread, and the rewrite is counted so a chain that
+ * stopped routing its suite through a shim reds here rather than quietly
+ * spawning something else.
+ *
+ * A vitest project of its own, not this repository: the claim is about one
+ * named line, and running this suite inside itself would pay minutes for the
+ * same report (spec/worktrees.md, *The default test lane must stay fast*).
+ * `node_modules` arrives by symlink, never by install — nothing here runs one,
+ * which is the condition `.claude/rules/platform-facts.md`, *pnpm deletes a
+ * symlinked `node_modules` on install*, bounds.
+ */
+describe("cascade-chain.ts — the entry's tests[] is judged over the reporter's own output", () => {
+  /** The fixture project, and the one test file a declaration can name. */
+  let project: string;
+  const JUDGED_FILE = "tests/judged.test.ts";
+
+  /**
+   * The title the fixture's one test carries. Unique per run, so a credited
+   * line can only have come from the report this run's own vitest wrote.
+   */
+  let titled: string;
+
+  /** The gate cascade ships to `build`, its launcher the one substitution. */
+  let gate: Gate;
+
+  /** One argv per `shellGate` whose tool the rewrite replaced. */
+  const relaunched: string[][] = [];
+
+  beforeAll(() => {
+    project = mkTempDirSync("flume-cascade-report-");
+    titled = `a behavior the entry named in ${basename(project)}`;
+    writeFileSync(
+      join(project, "package.json"),
+      `{ "name": "cascade-report-fixture", "private": true, "type": "module" }\n`,
+    );
+    writeFileSync(
+      join(project, "vitest.config.ts"),
+      `import { defineConfig } from "vitest/config";\n` +
+        `export default defineConfig({ test: { include: ["tests/**/*.test.ts"] } });\n`,
+    );
+    mkdirSync(join(project, "tests"), { recursive: true });
+    writeFileSync(
+      join(project, JUDGED_FILE),
+      `import { describe, expect, it } from "vitest";\n\n` +
+        `describe("the judged suite", () => {\n` +
+        `  it(${JSON.stringify(titled)}, () => {\n` +
+        `    expect(1).toBe(1);\n` +
+        `  });\n});\n`,
+    );
+    symlinkSync(
+      join(EXAMPLE_PATHS.repoRoot, "node_modules"),
+      join(project, "node_modules"),
+      "dir",
+    );
+
+    const api = buildFlumeApi(EXAMPLE_PATHS);
+    const relaunching: FlumeApi = {
+      ...api,
+      shellGate: (opts) => {
+        const [tool, ...flags] = opts.args;
+        if (tool !== "vitest") return api.shellGate(opts);
+        const vitest = resolveVitest(project);
+        const args = [...vitest.args, ...flags];
+        relaunched.push([vitest.command, ...args]);
+        return api.shellGate({ ...opts, cmd: vitest.command, args });
+      },
+    };
+    const shipped = cascadeFactory(relaunching)
+      .chain.phases.find((p) => p.name === "build")
+      ?.gates.find((g) => g.name === "vitest");
+    expect(shipped, "cascade's build phase declares a vitest gate").toBeDefined();
+    gate = shipped!;
+  });
+
+  afterAll(() => {
+    rmSync(project, { recursive: true, force: true });
+  });
+
+  it("the cascade example's report reader locates the payload in stdout a real vitest run wrote", async () => {
+    // Vacuity (.claude/rules/engineering.md, "A green verdict is proven
+    // non-vacuous"): the gate driven below is the chain's own composition, and
+    // it reaches vitest through the one shellGate whose tool the rewrite
+    // replaced — its spawn is the chain's command with the launcher swapped,
+    // so the stdout the reader is handed is a real run's.
+    expect(relaunched, "cascade routes its suite through one shellGate").toHaveLength(1);
+    expect(gate.command).toBe(relaunched[0]!.join(" "));
+
+    const credited = await gate.run(
+      ctxJudging([{ path: JUDGED_FILE, asserts: titled }], project),
+    );
+    // The payload the reader located is this run's own: the line it credited
+    // is carried by no report but the one vitest just wrote, and the captured
+    // output the verdict rides with carries that line too.
+    expect(credited.ok, credited.message).toBe(true);
+    expect(credited.message).toContain("1 named behavior(s) each have a passing test");
+    expect(credited.details).toContain(titled);
+
+    // Located inside the captured output rather than assumed to be all of it:
+    // a line the report does not carry reaches the per-line refusal, which
+    // only a reader that found the payload can reach — the unreadable-report
+    // arm names no line at all.
+    const missing = await gate.run(
+      ctxJudging([{ path: JUDGED_FILE, asserts: "a behavior nobody titled" }], project),
+    );
+    expect(missing.ok).toBe(false);
+    expect(missing.message).toContain("1 of 1 named behavior(s)");
+    expect(missing.details).toContain(`- ${JUDGED_FILE}: a behavior nobody titled`);
+  });
+
+  it("the cascade example's tests[] gate judges a declared line over a report a real vitest run produced", async () => {
+    // Vacuity (.claude/rules/engineering.md, "A green verdict is proven
+    // non-vacuous"): the declared line the fixture's test actually carries is
+    // credited, so each refusal below is the judgement and not a gate that
+    // refuses every run.
+    const earned = await gate.run(
+      ctxJudging([{ path: JUDGED_FILE, asserts: titled }], project),
+    );
+    expect(earned.ok, earned.message).toBe(true);
+
+    // The `asserts` half, against the names the reporter gave the tests it
+    // ran: a line the reported full name does not carry is unpinned, however
+    // near it sits to one that does.
+    const overreaching = `${titled} and then some`;
+    const unnamed = await gate.run(
+      ctxJudging([{ path: JUDGED_FILE, asserts: overreaching }], project),
+    );
+    expect(unnamed.ok, unnamed.message).toBe(false);
+    expect(unnamed.details).toContain(`- ${JUDGED_FILE}: ${overreaching}`);
+
+    // The `path` half, against the absolute filenames the reporter wrote: a
+    // same-tailed path this run never collected credits nothing.
+    const elsewhere = await gate.run(
+      ctxJudging([{ path: `vendor/${JUDGED_FILE}`, asserts: titled }], project),
+    );
+    expect(elsewhere.ok, elsewhere.message).toBe(false);
+    expect(elsewhere.details).toContain(`- vendor/${JUDGED_FILE}: ${titled}`);
   });
 });
 /**
