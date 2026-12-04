@@ -198,35 +198,45 @@ The friction count line has one home: `flume status` and the loop-end
 completion summary print the same line from one source. The engine announces that mail exists and
 never reads it; the declaration and its validation are in `spec/chain.md`.
 
-## Operator discipline is the engine's, and flume ships no provider plugin
+## Operator discipline: what the engine holds, and why flume ships no provider plugin
 
 The operator who runs a loop (a human, or the agent session that launched it)
-follows the operator rules: commit in the primary checkout through `exclusive`,
-judge liveness by `status`, and acknowledge a stop flag before removing it. The
-engine holds what these rules protect. A commit an operator lands on the tip
-is legal history that the next merge absorbs, and a second engine is refused by
-the tip claim (`spec/loop.md`, *Tip verify — one writer per branch, absorption
-at the merge*). Liveness is a fact `status` reports, `--json` included. What a
-rule adds beyond that is a saved retry, not a held invariant. Each rule is
-stated once, beside the verb it names, on the CLI page. A copy outside this
-repository points at that page and never restates it. The page changes in the
-same commit as the verbs it names, and a copy outside does not.
+follows three rules: commit in the primary checkout through `exclusive`, judge
+liveness by `status`, and remove `.flume/stop` only as the acknowledgement of a
+stop you know the reason for. Each rule is stated once, beside the verb it
+names, on the CLI page. A copy outside this repository points at that page and
+never restates it. The page changes in the same commit as the verbs it names,
+and a copy outside does not.
+
+The engine holds two of the three. A commit an operator lands on the tip is
+legal history the next merge absorbs, and a second engine is refused by the tip
+claim (`spec/loop.md`, *Tip verify — one writer per branch, absorption at the
+merge*). So what the commit rule adds is a saved retry. Liveness is a fact
+`status` reports, `--json` included. The stop rule is different: it protects
+someone else's decision to end the run, and once the flag is removed the engine
+can neither detect that nor undo it. Today only the statement beside `stop` on
+the CLI page holds it, together with the loop's refusal to start over a
+standing flag (*Graceful stop — the stop flag*, `spec/loop.md`), which forces
+the removal to be a deliberate act.
 
 Flume ships no plugin for an agent provider, and no mod that enforces these
-rules from inside an agent session. A plugin would be a second module carrying
-one provider's shape, outside the adapter that is that shape's one home
-(`spec/chain.md`, *The agent seam*). It would be built on a hook API the provider
-still changes between releases, so flume's releases would follow the
-provider's. And a rule enforced only in Claude Code sessions never reaches a
-human at a terminal or any other agent. Of the three rules, only the commit
-rule is decidable as a tool-call deny, and the engine already holds its
-correctness.
+rules from inside an agent session. A deny on removing the stop flag is
+decidable: an `rm` or a write of that path. But it cannot tell the run's own
+operator acknowledging a stop from another session overriding one, because the
+flag names no writer (*`flume status --json` carries the same facts*), so it
+would block the legitimate acknowledgement as often as the override. A plugin
+would also be a second module carrying one provider's shape, outside the
+adapter that is that shape's one home (`spec/chain.md`, *The agent seam*). It
+would be built on a hook API the provider still changes between releases, so
+flume's releases would follow the provider's. And a rule enforced only in Claude
+Code sessions never reaches a human at a terminal or any other agent.
 
-This changes when a rule protects something the engine cannot detect or
-absorb, that only a deny in the agent's own tool calls can hold, and the
-provider's hook API is stable. A plugin would then still only deny, hold no
-loop logic, read every fact from the CLI, and stay out of ticks, which load
-only the plugins a chain names (`spec/chain.md`, *Per-phase agent assignment*).
+This changes when the provider's hook API is stable and a deny can hold a rule
+that the engine cannot. For the stop rule, that needs the deny to tell the
+acknowledging operator from anyone else, from a fact the CLI reports. A plugin
+would then still only deny, hold no loop logic, read every fact from the CLI,
+and stay out of ticks, which load only the plugins a chain names
+(`spec/chain.md`, *Per-phase agent assignment*).
 
 ## A log line carries the instant it was written
 
