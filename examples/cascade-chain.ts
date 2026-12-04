@@ -24,7 +24,7 @@
  */
 
 import { readdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 
 import { z } from "zod";
 import type {
@@ -102,8 +102,23 @@ interface TestReport {
 
 /**
  * The JSON report embedded in a gate's captured output, or `undefined` when
- * none parses. The runner writes the report to stdout alongside whatever else
- * it prints, so the object is found rather than assumed to be the whole text.
+ * none parses. The reporter writes it to stdout alongside whatever else the
+ * run prints, so the object is found rather than assumed to be the whole text
+ * — located by the reporter's own leading key, which is the one piece of
+ * vitest-payload knowledge this file carries.
+ *
+ * **A declared divergence from the package's own read**
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*): the
+ * shipped vitest runner *tells* vitest where to write its report and reads it
+ * back from exactly there, so nothing the tool printed around it can decide
+ * whether the run is readable (`spec/harness.md`, *The runner interface*). A
+ * chain built from engine built-ins alone has no such file to read: a gate's
+ * one channel out of the process it spawned is the captured output on
+ * `GateResult.details`, and a `shellGate` has nowhere to put a temp report or
+ * to take one away again. Scanning that text is therefore the right depth
+ * here rather than a chain-local respelling of the runner's read — and it is
+ * the price of the bare-engine shape, not a recommendation: a chain that wants
+ * the told-file read adopts the runner and deletes this.
  */
 function parseTestReport(details: string | undefined): TestReport | undefined {
   if (!details) return undefined;
@@ -122,21 +137,31 @@ function parseTestReport(details: string | undefined): TestReport | undefined {
  * Does the reporter's absolute file path name the repo-relative path the
  * entry declared?
  *
- * `gitPath` is the engine's own host-path-to-git-path rule rather than a
- * chain-local respelling of it: an entry declares its files the way a commit
- * names them, and turning what a reporter printed into that form is a fact
- * the engine hands out (`.claude/rules/engineering.md`, *A fact the engine
- * holds is reported, never rediscovered*). Taken as a parameter, the way
- * every other engine value this file composes with arrives — the rule rides
- * `FlumeApi`, so reaching it never costs a runtime import of the engine.
+ * Relative to `root` and then compared **exactly**, which is the same
+ * spelling the package's own report reader uses for the same question
+ * (`spec/harness.md`, *The runner interface*). The two halves are the
+ * engine's facts rather than this chain's guesses: the root is the tree the
+ * run happened in, which the gate was already handed (`GateSite.cwd`), and
+ * `gitPath` is the engine's own host-path-to-git-path rule, so an entry's
+ * declaration — written the way a commit names a path — is compared against
+ * the reporter's output in one alphabet (`.claude/rules/engineering.md`, *A
+ * fact the engine holds is reported, never rediscovered*). Taken as
+ * parameters, the way every other engine value this file composes with
+ * arrives — the rule rides `FlumeApi`, so reaching it never costs a runtime
+ * import of the engine.
+ *
+ * Exactly, and not "ends with what was declared": a tail match credits a
+ * declared `tests/thing.test.ts` with a passing test from any same-tailed
+ * file anywhere in the tree, which is a named behavior reported pinned by a
+ * test the entry never claimed.
  */
 function isDeclaredFile(
   gitPath: FlumeApi["gitPath"],
+  root: string,
   reported: string,
   declared: string,
 ): boolean {
-  const norm = gitPath(reported);
-  return norm === declared || norm.endsWith(`/${declared}`);
+  return gitPath(relative(root, reported)) === declared;
 }
 
 /**
@@ -155,7 +180,11 @@ function isDeclaredFile(
  * Takes the suite gate as a parameter — any gate whose `details` carry a
  * vitest JSON report composes, and the wrapper is drivable over a report the
  * caller supplies — and the engine's path rule alongside it, for matching
- * the reporter's absolute filenames against the entry's declaration.
+ * the reporter's absolute filenames against the entry's declaration. The tree
+ * those filenames are relative to is not a second parameter: it is
+ * `ctx.cwd`, which the engine reports to every gate as the tree it is running
+ * in, so the wrapper never has to be told where the run it is reading
+ * happened.
  *
  * The wrapper reads `ctx.assignment`, which is a **per-span** fact a batched merge
  * withholds, so it declares `batches: false` whatever the gate it wraps
@@ -196,7 +225,7 @@ export function judgedByEntryTests(
         (t) =>
           !report.testResults.some(
             (f) =>
-              isDeclaredFile(gitPath, f.name, t.path) &&
+              isDeclaredFile(gitPath, ctx.cwd, f.name, t.path) &&
               f.assertionResults.some(
                 (a) => a.status === "passed" && a.fullName.includes(t.asserts),
               ),

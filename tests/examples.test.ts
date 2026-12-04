@@ -1964,6 +1964,38 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
     ).toBe(false);
   });
 
+  it("the vitest gate cascade ships to build refuses a named behavior whose only passing test is a same-tailed file elsewhere in the tree", async () => {
+    // The reported file shares the declared path's tail and is a different
+    // file — the declaration names the fixture's path, the report names it
+    // under a vendored prefix — so the line it carries pins nothing the entry
+    // declared.
+    const sameTailed = shippedVitestGate(
+      report(`vendor/${FILE}`, `thing > ${PINNED}`, "passed"),
+    );
+
+    // Vacuity pin (.claude/rules/engineering.md, "A green verdict is proven
+    // non-vacuous"): the identical judgement over the declared file itself
+    // passes, so the refusal below is the path comparison and not a gate that
+    // refuses every report.
+    const atThePath = await shippedVitestGate(
+      report(FILE, `thing > ${PINNED}`, "passed"),
+    ).run(ctxNaming([{ path: FILE, asserts: PINNED }]));
+    expect(atThePath.ok, atThePath.message).toBe(true);
+
+    const credited = await sameTailed.run(
+      ctxNaming([{ path: FILE, asserts: PINNED }]),
+    );
+    expect(credited.ok, credited.message).toBe(false);
+    expect(credited.details).toContain(`- ${FILE}: ${PINNED}`);
+
+    // Exact, not narrow: the same report credits the same line the moment the
+    // entry declares the file it actually ran in.
+    const declared = await sameTailed.run(
+      ctxNaming([{ path: `vendor/${FILE}`, asserts: PINNED }]),
+    );
+    expect(declared.ok, declared.message).toBe(true);
+  });
+
   it("the gate cascade ships to build asks its runner for the JSON report the judge reads", async () => {
     // Read off the undoctored chain: the command and placement under test are
     // the ones a real tick spawns, not the stub's.
