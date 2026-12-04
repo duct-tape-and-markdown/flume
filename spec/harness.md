@@ -249,11 +249,15 @@ re-draws what was paid for, or never opens on what was skipped. One check
 is the gate's own over every declared cursor: an ancestor of the tip and a
 descendant of its pre-commit value. A pre-commit value the tip's history does
 not hold, left by a history rewrite, has no forward to step from. There the
-second leg does not apply, and any value the tip's history holds is a repair
-the gate admits and names on its verdict. The window that meets such a cursor
-refuses by name and asks the tick for exactly that repair, and a gate that
-refused the repair would leave a cursor no tick could fix, reverting every
-tick that slice runs. The rest ride the table beside each
+second leg gives way to a bound: the repaired value must be the merge-base of
+the abandoned value and the tip, or an ancestor of it. That is the last commit
+both histories share, so every commit past it is one the cursor never covered.
+A repair to anything newer would skip spec changes no tick derived, and the
+gate refuses it. The window that meets such a cursor refuses by name and names
+that merge-base as the repair. A history with no merge-base admits no repair,
+and the refusal says an operator must set the cursor. A gate that refused every
+repair would leave a cursor no tick could fix, reverting every tick that slice
+runs. The rest ride the table beside each
 slice's accessors, which is the set, and this sentence names none of them:
 a slice's invariant arrives at a table that exists, and a roster here would
 be a second copy the next rule forgets to join. One
