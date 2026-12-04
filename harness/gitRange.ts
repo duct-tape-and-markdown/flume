@@ -167,8 +167,28 @@ export const tipPathsUnder = (cwd: string, dir: string): string[] =>
   );
 
 /**
- * Every tracked path the globs name, in git's own listing order — and every
- * glob that named none of them.
+ * The declared globs a reader is drawn from: the list whose paths it
+ * enumerates, and the list it only narrows a diff by.
+ *
+ * **Both are the declaration, and only one of them is a listing.** A window
+ * that lists what the `listed` globs matched may draw a second block by
+ * diffing the paths some other declared list names — the sweep's retired-claim
+ * delta over the spec locus, which no block of that window enumerates
+ * (`retiredLines`, `sweepWindow.ts`) — and a glob of that list the tree holds
+ * nothing for subtracts from the delta exactly as silently. So the two lists
+ * are declared apart and resolved together: the paths come off `listed` alone,
+ * and the shortfall is read over both.
+ */
+export interface DeclaredGlobs {
+  /** The globs whose matched paths the caller enumerates. */
+  readonly listed: string[];
+  /** Further globs the caller narrows a diff by and lists none of. */
+  readonly diffed?: string[];
+}
+
+/**
+ * Every tracked path the `listed` globs name, in git's own listing order — and
+ * every declared glob, listed or diffed, that named none of them.
  *
  * **The union alone cannot say which glob drew it.** A declared glob the tree
  * holds no tracked path for lists nothing, and nothing is exactly what a glob
@@ -179,10 +199,11 @@ export const tipPathsUnder = (cwd: string, dir: string): string[] =>
  * window drawn from this reports it rather than rendering a shortfall that
  * reads like an untouched tree.
  *
- * Both halves come off one listing, so they cannot disagree about what the
- * tree holds, and each glob is judged by the same `matchesAny` the union is
- * filtered with — one dialect for the declaration, here as everywhere in this
- * module.
+ * Every half comes off one listing, so no two of them can disagree about what
+ * the tree holds, and each glob is judged by the same `matchesAny` the union
+ * is filtered with — one dialect for the declaration, here as everywhere in
+ * this module. Which is why the diffed globs are resolved here rather than by
+ * a second read beside the caller ({@link DeclaredGlobs}).
  *
  * **Reported, never refused.** A glob matching nothing is a fact about the
  * tree at this tip, not a malformed declaration: a consumer may legitimately
@@ -195,14 +216,15 @@ export const tipPathsUnder = (cwd: string, dir: string): string[] =>
  */
 export function filesMatching(
   cwd: string,
-  globs: string[],
+  globs: DeclaredGlobs,
 ): { paths: string[]; unmatched: string[] } {
   const tracked = nameOnlyPaths(git(cwd, ["ls-files", "-z"]));
   return {
-    paths: tracked.filter((path) => matchesAny(path, globs)),
+    paths: tracked.filter((path) => matchesAny(path, globs.listed)),
     // Deduplicated, because one glob declared twice — a domain and a posture
-    // list that overlap — is one fact about the tree, named once.
-    unmatched: [...new Set(globs)].filter(
+    // list that overlap, or a locus a window both lists and diffs — is one
+    // fact about the tree, named once.
+    unmatched: [...new Set([...globs.listed, ...(globs.diffed ?? [])])].filter(
       (glob) => !tracked.some((path) => matchesAny(path, [glob])),
     ),
   };

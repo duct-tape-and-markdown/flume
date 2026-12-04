@@ -21,11 +21,12 @@
  * commits nobody read (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
  * **The declared globs are read once, and what they drew nothing for is
- * named.** Every leg below narrows by the same list, so one read of the index
- * serves the bootstrap listing, whatever frontier a render enumerates off the
- * paths it matched, and the report naming the globs this tree holds no tracked
- * path for — rendered under whichever leg ran rather than beside one of them,
- * so a window past a resolved cursor cannot come back short in silence
+ * named.** Every leg below narrows by the same declaration, so one read of the
+ * index serves the bootstrap listing, whatever frontier a render enumerates
+ * off the paths it matched, and the report naming the globs this tree holds no
+ * tracked path for — every list the window draws from, including one it only
+ * diffs by, and rendered under whichever leg ran rather than beside one of
+ * them, so a window past a resolved cursor cannot come back short in silence
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
  * What a slice does with the commits, and which glob list is its own, belong
@@ -38,6 +39,7 @@ import {
   filesMatching,
   resolvesInTree,
   tipOf,
+  type DeclaredGlobs,
   type RangeCommit,
 } from "./gitRange.js";
 import { planStatePath } from "./layout.js";
@@ -65,10 +67,17 @@ import {
  * {@link report} under either leg. One dialect, so git is never handed a
  * second reading of the declaration, and no block can name a tree another
  * block did not see.
+ *
+ * **A list the render only diffs by is declared here too**
+ * ({@link DeclaredGlobs}, `gitRange.ts`). A delta a render draws from a
+ * second declared list — the sweep's retired-claim delta over the spec locus
+ * — comes back short by exactly the globs that list matched nothing for, and
+ * reports it in the one block this window appends, rather than resolving its
+ * own list against a tree this read did not see.
  */
 export function cursorWindow(
   field: CursorField,
-  globs: string[],
+  globs: DeclaredGlobs,
   ctx: WindowContext,
   render: (
     cursor: string,
@@ -148,7 +157,7 @@ const report = (body: string, unmatched: readonly string[]): string =>
 function bootstrap(
   field: CursorField,
   ctx: WindowContext,
-  globs: string[],
+  globs: DeclaredGlobs,
 ): string {
   const tip = tipOf(ctx.cwd);
   const declared = filesMatching(ctx.cwd, globs);

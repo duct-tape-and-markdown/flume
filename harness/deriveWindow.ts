@@ -105,7 +105,11 @@ function renderSpecWindow(
   options: PlanSliceWindowsOptions,
 ): string {
   const locus = options.declaration.specLocus;
-  return cursorWindow("derivedThrough", locus, ctx, (cursor, all) => {
+  // Listed, not diffed: this window's whole material is the locus range, so
+  // the one declared list is the one it enumerates (`DeclaredGlobs`,
+  // `gitRange.ts`).
+  const declared = { listed: locus };
+  return cursorWindow("derivedThrough", declared, ctx, (cursor, all) => {
     const inLocus = all.filter((commit) => touches(commit, locus));
     const lines = [
       `=== ${inLocus.length} commit(s) in the spec locus since ${cursor}, ` +

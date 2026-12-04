@@ -231,11 +231,12 @@ export type RenderedWindow = string | { readonly refusal: string };
  * tracked path for: the globs themselves, under a head naming what their
  * silence would otherwise look like (`filesMatching`, `gitRange.ts`).
  *
- * **The shortfall is the window's to report, not the tick's to notice.** A
- * listing is drawn from a declaration, and a glob that matches nothing
- * subtracts from the listing without subtracting anything a reader can see —
- * a retired posture page or a module the declaration still names reads as a
- * frontier nobody touched (`.claude/rules/engineering.md`, *Loud or
+ * **The shortfall is the window's to report, not the tick's to notice.** Every
+ * block a window draws is drawn from a declaration, and a glob that matches
+ * nothing subtracts from the block without subtracting anything a reader can
+ * see — a retired posture page or a module the declaration still names reads
+ * as a frontier nobody touched, and a locus page out from under its glob as a
+ * contract that retired no claim (`.claude/rules/engineering.md`, *Loud or
  * nothing*). The bound is a report rather than a refusal: the window still
  * renders, and the glob is a finding about the declaration for whoever routes
  * one.
@@ -258,7 +259,7 @@ export const unmatchedGlobBlock = (unmatched: readonly string[]): string[] =>
     : [
         "",
         `=== ${unmatched.length} declared glob(s) matching no tracked path ` +
-          `in this tree — each drew nothing into the listing above, so what ` +
+          `in this tree — each drew nothing into the window above, so what ` +
           `the declaration still names here is in no frontier at all; the ` +
           `glob is the finding, never a tree with nothing in it ===`,
         ...unmatched,

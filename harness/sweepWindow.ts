@@ -21,7 +21,11 @@
  * **What this window looks at is declared, never assumed.** The frontier is
  * `slices.sweep`'s own domain and posture pages, judged by the engine's own
  * `matchesAny`, so the declaration is read in exactly one dialect and git is
- * never handed a second one to reinterpret (`gitRange.ts`).
+ * never handed a second one to reinterpret (`gitRange.ts`). The retired-claim
+ * delta is drawn from a second declared list, the spec locus, and both are
+ * resolved by the window's one read of the index — so a glob of either the
+ * tree holds no tracked path for is named in the render that came back short
+ * by it ({@link cursorWindow}, `cursorWindow.ts`).
  *
  * **One derivation, two readers.** The wake set asks whether the range armed
  * anything; the prompt asks what it armed and what the window retired. Both
@@ -183,7 +187,16 @@ function renderSweepWindow(
   const locus = options.declaration.specLocus;
   const frontier = [...domain, ...posturePages];
 
-  return cursorWindow("sweptThrough", frontier, ctx, (cursor, all, tracked) => {
+  // Two declared lists, resolved by the window's one read of the index: the
+  // frontier it enumerates, and the locus the retired-claim delta below is
+  // drawn from and no block of this window lists (`retiredLines` below;
+  // `DeclaredGlobs`, `gitRange.ts`). A locus glob the tree holds no tracked
+  // path for shortens that delta exactly as silently as a frontier glob
+  // shortens the listing, so the window reports both or neither
+  // (`.claude/rules/engineering.md`, *Loud or nothing*).
+  const declared = { listed: frontier, diffed: locus };
+
+  return cursorWindow("sweptThrough", declared, ctx, (cursor, all, tracked) => {
     const tip = lineTip(ctx.cwd, cursor);
     if (tip === undefined) {
       return {

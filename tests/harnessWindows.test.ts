@@ -2735,6 +2735,7 @@ it("the sweep window names a declared posture glob that matches no tracked path"
     {
       "src/a.ts": "export const a = 1;\n",
       "rules/posture.md": "# Posture\n",
+      "spec/loop.md": "# Loop\n",
     },
     "build: a",
   );
@@ -2747,11 +2748,13 @@ it("the sweep window names a declared posture glob that matches no tracked path"
     flumeDir: stateRoot(),
   }).SWEEP_WINDOW;
 
-  // Vacuity guards: the declaration's other globs do resolve against this
+  // Vacuity guards: every other glob of the declaration — the locus the
+  // retired-claim delta is drawn from included — does resolve against this
   // tree, so the block below is the one glob the tree holds nothing for and
   // not a window that read no tree at all.
   expect(frontierPaths(rendered)).toEqual(["src/a.ts"]);
   expect(gitLines("ls-files", "rules")).toEqual(["rules/posture.md"]);
+  expect(gitLines("ls-files", "spec")).toEqual(["spec/loop.md"]);
 
   expect(unmatchedGlobs(rendered)).toEqual(["rules/retired/**"]);
 });
@@ -2766,6 +2769,7 @@ it("the sweep window names no glob where every declared glob matches a tracked p
     {
       "src/a.ts": "export const a = 1;\n",
       "rules/posture.md": "# Posture\n",
+      "spec/loop.md": "# Loop\n",
     },
     "build: a",
   );
@@ -2778,7 +2782,7 @@ it("the sweep window names no glob where every declared glob matches a tracked p
     flumeDir: stateRoot(),
   }).SWEEP_WINDOW;
 
-  // Vacuity guard: the same frontier the case above drew, over the same two
+  // Vacuity guard: the same frontier the case above drew, over the same
   // declared glob lists — minus the one glob nothing matched.
   expect(frontierPaths(rendered)).toEqual(["src/a.ts"]);
 
@@ -2855,6 +2859,29 @@ it("the derive window past a resolved cursor names a declared spec-locus glob th
 });
 
 /**
+ * The converse, and the case above's own control: a derive window every
+ * declared locus glob of which resolves renders no such block, so what that
+ * case asserts turns on the unmatched glob rather than on a block the window
+ * always writes.
+ */
+it("the derive window names no glob where every declared spec-locus glob matches a tracked path", () => {
+  const base = commit({ "spec/loop.md": "# Loop\n" }, "spec: the loop");
+  writeState();
+  commit({ "spec/loop.md": body("loop", 2) }, "spec: the loop grows");
+
+  const rendered = windows()["plan-derive"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SPEC_WINDOW;
+
+  // Vacuity guard: the same range the case above drew, over the declaration's
+  // one locus glob — the one the case above added a second, unmatched glob to.
+  expect(rendered).toContain(`=== 1 commit(s) in the spec locus since ${base}`);
+
+  expect(unmatchedGlobs(rendered)).toBeUndefined();
+});
+
+/**
  * And the shortfall is a report, never a refusal: the glob is a finding about
  * the declaration, while the range the declaration's other globs drew is
  * exactly as readable as it was — the sibling of the sweep's case above, on
@@ -2895,6 +2922,48 @@ it("the derive window still lists the commits past its cursor when a declared sp
 });
 
 /**
+ * The sweep draws a block from the locus too, and enumerates none of it: the
+ * retired-claim delta is the lines the contract no longer states, so a locus
+ * glob the tree holds no tracked path for shortens that delta while it reads
+ * as the whole of what the contract retired — the claims that glob's pages
+ * carried are in no delta at all, and the render names the advance
+ * `retiredThrough` takes across them either way
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). The frontier's own
+ * globs cannot report it: they name a different corpus.
+ */
+it("the sweep window names a declared spec-locus glob that matches no tracked path", () => {
+  commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "# Posture\n",
+      "spec/loop.md": "# Loop\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit({ "src/a.ts": "export const a = 2;\n" }, "build: bump a");
+
+  const rendered = windows(withRetiredLocusGlob)["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: it is the leg past a resolved cursor, the frontier and the
+  // retired-claim delta the resolving globs drew are both rendered, and the
+  // tree holds a tracked path under the locus's other glob and none under this
+  // one — so the block below names a glob the declaration carries, not a
+  // window that read no tree.
+  expect(bootstrapCorpus(rendered, "sweptThrough")).toBeUndefined();
+  expect(frontierPaths(rendered)).toEqual(["src/a.ts"]);
+  expect(retiredDelta(rendered)).toEqual(["(none)"]);
+  expect(gitLines("ls-files", "spec")).toEqual(["spec/loop.md"]);
+  expect(gitLines("ls-files", "contract")).toEqual([]);
+
+  expect(unmatchedGlobs(rendered)).toEqual(["contract/**"]);
+});
+
+/**
  * One report per render, whichever leg drew it: the window appends it over its
  * own read of the declaration, and a listing inside the render that appended a
  * second would have the tick route one finding twice
@@ -2905,6 +2974,7 @@ it("the sweep window names an unmatched declared glob exactly once in a render d
     {
       "src/a.ts": "export const a = 1;\n",
       "rules/posture.md": "# Posture\n",
+      "spec/loop.md": "# Loop\n",
     },
     "build: a",
   );
@@ -4344,6 +4414,7 @@ it("the bootstrap listing names a declared domain glob that matches no tracked p
     {
       "src/a.ts": "export const a = 1;\n",
       "rules/posture.md": "# Posture\n",
+      "spec/loop.md": "# Loop\n",
     },
     "chore: seed",
   );
@@ -4365,8 +4436,14 @@ it("the bootstrap listing names a declared domain glob that matches no tracked p
     "src/a.ts",
   ]);
   // And the tree's own listing whole: nothing under the unmatched glob, so
-  // the shortfall is the declaration's and not the listing's.
-  expect(gitLines("ls-files")).toEqual(["rules/posture.md", "src/a.ts"]);
+  // the shortfall is the declaration's and not the listing's — while the
+  // locus path the frontier's globs do not name is tracked and reported as
+  // neither.
+  expect(gitLines("ls-files")).toEqual([
+    "rules/posture.md",
+    "spec/loop.md",
+    "src/a.ts",
+  ]);
 
   expect(unmatchedGlobs(rendered)).toEqual(["packages/**"]);
 });
