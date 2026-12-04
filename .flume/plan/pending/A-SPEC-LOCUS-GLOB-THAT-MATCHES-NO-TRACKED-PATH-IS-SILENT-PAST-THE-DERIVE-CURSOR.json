@@ -1,0 +1,37 @@
+{
+  "tag": "A-SPEC-LOCUS-GLOB-THAT-MATCHES-NO-TRACKED-PATH-IS-SILENT-PAST-THE-DERIVE-CURSOR",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/cursorWindow.ts",
+        "description": "the leg past a resolved cursor, which hands back the range alone and resolves the declared globs against no tree"
+      },
+      {
+        "path": "harness/sweepWindow.ts",
+        "description": "the frontier listing's own append, the second spelling of the report once its home is the cursor window"
+      },
+      {
+        "path": "tests/harnessWindows.test.ts",
+        "description": "the derive and sweep render cases, where the named glob lands"
+      }
+    ]
+  },
+  "summary": "past a resolved cursor no window names a declared glob matching no tracked path, so a spec-locus glob naming nothing leaves derive silent where the bootstrap leg reports it",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "home": "the package",
+  "acceptance": "every cursor window names each declared glob that matches no tracked path, on the leg past a resolved cursor as on its bootstrap leg, reported once per render; a glob matching nothing still renders its window rather than refusing it",
+  "tests": [
+    "the derive window past a resolved cursor names a declared spec-locus glob that matches no tracked path"
+  ],
+  "pins": [
+    "the sweep window names an unmatched declared glob exactly once in a render drawn past its cursor",
+    "the derive window still lists the commits past its cursor when a declared spec-locus glob matches no tracked path"
+  ],
+  "notes": "Verified at this tip: cursorWindow (harness/cursorWindow.ts:57) calls filesMatching on its bootstrap leg alone (:104); past a resolved cursor it renders commitsPast and nothing else, so the derive range window (deriveWindow.ts:108) names no unmatched locus glob and liveness skips those paths silently. frontierListing (sweepWindow.ts:448) already appends the block every render, so the home is the cursor window and two appends would double-report (*The fix lands at the mechanism*)."
+}

@@ -13,8 +13,16 @@
         "description": "hostShellWord's win32 arm, which quotes where its sibling refuses"
       },
       {
+        "path": "src/spawnShim.ts",
+        "description": "the shim retry's own refusal and the byte set it already names, the detection this fence shares rather than re-derives"
+      },
+      {
+        "path": "src/budgetHook.ts",
+        "description": "the composer that must carry the refusal out to its caller"
+      },
+      {
         "path": "tests/shellWord.test.ts",
-        "description": "the win32 arm's arms, over a word cmd.exe rewrites inside the double fence"
+        "description": "the win32 arm's arms, over a word cmd.exe rewrites inside the double fence; stubs the platform read in place, so the file loads at the base"
       }
     ],
     "retire": []
@@ -35,7 +43,7 @@
     "hostShellWord on posix is still shellWord's single fence"
   ],
   "laneTests": [],
-  "notes": "Verified: shellWord.ts:59 double-fences on win32; its doc :50-56 declares one gap, the quote character. The sibling owning the same fact names more — spawnShim.ts:52 REWRITTEN_BY_CMD carries ^ % !, and :83-91 shimRetryRefusal refuses rather than quotes for this same fence, per *Loud or nothing*. Sole consumer budgetHook.ts:226-231. claudeCode.ts:370 covers only the batch-shim double parse. No pin on the win32 arm; it reads process.platform at call time, so an arm reds on linux.",
+  "notes": "Verified: shellWord.ts:59 double-fences on win32; its doc :50-56 declares one gap, the quote. The sibling owning the fact names more — spawnShim.ts:52 REWRITTEN_BY_CMD carries ^ % !, and :83-91 refuses rather than quotes. Sole consumer budgetHook.ts:226-231. It reads process.platform at call time, so an arm reds on linux. Prior attempt reverted base-uncollected at 447c936: the test file imported a new tests/helpers/platform.ts and so loaded at no base — keep the stub inside the carrying file.",
   "observedFiles": [
     ".flume/plan/notes/THE-WIN32-HOST-FENCE-QUOTES-A-WORD-CMD-EXE-STILL-REWRITES.md",
     "src/budgetHook.ts",
