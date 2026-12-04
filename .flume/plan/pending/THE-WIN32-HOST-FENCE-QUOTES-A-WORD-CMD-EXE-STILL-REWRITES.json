@@ -3,7 +3,10 @@
   "gate": {
     "kind": "open"
   },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
+    "new": [],
     "edit": [
       {
         "path": "src/shellWord.ts",
@@ -13,7 +16,8 @@
         "path": "tests/shellWord.test.ts",
         "description": "the win32 arm's arms, over a word cmd.exe rewrites inside the double fence"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "hostShellWord's win32 double fence passes a word carrying %VAR%, !VAR! or ^ through unchanged, so the composed budget-hook command is silently a different command and the declared budget never arms",
   "per": {
@@ -30,5 +34,19 @@
     "hostShellWord still returns the unfenced fast path for an ordinary path on either platform",
     "hostShellWord on posix is still shellWord's single fence"
   ],
-  "notes": "Verified: shellWord.ts:59 double-fences on win32; its doc :50-56 declares one gap, the quote character. The sibling owning the same fact names more — spawnShim.ts:52 REWRITTEN_BY_CMD carries ^ % !, and :83-91 shimRetryRefusal refuses rather than quotes for this same fence, per *Loud or nothing*. Sole consumer budgetHook.ts:226-231. claudeCode.ts:370 covers only the batch-shim double parse. No pin on the win32 arm; it reads process.platform at call time, so an arm reds on linux."
+  "laneTests": [],
+  "notes": "Verified: shellWord.ts:59 double-fences on win32; its doc :50-56 declares one gap, the quote character. The sibling owning the same fact names more — spawnShim.ts:52 REWRITTEN_BY_CMD carries ^ % !, and :83-91 shimRetryRefusal refuses rather than quotes for this same fence, per *Loud or nothing*. Sole consumer budgetHook.ts:226-231. claudeCode.ts:370 covers only the batch-shim double parse. No pin on the win32 arm; it reads process.platform at call time, so an arm reds on linux.",
+  "observedFiles": [
+    ".flume/plan/notes/THE-WIN32-HOST-FENCE-QUOTES-A-WORD-CMD-EXE-STILL-REWRITES.md",
+    "src/budgetHook.ts",
+    "src/shellWord.ts",
+    "src/spawnShim.ts",
+    "tests/claudeCode.test.ts",
+    "tests/git.test.ts",
+    "tests/helpers/fakeAgentChild.ts",
+    "tests/helpers/platform.ts",
+    "tests/setupWorktree.test.ts",
+    "tests/shellWord.test.ts",
+    "tests/spawnShim.test.ts"
+  ]
 }
