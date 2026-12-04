@@ -5382,7 +5382,7 @@ import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
 [[declaration.input]]
 member = "root/tool/flume"
 source_path = "src/cli.ts"
-import_hash = "d169ad7c79eb7bad17afd46378c07acb094381a76402e1f0167011ec17e44b86"
+import_hash = "3f92e65cb00046197b25ccdc180465da749eb0da49d47f26e70103c09af4672e"
 
 [[declaration.module]]
 member = "root"
