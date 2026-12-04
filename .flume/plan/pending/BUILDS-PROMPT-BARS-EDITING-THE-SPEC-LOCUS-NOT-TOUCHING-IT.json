@@ -1,0 +1,17 @@
+{
+  "tag": "BUILDS-PROMPT-BARS-EDITING-THE-SPEC-LOCUS-NOT-TOUCHING-IT",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/prompts/build.md",
+        "description": "the spec-locus bar, whose verb is broader than the bar means"
+      }
+    ]
+  },
+  "summary": "build's prompt bars touching the spec locus, so the bar reads over what a tick is meant to read there; the verb is editing",
+  "per": { "path": "spec/harness.md", "section": "The prompts and their discipline" },
+  "home": "the package",
+  "acceptance": "the spec-locus sentence in build's prompt bars changing the locus and nothing else, leaving a tick free to open the section its `per` cites and the skill topics the prompt names",
+  "notes": "The sentence is the prompt's only mention of the platform-facts skill, whose pages sit in the locus; it was invoked 0 of 7 times since temper 0.0.34, once behind a `grep -v \"platform-facts\"`. The sibling line over the pending queue has a different subject and the ruling does not reach it. No tests[]: harness prose is held by its authors, never promoted into the suite (`engineering.md`, *Narration is the ladder's bottom rung*)."
+}
