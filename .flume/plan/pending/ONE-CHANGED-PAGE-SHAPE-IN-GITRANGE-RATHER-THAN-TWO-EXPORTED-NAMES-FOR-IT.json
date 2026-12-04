@@ -1,0 +1,22 @@
+{
+  "tag": "ONE-CHANGED-PAGE-SHAPE-IN-GITRANGE-RATHER-THAN-TWO-EXPORTED-NAMES-FOR-IT",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "harness/gitRange.ts",
+        "description": "the two byte-identical exported interfaces and the one leg typed by the narrower name"
+      },
+      {
+        "path": "harness/sweepWindow.ts",
+        "description": "the importer of both names and the union pageBlock takes"
+      }
+    ]
+  },
+  "summary": "DeletedPage and ChangedPage are byte-identical exported shapes in one module, and pageBlock takes their union while reading only the half both carry",
+  "per": { "path": ".claude/rules/engineering.md", "section": "A module is one job" },
+  "home": "the package",
+  "acceptance": "harness/gitRange.ts exports one changed-page shape; deletedLines returns it, pageBlock takes it rather than a union of two identical names, and the typecheck plus the suite hold the move",
+  "notes": "Filed at its third plan body, not for a behavior: 26f95992 (first), 492af42f (second), this one. Verified on disk: gitRange.ts:549 and :564 are `readonly path: string; readonly lines: readonly string[]` character for character; deletedLines (:858) returns DeletedPage[] built by filtering changedLines' ChangedPage[]; pageBlock (sweepWindow.ts:552) takes the union and reads page.path and page.lines only. No test names either type."
+}
