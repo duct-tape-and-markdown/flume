@@ -1,0 +1,34 @@
+{
+  "tag": "THE-WIN32-HOST-FENCE-QUOTES-A-WORD-CMD-EXE-STILL-REWRITES",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/shellWord.ts",
+        "description": "hostShellWord's win32 arm, which quotes where its sibling refuses"
+      },
+      {
+        "path": "tests/shellWord.test.ts",
+        "description": "the win32 arm's arms, over a word cmd.exe rewrites inside the double fence"
+      }
+    ]
+  },
+  "summary": "hostShellWord's win32 double fence passes a word carrying %VAR%, !VAR! or ^ through unchanged, so the composed budget-hook command is silently a different command and the declared budget never arms",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "home": "the engine",
+  "acceptance": "a value hostShellWord cannot fence for the host shell refuses at the composer naming the word, the way the shim retry's own bound does; the win32 arm's declared gap names every byte the fence does not suspend, and no caller receives a word cmd.exe would rewrite",
+  "tests": [
+    "hostShellWord refuses a word carrying a cmd.exe metacharacter when process.platform reads win32",
+    "budgetHookCommand on a win32 platform refuses rather than composing a hook line whose expansion cmd.exe would rewrite"
+  ],
+  "pins": [
+    "hostShellWord still returns the unfenced fast path for an ordinary path on either platform",
+    "hostShellWord on posix is still shellWord's single fence"
+  ],
+  "notes": "Verified: shellWord.ts:59 double-fences on win32; its doc :50-56 declares one gap, the quote character. The sibling owning the same fact names more — spawnShim.ts:52 REWRITTEN_BY_CMD carries ^ % !, and :83-91 shimRetryRefusal refuses rather than quotes for this same fence, per *Loud or nothing*. Sole consumer budgetHook.ts:226-231. claudeCode.ts:370 covers only the batch-shim double parse. No pin on the win32 arm; it reads process.platform at call time, so an arm reds on linux."
+}
