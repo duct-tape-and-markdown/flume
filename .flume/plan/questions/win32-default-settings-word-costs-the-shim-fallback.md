@@ -76,3 +76,20 @@ configuration, *and* be the only shape whose argv keeps the win32 fallback. If
 that coupling is wrong, the fix is a separate knob (an agent that excludes the
 operator's memory through a form the shell retry can carry) — say so and it
 files as an entry; left as is, the coupling is what docs already teach.
+
+## Since this was filed: the byte set has one home, and two readers
+
+`THE-WIN32-HOST-FENCE-QUOTES-A-WORD-CMD-EXE-STILL-REWRITES` shipped
+`UNSUSPENDED_BY_CMD_FENCE` (`src/shellWord.ts`) as the gap set — `"` `^` `%` `!`
+— and `wordShimRetryWouldRewrite` now reads that half rather than respelling it.
+So the refusal this question is about and the win32 budget-hook fence (which
+throws on the same bytes as the agent is built) are two readers of one set, not
+two sets. Whichever option lands, the `spec/chain.md` sentence it owes can rule
+the set once rather than per site.
+
+One byte in it is refused without a measurement: `^` is a metacharacter
+`cmd.exe` acts on, but no host here can measure what the double fence does to
+it, so it is in the set on the conservative reading and declared as such at the
+site. A `windows` lane that measures it — or a declared win32 capability, which
+option **A**'s recommendation already says this question waits on — could narrow
+the set and, with it, how many default argv words the shim fallback refuses.
