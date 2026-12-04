@@ -462,8 +462,14 @@ already see on the tip. The drain tells that work apart from the derive
 cursor in its own state file and git's history of the section, never from the
 record's wording. It drains the record into its commit body, naming the
 section as derive's. A point the record adds that the section does not rule is
-a spec gap, and becomes a question rather than an entry. The mechanism is the
-harness package's, in the inbox slice's prompt and render. Neither a lock
+a spec gap, and becomes a question rather than an entry. A gate holds it, not
+the prompt alone: the harness package's plan gate refuses an inbox commit that
+adds an entry whose `per` names a section whose text differs between the
+derive cursor and the tick's base, read through the cite resolver as `per cites
+resolve` reads it. An entry the drain amends is not added, and stays the
+drain's to fold. A record the refusal holds back stays in the inbox and drains
+once derive's cursor has passed its section, which happens in the same window,
+since that spec commit is what keeps derive live. Neither a lock
 between slices nor a cursor handed across them: the first would make one
 worker wait on another's turn, and the second would put two hands on a cursor.
 
