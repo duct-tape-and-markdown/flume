@@ -1,0 +1,33 @@
+{
+  "tag": "A-LOCK-ACQUIRE-READS-WIN32S-EPERM-AS-CONTENTION-NOT-A-WALL",
+  "gate": {
+    "kind": "open"
+  },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "src/waitLock.ts",
+        "description": "the exclusive-create arm whose only non-fatal answer is EEXIST"
+      },
+      {
+        "path": "tests/waitLock.test.ts",
+        "description": "the contended-EPERM arms and the spent-bound refusal"
+      }
+    ]
+  },
+  "summary": "a win32 lock acquire answered EPERM throws, so a merge walls and the wave abandons spans it already finished instead of waiting its turn",
+  "per": {
+    "path": "spec/cli.md",
+    "section": "win32 is a supported host"
+  },
+  "home": "the engine",
+  "acceptance": "the wait-lock acquire's exclusive create reads an EPERM as contention — probe the holder, then wait or reclaim as it does for EEXIST — for a bounded number of attempts, and refuses loudly naming the lock path once that bound is spent; every other errno still throws at once",
+  "tests": [
+    "a wait-lock acquire whose exclusive create answers EPERM waits for its turn instead of throwing",
+    "a wait-lock acquire retries a contending EPERM a bounded number of times before it refuses",
+    "a wait-lock acquire whose exclusive create answers an errno outside the contention set throws at once"
+  ],
+  "pins": [],
+  "notes": "Lane-observed input: run 47425319445's wall is `EPERM: operation not permitted, open '...flume\\ship.lock'`, so the EEXIST-only fold threw and the wave abandoned three finished spans. libuv answers a delete-pending CREATE_NEW with EPERM where posix answers EEXIST (nodejs/node#22208; openclaw/fs-safe#87 fixed this lock shape with a bounded retry) — corroborated, not authoritative, so the lane is the proof. Reach it through `acquireWaitLock`, exported at the base, or the judge collects no line."
+}
