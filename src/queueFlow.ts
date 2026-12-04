@@ -5,7 +5,8 @@
  * waiting right now, and how many merges failed per entry shipped.
  *
  * One job: fold the two histories the engine already keeps into three
- * numbers and spell them. Nothing here reads disk, and nothing here is
+ * numbers ({@link flowMeasures}) and spell them as the listing's row
+ * ({@link flowLine}). Nothing here reads disk, and nothing here is
  * stored — the figures are a derivation over the filing times
  * (`readFilingTimes`, `src/filingOrder.ts`) and the verdict history
  * (`readTickVerdicts`, `src/tickVerdict.ts`), taken at the moment of asking.
@@ -119,28 +120,54 @@ function flowRow(clauses: readonly string[]): string {
 }
 
 /**
- * What `flume status` prints as the last row of its listing, from the two
- * histories it just read.
+ * The three figures `flume status` ends its listing with, as the one read that
+ * folded them answers: a millisecond span each for the median and the longest
+ * wait, a ratio for the merges, and `null` on any of them for a population
+ * this history could not fold — never a zero standing in for one.
+ *
+ * Numbers rather than clauses, because the listing has two renderings of them
+ * and only one is prose: the row {@link flowLine} spells, and the object
+ * `flume status --json` prints (spec/cli.md, *`flume status --json` carries
+ * the same facts*). A door answering only the row would leave the object's
+ * figures to a second fold over the same two histories, which is the one thing
+ * a second rendering may not be
+ * (`.claude/rules/engineering.md`, *Derived state is computed, never restated
+ * beside its source*).
+ */
+export interface FlowMeasures {
+  /**
+   * Whether the filing read answered at all. `false` withholds the two
+   * figures it feeds — both `null` — and the row says which, because "no
+   * entry was ever filed" and "the filing read failed" are the same number
+   * and opposite facts (`.claude/rules/engineering.md`, *Loud or nothing*).
+   */
+  readonly filingTimesRead: boolean;
+  /** The median filing-to-ship span, in milliseconds. */
+  readonly medianFilingToShipMs: number | null;
+  /** The longest any ready entry has been waiting, in milliseconds. */
+  readonly longestReadyWaitMs: number | null;
+  /** Failed merges the history recorded per entry it shipped. */
+  readonly failedMergesPerShip: number | null;
+}
+
+/**
+ * Fold the two histories `flume status` just read into {@link FlowMeasures}.
  *
  * `filingTimes` is `undefined` for a filing read that could not answer — a
  * cwd no repository holds, a repository with no commit yet, a ledger
- * relocated where git cannot name it. The two figures it feeds are withheld
- * and the row says so, rather than reading as a queue nothing has ever been
- * filed into: "no entry was ever filed" and "the filing read failed" are the
- * same number and opposite facts (`.claude/rules/engineering.md`, *Loud or
- * nothing*).
+ * relocated where git cannot name it.
  *
  * `ready` is the gate switch's own verdict over the queue
  * (`gateReadyEntries`, `src/selection.ts`), and `now` is the instant the
- * waiting figure is measured to — the caller's, so the whole row is one
- * moment rather than one per clause.
+ * waiting figure is measured to — the caller's, so the whole set is one
+ * moment rather than one per figure.
  */
-export function flowLine(opts: {
+export function flowMeasures(opts: {
   verdicts: readonly TickVerdict[];
   ready: readonly PendingEntry[];
   filingTimes: FilingTimes | undefined;
   now: number;
-}): string {
+}): FlowMeasures {
   // Both counts are over every verdict the history holds, filing times or
   // not: a ship the filing read cannot date is still a ship, and dividing the
   // failed merges by the timeable ships alone would inflate the rate by
@@ -153,22 +180,53 @@ export function flowLine(opts: {
       if (FAILED_MERGE_OUTCOMES.includes(row.outcome)) failedMerges += 1;
     }
   }
-  const perShip = `failed merges per ship ${
-    ships > 0 ? (failedMerges / ships).toFixed(2) : NOT_MEASURABLE
-  }`;
+  const perShip = ships > 0 ? failedMerges / ships : null;
   if (opts.filingTimes === undefined) {
+    return {
+      filingTimesRead: false,
+      medianFilingToShipMs: null,
+      longestReadyWaitMs: null,
+      failedMergesPerShip: perShip,
+    };
+  }
+  const spans = filingToShipSpans(opts.verdicts, opts.filingTimes);
+  const waits = readyWaits(opts.ready, opts.filingTimes, opts.now);
+  return {
+    filingTimesRead: true,
+    medianFilingToShipMs: median(spans) ?? null,
+    longestReadyWaitMs: waits.length === 0 ? null : Math.max(...waits),
+    failedMergesPerShip: perShip,
+  };
+}
+
+/**
+ * What `flume status` prints as the last row of its listing, from the figures
+ * {@link flowMeasures} folded.
+ */
+export function flowLine(measures: FlowMeasures): string {
+  const perShip = `failed merges per ship ${
+    measures.failedMergesPerShip === null
+      ? NOT_MEASURABLE
+      : measures.failedMergesPerShip.toFixed(2)
+  }`;
+  if (!measures.filingTimesRead) {
     return flowRow([
       "filing times unreadable, so median filing→ship and longest ready " +
         "wait are withheld",
       perShip,
     ]);
   }
-  const spans = filingToShipSpans(opts.verdicts, opts.filingTimes);
-  const waits = readyWaits(opts.ready, opts.filingTimes, opts.now);
-  const middle = median(spans);
   return flowRow([
-    `median filing→ship ${middle === undefined ? NOT_MEASURABLE : formatSpan(middle)}`,
-    `longest ready wait ${waits.length === 0 ? NOT_MEASURABLE : formatSpan(Math.max(...waits))}`,
+    `median filing→ship ${
+      measures.medianFilingToShipMs === null
+        ? NOT_MEASURABLE
+        : formatSpan(measures.medianFilingToShipMs)
+    }`,
+    `longest ready wait ${
+      measures.longestReadyWaitMs === null
+        ? NOT_MEASURABLE
+        : formatSpan(measures.longestReadyWaitMs)
+    }`,
     perShip,
   ]);
 }

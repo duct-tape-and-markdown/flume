@@ -164,8 +164,14 @@ export function countFrictionFiles(
  * — both render nothing at all: `undefined`, on which callers print no line.
  * Separators around the line belong to the caller's layout, never to this
  * wording.
+ *
+ * Exported for the caller that holds the count already and owes the row:
+ * `flume status` reads the channel once into the report both its renderings
+ * print from (spec/cli.md, *`flume status --json` carries the same facts*), so
+ * the row is rendered from that count here rather than from a second count
+ * taken behind {@link frictionCountLine}.
  */
-function renderFrictionCount(
+export function renderFrictionCount(
   count: number | null | undefined,
 ): string | undefined {
   if (count === null) return "friction: unreadable";
@@ -188,10 +194,28 @@ export async function frictionCountLine(
   stateRoot: string,
   chain: Chain,
 ): Promise<string | undefined> {
+  return renderFrictionCount(frictionCount(stateRoot, chain));
+}
+
+/**
+ * How many notes `chain`'s declared channel holds under `stateRoot`, in
+ * {@link countFrictionFiles}'s three-way reading widened by one: `undefined`
+ * for a chain declaring no channel — no dir to read, so no count — `null` for
+ * a declared dir that is there and will not list, and the number otherwise.
+ *
+ * The declaration check and the path composition sit here rather than at each
+ * caller, because `chain.friction` is state-root-relative and resolving it is
+ * the channel's own rule (spec/chain.md, *`Chain.friction` — the declared
+ * friction channel*). A caller that wants the line takes
+ * {@link frictionCountLine}; a caller that owes the number to a reader of its
+ * own — `flume status --json` — takes this.
+ */
+export function frictionCount(
+  stateRoot: string,
+  chain: Chain,
+): number | null | undefined {
   if (chain.friction === undefined) return undefined;
-  return renderFrictionCount(
-    countFrictionFiles(stateRoot, join(stateRoot, chain.friction)),
-  );
+  return countFrictionFiles(stateRoot, join(stateRoot, chain.friction));
 }
 
 /**

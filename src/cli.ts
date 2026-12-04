@@ -272,7 +272,7 @@ async function dispatch(): Promise<number> {
     return EX_IOERR;
   }
 
-  if (cmd === "status") return statusVerb(paths);
+  if (cmd === "status") return statusVerb(paths, rest);
   if (cmd === "wake") return batonVerb(paths, rest, "wake");
   if (cmd === "sleep") return batonVerb(paths, rest, "sleep");
   if (cmd === "hold") return batonVerb(paths, rest, "hold");

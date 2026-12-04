@@ -177,7 +177,7 @@ function gateEligible(
  * own verdict over the `work` entries of `pending`, with nothing about a run
  * applied — no quarantine, no sibling's claim, no chain refusal.
  *
- * `flume status`'s flow figures are the consumer (`flowLine`,
+ * `flume status`'s flow figures are the consumer (`flowMeasures`,
  * `src/queueFlow.ts`): how long the oldest ready entry has been waiting is a
  * question about the queue at the moment of asking, and an observational verb
  * holds none of the three holds a wave's selection subtracts — this run's
@@ -207,7 +207,7 @@ export function gateReadyEntries(
  * {@link gateReadyEntries} in the order the queue serves it — the ready set a
  * selection would hand its first slot, read with no tick around it.
  *
- * `flume status`'s goal rows are the consumer (`goalRows`,
+ * `flume status`'s goals are the consumer (`goalListing`,
  * `src/queueGoals.ts`): a goal's place in that listing is the place of its
  * earliest ready work, and a verb that sorted the ready set itself would be a
  * second ordering free to disagree with the one dispatch serves. So the

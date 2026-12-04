@@ -89,8 +89,10 @@ import {
 import {
   readRunEnd,
   runEndLine,
+  writeRunEnd,
   RUN_DIED_UNRECORDED_LINE,
 } from "../src/runEnd.ts";
+import type { StatusJson } from "../src/statusJson.ts";
 import { deadPid } from "./helpers/deadPid.ts";
 import { denyDirectory, denyFile } from "./helpers/denial.ts";
 import { fileWithContent, pidClaimIn, waitFor } from "./helpers/waitFor.ts";
@@ -104,7 +106,7 @@ import {
   stubbedAgentChainSrc,
   writeRepoConfig,
 } from "./helpers/repoChain.ts";
-import { flowLine } from "../src/queueFlow.ts";
+import { flowLine, flowMeasures } from "../src/queueFlow.ts";
 import { makeScratchRepo, type ScratchRepo } from "./helpers/scratchRepo.ts";
 import { topLevelCommandNames } from "./helpers/shippedHelp.ts";
 import {
@@ -1733,9 +1735,12 @@ describe("flume status — pending entry count", () => {
       // The second half of the title: the refusal is the verb's own line, not
       // a throw escaping to `main()`'s catch, which would exit 1 with a stack.
       expect(obstructed.out).not.toContain("    at ");
-      // The rows above the queue are not withheld: this refusal is the
-      // queue's alone, and the baton it follows read fine.
-      expect(obstructed.out).toContain("hibernating");
+      // And the refusal replaces the listing rather than trailing a partial
+      // one: the state is read once into one report and the rows are a
+      // rendering of it, so a read that refuses refuses ahead of every row —
+      // the baton included, though that read itself answered fine
+      // (spec/cli.md, *`flume status --json` carries the same facts*).
+      expect(obstructed.out).not.toContain("hibernating");
 
       // Second input — an entry file present and unreadable, which reaches
       // the read past the listing rather than the descent before it.
@@ -1852,23 +1857,29 @@ describe("flume status — a reader that closes the pipe", () => {
   it("a closed stdout leaves a refusing verb's own exit code intact", async () => {
     const dir = await mkFixtureRoot("flume-status-closed-pipe-refusal-");
     try {
-      // `status` is the verb that both writes a listing and refuses inside
-      // one: the baton rows print, and then the queue it must read is
-      // present and unreadable. So this run's own code is a number a closed
-      // stdout could plausibly take away, which is what the case is about —
-      // quiet is not the same as zero.
+      // `status` is a verb that writes a listing to the stream this case
+      // takes away and refuses on a file it must read, so its own code is a
+      // number a closed stdout could plausibly take away — which is what the
+      // case is about: quiet is not the same as zero.
       const queueDir = resolvePendingDir(join(dir, ".flume"));
       await seedOneEntry(dir);
       const attached = await runCliStreams(dir, ["status"]);
       expect(attached.code).toBe(0);
+      // Arming's first half: the stream the subject run loses is one this
+      // verb really writes its listing to.
+      expect(attached.stdout).toContain("hibernating");
 
       denyDirectory(queueDir);
 
-      // Arming, in two halves: the refusal is reached, and the verb has
-      // already written to the stream the subject run takes away.
+      // Arming's second half: the refusal is reached with its reader still
+      // there. Its own stdout stays empty — one read fills one report, so a
+      // refusal inside that read precedes every row (spec/cli.md, *`flume
+      // status --json` carries the same facts*) — and what the subject run
+      // below must not lose is the code and the report on stderr.
       const refusing = await runCliStreams(dir, ["status"]);
       expect(refusing.code).toBe(EX_IOERR);
-      expect(refusing.stdout).toContain("hibernating");
+      expect(refusing.stdout).toBe("");
+      expect(refusing.stderr).toContain("failed to read");
 
       const detached = await runCliClosedStdout(dir, ["status"]);
       expect(detached.code).toBe(EX_IOERR);
@@ -6698,14 +6709,22 @@ describe("the absent arms — a state root present and not a directory", () => {
         // The claim nests under `<common dir>/flume`; nothing has staked one
         // here, so this is the directory a claim would be written into.
         const sealed = join(repo.dir, ".git", "flume");
+        // Non-vacuity: the verb answers over this bay before the obstruction,
+        // so the refusal below is the obstruction's and not something above
+        // it. Read here rather than off the refusing run's own stdout: the
+        // state is read once into one report, so a refusal inside that read
+        // precedes every row (spec/cli.md, *`flume status --json` carries the
+        // same facts*).
+        const clean = await runCli(repo.dir, ["status"]);
+        expect(clean.code).toBe(0);
+        expect(clean.out).toContain("hibernating");
+
         await writeFile(sealed, "obstruction\n", "utf8");
 
         const r = await runCli(repo.dir, ["status"]);
 
         expect(r.code).toBe(EX_IOERR);
-        // Non-vacuity: the verb reached this line, so the refusal is the tip
-        // claim's arm and not something above it.
-        expect(r.out).toContain("hibernating");
+        expect(r.out).not.toContain("hibernating");
         expect(r.out).toContain("tip claim at");
         expect(r.out).toContain(
           `tip claim is unreadable: ${sealed} is present but is not a directory`,
@@ -8628,12 +8647,14 @@ describe('flume status — the flow row (spec/cli.md "flume status owes exactly 
       // The expected row comes from the renderer the verb prints through, so
       // the case pins the verb against the real writer rather than against a
       // second spelling of the row here.
-      const expected = flowLine({
-        verdicts: [],
-        ready: [],
-        filingTimes: new Map(),
-        now: Date.now(),
-      });
+      const expected = flowLine(
+        flowMeasures({
+          verdicts: [],
+          ready: [],
+          filingTimes: new Map(),
+          now: Date.now(),
+        }),
+      );
       // The title's own claim: no figures, all three — a row carrying one
       // number and two absences would otherwise pass this.
       expect(expected.split("not yet measurable").length - 1).toBe(3);
@@ -9112,4 +9133,499 @@ describe('flume status — the Goals rows (spec/cli.md "flume status owes exactl
       await repo.cleanup();
     }
   });
+});
+
+/**
+ * spec/cli.md "`flume status --json` carries the same facts" — the object the
+ * verb prints for a program, read against the rows it prints for a person.
+ *
+ * Driven through the real verb over real state, both forms, because the claim
+ * is an agreement between two renderings of one read: a hand-built report
+ * would re-author the producer whose agreement with itself is the subject
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*). What each case asserts about the object it reads back off the rows
+ * the same state printed, never off a second spelling of the fact here.
+ */
+describe('flume status --json (spec/cli.md "flume status --json carries the same facts")', () => {
+  /**
+   * Every key the section lists, so a reader of the object can tell "nothing
+   * to report" from a flume that never reported it. Spelled here because this
+   * list *is* the contract: deriving it from the type under test would make
+   * the pin agree with whatever the writer currently emits.
+   */
+  const KEYS = [
+    "awake",
+    "held",
+    "supervisor",
+    "lastRunEnd",
+    "stop",
+    "tipClaim",
+    "pending",
+    "chain",
+    "blocked",
+    "friction",
+    "spend",
+    "goals",
+    "flow",
+  ] as const;
+
+  /**
+   * The one document a `--json` run prints, parsed — with the one-object,
+   * one-newline shape asserted before anything is read out of it, since a
+   * reader that ranged over lines is the shape this form exists to replace.
+   */
+  async function statusJson(
+    dir: string,
+  ): Promise<{ doc: StatusJson; stderr: string }> {
+    const r = await runCliStreams(dir, ["status", "--json"]);
+    expect(r.code, r.stderr).toBe(0);
+    expect(r.stdout.endsWith("\n"), r.stdout).toBe(true);
+    const lines = r.stdout.split("\n").filter((line) => line !== "");
+    expect(lines).toHaveLength(1);
+    return { doc: JSON.parse(lines[0]!) as StatusJson, stderr: r.stderr };
+  }
+
+  /** The rows the text form printed over the same state, as its own block. */
+  async function statusTextRows(dir: string): Promise<string[]> {
+    const r = await runCliStreams(dir, ["status"]);
+    expect(r.code, r.stderr).toBe(0);
+    return r.stdout.split("\n").filter((line) => line !== "");
+  }
+
+  /** The one row of a listing that opens with `lead`, or `undefined`. */
+  const rowStarting = (rows: readonly string[], lead: string): string | undefined =>
+    rows.find((row) => row.startsWith(lead));
+
+  /** A `work` entry the queue reader and the gate switch both accept. */
+  const workEntry = (tag: string, extra: object = {}): unknown => ({
+    tag,
+    gate: { kind: "open" },
+    dependsOnForks: [],
+    files: {
+      new: [],
+      edit: [{ path: `src/${tag}.ts`, description: tag }],
+      retire: [],
+    },
+    ...extra,
+  });
+
+  it("flume status --json prints one JSON object carrying every listed key over a state root with nothing to report", async () => {
+    const repo = await makeScratchRepo("flume-status-json-empty-", "main");
+    try {
+      await writeRepoConfig(repo.dir, minimalChainSrc({}));
+
+      const { doc } = await statusJson(repo.dir);
+
+      // The contract: every key present, whatever the state. A reader that
+      // cannot find a key cannot tell silence from an older flume.
+      expect(Object.keys(doc).sort()).toEqual([...KEYS].sort());
+      // And each one carrying the silence the row prints as nothing at all,
+      // never absent.
+      expect({
+        awake: doc.awake,
+        held: doc.held,
+        supervisor: doc.supervisor,
+        lastRunEnd: doc.lastRunEnd,
+        stop: doc.stop,
+        tipClaim: doc.tipClaim,
+        pending: doc.pending,
+        chain: doc.chain,
+        blocked: doc.blocked,
+        friction: doc.friction,
+        spend: doc.spend,
+        goals: doc.goals,
+        flow: doc.flow,
+      }).toEqual({
+        awake: [],
+        held: [],
+        supervisor: null,
+        lastRunEnd: null,
+        stop: null,
+        tipClaim: null,
+        pending: 0,
+        chain: { loaded: true },
+        blocked: [],
+        friction: null,
+        spend: null,
+        goals: [],
+        flow: {
+          medianFilingToShipMs: null,
+          longestReadyWaitMs: null,
+          failedMergesPerShip: null,
+        },
+      });
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json reports the awake phases, the pending count and the supervisor claim the text rows name over one state", async () => {
+    const repo = await makeScratchRepo("flume-status-json-agree-", "main");
+    try {
+      const flumeDir = join(repo.dir, ".flume");
+      await writeRepoConfig(repo.dir, minimalChainSrc({}));
+      await mkdir(awakeDir(flumeDir), { recursive: true });
+      await writeFile(join(awakeDir(flumeDir), "probe"), "", "utf8");
+      await seedQueue(resolvePendingDir(flumeDir), [
+        workEntry("ALPHA"),
+        workEntry("BRAVO"),
+      ]);
+      // The vitest worker plays the live supervisor, through the writer every
+      // guard file is written by (`renderPidClaim`, `src/pidClaim.ts`).
+      await writeFile(
+        loopLockPath(flumeDir),
+        renderPidClaim(process.pid, new Date()),
+        "utf8",
+      );
+
+      const rows = await statusTextRows(repo.dir);
+      const { doc } = await statusJson(repo.dir);
+
+      // Non-vacuity: all three rows really printed over this state, so each
+      // comparison below is against a row and not against a silence.
+      expect(rowStarting(rows, "awake: ")).toBe("awake: probe");
+      expect(rowStarting(rows, "pending: ")).toBe("pending: 2");
+      expect(rowStarting(rows, "supervisor pid ")).toBe(
+        `supervisor pid ${process.pid} live`,
+      );
+      // The object says the same three facts the rows named.
+      expect(doc.awake).toEqual(["probe"]);
+      expect(doc.pending).toBe(2);
+      expect(doc.supervisor).toEqual({ pid: process.pid, live: true });
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json reports pending as unparsable over a queue an entry file breaks", async () => {
+    const repo = await makeScratchRepo("flume-status-json-unparsable-", "main");
+    try {
+      const queueDir = resolvePendingDir(join(repo.dir, ".flume"));
+      await writeRepoConfig(repo.dir, minimalChainSrc({}));
+      await seedQueue(queueDir, [workEntry("ALPHA")]);
+      // Non-vacuity: the count reads this very queue before the break, so the
+      // reading below is the broken file's and not an empty directory's.
+      const { doc: before } = await statusJson(repo.dir);
+      expect(before.pending).toBe(1);
+
+      await writeFile(
+        join(queueDir, entryFileName("BROKEN")),
+        "{ not json",
+        "utf8",
+      );
+
+      const rows = await statusTextRows(repo.dir);
+      const { doc } = await statusJson(repo.dir);
+
+      expect(rowStarting(rows, "pending: ")).toBe("pending: unparsable");
+      expect(doc.pending).toBe("unparsable");
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json reports the chain as not loaded with the reason the text row names", async () => {
+    const repo = await makeScratchRepo("flume-status-json-chain-", "main");
+    try {
+      await writeRepoConfig(
+        repo.dir,
+        `throw new Error("chain blew up on load");\n`,
+      );
+
+      const rows = await statusTextRows(repo.dir);
+      const { doc } = await statusJson(repo.dir);
+
+      // Non-vacuity: the row really reported the failure, so the key below is
+      // read against a reason the listing stated.
+      const row = rowStarting(rows, "chain: failed to load — ");
+      expect(row, rows.join("\n")).toBeDefined();
+      const reason = row!.slice("chain: failed to load — ".length);
+      expect(reason).toContain("chain blew up on load");
+      expect(doc.chain).toEqual({ loaded: false, reason });
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json names each entry blocked on a capability the chain has not asserted", async () => {
+    const repo = await makeScratchRepo("flume-status-json-blocked-", "main");
+    try {
+      await writeRepoConfig(repo.dir, minimalChainSrc({}));
+      await writeCapabilityGatedPending(repo.dir, "docker-host");
+
+      const rows = await statusTextRows(repo.dir);
+      const { doc } = await statusJson(repo.dir);
+
+      // Non-vacuity: the row named the skip, so the key is read against a
+      // listing that really reported one.
+      expect(rowStarting(rows, "GATED: ")).toBe(
+        'GATED: skipped — missing capability "docker-host"',
+      );
+      expect(doc.blocked).toEqual([
+        { tag: "GATED", capability: "docker-host" },
+      ]);
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json carries each goal's remaining work entries in serving order rather than the first three", async () => {
+    const repo = await makeScratchRepo("flume-status-json-goals-", "main");
+    try {
+      const flumeDir = join(repo.dir, ".flume");
+      await writeRepoConfig(repo.dir, minimalChainSrc({}));
+      const work = ["W-ONE", "W-TWO", "W-THREE", "W-FOUR", "W-FIVE"];
+      await seedQueue(resolvePendingDir(flumeDir), [
+        {
+          tag: "G-ONE",
+          gate: { kind: "open" },
+          kind: "group",
+          files: { new: [], edit: [], retire: [] },
+        },
+        ...work.map((tag) => workEntry(tag, { kind: "work", parent: "G-ONE" })),
+      ]);
+      // Filed through git, since the served order and the standing span are
+      // both read off the add commit under each entry's own filename
+      // (`readFilingTimes`, `src/filingOrder.ts`).
+      await exec("git", ["add", "-A"], { cwd: repo.dir });
+      await exec("git", ["commit", "-q", "-m", "file the goal"], {
+        cwd: repo.dir,
+      });
+
+      const rows = await statusTextRows(repo.dir);
+      const { doc } = await statusJson(repo.dir);
+
+      // Non-vacuity, and the case's whole premise: the row truncates. A goal
+      // of three or fewer would pass a key that named only the first three.
+      const row = rowStarting(rows, "goal G-ONE: ");
+      expect(row, rows.join("\n")).toBeDefined();
+      const named = row!
+        .slice(row!.indexOf("work ") + "work ".length)
+        .replace(/ and \d+ more;.*$/, "")
+        .split(", ");
+      expect(named).toHaveLength(3);
+      expect(row).toContain(`and ${work.length - 3} more`);
+
+      // The object carries every remaining entry, and the row's three are its
+      // first three — one sequence, truncated in one rendering only.
+      expect(doc.goals).toHaveLength(1);
+      expect(doc.goals[0]!.tag).toBe("G-ONE");
+      expect(doc.goals[0]!.work).toHaveLength(work.length);
+      expect(doc.goals[0]!.work.slice(0, 3)).toEqual(named);
+      expect(doc.goals[0]!.ready).toBe(true);
+      expect(typeof doc.goals[0]!.stoodMs).toBe("number");
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json reports null for a flow measure the text row says is not yet measurable", async () => {
+    const repo = await makeScratchRepo("flume-status-json-flow-", "main");
+    try {
+      const flumeDir = join(repo.dir, ".flume");
+      await writeRepoConfig(repo.dir, minimalChainSrc({}));
+      // One ready entry filed in git and nothing ever shipped: the waiting
+      // figure has a population and the other two have none, so the case
+      // carries both arms rather than reading every measure as absent.
+      await seedQueue(resolvePendingDir(flumeDir), [workEntry("ALPHA")]);
+      await exec("git", ["add", "-A"], { cwd: repo.dir });
+      await exec("git", ["commit", "-q", "-m", "file one entry"], {
+        cwd: repo.dir,
+      });
+
+      const rows = await statusTextRows(repo.dir);
+      const { doc } = await statusJson(repo.dir);
+
+      const row = rowStarting(rows, "flow: ");
+      expect(row, rows.join("\n")).toBeDefined();
+      // Non-vacuity on both arms: the row really says "not yet measurable"
+      // for two of its three figures and prints a span for the third.
+      expect(row!.split("not yet measurable").length - 1).toBe(2);
+      expect(row).toMatch(/longest ready wait \S+/);
+      expect(row).not.toContain("longest ready wait not yet measurable");
+
+      expect(doc.flow.medianFilingToShipMs).toBeNull();
+      expect(doc.flow.failedMergesPerShip).toBeNull();
+      expect(typeof doc.flow.longestReadyWaitMs).toBe("number");
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json refuses an unreadable loop.pid with the text form's exit code and stderr report", async () => {
+    const dir = await mkFixtureRoot("flume-status-json-refusal-");
+    try {
+      const lockPath = loopLockPath(join(dir, ".flume"));
+      // Non-vacuity: both forms answer over this bay before the lock is
+      // obstructed, so the refusals below are the obstruction's.
+      const { doc } = await statusJson(dir);
+      expect(doc.supervisor).toBeNull();
+
+      // A directory at the lock path: present to the probe, EISDIR to the
+      // read that decodes the claim it states.
+      await mkdir(lockPath, { recursive: true });
+
+      const text = await runCliStreams(dir, ["status"]);
+      const json = await runCliStreams(dir, ["status", "--json"]);
+
+      expect(text.code).toBe(EX_IOERR);
+      expect(json.code).toBe(text.code);
+      // The same report, read out from under the instant each line is stamped
+      // with (`stampedContent`, `tests/helpers/stampedLine.ts`): two runs are
+      // two instants, and the stamp is the one byte that may differ
+      // (spec/cli.md, *A log line carries the instant it was written*).
+      const said = (out: string): (string | undefined)[] =>
+        narratedLines(out).map(stampedContent);
+      expect(said(json.stderr)).toEqual(said(text.stderr));
+      // One line, the refusal's — the underlying errno is the host's, so the
+      // report is read for the path and the refusal it names.
+      expect(said(json.stderr)).toHaveLength(1);
+      expect(said(json.stderr)[0]).toContain(
+        `[flume] status: loop lock at ${lockPath} failed to read`,
+      );
+      // No half-written document: a reader parsing stdout gets nothing rather
+      // than an object missing whatever the refused read would have filled.
+      expect(json.stdout).toBe("");
+      // And the rows the text form would have printed are withheld too — one
+      // read fills one report, so a refusal inside it precedes every row.
+      expect(text.stdout).toBe("");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, SPAWN_BUDGET_MS);
+});
+
+/**
+ * The text listing's own shape, as one ordered block: spec/cli.md "`flume
+ * status` owes exactly this" states ten numbered rows in printed order, and
+ * every case above reads one row or one key. Nothing read the sequence.
+ *
+ * One fixture standing every row up at once, so the pin is over the listing
+ * rather than over whichever rows a sparse state happens to print — and so
+ * the rows stay the prose surface they are while the object beside them
+ * becomes the parsed one (spec/cli.md, *`flume status --json` carries the
+ * same facts*).
+ */
+describe('flume status — the listing as one ordered block (spec/cli.md "flume status owes exactly this")', () => {
+  it("flume status prints every row of the text listing in the order the CLI page states", async () => {
+    const repo = await makeScratchRepo("flume-status-listing-order-", "main");
+    const flumeDir = join(repo.dir, ".flume");
+    const holderRoot = join(repo.dir, "holder-root");
+    const runStart = Date.now() - 60_000;
+    const claim = await acquireTipClaim(repo.dir, "refs/heads/main", holderRoot);
+    try {
+      await writeRepoConfig(repo.dir, minimalChainSrc({ friction: "friction" }));
+      // Row 1, both ends of the baton.
+      await mkdir(awakeDir(flumeDir), { recursive: true });
+      await writeFile(join(awakeDir(flumeDir), "probe"), "", "utf8");
+      await mkdir(heldDir(flumeDir), { recursive: true });
+      await writeFile(join(heldDir(flumeDir), "builder"), "", "utf8");
+      // Row 2 and row 8's window: the vitest worker plays the supervisor.
+      await writeFile(
+        loopLockPath(flumeDir),
+        renderPidClaim(process.pid, new Date(runStart)),
+        "utf8",
+      );
+      // Row 3, through the writer every supervised run ends with.
+      writeRunEnd(flumeDir, { reason: "hibernation" }, new Date(runStart - 1));
+      // Row 4.
+      await writeFile(stopFlagPath(flumeDir), "", "utf8");
+      // Row 6: a goal with one work entry, and one entry gated on a capability
+      // this chain asserts none of.
+      await seedQueue(resolvePendingDir(flumeDir), [
+        {
+          tag: "G-ONE",
+          gate: { kind: "open" },
+          kind: "group",
+          files: { new: [], edit: [], retire: [] },
+        },
+        {
+          tag: "W-ONE",
+          gate: { kind: "open" },
+          kind: "work",
+          parent: "G-ONE",
+          files: {
+            new: [],
+            edit: [{ path: "src/one.ts", description: "one" }],
+            retire: [],
+          },
+        },
+        {
+          tag: "GATED",
+          gate: { kind: "requiresCapability", capability: "docker-host" },
+          dependsOnForks: [],
+          files: {
+            new: [],
+            edit: [{ path: "src/gated.ts", description: "gated" }],
+            retire: [],
+          },
+        },
+      ]);
+      await exec("git", ["add", "-A"], { cwd: repo.dir });
+      await exec("git", ["commit", "-q", "-m", "file the queue"], {
+        cwd: repo.dir,
+      });
+      // Row 7.
+      await mkdir(join(flumeDir, "friction"), { recursive: true });
+      await writeFile(join(flumeDir, "friction", "note.md"), "a note\n", "utf8");
+      // Row 8's rows, dated inside the run's window.
+      await writeTickVerdict(flumeDir, {
+        phaseName: "probe",
+        tags: [],
+        committed: true,
+        gateResults: [],
+        shippedTags: [],
+        mergeOutcomes: [],
+        invocations: [
+          {
+            promptPath: "rendered-prompts/probe.md",
+            uncommittedTracked: [],
+            turns: 4,
+            durationMs: 1_000,
+            costUsd: 0.5,
+          },
+        ],
+        timings: [],
+        summary: "probe: one tick",
+        headSha: "0".repeat(40),
+        at: new Date(runStart + 1_000).toISOString(),
+      });
+
+      const r = await runCliStreams(repo.dir, ["status"]);
+
+      expect(r.code, r.stderr).toBe(0);
+      const rows = r.stdout.split("\n").filter((line) => line !== "");
+      // The whole listing, in order. Each row is matched on its own frame, so
+      // a row that moved reds here naming the position it took.
+      const expected: readonly RegExp[] = [
+        /^awake: probe$/,
+        /^held: builder$/,
+        new RegExp(`^supervisor pid ${process.pid} live$`),
+        /^last run end: hibernation at \d{4}-\d{2}-\d{2}T\S+$/,
+        new RegExp(
+          `^${stopFlagPath(flumeDir).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} present: the running supervisor will finish its in-flight tick and end the run$`,
+        ),
+        new RegExp(
+          `^tip claimed by pid ${process.pid} for ${holderRoot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+        ),
+        /^pending: 3$/,
+        /^friction: 1 note\(s\) await routing$/,
+        /^GATED: skipped — missing capability "docker-host"$/,
+        /^agent usage this run: probe ×1 .* — 0 agents started with no usage row yet, spend this total does not carry$/,
+        /^goal G-ONE: work W-ONE; stood \S+/,
+        /^flow: median filing→ship .*; longest ready wait .*; failed merges per ship .*$/,
+      ];
+      // Vacuity: the listing really printed a row per frame, so no frame below
+      // is matched against a listing that ended early.
+      expect(rows).toHaveLength(expected.length);
+      for (const [at, frame] of expected.entries()) {
+        expect(rows[at], `row ${at + 1} of ${rows.length}: ${rows.join(" | ")}`).toMatch(
+          frame,
+        );
+      }
+    } finally {
+      claim.release();
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
 });

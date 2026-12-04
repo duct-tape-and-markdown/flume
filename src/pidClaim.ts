@@ -159,38 +159,89 @@ export function statedStateRoot(stateRoot: string | undefined): string {
 /**
  * What the guard file at `path` states about its holder, when that holder is
  * a live process — `null` for no file, an unparsable one, or a dead/not-ours
- * pid (stale; callers reclaim over it).
+ * pid (stale; callers reclaim over it). The read is
+ * {@link readPidClaimAt}'s and so is everything it refuses; this is the one
+ * reading a reclaim needs, with the three the read answers folded into the
+ * `null` every reclaim branch already takes.
+ *
+ * The whole claim, not the pid alone, because `flume status` reports the loop
+ * lock's holder *and* bounds the run's spend by its instant — one read answers
+ * both rather than a liveness probe beside a second read of the same file. A
+ * caller that needs only liveness drops the instant on the floor.
+ */
+export async function livePidClaimAt(path: string): Promise<PidClaim | null> {
+  const read = await readPidClaimAt(path);
+  return read.kind === "stated" && read.live ? read.claim : null;
+}
+
+/**
+ * What one read of the guard file at `path` saw: no file at all, a file whose
+ * first line names no usable pid, or the holder it states beside whether that
+ * holder is still running.
+ *
+ * The three readings apart, because a caller that *reports* the guard rather
+ * than reclaiming over it owes the difference: `flume status` names a stale
+ * lock's holder in the object it prints while the row beside it says only that
+ * the process is dead (spec/cli.md, *`flume status --json` carries the same
+ * facts*), and a read folding dead into absent leaves that caller nothing to
+ * name. Every caller that only decides whether to reclaim takes
+ * {@link livePidClaimAt} above and sees one `null`.
  *
  * The statement is {@link parsePidClaim}'s: the pid off the first line, the
- * claim instant off the second where the holder stated one. The whole claim,
- * not the pid alone, because `flume status` reports the loop lock's holder
- * *and* bounds the run's spend by its instant — one read answers both rather
- * than a liveness probe beside a second read of the same file. A caller that
- * needs only liveness drops the instant on the floor.
+ * claim instant off the second where the holder stated one, the state root off
+ * the third where the guard writes one. One read answers all of them, rather
+ * than a liveness probe beside a second read of the same file.
  *
- * Absent (`ENOENT`) is the only no-holder reading; any other read failure
+ * Absent (`ENOENT`) is the only no-file reading; any other read failure
  * (permission denied, a symlink loop, a path too long for the platform, …)
- * throws (`.claude/rules/engineering.md`, *Loud or nothing*). A `null` from
+ * throws (`.claude/rules/engineering.md`, *Loud or nothing*). An `absent` from
  * an unreadable guard file would report a live holder as dead, which is
  * exactly the reading every caller's reclaim branch must not take.
  */
-export async function livePidClaimAt(path: string): Promise<PidClaim | null> {
+export async function readPidClaimAt(path: string): Promise<PidClaimRead> {
   // win32 MAX_PATH: a guard file can sit under a state root or a git common
   // dir that nests deep; namespacedJoin (src/paths.ts) is the shared idiom.
   let raw: string;
   try {
     raw = await readFile(namespacedJoin(path), "utf8");
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    if ((err as NodeJS.ErrnoException).code === "ENOENT")
+      return { kind: "absent" };
     throw err;
   }
   const claim = parsePidClaim(raw);
-  if (claim === null) return null;
+  if (claim === null) return { kind: "unstated" };
+  return { kind: "stated", claim, live: holderIsLive(claim.pid) };
+}
+
+/** What a guard file had to say about its holder — {@link readPidClaimAt}'s answer. */
+export type PidClaimRead =
+  /** No file at the path. */
+  | { readonly kind: "absent" }
+  /** A file whose first line names no usable pid — empty, truncated, hand-edited. */
+  | { readonly kind: "unstated" }
+  /** The holder the file states, and whether that process is still running. */
+  | {
+      readonly kind: "stated";
+      readonly claim: PidClaim;
+      readonly live: boolean;
+    };
+
+/**
+ * Whether `pid` names a process this uid can signal — the one liveness probe
+ * every guard read takes, so no caller spells `process.kill(pid, 0)` a second
+ * time (`.claude/rules/engineering.md`, *The fix lands at the mechanism*). A
+ * pid the host has reaped and reissued answers for whoever holds it now, which
+ * is the bound every reader of a pidfile carries
+ * (`.claude/rules/platform-facts.md`, *A reaped pid returns to the host's
+ * allocation pool*).
+ */
+function holderIsLive(pid: number): boolean {
   try {
-    process.kill(claim.pid, 0);
-    return claim;
+    process.kill(pid, 0);
+    return true;
   } catch {
-    return null;
+    return false;
   }
 }
 

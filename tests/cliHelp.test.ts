@@ -51,7 +51,7 @@ import {
   RECORD_DIR_NAMES,
 } from "../harness/layout.ts";
 import { entryFileName, type PendingEntry } from "../src/PendingSchema.ts";
-import { goalRows } from "../src/queueGoals.ts";
+import { goalListing, goalRows } from "../src/queueGoals.ts";
 import {
   docCommentFor,
   docProse,
@@ -3623,12 +3623,14 @@ describe("the Goals row's two prose copies against the row goalRows renders (THE
       entryOf(GOAL_TAG, "group"),
       ...WORK_TAGS.map((tag) => entryOf(tag, "work", GOAL_TAG)),
     ];
-    const rows = goalRows({
-      listing,
-      ready: listing.filter((entry) => entry.kind === "work"),
-      filingTimes: new Map([[GOAL_TAG, FILED_AT_SECONDS]]),
-      now: FILED_AT_SECONDS * 1000 + STOOD_MS,
-    });
+    const rows = goalRows(
+      goalListing({
+        listing,
+        ready: listing.filter((entry) => entry.kind === "work"),
+        filingTimes: new Map([[GOAL_TAG, FILED_AT_SECONDS]]),
+        now: FILED_AT_SECONDS * 1000 + STOOD_MS,
+      }),
+    );
     expect(
       rows.length,
       `the writer rendered ${rows.length} rows for one goal: ${rows.join(" | ")}`,

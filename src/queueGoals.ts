@@ -5,8 +5,10 @@
  * the `work` the goal has left, counting the rest, and saying how long it has
  * stood.
  *
- * One job: fold a queue listing and the ready set it was read with into those
- * rows. Nothing here reads disk and nothing here is stored — a goal's rank is
+ * One job: fold a queue listing and the ready set it was read with into the
+ * goals that listing reports ({@link goalListing}) and the rows that spell
+ * them ({@link goalRows}).
+ * Nothing here reads disk and nothing here is stored — a goal's rank is
  * its own entry's, its remaining work is the forest's, and its position is the
  * order the dispatcher would serve, so a stored row would be a second home
  * for three facts the queue already holds (`.claude/rules/engineering.md`,
@@ -131,27 +133,43 @@ function byServedPosition<T>(
 }
 
 /**
- * How long the goal has stood, or which fact stands in place of a span.
+ * How long a goal has stood, or which fact stands in place of a span.
  *
- * Three readings, spelled apart. `filingTimes` absent is a read that failed —
- * the caller's own refusal to answer, so the clause withholds rather than
- * reporting a goal filed at no time. A tag the read answered nothing for is
- * one no commit has filed yet, which is a fact about the queue and not a
- * failure. And a pair that will not measure is a host clock that moved
- * (`spanFrom`, `src/queueSpan.ts`). Folding any of the three into "0s" would
- * print a goal filed this second (`.claude/rules/engineering.md`, *Loud or
- * nothing*).
+ * Four readings, spelled apart. `withheld` is a filing read that failed — the
+ * caller's own refusal to answer, so nothing is reported rather than a goal
+ * filed at no time. `not-filed` is a tag the read answered nothing for, one no
+ * commit has filed yet, which is a fact about the queue and not a failure.
+ * `unmeasurable` is a pair that will not measure, a host clock that moved
+ * (`spanFrom`, `src/queueSpan.ts`). Folding any of the three into a zero span
+ * would report a goal filed this second
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
  */
-function standingClause(
+type GoalStandingRead =
+  | { readonly kind: "stood"; readonly ms: number }
+  | { readonly kind: "withheld" }
+  | { readonly kind: "not-filed" }
+  | { readonly kind: "unmeasurable" };
+
+/** {@link GoalStandingRead} for one goal's tag, over the read's filing times. */
+function standingOf(
   tag: string,
   filingTimes: FilingTimes | undefined,
   now: number,
-): string {
-  if (filingTimes === undefined) return "standing withheld";
+): GoalStandingRead {
+  if (filingTimes === undefined) return { kind: "withheld" };
   const filedAt = filingTimes.get(tag);
-  if (filedAt === undefined) return "not yet filed in git";
+  if (filedAt === undefined) return { kind: "not-filed" };
   const span = spanFrom(filedAt, now);
-  return span === undefined ? "standing unmeasurable" : `stood ${formatSpan(span)}`;
+  return span === undefined ? { kind: "unmeasurable" } : { kind: "stood", ms: span };
+}
+
+/** How one row spells the standing {@link standingOf} read. */
+function standingClause(standing: GoalStandingRead): string {
+  if (standing.kind === "withheld") return "standing withheld";
+  if (standing.kind === "not-filed") return "not yet filed in git";
+  return standing.kind === "unmeasurable"
+    ? "standing unmeasurable"
+    : `stood ${formatSpan(standing.ms)}`;
 }
 
 /**
@@ -166,31 +184,62 @@ function standingClause(
  * dispatcher will not reach for days would be a truncation that misreports
  * rather than one that summarizes.
  */
-function workClause(work: readonly PendingEntry[]): string {
+function workClause(work: readonly string[]): string {
   if (work.length === 0) return "no work entry yet";
-  const named = work.slice(0, NAMED_WORK).map((entry) => entry.tag);
+  const named = work.slice(0, NAMED_WORK);
   const unnamed = work.length - named.length;
   const names = `work ${named.join(", ")}`;
   return unnamed === 0 ? names : `${names} and ${unnamed} more`;
 }
 
 /** One goal's row: its position's mark, its remaining work, and its standing. */
-function goalRow(
-  read: GoalRead,
-  filingTimes: FilingTimes | undefined,
-  now: number,
-): string {
+function goalRow(standing: GoalStanding): string {
   const clauses = [
-    ...(read.servedAt === undefined ? [NOTHING_READY] : []),
-    workClause(read.work),
-    standingClause(read.goal.tag, filingTimes, now),
+    ...(standing.ready ? [] : [NOTHING_READY]),
+    workClause(standing.work),
+    standingClause(standing.standing),
   ];
-  return `goal ${read.goal.tag}: ${clauses.join("; ")}`;
+  return `goal ${standing.tag}: ${clauses.join("; ")}`;
 }
 
 /**
- * What `flume status` prints for the queue's goals — no row at all for a queue
- * carrying none, which is the whole of this listing's silence about goals.
+ * One goal as the listing reports it — the facts behind its row, and every
+ * remaining `work` entry rather than the first few the row names.
+ *
+ * The whole sequence here because the listing has two renderings of it and
+ * only one truncates: the row {@link goalRows} spells, and the object `flume
+ * status --json` prints, which carries a goal's remaining entries entire
+ * (spec/cli.md, *`flume status --json` carries the same facts*). Truncating at
+ * the door would leave that object's goals to a second descent of the same
+ * queue (`.claude/rules/engineering.md`, *Derived state is computed, never
+ * restated beside its source*).
+ */
+interface GoalStanding {
+  readonly tag: string;
+  /** Its remaining `work` entries' tags, in the order they will be served. */
+  readonly work: readonly string[];
+  /** Whether any of that work is ready — `false` is the row's `nothing ready`. */
+  readonly ready: boolean;
+  /** How long the goal has stood, or what stands in place of a span. */
+  readonly standing: GoalStandingRead;
+}
+
+/** The queue's goals as the listing reports them, in the order it reports them. */
+export interface GoalListing {
+  readonly standings: readonly GoalStanding[];
+  /**
+   * The reason there was no served order to take, where there was none — a
+   * filing read that failed, a chain's `order` that refused. Carried rather
+   * than dropped, because a row set printed in a fallback order and one
+   * printed in the served order are indistinguishable to their reader, and
+   * the first is the one an operator must not act on as the second.
+   */
+  readonly orderWithheld?: string;
+}
+
+/**
+ * The queue's goals, read against one ready set — empty for a queue carrying
+ * none, which is the whole of this listing's silence about goals.
  *
  * `listing` is the queue as the verb read it, every kind: the goals are its
  * root groups ({@link isGoal}, the engine's own reading of the two fields
@@ -198,24 +247,20 @@ function goalRow(
  *
  * `ready` is the ready set in the order one selection serves it
  * (`servedReadyEntries`, `src/selection.ts`), and `orderWithheld` is the
- * reason there was no such order to take — a filing read that failed, a
- * chain's `order` that refused. Named rather than omitted, because a row set
- * printed in a fallback order and one printed in the served order are
- * indistinguishable to their reader, and the first is the one an operator must
- * not act on as the second.
+ * reason there was no such order to take.
  *
- * `filingTimes` is the same read the flow row folds (`flowLine`,
+ * `filingTimes` is the same read the flow figures fold (`flowMeasures`,
  * `src/queueFlow.ts`), `undefined` where it failed, and `now` is the instant
  * every standing span is measured to — the caller's, so one listing is one
- * moment rather than one per row.
+ * moment rather than one per goal.
  */
-export function goalRows(opts: {
+export function goalListing(opts: {
   listing: readonly PendingEntry[];
   ready: readonly PendingEntry[];
   orderWithheld?: string;
   filingTimes: FilingTimes | undefined;
   now: number;
-}): string[] {
+}): GoalListing {
   // The queue's own default order (`byFilingThenTag`, `src/filingOrder.ts`),
   // which is what a tie falls to and what both sequences — the goals, and the
   // work inside each row — fall to where the served order was withheld; the
@@ -225,7 +270,6 @@ export function goalRows(opts: {
   const queueOrder = byFilingThenTag(opts.filingTimes ?? new Map());
   const withheld = opts.orderWithheld !== undefined;
   const goals = readGoals(opts.listing, opts.ready, queueOrder, withheld);
-  if (goals.length === 0) return [];
   goals.sort(
     byServedPosition(
       (read: GoalRead) => read.servedAt,
@@ -233,11 +277,32 @@ export function goalRows(opts: {
       withheld,
     ),
   );
-  const rows = goals.map((read) => goalRow(read, opts.filingTimes, opts.now));
-  return opts.orderWithheld === undefined
+  return {
+    standings: goals.map((read) => ({
+      tag: read.goal.tag,
+      work: read.work.map((entry) => entry.tag),
+      ready: read.servedAt !== undefined,
+      standing: standingOf(read.goal.tag, opts.filingTimes, opts.now),
+    })),
+    ...(opts.orderWithheld !== undefined
+      ? { orderWithheld: opts.orderWithheld }
+      : {}),
+  };
+}
+
+/**
+ * What `flume status` prints for the queue's goals, from the listing
+ * {@link goalListing} read — nothing at all where it carries no goal, the
+ * withholding named ahead of the rows where the served order could not be
+ * taken.
+ */
+export function goalRows(listing: GoalListing): string[] {
+  if (listing.standings.length === 0) return [];
+  const rows = listing.standings.map(goalRow);
+  return listing.orderWithheld === undefined
     ? rows
     : [
-        `goals: served order withheld — ${opts.orderWithheld}; these rows ` +
+        `goals: served order withheld — ${listing.orderWithheld}; these rows ` +
           "follow the queue's own default order instead",
         ...rows,
       ];

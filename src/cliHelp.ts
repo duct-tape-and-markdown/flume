@@ -659,7 +659,9 @@ export const HELP_TOP = `flume — a disciplined harness for AI-derivation pipel
 Usage: flume <command> [options]
 
 Commands:
-  status              Print baton state (awake phases + pending count).
+  status [--json]     Print baton state (awake phases + pending count) — a
+                      prose listing by default, or --json for the same
+                      observation as one JSON object.
   tick [--phase <name>]
                       Run one tick of whichever phase is awake, or of the
                       named phase, awake or not.
@@ -706,7 +708,7 @@ Run \`flume <command> --help\` — or \`flume help <command>\`, or \`flume --hel
 `;
 
 const HELP_SUB: Record<Subcommand, string> = {
-  status: `Usage: flume status
+  status: `Usage: flume status [--json]
 
 Print baton state: awake phases (or "hibernating" if none), then, when any
 phase is held, the held phases on a line of their own ("held: <phase>,
@@ -749,7 +751,24 @@ and none of them stored; a figure with no population to fold reads "not yet
 measurable" rather than zero, and a filing read git cannot answer withholds
 the two it feeds and says so).
 Observational
-— no side effects, no agent invocation.
+— no side effects, no agent invocation. The state is read once into one
+report and the rows above are a rendering of it, so a read that refuses
+refuses ahead of every row rather than trailing a partial listing.
+
+Options:
+  --json  Print that same observation as one JSON object on stdout, then a
+          newline, for a supervising agent or an editor pane. One key per
+          row above, present on every call — null, or an empty array, where
+          the row prints nothing, so a reader tells "nothing to report"
+          from an older flume that never reported it. Times are ISO-8601
+          and durations are milliseconds; the goals key carries each goal's
+          remaining work entries entire where its row names the first few.
+          The rows and the object are two renderings of one read, never two
+          observations, so the two forms cannot disagree about what they
+          saw: the rows' wording is free to change and the object's keys
+          are the contract a program reads. Nothing else changes — the exit
+          codes below are the text form's, and a refusal prints its stderr
+          report and no object.
 
 Exit codes:
   0   Every observation above succeeded — including "nothing to report" for

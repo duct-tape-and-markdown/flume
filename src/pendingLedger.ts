@@ -1112,7 +1112,7 @@ export function readPendingLoose(
 
 /**
  * {@link readLedgerFilingTimes} for a caller holding the two paths and no
- * chain — `flume status`'s flow figures (`flowLine`, `src/queueFlow.ts`),
+ * chain — `flume status`'s flow figures (`flowMeasures`, `src/queueFlow.ts`),
  * which measure from the same filing times every selection orders by and
  * must read them whether or not the chain came up.
  *
