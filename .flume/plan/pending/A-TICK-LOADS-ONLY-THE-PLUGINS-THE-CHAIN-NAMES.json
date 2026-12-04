@@ -3,8 +3,10 @@
   "gate": {
     "kind": "open"
   },
-  "contractTouching": true,
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
+    "new": [],
     "edit": [
       {
         "path": "src/claudeCode.ts",
@@ -42,7 +44,8 @@
         "path": "tests/chain.test.ts",
         "description": "the arm over this repo's own declaration"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "a tick loads every plugin the repository's settings enable, so a mod reaches its prompt and tool calls outside the declaration, and flume's own ticks need the allowlist to keep LSP",
   "per": {
@@ -60,10 +63,26 @@
     "a declared agents plugins reaches the phase's claudeCode options",
     "this repo's declaration names the typescript-lsp plugin for every phase"
   ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Verified on this tree: no `plugins` anywhere in src/ or harness/, .claude/settings.json enables typescript-lsp@claude-plugins-official, and the declaration's agents block names none — so the empty default alone silently takes LSP off every tick here, which is why the declaration rides this entry. The per-name disable is the probed fact (platform-facts, *A headless `claude -p` loads every plugin the project enables...*). contractTouching: the ship narrows what a spawned tick loads and runs.",
+  "contractTouching": true,
   "interface": {
     "changes": "a chain declares plugins on claudeCode, and agents.<phase>.plugins in the harness declaration; that list is the whole set a tick loads",
     "hides": "which plugins the repository's settings enable, and that the provider suppresses one only by naming it",
     "rejected": "keeping the repository's whole enabled set as the default, which is the defect itself; and an enabling allowlist, which would make the adapter a second plugin installer where extraArgs --plugin-dir already reaches"
   },
-  "notes": "Verified on this tree: no `plugins` anywhere in src/ or harness/, .claude/settings.json enables typescript-lsp@claude-plugins-official, and the declaration's agents block names none — so the empty default alone silently takes LSP off every tick here, which is why the declaration rides this entry. The per-name disable is the probed fact (platform-facts, *A headless `claude -p` loads every plugin the project enables...*). contractTouching: the ship narrows what a spawned tick loads and runs."
+  "observedFiles": [
+    ".flume/declaration.ts",
+    ".flume/plan/notes/A-TICK-LOADS-ONLY-THE-PLUGINS-THE-CHAIN-NAMES.md",
+    "docs/CHAIN-AUTHORING.md",
+    "harness/agent.ts",
+    "harness/declaration.ts",
+    "src/claudeCode.ts",
+    "tests/chain.test.ts",
+    "tests/claudeCode.test.ts",
+    "tests/harnessChain.test.ts",
+    "tests/harnessDeclaration.test.ts",
+    "tests/helpers/external-vocabulary.json"
+  ]
 }
