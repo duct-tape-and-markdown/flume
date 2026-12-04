@@ -16,9 +16,11 @@
  * interesting in it reaches a log or a prompt as itself rather than wrapped
  * in a fence a reader has to look past.
  *
- * What no fence can buy is covered elsewhere: a value the inline-exec span
- * *grammar* cannot carry at any quoting refuses at the composer
- * (`inlineExecSpan`, `src/inlineExecSpan.ts`).
+ * A fence is not always available, and where none is the word refuses here
+ * rather than passing through looking quoted: the host form's win32 arm has
+ * a fence with live bytes inside it ({@link UNSUSPENDED_BY_CMD_FENCE}), and
+ * a value the inline-exec span *grammar* cannot carry at any quoting refuses
+ * at that composer (`inlineExecSpan`, `src/inlineExecSpan.ts`).
  */
 
 /**
@@ -44,17 +46,70 @@ export function shellWord(value: string): string {
 }
 
 /**
+ * The bytes a `cmd.exe` double fence leaves live, and so the set the win32
+ * arm below refuses on rather than quoting over.
+ *
+ * The quote ends the fence rather than surviving inside it, and `%VAR%` and
+ * `!VAR!` are expansions `cmd.exe` performs *within* one, so a word carrying
+ * any of the three reaches the binary as some other word however it is
+ * quoted. The caret rides with them: it is a metacharacter `cmd.exe` acts on
+ * and no host this package is tested on can measure what the fence does to
+ * it, so it refuses here rather than being quoted on a guess
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * Shared with the shim retry rather than spelled a second time
+ * (`wordShimRetryWouldRewrite`, `src/spawnShim.ts`): that retry's line
+ * quotes nothing, so its own set is this one widened by the bytes a fence
+ * would have suspended (`.claude/rules/engineering.md`, *The fix lands at
+ * the mechanism*).
+ */
+export const UNSUSPENDED_BY_CMD_FENCE = /["^%!]/;
+
+/**
+ * The refusal that bounds the win32 arm: a word this host's shell has no
+ * fence for, raised where it is detected and naming both the word and the
+ * byte that stopped it.
+ *
+ * Refusal rather than a wider fence, because there is no wider fence to
+ * reach for — the double quotes are the strongest thing `cmd.exe` offers,
+ * and a value they do not cover is one no quoting of this word can carry.
+ * The alternative is a composed command that differs from the one the caller
+ * wrote, run in the caller's tree, with nothing saying so: the declared
+ * budget that never arms, the hook that reports on a cadence nobody
+ * declared.
+ */
+function unfenceableForHostShell(value: string, byte: string): Error {
+  return new Error(
+    `\`${value}\` cannot be fenced as one word for this host's shell: ` +
+      `\`${byte}\` is still live inside the double quotes cmd.exe reads, so ` +
+      `a command composed with this word would run as a different command. ` +
+      `Hand the value a spelling free of quotes, carets, and cmd.exe's ` +
+      `\`%\` and \`!\` expansions, or compose for the engine's own \`sh\` ` +
+      `with \`shellWord\` instead.`,
+  );
+}
+
+/**
  * One word as the shell *this host* offers reads it back — for a command
  * string handed to something that will run it through the host's own shell
  * rather than through the engine's `sh`.
  *
  * Single quotes on posix and double quotes on win32: the two shells differ on
- * which fence suspends interpretation, and a win32 path cannot carry the
- * quote character the double fence would need escaping for. The win32 fence
- * is sound only for a command `cmd.exe` reads — never for one `sh` reads,
- * which is why this form and {@link shellWord} are two names.
+ * which fence suspends interpretation. The posix fence suspends everything,
+ * so that arm always answers; the win32 fence does not, so this form is
+ * partial by the shell's own design, and the words it cannot carry
+ * ({@link UNSUSPENDED_BY_CMD_FENCE}) throw instead of being handed back
+ * fenced in name only. The win32 fence is sound only for a command
+ * `cmd.exe` reads — never for one `sh` reads, which is why this form and
+ * {@link shellWord} are two names.
+ *
+ * Reads `process.platform` at call time rather than at module load, so a
+ * caller (and this repo's suite) can exercise either arm on any host.
  */
 export function hostShellWord(value: string): string {
   if (UNFENCED.test(value)) return value;
-  return process.platform === "win32" ? `"${value}"` : shellWord(value);
+  if (process.platform !== "win32") return shellWord(value);
+  const live = UNSUSPENDED_BY_CMD_FENCE.exec(value);
+  if (live !== null) throw unfenceableForHostShell(value, live[0]);
+  return `"${value}"`;
 }

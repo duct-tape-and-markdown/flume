@@ -4,10 +4,11 @@
  * and the gate deadline a child started inside a gate invocation arms.
  * Held in one place so no site that spawns spells any of them for itself
  * (`.claude/rules/engineering.md`, "The fix lands at the mechanism").
- * Sibling to `fsProbe.ts`: nothing beyond `node:child_process` and the two
+ * Sibling to `fsProbe.ts`: nothing beyond `node:child_process`, the two
  * leaves this reaches for the deadline (`src/gateDeadline.ts`,
- * `src/processTree.ts`) here, so any module that spawns can reach it without
- * a cycle.
+ * `src/processTree.ts`), and the leaf that owns the `cmd.exe` byte facts
+ * this module shares with the host fence (`src/shellWord.ts`), so any module
+ * that spawns can reach it without a cycle.
  *
  * The shim fact itself — why a win32 spawn of an npm-installed binary
  * ENOENTs, and why the shell retry goes second rather than first — is
@@ -23,6 +24,7 @@ import {
 import { promisify } from "node:util";
 
 import { underGateDeadline } from "./gateDeadline.js";
+import { UNSUSPENDED_BY_CMD_FENCE } from "./shellWord.js";
 
 const execFileP = promisify(execFile);
 
@@ -43,13 +45,19 @@ export function isWin32ShimSpawnFailure(err: unknown): boolean {
 
 /**
  * The characters a `cmd /d /s /c` line does not hand the binary back
- * unchanged: whitespace, which splits one word into several; the quote every
- * Windows command line is split on; and the metacharacters `cmd.exe` acts
- * on before the binary sees anything — redirection, the pipe, grouping, the
- * caret escape, `%VAR%` expansion, and `!VAR!` on a host whose delayed
- * expansion is on.
+ * unchanged *that a fence would have suspended*: whitespace, which splits
+ * one word into several, and the metacharacters `cmd.exe` acts on before the
+ * binary sees anything — redirection, the pipe, grouping. The line below
+ * quotes none of its words, so these damage it; a word inside a fence does
+ * not meet them.
+ *
+ * The rest of the re-parse's alphabet is the half no fence suspends either,
+ * and it is read off the module that owns that fact rather than respelled
+ * here (`UNSUSPENDED_BY_CMD_FENCE`, `src/shellWord.ts`) — one set of bytes,
+ * two readers (`.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*).
  */
-const REWRITTEN_BY_CMD = /[\s"^&|<>()%!]/;
+const SUSPENDABLE_CMD_REWRITES = /[\s&|<>()]/;
 
 /**
  * The first word of `argv` the shell retry below would not hand the binary
@@ -73,7 +81,12 @@ const REWRITTEN_BY_CMD = /[\s"^&|<>()%!]/;
 export function wordShimRetryWouldRewrite(
   argv: readonly string[],
 ): string | undefined {
-  return argv.find((word) => word === "" || REWRITTEN_BY_CMD.test(word));
+  return argv.find(
+    (word) =>
+      word === "" ||
+      SUSPENDABLE_CMD_REWRITES.test(word) ||
+      UNSUSPENDED_BY_CMD_FENCE.test(word),
+  );
 }
 
 /**

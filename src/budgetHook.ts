@@ -212,6 +212,16 @@ export function parseBudgetArgs(argv: string[]): BudgetDeclaration {
  * the provider's settings and never to `runInlineExec`
  * (`hostShellWord`, `src/shellWord.ts`). `HOOK_MODULE_PATH` is a path this
  * package never chose, so a space in it is two arguments unfenced.
+ *
+ * On a host whose shell has no fence for one of those words — a `%` or a `!`
+ * in the interpreter's own path, which `cmd.exe` expands inside the quotes
+ * it reads — that fence refuses, and the refusal is carried out of here
+ * rather than caught: there is no line to compose that the provider would
+ * run as written, and a line it rewrites arms a budget nobody declared while
+ * reporting as the one that was (`.claude/rules/engineering.md`, *Loud or
+ * nothing*). It surfaces where `validateBudget` does, as the agent is built
+ * (`claudeCode`, `src/claudeCode.ts`), rather than per tool call through a
+ * hook whose stderr nothing reads.
  */
 export function budgetHookCommand(budget: BudgetDeclaration): string {
   validateBudget(budget);

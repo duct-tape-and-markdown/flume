@@ -1994,6 +1994,15 @@ Spawns `claude -p` with the rendered prompt on stdin. Options:
     without `contextWindow` they are refused where you declared them, rather
     than carried as an arm no turn can ever cross.
 
+  One more refusal lands on Windows, and on the path rather than on a field.
+  The hook's command line is fenced for the shell the agent binary runs it
+  through, and `cmd.exe` still expands `%VAR%` and `!VAR!` inside the double
+  quotes that fence is made of. So a declared budget whose node interpreter
+  or whose flume install sits under a path carrying `%`, `!`, `^` or a quote
+  is refused where you declared it, rather than registered as a command line
+  the shell would rewrite into a different command. Move either path, or
+  declare no budget on that host.
+
   ```ts
   claudeCode({
     outputFormat: "stream-json",
