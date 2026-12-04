@@ -21,10 +21,6 @@
         "description": "the forward of agents.<phase>.plugins to the phase's claudeCode options"
       },
       {
-        "path": ".flume/declaration.ts",
-        "description": "names typescript-lsp@claude-plugins-official, the adoption the breaking default needs here"
-      },
-      {
         "path": "docs/CHAIN-AUTHORING.md",
         "description": "the claudeCode option and the agents declaration row"
       },
@@ -41,31 +37,34 @@
         "description": "the forwarding arm"
       },
       {
-        "path": "tests/chain.test.ts",
-        "description": "the arm over this repo's own declaration"
+        "path": "tests/harnessDeclaration.test.ts",
+        "description": "the schema arm for the new agents row"
+      },
+      {
+        "path": "tests/helpers/external-vocabulary.json",
+        "description": "the plugin-id literal the vocabulary allowlist admits"
       }
     ],
     "retire": []
   },
-  "summary": "a tick loads every plugin the repository's settings enable, so a mod reaches its prompt and tool calls outside the declaration, and flume's own ticks need the allowlist to keep LSP",
+  "summary": "a tick loads every plugin the repository's settings enable, so a mod reaches its prompt and tool calls outside the declaration",
   "per": {
     "path": "spec/chain.md",
     "section": "Per-phase agent assignment"
   },
   "home": "the engine",
-  "acceptance": "the adapter takes a plugins allowlist, empty by default, that disables by name every plugin the repository's settings enable and the list does not, fails the invocation on a settings file that will not read or parse, and never enables one the settings leave off; the harness forwards agents.<phase>.plugins; this repo's declaration names typescript-lsp@claude-plugins-official for every phase",
+  "acceptance": "the adapter takes a plugins allowlist, empty by default, that disables by name every plugin the repository's settings enable and the list does not, fails the invocation on a settings file that will not read or parse, and never enables one the settings leave off; the harness forwards agents.<phase>.plugins. This repo's own adoption is not part of the ship",
   "tests": [
     "a declared plugins list disables every plugin the repository's settings enable that it does not name",
     "an agent declaring no plugins disables every plugin the repository's settings enable",
     "a plugins list never enables a plugin the repository's settings leave off",
     "a repository settings file that is present and will not parse fails the invocation",
     "under inheritUserSettings a plugins list governs the repository's enabled set alone",
-    "a declared agents plugins reaches the phase's claudeCode options",
-    "this repo's declaration names the typescript-lsp plugin for every phase"
+    "a declared agents plugins reaches the phase's claudeCode options"
   ],
   "pins": [],
   "laneTests": [],
-  "notes": "Verified on this tree: no `plugins` anywhere in src/ or harness/, .claude/settings.json enables typescript-lsp@claude-plugins-official, and the declaration's agents block names none — so the empty default alone silently takes LSP off every tick here, which is why the declaration rides this entry. The per-name disable is the probed fact (platform-facts, *A headless `claude -p` loads every plugin the project enables...*). contractTouching: the ship narrows what a spawned tick loads and runs.",
+  "notes": "Re-scoped: the adoption half is not build's. `agents` is a rail, so moving it is a human's to land, and the rails gate reads the candidate with the running supervisor's schema, which has no `plugins` field (reverted at 48d3526). The ship touches no `.flume/declaration.ts`. contractTouching: the run ends at the ship, the operator names typescript-lsp@claude-plugins-official under `agents.<phase>.plugins`, then relaunches — so no tick runs on the empty default without the language server.",
   "contractTouching": true,
   "interface": {
     "changes": "a chain declares plugins on claudeCode, and agents.<phase>.plugins in the harness declaration; that list is the whole set a tick loads",
