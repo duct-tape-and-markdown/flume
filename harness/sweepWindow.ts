@@ -50,7 +50,6 @@ import {
   changedSentences,
   commitsPast,
   deletedLines,
-  filesMatching,
   lineTip,
   resolvesInTree,
   touches,
@@ -63,7 +62,6 @@ import { readPlanState, readPlanStateBounded } from "./planState.js";
 import {
   SLICE_DATA_KEYS,
   queueResolved,
-  unmatchedGlobBlock,
   type PlanSliceWindow,
   type PlanSliceWindowsOptions,
   type SliceArgs,
@@ -185,30 +183,32 @@ function renderSweepWindow(
   const locus = options.declaration.specLocus;
   const frontier = [...domain, ...posturePages];
 
-  return cursorWindow("sweptThrough", frontier, ctx, (cursor, all) => {
+  return cursorWindow("sweptThrough", frontier, ctx, (cursor, all, tracked) => {
     const tip = lineTip(ctx.cwd, cursor);
     if (tip === undefined) {
-      return offLineCursorRefusal(
-        "sweptThrough",
-        cursor,
-        cursorStateFile("sweptThrough", ctx.flumeDir),
-      );
+      return {
+        refusal: offLineCursorRefusal(
+          "sweptThrough",
+          cursor,
+          cursorStateFile("sweptThrough", ctx.flumeDir),
+        ),
+      };
     }
 
     const read = retiredCursor(ctx, cursor);
-    if ("refusal" in read) return read.refusal;
+    if ("refusal" in read) return read;
     const searched = read.searched;
 
     const touching = all.filter((commit) => touches(commit, frontier));
     const delta = phraseDelta(ctx.cwd, cursor, touching, posturePages);
 
     const lines = frontierListing(
-      ctx.cwd,
       cursor,
       touching,
       domain,
       posturePages,
       delta,
+      tracked,
     );
 
     if (delta.length > 0) {
@@ -407,10 +407,11 @@ const unionOf = (
  * handed, or by walking the tree the window already has a working copy of, and
  * a tick that walks it differently sweeps a domain nobody declared
  * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
- * never rediscovered*). Drawn through {@link filesMatching}, which is the
- * listing the bootstrap window already opens its whole-corpus frontier with
- * (`bootstrap`, `cursorWindow.ts`): one reading of the declared domain, in
- * git's own alphabet, for both windows whose frontier is all of it.
+ * never rediscovered*). Enumerated off `tracked`, the render's own handed-in
+ * read of the declared frontier — the listing the bootstrap leg opens its
+ * whole-corpus frontier with ({@link cursorWindow}, `cursorWindow.ts`): one
+ * reading of the index per render, in git's own alphabet, for every block a
+ * window draws from the declaration.
  *
  * **The listing rides the delta and nothing else.** A range that changed no
  * phrase arms no whole-domain frontier, so it renders no such block at all —
@@ -422,30 +423,26 @@ const unionOf = (
  * bootstrap listing names its whole corpus for the same reason
  * (`bootstrap`, `cursorWindow.ts`).
  *
- * **And a glob the tree holds nothing for is named, whatever the range did.**
- * Every listing above is drawn from the declaration, so a domain or posture
- * glob matching no tracked path narrows all of them while reading exactly
- * like a frontier the range left alone — a posture page retired out from
- * under its glob leaves the frontier with no line saying so
- * (`unmatchedGlobBlock`, `sliceWindow.ts`). Reported on every render, because
- * the shortfall is a fact about the declaration rather than about the range.
+ * **And a glob the tree holds nothing for is named by the window, not here.**
+ * Every listing above narrows by the declaration, so a domain or posture glob
+ * matching no tracked path subtracts from all of them while reading exactly
+ * like a frontier the range left alone — a posture page retired out from under
+ * its glob leaves the frontier with no line saying so — as true of the derive
+ * range as of this one, so the report rides the read every leg of every cursor
+ * window shares rather than this listing's own append (`report`,
+ * `cursorWindow.ts`; `.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*).
  */
 function frontierListing(
-  cwd: string,
   cursor: string,
   touching: readonly RangeCommit[],
   domain: string[],
   posturePages: string[],
   delta: readonly ChangedPage[],
+  tracked: readonly string[],
 ): string[] {
   const paths = unionOf(touching, domain);
   const pages = unionOf(touching, posturePages);
-  // One read of the index for both things the tree says about the declaration
-  // — which globs it holds nothing for, and every module the domain names —
-  // narrowed back to the domain in process rather than listed a second time,
-  // for the reason `filesMatching` filters instead of handing git a pathspec
-  // (`gitRange.ts`).
-  const declared = filesMatching(cwd, [...domain, ...posturePages]);
   return [
     `=== ${paths.length} sweep-domain path(s) touched since ${cursor}, by ` +
       `${touching.length} commit(s) ===`,
@@ -456,10 +453,12 @@ function frontierListing(
       `frontier, and one the range only reflowed, or whose every edit was a ` +
       `verbatim move to another declared page, changed none ===`,
     ...(pages.length === 0 ? ["(none)"] : pages),
-    ...unmatchedGlobBlock(declared.unmatched),
     ...(delta.length === 0
       ? []
-      : armedDomain(declared.paths.filter((path) => matchesAny(path, domain)))),
+      : // Narrowed back to the domain in process rather than listed a second
+        // time, for the reason `filesMatching` filters instead of handing git
+        // a pathspec (`gitRange.ts`).
+        armedDomain(tracked.filter((path) => matchesAny(path, domain)))),
   ];
 }
 
@@ -468,10 +467,10 @@ function frontierListing(
  * tracked file the domain globs name, read off the tree the window is drawn
  * in.
  *
- * The modules are handed in rather than listed here: they and the unmatched
- * globs above them are two halves of one reading of the index
- * ({@link frontierListing}), so neither block can name a tree the other did
- * not see.
+ * The modules are handed in rather than listed here: they are the render's own
+ * read of the declared frontier, the one the window drew the globs it reports
+ * nothing tracked for from ({@link cursorWindow}), so no block of this window
+ * can name a tree another block did not see.
  */
 function armedDomain(modules: readonly string[]): string[] {
   return [

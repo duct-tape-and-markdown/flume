@@ -132,11 +132,13 @@ function renderSpecWindow(
       budgetOf(options),
     );
     if (prefix.advance === undefined) {
-      return offLineCursorRefusal(
-        "derivedThrough",
-        cursor,
-        cursorStateFile("derivedThrough", ctx.flumeDir),
-      );
+      return {
+        refusal: offLineCursorRefusal(
+          "derivedThrough",
+          cursor,
+          cursorStateFile("derivedThrough", ctx.flumeDir),
+        ),
+      };
     }
     lines.push(...prefix.rendered, "");
     lines.push(

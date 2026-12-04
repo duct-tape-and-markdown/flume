@@ -210,6 +210,23 @@ export const windowRefusal = (refusal: {
   `${refusal.standDown} this tick; ${refusal.repair}`;
 
 /**
+ * What a window's render hands back: its material, or the refusal it stood
+ * down with.
+ *
+ * **A refusal is said, never read back off its own lead.** A window appends
+ * its own blocks to material and nothing beside a stand-down — a refused
+ * window is that one sentence whole, with no listing standing next to it as
+ * material the tick may act on ({@link windowRefusal}) — and a render handing
+ * back a bare string either way would have the window sniffing the `REFUSE:`
+ * prefix it had just composed to tell the two apart
+ * (`.claude/rules/engine-boundary.md`, *Told, not inferred*). It is the shape
+ * a second cursor's read already answers in (`retiredCursor`,
+ * `sweepWindow.ts`), so a refusal that comes back from one is returned as it
+ * stands.
+ */
+export type RenderedWindow = string | { readonly refusal: string };
+
+/**
  * The block a window renders over the declared globs the tree holds no
  * tracked path for: the globs themselves, under a head naming what their
  * silence would otherwise look like (`filesMatching`, `gitRange.ts`).
@@ -228,11 +245,12 @@ export const windowRefusal = (refusal: {
  * sound, for a fact no tick acts on — the reason the sweep's armed-domain
  * block renders only when a delta armed it (`sweepWindow.ts`).
  *
- * Composed here because both windows drawn from a declared glob list report
- * the same fact, and two spellings of it is a block one reader keys on and
- * the other misses (`.claude/rules/engineering.md`, *The fix lands at the
- * mechanism*). It opens on its own blank line, so a caller appends it after
- * whichever listing it is the shortfall of.
+ * Composed here, beside the refusal, as the other block a window renders about
+ * its own declaration rather than about its range — appended by every leg of
+ * the window drawn past a cursor, from one place, so the legs cannot spell it
+ * differently (`report`, `cursorWindow.ts`; `.claude/rules/engineering.md`,
+ * *The fix lands at the mechanism*). It opens on its own blank line, so a
+ * caller appends it after the material it is the shortfall of.
  */
 export const unmatchedGlobBlock = (unmatched: readonly string[]): string[] =>
   unmatched.length === 0

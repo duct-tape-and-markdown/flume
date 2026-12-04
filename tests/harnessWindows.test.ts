@@ -2557,6 +2557,18 @@ const deferredCommits = (rendered: string | undefined): string[] =>
   blockUnder(rendered, "beyond this tick's budget re-appear next tick");
 
 /**
+ * The commit roster a derive window listed — every commit past its cursor with
+ * whatever mark the render put beside it, cut out of its own block.
+ *
+ * The listing's own total, so a case about what the window still carries
+ * beside a report is not answered by a sha some other block also spells
+ * (`.claude/rules/posture-sweep.md`, *A negative assertion over a whole
+ * rendered artifact*).
+ */
+const locusRoster = (rendered: string | undefined): string[] =>
+  blockUnder(rendered, "commit(s) in the spec locus since");
+
+/**
  * The corpus a bootstrap listing named, cut out of a rendered window —
  * `undefined` where the window read a cursor instead, which is the whole claim
  * for a case about a slice that did not bootstrap.
@@ -2608,6 +2620,17 @@ const armedModules = (rendered: string | undefined): string[] | undefined =>
  */
 const unmatchedGlobs = (rendered: string | undefined): string[] | undefined =>
   blockIfAny(rendered, "declared glob(s) matching no tracked path");
+
+/**
+ * Every head line a window wrote for that report, in order — what a case about
+ * reporting it *once* asserts against, since the cut above answers with the
+ * first block's lines whether the render carried one of them or three
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ */
+const unmatchedGlobHeads = (rendered: string | undefined): string[] =>
+  renderedLines(rendered).filter((line) =>
+    line.includes("declared glob(s) matching no tracked path"),
+  );
 
 /**
  * A phrase delta arms every module across the domain, and the window's own
@@ -2794,6 +2817,114 @@ it("the sweep window still renders its frontier listing when a declared posture 
   expect(posturePageHits(rendered)).toEqual(["(none)"]);
   expect(retiredDelta(rendered)).toEqual(["(none)"]);
   expect(rendered).toContain(`touched since ${base}, by 1 commit(s) ===`);
+});
+
+/** The spec locus a case below varies: one glob of it matches nothing. */
+const withRetiredLocusGlob = { specLocus: ["spec/**", "contract/**"] };
+
+/**
+ * The leg past a resolved cursor is drawn from the same declaration the
+ * bootstrap listing is, so a locus glob the tree holds no tracked path for
+ * narrows it just as silently — the range reads as the whole of the locus
+ * while the paths that glob names are in no window at all, and the liveness
+ * leg behind it is scanning for them too (`.claude/rules/engineering.md`,
+ * *Loud or nothing*). It is also the leg every tick of a settled repo takes,
+ * so a report the bootstrap leg alone wrote is one almost nothing reads.
+ */
+it("the derive window past a resolved cursor names a declared spec-locus glob that matches no tracked path", () => {
+  const base = commit({ "spec/loop.md": "# Loop\n" }, "spec: the loop");
+  writeState();
+  commit({ "spec/loop.md": body("loop", 2) }, "spec: the loop grows");
+
+  const rendered = windows(withRetiredLocusGlob)["plan-derive"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SPEC_WINDOW;
+
+  // Vacuity guards: it is the leg past a resolved cursor and not the bootstrap
+  // one, it is populated by a locus commit past that cursor, and the tree
+  // holds a tracked path under the declaration's other glob and none under
+  // this one — so the block below names a glob the declaration carries, not a
+  // window that read no tree.
+  expect(bootstrapCorpus(rendered, "derivedThrough")).toBeUndefined();
+  expect(rendered).toContain(`=== 1 commit(s) in the spec locus since ${base}`);
+  expect(gitLines("ls-files", "spec")).toEqual(["spec/loop.md"]);
+  expect(gitLines("ls-files", "contract")).toEqual([]);
+
+  expect(unmatchedGlobs(rendered)).toEqual(["contract/**"]);
+});
+
+/**
+ * And the shortfall is a report, never a refusal: the glob is a finding about
+ * the declaration, while the range the declaration's other globs drew is
+ * exactly as readable as it was — the sibling of the sweep's case above, on
+ * the window whose material is a commit range rather than a listing.
+ */
+it("the derive window still lists the commits past its cursor when a declared spec-locus glob matches no tracked path", () => {
+  const base = commit({ "spec/loop.md": "# Loop\n" }, "spec: the loop");
+  writeState();
+  const landed = commit(
+    { "spec/loop.md": body("loop", 2) },
+    "spec: the loop grows",
+  );
+  const alongside = commit({ "src/a.ts": "export const a = 1;\n" }, "build: a");
+
+  const rendered = windows(withRetiredLocusGlob)["plan-derive"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SPEC_WINDOW;
+
+  // Vacuity guard: the glob really matches nothing in this tree, which is the
+  // one fact these assertions are about carrying on over.
+  expect(gitLines("ls-files", "contract")).toEqual([]);
+
+  expect(renderedLines(rendered)[0]!.startsWith(REFUSAL_LEAD)).toBe(false);
+  // The range whole: both commits past the cursor, the locus one marked, and
+  // the diff the marked one carries — each read off its own total, so the
+  // report costs the render none of them.
+  expect(rendered).toContain(
+    `=== 1 commit(s) in the spec locus since ${base}, among 2 landed ` +
+      `alongside ===`,
+  );
+  expect(locusRoster(rendered)).toEqual([
+    `spec ${landed} spec: the loop grows`,
+    `     ${alongside} build: a`,
+  ]);
+  expect(advanceNamed(rendered)).toEqual([landed]);
+  expect(addedLines(rendered)).toEqual(["+loop line 0", "+loop line 1"]);
+});
+
+/**
+ * One report per render, whichever leg drew it: the window appends it over its
+ * own read of the declaration, and a listing inside the render that appended a
+ * second would have the tick route one finding twice
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ */
+it("the sweep window names an unmatched declared glob exactly once in a render drawn past its cursor", () => {
+  commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "# Posture\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit({ "src/a.ts": "export const a = 2;\n" }, "build: bump a");
+
+  const rendered = windows(withRetiredPostureGlob)["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: it is the leg past a resolved cursor, with a frontier
+  // drawn over it, and the glob the declaration carries really is reported —
+  // so the count below is of a block the render wrote and not of none.
+  expect(bootstrapCorpus(rendered, "sweptThrough")).toBeUndefined();
+  expect(frontierPaths(rendered)).toEqual(["src/a.ts"]);
+  expect(unmatchedGlobs(rendered)).toEqual(["rules/retired/**"]);
+
+  expect(unmatchedGlobHeads(rendered)).toHaveLength(1);
 });
 
 /**
@@ -3528,13 +3659,21 @@ it("the retired-claim delta excludes the diff's own file-header lines", () => {
  * case saying the advance sha is *absent* reads its own block instead of an
  * artifact that also quotes a frontier listing, a posture-page callout and a
  * diff (`.claude/rules/posture-sweep.md`, *Standing lenses*).
+ *
+ * Read off the stamp line's own banner rather than off the render's tail,
+ * like every other cut in this file: a window's last block is whatever its
+ * read of the declaration had to report (`report`, `harness/cursorWindow.ts`),
+ * so a tail cut answers with that block on any fixture declaring a glob the
+ * tree holds nothing for — and most of these declare `rules/**` over a tree
+ * with no posture page in it.
  */
 function closingBlock(rendered: string | undefined): string[] {
-  if (rendered === undefined) throw new Error("the sweep window is unrendered");
-  const lines = rendered.split("\n");
-  const last = lines.lastIndexOf("");
-  expect(last, "the window renders no closing block").not.toBe(-1);
-  return lines.slice(last + 1);
+  const lines = renderedLines(rendered);
+  const stamp = lines.findIndex((line) => line.includes(STAMP_MARKER));
+  expect(stamp, "the window renders no closing block").not.toBe(-1);
+  const rest = lines.slice(lines.lastIndexOf("", stamp) + 1);
+  const end = rest.indexOf("");
+  return end === -1 ? rest : rest.slice(0, end);
 }
 
 /**
@@ -3808,10 +3947,17 @@ it("a phrase delta larger than the window budget renders whole", () => {
   ]);
 });
 
+/**
+ * The banner the rotation's stamp line carries whatever tip it names — the
+ * marker {@link closingBlock} cuts that block by, spelled once so the cut and
+ * the line below cannot drift apart.
+ */
+const STAMP_MARKER = "the tick that closes the rotation stamps";
+
 /** The tip line a window drawn to `tip` names for the rotation's own stamp. */
 const stampLine = (tip: string): string =>
-  `=== this window was drawn from tip ${tip}; the tick that closes the ` +
-  `rotation stamps \`sweptThrough\` at exactly that sha ===`;
+  `=== this window was drawn from tip ${tip}; ${STAMP_MARKER} ` +
+  `\`sweptThrough\` at exactly that sha ===`;
 
 it("a sweep window whose cursor the tip descends from names the range tip as its stamp", async () => {
   const base = commit({ "src/a.ts": "export const a = 1;\n" }, "build: a");

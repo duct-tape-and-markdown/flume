@@ -20,6 +20,14 @@
  * to a throw or to an empty delta — an empty delta would advance a cursor over
  * commits nobody read (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
+ * **The declared globs are read once, and what they drew nothing for is
+ * named.** Every leg below narrows by the same list, so one read of the index
+ * serves the bootstrap listing, whatever frontier a render enumerates off the
+ * paths it matched, and the report naming the globs this tree holds no tracked
+ * path for — rendered under whichever leg ran rather than beside one of them,
+ * so a window past a resolved cursor cannot come back short in silence
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
  * What a slice does with the commits, and which glob list is its own, belong
  * to the slice windows that drive this.
  */
@@ -37,6 +45,7 @@ import { cursorSlice, readCursor, type CursorField } from "./planState.js";
 import {
   unmatchedGlobBlock,
   windowRefusal,
+  type RenderedWindow,
   type WindowContext,
 } from "./sliceWindow.js";
 
@@ -50,15 +59,22 @@ import {
  * cursor absent, a cursor naming no commit, a tree git will not read.
  *
  * `globs` is what the window looks at, and it is declared rather than assumed:
- * the bootstrap listing is drawn from it, and `render` narrows the same list
- * by the engine's own `matchesAny`. One dialect, so git is never handed a
- * second reading of the declaration.
+ * one read of the index answers for the whole render — the bootstrap listing
+ * is that read, `render` is handed the paths it matched for whatever frontier
+ * it enumerates off them, and the globs it matched nothing for are the
+ * {@link report} under either leg. One dialect, so git is never handed a
+ * second reading of the declaration, and no block can name a tree another
+ * block did not see.
  */
 export function cursorWindow(
   field: CursorField,
   globs: string[],
   ctx: WindowContext,
-  render: (cursor: string, commits: RangeCommit[]) => string,
+  render: (
+    cursor: string,
+    commits: RangeCommit[],
+    tracked: string[],
+  ) => RenderedWindow,
 ): string {
   return bounded(field, ctx, () => {
     const cursor = readCursor(ctx.flumeDir, field);
@@ -70,9 +86,42 @@ export function cursorWindow(
         cursorStateFile(field, ctx.flumeDir),
       );
     }
-    return render(cursor, commitsPast(ctx.cwd, cursor));
+    const declared = filesMatching(ctx.cwd, globs);
+    const commits = commitsPast(ctx.cwd, cursor);
+    const rendered = render(cursor, commits, declared.paths);
+    return typeof rendered === "string"
+      ? report(rendered, declared.unmatched)
+      : rendered.refusal;
   });
 }
+
+/**
+ * A leg's material with the declared globs that drew none of it named beneath
+ * it: the window's own report of what its declaration still carries and this
+ * tree holds no tracked path for ({@link unmatchedGlobBlock},
+ * `sliceWindow.ts`).
+ *
+ * **Appended here rather than inside a leg, because every leg narrows the same
+ * way.** A listing drawn from the declaration and a range filtered by it both
+ * come back short by exactly the globs nothing matched, so a window that
+ * reported the shortfall on its bootstrap leg alone left the leg a settled
+ * repo takes every tick silent — a retired page or a renamed module in no
+ * frontier at all, under a render that reads as complete
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). One append, so the
+ * block stands exactly once per render whichever leg drew it
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ *
+ * **Reported, never refused**, for the reason the block itself states: the
+ * glob is a finding about the declaration, and the material the declaration's
+ * other globs drew is exactly as readable as it was. Which is why it rides
+ * material alone: a window that stood down renders that one sentence and
+ * nothing beside it, so a render that says it refused
+ * ({@link RenderedWindow}) and a cursor that refuses ahead of this read
+ * ({@link unresolvedCursorRefusal}) both skip the report — a shortfall is a
+ * finding to route, and a stand-down is a tick with nothing it may route.
+ */
+const report = (body: string, unmatched: readonly string[]): string =>
+  [body, ...unmatchedGlobBlock(unmatched)].join("\n");
 
 /**
  * The window a slice with no state file yet opens over: everything the globs
@@ -93,8 +142,8 @@ export function cursorWindow(
  * **And the corpus is read against the declaration, not just off it.** The
  * whole of the declared paths is this window's claim, so a glob the tree
  * holds nothing for is a page or module the listing silently omits while
- * still reading as complete; the same read that draws the corpus names those
- * globs below it (`unmatchedGlobBlock`, `sliceWindow.ts`).
+ * still reading as complete — named by the same read that drew the corpus, in
+ * the report this window closes on ({@link report}).
  */
 function bootstrap(
   field: CursorField,
@@ -103,15 +152,17 @@ function bootstrap(
 ): string {
   const tip = tipOf(ctx.cwd);
   const declared = filesMatching(ctx.cwd, globs);
-  return [
-    `(bootstrap: no \`${field}\` yet — the whole of the declared paths is ` +
-      `the window; read every file below)`,
-    ...declared.paths,
-    ...unmatchedGlobBlock(declared.unmatched),
-    "",
-    `=== this window was drawn from tip ${tip}; the tick that closes it ` +
-      `stamps \`${field}\` at exactly that sha ===`,
-  ].join("\n");
+  return report(
+    [
+      `(bootstrap: no \`${field}\` yet — the whole of the declared paths is ` +
+        `the window; read every file below)`,
+      ...declared.paths,
+      "",
+      `=== this window was drawn from tip ${tip}; the tick that closes it ` +
+        `stamps \`${field}\` at exactly that sha ===`,
+    ].join("\n"),
+    declared.unmatched,
+  );
 }
 
 /**
