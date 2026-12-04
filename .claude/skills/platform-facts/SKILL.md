@@ -47,6 +47,8 @@ description: "Invoke this skill first when you are about to write code that spaw
 
 - When spawning a headless `claude -p`: read [claude-p-mcp-servers](claude-p-mcp-servers.md).
 
+- When choosing which plugins a headless `claude -p` loads: read [claude-p-plugin-override](claude-p-plugin-override.md).
+
 - When parsing git porcelain or name-only output: read [git-porcelain-quoting](git-porcelain-quoting.md).
 
 - When passing a path to git as a pathspec: read [git-pathspecs](git-pathspecs.md).

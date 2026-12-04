@@ -362,6 +362,22 @@ the declared opt-out.`,
   source: { unverified: `no document or probe recorded; observed as a wedged MCP child holding a finished agent's process open, no version named.` },
 });
 
+const fact_claudePPluginOverride = factOf({
+  key: "claude-p-plugin-override",
+  claim: `A headless \`claude -p\` loads every plugin the project enables, and \`--settings\` disables one only by name`,
+  detail: `Under \`--setting-sources project\`, the binary loads each plugin
+\`.claude/settings.json\` sets true in \`enabledPlugins\`. A plugin can be a mod,
+which rewrites the prompt or allows and denies tool calls, so a plugin enabled
+for interactive sessions also runs in every tick.
+
+A \`--settings\` value with \`enabledPlugins: { "<name>@<marketplace>": false }\`
+keeps that plugin from loading. The map merges key by key: an empty
+\`enabledPlugins\` and a \`"*": false\` key each disable nothing. To load fewer
+plugins than the project enables, name each one to disable. The init event's
+\`plugins\` array lists what loaded, and that list is how to check.`,
+  source: `Probed on Claude Code 2.1.336 (2026-12-04): a scratch project enabling \`typescript-lsp@claude-plugins-official\`, run with \`-p --output-format stream-json --verbose --setting-sources project --strict-mcp-config\`. The init event listed the plugin at baseline, with \`{}\`, and with \`{"*":false}\`, and omitted it with the plugin's key set false.`,
+});
+
 const fact_gitPorcelainQuoting = factOf({
   key: "git-porcelain-quoting",
   claim: `Git quotes porcelain output per subcommand and per config; \`-z\` is the one spelling right everywhere`,
@@ -697,6 +713,7 @@ const facts = [
   fact_packageManagerShimState,
   fact_pnpmBinShimResolution,
   fact_claudePMcpServers,
+  fact_claudePPluginOverride,
   fact_gitPorcelainQuoting,
   fact_gitPathspecs,
   fact_nvmGlobalPackages,
@@ -740,6 +757,7 @@ const when: Record<(typeof facts)[number]["value"]["key"], string> = {
   "package-manager-shim-state": "running a gate through a package-manager script",
   "pnpm-bin-shim-resolution": "resolving a tool through a pnpm `.bin` shim",
   "claude-p-mcp-servers": "spawning a headless `claude -p`",
+  "claude-p-plugin-override": "choosing which plugins a headless `claude -p` loads",
   "git-porcelain-quoting": "parsing git porcelain or name-only output",
   "git-pathspecs": "passing a path to git as a pathspec",
   "nvm-global-packages": "relying on a globally installed tool under nvm",
