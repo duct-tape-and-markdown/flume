@@ -1,3 +1,4 @@
+import { text } from "@dtmd/temper";
 import { doc, factOf, orient, direct, playbook, sectionOf, summaryOf } from "@dtmd/temper/patterns";
 
 /**
@@ -765,6 +766,13 @@ export const playbook_platform_facts = playbook({
     "Invoke this skill first when you are about to write code that spawns a process, composes or compares a path, provisions a worktree, or parses a tool's output, and when an entry or review cites one of its facts. It holds the toolchain and host-OS facts (git, node, pnpm, npm, tsx, vitest, Windows) this repository has paid to learn, one per topic. Not for the shape code must take: that is the engineering rule.",
   satisfies: { rule: ["platform-knowledge"], skill: ["platform-knowledge"] },
   trigger: { paths: ["src/**", "harness/**", "tests/**", "bin/**", "scripts/**", "examples/**", ".flume/chain.ts"] },
+  // The rule's closing line routes to the skill and asks for one `Skill check:` line before
+  // an edit in the area, so a session that skips the skill leaves its reason in the
+  // transcript. It asks for the reason, never for the invocation.
+  render: {
+    pointer: ({ skill }) =>
+      text`For a topic in this area, use the \`${skill}\` skill: it routes to one file per topic. Before you change a file in this area, by a file tool or the shell, write one line in your reply that starts with \`Skill check:\` and says whether you will invoke \`${skill}\` for this step, and why.`,
+  },
   facts: doc(
     sectionOf(
       "Platform facts",

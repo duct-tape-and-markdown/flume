@@ -39,8 +39,8 @@ emit_hash = "8372b3224280c9b4a51b464acf52491381ecf93064ec4084a94a95828111cfc0"
 [[rule]]
 name = "platform-facts"
 source_path = ".claude/rules/platform-facts.md"
-source_hash = "6c7e04f9ecbeb494a74ef0805b60e645dea565e35fe5b9e44ff9b9bb20ce007f"
-emit_hash = "6c7e04f9ecbeb494a74ef0805b60e645dea565e35fe5b9e44ff9b9bb20ce007f"
+source_hash = "b1b260fd1229e076ac383f84c9446e5f2f2332bcd3f47422b505af43a6e113ff"
+emit_hash = "b1b260fd1229e076ac383f84c9446e5f2f2332bcd3f47422b505af43a6e113ff"
 
 [[rule]]
 name = "posture-sweep"
@@ -832,6 +832,10 @@ requirement = "artifact-homes"
 [[declaration.satisfies]]
 member = "skill:platform-facts"
 requirement = "platform-knowledge"
+
+[[declaration.mention]]
+member = "rule:platform-facts/directive/pointer/says"
+target = "skill:platform-facts"
 
 [[declaration.mention]]
 member = "rule:platform-facts/directive/pointer/says"
@@ -2916,10 +2920,10 @@ rendered_chars = 6
 host = "rule:platform-facts"
 kind = "directive"
 key = "pointer"
-leaves = { says = "For a topic in this area, use the `platform-facts` skill: it routes to one file per topic.", serves = ["root/requirement/platform-knowledge"] }
+leaves = { says = "For a topic in this area, use the `platform-facts` skill: it routes to one file per topic. Before you change a file in this area, by a file tool or the shell, write one line in your reply that starts with `Skill check:` and says whether you will invoke `platform-facts` for this step, and why.", serves = ["root/requirement/platform-knowledge"] }
 placed_edges = []
 rendered_lines = 1
-rendered_chars = 90
+rendered_chars = 293
 
 [[declaration.nested_member]]
 host = "rule:platform-facts"
@@ -5359,7 +5363,7 @@ import_hash = "905e4aad10956c694015ce5eaf8f03cd93c9b6016f833e95667bb528323705f2"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/platform-facts.ts"
-import_hash = "6a01cce1671c9913a905c8edcb338882aa351287fc281a76c7ff34bdc73687f6"
+import_hash = "b797b4e2546baa8394c0366a6c88eec969578e41ad0aaf7c7c60bb375ac154bb"
 
 [[declaration.module]]
 member = "root"

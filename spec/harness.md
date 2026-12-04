@@ -155,6 +155,12 @@ engine cannot stop an agent from overriding git's config on its command line,
 and no commit records afterward whether its hooks ran. Prose is the only rung
 that holds it, so it is stated as the class, never as a list of spellings.
 
+Build's prompt bars a tick from changing the spec locus in the word *edit*,
+never a broader one. The locus also holds what a tick is meant to read — the
+section its `per` cites, a playbook's skill topics — and a bar on *touching*
+the locus reads as a bar on opening them, which leaves a skill the prompt
+names only as forbidden ground.
+
 
 ### The entry extension
 

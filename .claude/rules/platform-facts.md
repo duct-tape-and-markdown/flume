@@ -56,4 +56,4 @@ Each line below is one fact. Its full section is a topic of the
 - **git records a worktree's realpath, whatever spelling `add` reached it through**
 - **A range diff compares two trees, so a path born and died inside the span is named by neither**
 
-For a topic in this area, use the `platform-facts` skill: it routes to one file per topic.
+For a topic in this area, use the `platform-facts` skill: it routes to one file per topic. Before you change a file in this area, by a file tool or the shell, write one line in your reply that starts with `Skill check:` and says whether you will invoke `platform-facts` for this step, and why.
