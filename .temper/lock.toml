@@ -1,4 +1,4 @@
-engine = "0.0.34"
+engine = "0.0.35"
 
 [[memory]]
 name = "CLAUDE"
@@ -105,8 +105,8 @@ emit_hash = "6fbf50e05365df8109c0d48c0054263cd6b7e64c285af872850cae8c5517fa17"
 [[settings]]
 name = "settings"
 source_path = ".claude/settings.json"
-source_hash = "e2a97dd733f95dd4e3d5a462a4673e4e1169300cd14bb0a1471be6328e799390"
-emit_hash = "e2a97dd733f95dd4e3d5a462a4673e4e1169300cd14bb0a1471be6328e799390"
+source_hash = "e6644b1101ae5f93c0c5e9528372a228c6cbc9935a54a9139d0b1d8f8f4c010f"
+emit_hash = "e6644b1101ae5f93c0c5e9528372a228c6cbc9935a54a9139d0b1d8f8f4c010f"
 
 [[skill]]
 name = "platform-facts"
