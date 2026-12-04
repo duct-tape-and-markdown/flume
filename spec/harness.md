@@ -452,6 +452,20 @@ routed is still derive's to walk, and the tick that finds its sections already
 queued judges them done in the commit body and moves the cursor — one cheap
 tick, paid so that no cursor has two hands on it.
 
+**A cursor moves only to the sha its window names, or stays where it stood.**
+A slice's window walks the commits on the cursor's own line to the tip, folds
+the commits a merge brought in from a side branch onto that merge, and names
+the one sha the cursor may advance to. A tick writes that sha when it has
+processed the whole rendered window. Otherwise it carries the cursor forward
+unchanged, and the next tick, finding the entries already queued, judges those
+sections done. A commit the window lists is never a cursor value by itself:
+over a merge, the last commit a tick read is a side-branch commit that does
+not descend from the cursor, and the slice-state gate refuses it as no step
+forward. The window is the harness package's, and the prompts state this one
+rule in one place. A choice among intermediate stops is not offered, because
+the window's budget already sizes it to one tick, and a narrower stop would
+reopen the choice that went wrong.
+
 **A spec commit has one deriver.** The inbox drain files no entry whose work
 is deriving a spec section changed past the derive cursor, because derive files
 that entry itself, and in a wave the two run side by side without seeing each
