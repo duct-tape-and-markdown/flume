@@ -450,7 +450,24 @@ slice writes a cursor it does not own. The inbox drain therefore never
 advances the derive cursor: a spec commit whose derivation a drained record
 routed is still derive's to walk, and the tick that finds its sections already
 queued judges them done in the commit body and moves the cursor — one cheap
-tick, paid so that no cursor has two hands on it. Absence is read three ways,
+tick, paid so that no cursor has two hands on it.
+
+**A spec commit has one deriver.** The inbox drain files no entry whose work
+is deriving a spec section changed past the derive cursor, because derive files
+that entry itself, and in a wave the two run side by side without seeing each
+other's output. Two producers deriving one ruling at once file under the same
+tag, and the second merge conflicts and loses its whole tick, which the
+folding rule (*The phases*) cannot prevent: it folds only what the drain can
+already see on the tip. The drain tells that work apart from the derive
+cursor in its own state file and git's history of the section, never from the
+record's wording. It drains the record into its commit body, naming the
+section as derive's. A point the record adds that the section does not rule is
+a spec gap, and becomes a question rather than an entry. The mechanism is the
+harness package's, in the inbox slice's prompt and render. Neither a lock
+between slices nor a cursor handed across them: the first would make one
+worker wait on another's turn, and the second would put two hands on a cursor.
+
+Absence is read three ways,
 on purpose: a
 missing plan state renders as no state yet and a missing questions file as
 none open, because both are the package's to bootstrap; a missing queue refuses
