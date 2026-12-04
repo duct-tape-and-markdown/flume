@@ -215,7 +215,11 @@ tells "nothing to report" from "an older flume that never reported it":
 
 - `awake`, `held` — arrays of phase names, empty when none.
 - `supervisor` — `{ pid, live }` from `loop.pid`, `null` with no pidfile.
-- `lastRunEnd` — `run-end.json`'s recorded fields, `null` when absent.
+- `lastRunEnd` — `run-end.json`'s recorded fields; `null` when absent;
+  the string `"unreadable"` when the record is present and will not parse;
+  `"died-unrecorded"` beside a stale `loop.pid`, where the row says the
+  current run died without recording an end. An earlier run's record is never
+  reported there, because it would contradict the row.
 - `stop` — `{ path }` when the flag is present, `null` when absent. It names no
   writer: the flag is empty and `touch` is equally the interface (*Subcommand surface*,
   `stop`), so who wrote it is not a fact the engine holds.
@@ -227,7 +231,8 @@ tells "nothing to report" from "an older flume that never reported it":
   reports the failed load.
 - `blocked` — one `{ tag, capability }` per entry the row names as blocked on a
   capability, empty when none or when the chain did not load.
-- `friction` — the count the row prints, `null` when the row is silent.
+- `friction` — the count the row prints; the string `"unreadable"` where the
+  row reports the directory unreadable; `null` when the row is silent.
 - `spend` — the live run's usage by phase and the count of agents with no usage
   row yet, `null` without a live supervisor.
 - `goals` — one object per goal line, in the row's order, carrying each goal's
@@ -235,6 +240,10 @@ tells "nothing to report" from "an older flume that never reported it":
   goal stands.
 - `flow` — the three flow measures, each `null` where the row says not yet
   measurable.
+
+A string where a value is otherwise a number or an object is a sentinel naming
+a reading the row reports in words. Each sentinel is part of the key's
+contract, as `"unparsable"` is for `pending`.
 
 Times are ISO-8601 strings and durations are milliseconds. `--json` changes the
 encoding and nothing else: the exit code, the `EX_IOERR` refusal and its stderr
@@ -251,10 +260,14 @@ engine's, so a consumer reading them is reading the surface that owns them
 The operator who runs a loop (a human, or the agent session that launched it)
 follows three rules: commit in the primary checkout through `exclusive`, judge
 liveness by `status`, and remove `.flume/stop` only as the acknowledgement of a
-stop you know the reason for. Each rule is stated once, beside the verb it
-names, on the CLI page. A copy outside this repository points at that page and
-never restates it. The page changes in the same commit as the verbs it names,
-and a copy outside does not.
+stop you know the reason for. Each rule is ruled where the mechanism it leans
+on is specified. The commit rule sits with the ship lock (`spec/loop.md`, *The
+ship lock and the worktree lock — sibling ticks take turns at git*), the stop
+rule with the flag (`spec/loop.md`, *Graceful stop — the stop flag*), and
+liveness with `status` (*`flume status` owes exactly this*). Each is also
+stated for the operator beside its verb on the CLI docs page. A copy outside
+this repository points at those and never restates them. They change in the
+same commit as the verbs they name, and a copy outside does not.
 
 The engine holds two of the three. A commit an operator lands on the tip is
 legal history the next merge absorbs, and a second engine is refused by the tip
