@@ -58,7 +58,6 @@ import {
   resolvesInTree,
   touches,
   type ChangedPage,
-  type DeletedPage,
   type RangeCommit,
 } from "./gitRange.js";
 import { planStatePath } from "./layout.js";
@@ -518,7 +517,7 @@ function retiredLines(
   cwd: string,
   searched: string,
   locus: string[],
-): DeletedPage[] {
+): ChangedPage[] {
   return deletedLines(
     cwd,
     searched,
@@ -562,7 +561,7 @@ function retiredLines(
  * been searched by the tick that read this, and closes in one.
  */
 function pageBlock(
-  pages: readonly (DeletedPage | ChangedPage)[],
+  pages: readonly ChangedPage[],
   lead: (path: string) => string,
 ): string[] {
   if (pages.length === 0) return ["(none)"];

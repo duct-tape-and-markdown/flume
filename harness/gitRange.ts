@@ -567,20 +567,17 @@ const DELETED_MARK = "<";
  */
 const ADDED_MARK = ">";
 
-/** The lines one path lost across a range, under the path that lost them. */
-export interface DeletedPage {
-  readonly path: string;
-  readonly lines: readonly string[];
-}
-
 /**
- * What one path gained and lost across a range, under that path, each back
- * under the `+` or `-` a diff conventionally spells it with.
+ * What one path changed across a range, under that path, each line back under
+ * the `+` or `-` a diff conventionally spells it with. A reader that reports
+ * one side alone reports this shape carrying that side's lines
+ * ({@link deletedLines}) — the half is a filter over the lines, never a
+ * second shape for the same two fields.
  *
  * One line per unit changed, whichever unit the reader compared: a line of
  * the diff ({@link changedLines}) or a whitespace-folded sentence
  * ({@link changedSentences}), which is one line by construction. So a
- * consumer renders a page's block the same way for either
+ * consumer renders a page's block the same way for any of them
  * (`pageBlock`, `harness/sweepWindow.ts`).
  */
 export interface ChangedPage {
@@ -881,7 +878,7 @@ export function deletedLines(
   cwd: string,
   cursor: string,
   paths: readonly string[],
-): DeletedPage[] {
+): ChangedPage[] {
   return changedLines(cwd, cursor, paths).flatMap((page) => {
     const lines = page.lines.filter((line) => line.startsWith(DELETED_SIDE));
     return lines.length > 0 ? [{ path: page.path, lines }] : [];
