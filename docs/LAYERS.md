@@ -55,8 +55,8 @@ declares; it does not re-author (`spec/harness.md`).
 place for a value the harness does not choose — and, beside the declaration,
 the entry fields the chain factory takes:
 
-- `specLocus` and `fence` — where a `per` cite may point, and what build and
-  each plan slice may write;
+- `specLocus` and `fence` — where a `per` cite may point beside the sweep's
+  posture pages, and what build and each plan slice may write;
 - `slices` — which plan slices run, and the sweep's domain and posture pages;
 - `runner` — a factory over the judge's interface; vitest and script runners
   ship, anything else is declared;

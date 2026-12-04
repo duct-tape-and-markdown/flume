@@ -8,7 +8,7 @@ Not injected into any tick: each slice's prompt names this file's path, and you 
 
 **The caps the schema block states are enforced by the queue's schema — an overrun reverts the whole tick.** A cap overrun almost always means the entry restates the spec instead of pointing at it. Point harder; never shrink the spec. Decompose only when one entry bundles several independently shippable units.
 
-`per.path` names a file inside the declared spec locus, and `per.section` is that file's exact heading text without the leading `#`. The `per` gate refuses a commit whose cite does not resolve there. An entry that cannot carry a clean cite is an open question, not an entry.
+`per.path` names a file inside the declared spec locus or the sweep's declared posture pages — a finding against a posture page cites the section of it the work answers to — and `per.section` is that file's exact heading text without the leading `#`. The `per` gate refuses a commit whose cite does not resolve against that set. An entry that cannot carry a clean cite is an open question, not an entry.
 
 ## `files` is a prediction the scheduler consumes, not a permission
 

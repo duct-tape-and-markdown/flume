@@ -333,8 +333,10 @@ const decode = (raw: string): Decoded => {
 
 /**
  * Every entry's `per` cite resolves at the gated commit: the path is inside
- * the declared spec locus and present in the commit, and the section is in
- * the file — by heading text, or by the consumer's declared resolver.
+ * the declared spec locus or the sweep's declared posture pages — the set
+ * `citeLocus` hands both this gate and the build prompt — and present in the
+ * commit, and the section is in the file — by heading text, or by the
+ * consumer's declared resolver.
  *
  * One resolution, two readers (`citeResolver.ts`): what a plan tick is held
  * to here is exactly what the build prompt will render, so a cite this gate

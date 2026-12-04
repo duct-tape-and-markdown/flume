@@ -20,10 +20,12 @@
  * a key that would displace one, naming it. That is the whole of the
  * "may add, may not remove" rule as mechanism rather than as prose.
  *
- * This module is shape alone. Whether a `per` path lands inside the declared
- * `specLocus`, whether the cited section is a heading in the gated commit,
- * and whether a `tests[]` line runs red on the base belong to the cite
- * resolver, the `per` gate and the judge that read this.
+ * This module is shape alone. Whether a `per` path is one the cite locus
+ * admits — the declared `specLocus` or the sweep's declared posture pages
+ * (`admittedPaths`, `harness/citeResolver.ts`) — whether the cited section is
+ * a heading in the gated commit, and whether a `tests[]` line runs red on the
+ * base belong to the cite resolver, the `per` gate and the judge that read
+ * this.
  */
 
 import { z } from "zod";
@@ -47,8 +49,9 @@ export const ENTRY_CAPS = Object.freeze({
 
 /**
  * The cite that justifies the work: which file, which section of it. Shape
- * only — whether the path lands inside the consumer's declared `specLocus`
- * and whether the section is in the cited file belong to the cite resolver
+ * only — whether the path is one the consumer's cite locus admits, its
+ * declared `specLocus` or the sweep's declared posture pages, and whether the
+ * section is in the cited file belong to the cite resolver
  * (`citeResolver.ts`), which reads a cite as exactly this rather than as a
  * second `{ path, section }` beside it (`.claude/rules/engineering.md`,
  * *Derived state is computed, never restated beside its source*). An entry
@@ -345,7 +348,7 @@ function packageFields(context: ExtensionContext) {
     },
     per: {
       schema: PerSchema,
-      hint: `{ "path": "the file that justifies this work, inside the declared spec locus", "section": "exact heading text, no leading '#'" }`,
+      hint: `{ "path": "the file that justifies this work, inside the declared spec locus or the sweep's declared posture pages", "section": "exact heading text, no leading '#'" }`,
     },
     /**
      * The layer whose mechanism carries the work (`spec/harness.md`, *The
