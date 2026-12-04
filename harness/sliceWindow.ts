@@ -208,3 +208,40 @@ export const windowRefusal = (refusal: {
 }): string =>
   `REFUSE: ${refusal.cause}, so this window cannot be computed. ` +
   `${refusal.standDown} this tick; ${refusal.repair}`;
+
+/**
+ * The block a window renders over the declared globs the tree holds no
+ * tracked path for: the globs themselves, under a head naming what their
+ * silence would otherwise look like (`filesMatching`, `gitRange.ts`).
+ *
+ * **The shortfall is the window's to report, not the tick's to notice.** A
+ * listing is drawn from a declaration, and a glob that matches nothing
+ * subtracts from the listing without subtracting anything a reader can see —
+ * a retired posture page or a module the declaration still names reads as a
+ * frontier nobody touched (`.claude/rules/engineering.md`, *Loud or
+ * nothing*). The bound is a report rather than a refusal: the window still
+ * renders, and the glob is a finding about the declaration for whoever routes
+ * one.
+ *
+ * **Silence is the all-resolved answer, spelled by the block's absence.** An
+ * empty one would stand on every tick of every tree whose declaration is
+ * sound, for a fact no tick acts on — the reason the sweep's armed-domain
+ * block renders only when a delta armed it (`sweepWindow.ts`).
+ *
+ * Composed here because both windows drawn from a declared glob list report
+ * the same fact, and two spellings of it is a block one reader keys on and
+ * the other misses (`.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*). It opens on its own blank line, so a caller appends it after
+ * whichever listing it is the shortfall of.
+ */
+export const unmatchedGlobBlock = (unmatched: readonly string[]): string[] =>
+  unmatched.length === 0
+    ? []
+    : [
+        "",
+        `=== ${unmatched.length} declared glob(s) matching no tracked path ` +
+          `in this tree — each drew nothing into the listing above, so what ` +
+          `the declaration still names here is in no frontier at all; the ` +
+          `glob is the finding, never a tree with nothing in it ===`,
+        ...unmatched,
+      ];

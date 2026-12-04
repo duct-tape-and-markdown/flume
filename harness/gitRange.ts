@@ -167,15 +167,46 @@ export const tipPathsUnder = (cwd: string, dir: string): string[] =>
   );
 
 /**
- * Every tracked path the globs name, in git's own listing order.
+ * Every tracked path the globs name, in git's own listing order — and every
+ * glob that named none of them.
+ *
+ * **The union alone cannot say which glob drew it.** A declared glob the tree
+ * holds no tracked path for lists nothing, and nothing is exactly what a glob
+ * whose paths no range touched also lists: the page or module the declaration
+ * still carries drops out of every listing drawn from it with no line naming
+ * the glob (`.claude/rules/engineering.md`, *Loud or nothing*). So the
+ * attribution the filter throws away is handed back beside the union, and a
+ * window drawn from this reports it rather than rendering a shortfall that
+ * reads like an untouched tree.
+ *
+ * Both halves come off one listing, so they cannot disagree about what the
+ * tree holds, and each glob is judged by the same `matchesAny` the union is
+ * filtered with — one dialect for the declaration, here as everywhere in this
+ * module.
+ *
+ * **Reported, never refused.** A glob matching nothing is a fact about the
+ * tree at this tip, not a malformed declaration: a consumer may legitimately
+ * declare one over paths that are coming, and the spellings this dialect
+ * cannot honour are already refused when the chain loads. The caller says so
+ * in its window and carries on.
  *
  * `-z`, decoded by the engine's own {@link nameOnlyPaths}, for the reason
  * {@link commitsPast} reads its listing that way.
  */
-export const filesMatching = (cwd: string, globs: string[]): string[] =>
-  nameOnlyPaths(git(cwd, ["ls-files", "-z"])).filter((path) =>
-    matchesAny(path, globs),
-  );
+export function filesMatching(
+  cwd: string,
+  globs: string[],
+): { paths: string[]; unmatched: string[] } {
+  const tracked = nameOnlyPaths(git(cwd, ["ls-files", "-z"]));
+  return {
+    paths: tracked.filter((path) => matchesAny(path, globs)),
+    // Deduplicated, because one glob declared twice — a domain and a posture
+    // list that overlap — is one fact about the tree, named once.
+    unmatched: [...new Set(globs)].filter(
+      (glob) => !tracked.some((path) => matchesAny(path, [glob])),
+    ),
+  };
+}
 
 /**
  * Every commit past `cursor`, oldest first, each with the paths it touched.

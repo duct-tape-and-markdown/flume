@@ -34,7 +34,11 @@ import {
 } from "./gitRange.js";
 import { planStatePath } from "./layout.js";
 import { cursorSlice, readCursor, type CursorField } from "./planState.js";
-import { windowRefusal, type WindowContext } from "./sliceWindow.js";
+import {
+  unmatchedGlobBlock,
+  windowRefusal,
+  type WindowContext,
+} from "./sliceWindow.js";
 
 /**
  * The window a slice drawn past this cursor opens: the commits past it handed
@@ -85,6 +89,12 @@ export function cursorWindow(
  * before the listing rather than after, so anything that lands while this
  * reads is at worst listed and not yet stamped — re-opened next tick, never
  * skipped.
+ *
+ * **And the corpus is read against the declaration, not just off it.** The
+ * whole of the declared paths is this window's claim, so a glob the tree
+ * holds nothing for is a page or module the listing silently omits while
+ * still reading as complete; the same read that draws the corpus names those
+ * globs below it (`unmatchedGlobBlock`, `sliceWindow.ts`).
  */
 function bootstrap(
   field: CursorField,
@@ -92,10 +102,12 @@ function bootstrap(
   globs: string[],
 ): string {
   const tip = tipOf(ctx.cwd);
+  const declared = filesMatching(ctx.cwd, globs);
   return [
     `(bootstrap: no \`${field}\` yet — the whole of the declared paths is ` +
       `the window; read every file below)`,
-    ...filesMatching(ctx.cwd, globs),
+    ...declared.paths,
+    ...unmatchedGlobBlock(declared.unmatched),
     "",
     `=== this window was drawn from tip ${tip}; the tick that closes it ` +
       `stamps \`${field}\` at exactly that sha ===`,

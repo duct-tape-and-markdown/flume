@@ -63,6 +63,7 @@ import { readPlanState, readPlanStateBounded } from "./planState.js";
 import {
   SLICE_DATA_KEYS,
   queueResolved,
+  unmatchedGlobBlock,
   type PlanSliceWindow,
   type PlanSliceWindowsOptions,
   type SliceArgs,
@@ -384,7 +385,7 @@ const unionOf = (
  * The frontier, as the three things a sweep tick decides from it: which
  * domain paths the range touched, which posture pages it touched, and — where
  * those edits left a phrase delta standing — the domain modules that delta
- * armed.
+ * armed; then the declared globs that drew none of it.
  *
  * The pages are called out on their own because a touched page may be a
  * phrase delta rather than one more frontier path, and a phrase delta puts
@@ -420,6 +421,14 @@ const unionOf = (
  * enumerating it cheaper than the re-derivation a count would cost — the
  * bootstrap listing names its whole corpus for the same reason
  * (`bootstrap`, `cursorWindow.ts`).
+ *
+ * **And a glob the tree holds nothing for is named, whatever the range did.**
+ * Every listing above is drawn from the declaration, so a domain or posture
+ * glob matching no tracked path narrows all of them while reading exactly
+ * like a frontier the range left alone — a posture page retired out from
+ * under its glob leaves the frontier with no line saying so
+ * (`unmatchedGlobBlock`, `sliceWindow.ts`). Reported on every render, because
+ * the shortfall is a fact about the declaration rather than about the range.
  */
 function frontierListing(
   cwd: string,
@@ -431,6 +440,12 @@ function frontierListing(
 ): string[] {
   const paths = unionOf(touching, domain);
   const pages = unionOf(touching, posturePages);
+  // One read of the index for both things the tree says about the declaration
+  // — which globs it holds nothing for, and every module the domain names —
+  // narrowed back to the domain in process rather than listed a second time,
+  // for the reason `filesMatching` filters instead of handing git a pathspec
+  // (`gitRange.ts`).
+  const declared = filesMatching(cwd, [...domain, ...posturePages]);
   return [
     `=== ${paths.length} sweep-domain path(s) touched since ${cursor}, by ` +
       `${touching.length} commit(s) ===`,
@@ -441,7 +456,10 @@ function frontierListing(
       `frontier, and one the range only reflowed, or whose every edit was a ` +
       `verbatim move to another declared page, changed none ===`,
     ...(pages.length === 0 ? ["(none)"] : pages),
-    ...(delta.length === 0 ? [] : armedDomain(cwd, domain)),
+    ...unmatchedGlobBlock(declared.unmatched),
+    ...(delta.length === 0
+      ? []
+      : armedDomain(declared.paths.filter((path) => matchesAny(path, domain)))),
   ];
 }
 
@@ -449,9 +467,13 @@ function frontierListing(
  * The whole declared domain, as the frontier a phrase delta arms: every
  * tracked file the domain globs name, read off the tree the window is drawn
  * in.
+ *
+ * The modules are handed in rather than listed here: they and the unmatched
+ * globs above them are two halves of one reading of the index
+ * ({@link frontierListing}), so neither block can name a tree the other did
+ * not see.
  */
-function armedDomain(cwd: string, domain: string[]): string[] {
-  const modules = filesMatching(cwd, domain);
+function armedDomain(modules: readonly string[]): string[] {
   return [
     "",
     `=== ${modules.length} declared sweep-domain module(s) the phrase delta ` +

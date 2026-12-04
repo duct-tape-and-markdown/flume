@@ -2602,6 +2602,14 @@ const armedModules = (rendered: string | undefined): string[] | undefined =>
   blockIfAny(rendered, "declared sweep-domain module(s) the phrase delta arms");
 
 /**
+ * The declared globs a window reported as matching no tracked path, cut out of
+ * its render — `undefined` where it rendered no such block, which is the whole
+ * claim for a tree whose every declared glob resolved.
+ */
+const unmatchedGlobs = (rendered: string | undefined): string[] | undefined =>
+  blockIfAny(rendered, "declared glob(s) matching no tracked path");
+
+/**
  * A phrase delta arms every module across the domain, and the window's own
  * sentence saying so names none of them. The set is the declaration's, read
  * against the tree the window already has open — so a tick handed the
@@ -2679,6 +2687,113 @@ it("a sweep window whose range touched no posture page lists no domain module", 
   expect(gitLines("ls-files", "src")).toContain("src/quiet.ts");
 
   expect(armedModules(rendered)).toBeUndefined();
+});
+
+/** The sweep declaration a case below varies: one glob of it matches nothing. */
+const withRetiredPostureGlob = {
+  slices: {
+    enabled: [INBOX_PHASE, "plan-derive", "plan-sweep"],
+    sweep: {
+      domain: ["src/**"],
+      posturePages: ["rules/**", "rules/retired/**"],
+    },
+  },
+};
+
+/**
+ * Every listing a sweep window draws comes off the declared globs, so a glob
+ * the tree holds no tracked path for subtracts from all of them while reading
+ * exactly like a frontier the range left alone — a posture page retired out
+ * from under its glob leaves the frontier with nothing saying so
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+it("the sweep window names a declared posture glob that matches no tracked path", () => {
+  commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "# Posture\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit({ "src/a.ts": "export const a = 2;\n" }, "build: bump a");
+
+  const rendered = windows(withRetiredPostureGlob)["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guards: the declaration's other globs do resolve against this
+  // tree, so the block below is the one glob the tree holds nothing for and
+  // not a window that read no tree at all.
+  expect(frontierPaths(rendered)).toEqual(["src/a.ts"]);
+  expect(gitLines("ls-files", "rules")).toEqual(["rules/posture.md"]);
+
+  expect(unmatchedGlobs(rendered)).toEqual(["rules/retired/**"]);
+});
+
+/**
+ * The converse, and the case above's own control: a declaration every glob of
+ * which resolves renders no such block, so what that case asserts turns on the
+ * unmatched glob rather than on a block the window always writes.
+ */
+it("the sweep window names no glob where every declared glob matches a tracked path", () => {
+  commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "# Posture\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit({ "src/a.ts": "export const a = 2;\n" }, "build: bump a");
+
+  const rendered = windows()["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  // Vacuity guard: the same frontier the case above drew, over the same two
+  // declared glob lists — minus the one glob nothing matched.
+  expect(frontierPaths(rendered)).toEqual(["src/a.ts"]);
+
+  expect(unmatchedGlobs(rendered)).toBeUndefined();
+});
+
+/**
+ * And the shortfall is a report, never a refusal: the glob is a finding about
+ * the declaration, while the frontier the declaration's other globs drew is
+ * exactly as readable as it was — a window that stood down over it would cost
+ * the tick a whole rotation for a fact it could have routed.
+ */
+it("the sweep window still renders its frontier listing when a declared posture glob matches no tracked path", () => {
+  const base = commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "# Posture\n",
+    },
+    "build: a",
+  );
+  writeState();
+
+  commit({ "src/a.ts": "export const a = 2;\n" }, "build: bump a");
+
+  const rendered = windows(withRetiredPostureGlob)["plan-sweep"].args({
+    cwd: repo,
+    flumeDir: stateRoot(),
+  }).SWEEP_WINDOW;
+
+  expect(renderedLines(rendered)[0]!.startsWith(REFUSAL_LEAD)).toBe(false);
+  // The listings whole: the frontier the resolving globs drew, the posture
+  // pages the range touched, and the retired-claim delta the window ends on —
+  // each read off its own block, so an unmatched glob costs the render none
+  // of them.
+  expect(frontierPaths(rendered)).toEqual(["src/a.ts"]);
+  expect(posturePageHits(rendered)).toEqual(["(none)"]);
+  expect(retiredDelta(rendered)).toEqual(["(none)"]);
+  expect(rendered).toContain(`touched since ${base}, by 1 commit(s) ===`);
 });
 
 /**
@@ -4020,8 +4135,16 @@ it("a state root with no plan state opens every window over the whole declared c
 });
 
 it("the bootstrap window names the tip it was drawn from rather than telling the tick to stamp HEAD", () => {
+  // Every declared glob resolves in this tree — the posture page included —
+  // so no window here carries a shortfall block, and the `===` totals below
+  // are about the stamping instruction alone (`unmatchedGlobBlock`,
+  // `harness/sliceWindow.ts`).
   commit(
-    { "spec/loop.md": "# Loop\n", "src/a.ts": "export const a = 1;\n" },
+    {
+      "spec/loop.md": "# Loop\n",
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "# Posture\n",
+    },
     "chore: seed",
   );
   // The tip is the tree's, not the last commit inside either window's globs:
@@ -4035,12 +4158,12 @@ it("the bootstrap window names the tip it was drawn from rather than telling the
   const cases = [
     {
       field: "derivedThrough",
-      corpus: "spec/loop.md",
+      corpus: ["spec/loop.md"],
       rendered: built["plan-derive"].args(ctx).SPEC_WINDOW,
     },
     {
       field: "sweptThrough",
-      corpus: "src/a.ts",
+      corpus: ["rules/posture.md", "src/a.ts"],
       rendered: built["plan-sweep"].args(ctx).SWEEP_WINDOW,
     },
   ];
@@ -4048,7 +4171,7 @@ it("the bootstrap window names the tip it was drawn from rather than telling the
   for (const { field, corpus, rendered } of cases) {
     // Vacuity guard: it is the bootstrap leg, with its corpus listed in it,
     // that ends on the tip below.
-    expect(bootstrapCorpus(rendered, field)).toEqual([corpus]);
+    expect(bootstrapCorpus(rendered, field)).toEqual(corpus);
 
     // The stamping instruction, whole: the window's one `===` line names the
     // tip it was drawn from, and it is the render's last. A second sentence
@@ -4060,6 +4183,46 @@ it("the bootstrap window names the tip it was drawn from rather than telling the
     expect(windowHeaders(rendered)).toEqual([stamps]);
     expect(renderedLines(rendered).at(-1)).toBe(stamps);
   }
+});
+
+/**
+ * The bootstrap listing's claim is the whole of the declared paths, which is
+ * exactly the claim a glob matching no tracked path falsifies in silence: the
+ * corpus comes back short and reads as complete, so the first tick sweeps a
+ * declaration it was never shown (`.claude/rules/engineering.md`, *Loud or
+ * nothing*). The same read that draws the corpus names the globs that drew
+ * none of it.
+ */
+it("the bootstrap listing names a declared domain glob that matches no tracked path", () => {
+  commit(
+    {
+      "src/a.ts": "export const a = 1;\n",
+      "rules/posture.md": "# Posture\n",
+    },
+    "chore: seed",
+  );
+  // No plan state is written, so the sweep slice has no `sweptThrough` and its
+  // window is the bootstrap listing over the whole declared frontier.
+
+  const rendered = windows({
+    slices: {
+      enabled: [INBOX_PHASE, "plan-derive", "plan-sweep"],
+      sweep: { domain: ["src/**", "packages/**"], posturePages: ["rules/**"] },
+    },
+  })["plan-sweep"].args({ cwd: repo, flumeDir: stateRoot() }).SWEEP_WINDOW;
+
+  // Vacuity guards: it is the bootstrap leg, carrying everything the
+  // declaration's resolving globs drew — so the block below names a glob the
+  // tree holds nothing for and not a corpus git could not list.
+  expect(bootstrapCorpus(rendered, "sweptThrough")).toEqual([
+    "rules/posture.md",
+    "src/a.ts",
+  ]);
+  // And the tree's own listing whole: nothing under the unmatched glob, so
+  // the shortfall is the declaration's and not the listing's.
+  expect(gitLines("ls-files")).toEqual(["rules/posture.md", "src/a.ts"]);
+
+  expect(unmatchedGlobs(rendered)).toEqual(["packages/**"]);
 });
 
 it("the windows a declaration builds are the slices it enabled, in the ladder's order", () => {
