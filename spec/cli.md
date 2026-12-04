@@ -12,13 +12,15 @@ chain declarations the CLI reads in `spec/chain.md`.
 
 `flume <command> [options]`. A bare `flume` with no argument is `tick`.
 
-- `status` — observational; prints baton and liveness state. It never exits
+- `status [--json]` — observational; prints baton and liveness state. It never exits
   non-zero on anything it observes — a dead supervisor, a corrupt queue, a
   detached HEAD, a chain that will not load are reports, not failures — and
   refuses (`EX_IOERR`) only when a file it must read is present and unreadable,
   so no observation is printed as its opposite.
   It mutates no baton flag and loads no agent, and reading the baton creates
   nothing (`spec/loop.md`, *Baton — presence wakes, absence hibernates*).
+  `--json` prints the same observation as one JSON document (*`flume status
+  --json` carries the same facts*).
 - `tick [--phase <name>]` — one phase × one tick: the first awake phase in
   declared order, or the named one (`spec/loop.md`, *Baton — presence wakes,
   absence hibernates*).
@@ -197,6 +199,52 @@ pidfile — one detection, never re-derived per surface.
 The friction count line has one home: `flume status` and the loop-end
 completion summary print the same line from one source. The engine announces that mail exists and
 never reads it; the declaration and its validation are in `spec/chain.md`.
+
+## `flume status --json` carries the same facts
+
+`flume status --json` prints one JSON object on stdout, then a newline, for a
+supervising agent or an editor pane. It is the listing above in a second
+encoding, never a second observation: the engine reads the state once into one
+report, and the rows and the object are two renderings of it, so the two forms
+cannot disagree about what they saw. The listing's prose rows are free to change
+wording; the object's keys are the contract a program reads.
+
+The object has one key per row, present on every call. A row the text form
+omits by silence is `null` here, or an empty array, never absent, so a reader
+tells "nothing to report" from "an older flume that never reported it":
+
+- `awake`, `held` — arrays of phase names, empty when none.
+- `supervisor` — `{ pid, live }` from `loop.pid`, `null` with no pidfile.
+- `lastRunEnd` — `run-end.json`'s recorded fields, `null` when absent.
+- `stop` — `{ path }` when the flag is present, `null` when absent. It names no
+  writer: the flag is empty and `touch` is equally the interface (*Subcommand surface*,
+  `stop`), so who wrote it is not a fact the engine holds.
+- `tipClaim` — `{ pid, live, stateRoot }`, `null` on a detached HEAD or with no
+  claim.
+- `pending` — the count, or the string `"unparsable"`, from the same read as
+  the row.
+- `chain` — `{ loaded: true }`, or `{ loaded: false, reason }` where the row
+  reports the failed load.
+- `blocked` — one `{ tag, capability }` per entry the row names as blocked on a
+  capability, empty when none or when the chain did not load.
+- `friction` — the count the row prints, `null` when the row is silent.
+- `spend` — the live run's usage by phase and the count of agents with no usage
+  row yet, `null` without a live supervisor.
+- `goals` — one object per goal line, in the row's order, carrying each goal's
+  remaining entries in serving order rather than the first three, empty when no
+  goal stands.
+- `flow` — the three flow measures, each `null` where the row says not yet
+  measurable.
+
+Times are ISO-8601 strings and durations are milliseconds. `--json` changes the
+encoding and nothing else: the exit code, the `EX_IOERR` refusal and its stderr
+report are the text form's. Adding a key is not breaking. Renaming or removing
+one, or changing what a value means, is a breaking change to the CLI surface
+(*Versioning policy*).
+
+The mechanism is the engine's: status is an engine verb and its facts are the
+engine's, so a consumer reading them is reading the surface that owns them
+(`engineering.md`, *A fact the engine holds is reported, never rediscovered*).
 
 ## Operator discipline: what the engine holds, and why flume ships no provider plugin
 

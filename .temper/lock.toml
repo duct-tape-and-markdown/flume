@@ -39,8 +39,8 @@ emit_hash = "8372b3224280c9b4a51b464acf52491381ecf93064ec4084a94a95828111cfc0"
 [[rule]]
 name = "platform-facts"
 source_path = ".claude/rules/platform-facts.md"
-source_hash = "b1b260fd1229e076ac383f84c9446e5f2f2332bcd3f47422b505af43a6e113ff"
-emit_hash = "b1b260fd1229e076ac383f84c9446e5f2f2332bcd3f47422b505af43a6e113ff"
+source_hash = "1d1e1ae16831a4d17dda3aecc3dbaea56fae2033734f1cdf0d9edba6b4f69655"
+emit_hash = "1d1e1ae16831a4d17dda3aecc3dbaea56fae2033734f1cdf0d9edba6b4f69655"
 
 [[rule]]
 name = "posture-sweep"
@@ -111,8 +111,8 @@ emit_hash = "e6644b1101ae5f93c0c5e9528372a228c6cbc9935a54a9139d0b1d8f8f4c010f"
 [[skill]]
 name = "platform-facts"
 source_path = ".claude/skills/platform-facts/SKILL.md"
-source_hash = "4c141cebc57ac28fa4ebe98a71a3399a6ff9716022bfb8233a697930ca20f151"
-emit_hash = "4c141cebc57ac28fa4ebe98a71a3399a6ff9716022bfb8233a697930ca20f151"
+source_hash = "bc674eac838e1414e9ee8744d9376dae62d761c76a77e5bcd5aa7804eb235349"
+emit_hash = "bc674eac838e1414e9ee8744d9376dae62d761c76a77e5bcd5aa7804eb235349"
 
 [[skill]]
 name = "temper"
@@ -140,6 +140,13 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/claude-p-mcp-servers.md"
 source_hash = "e24466ea453ac825260ca6ea3516b4f30222891c789857c41cd4c9a08648713c"
 emit_hash = "e24466ea453ac825260ca6ea3516b4f30222891c789857c41cd4c9a08648713c"
+
+[[supporting-doc]]
+name = "claude-p-plugin-override"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/claude-p-plugin-override.md"
+source_hash = "62d40e9d76ed1813d786968e12345a1857e3ed9ab54d7c3f022e0e20d48fb144"
+emit_hash = "62d40e9d76ed1813d786968e12345a1857e3ed9ab54d7c3f022e0e20d48fb144"
 
 [[supporting-doc]]
 name = "commonjs-chain-ts"
@@ -2995,6 +3002,7 @@ leaves = { lines = '''
 - **A package-manager shim carries the manager's state into a gate**
 - **A pnpm `.bin` shim can resolve its own tool from every tree**
 - **A headless `claude -p` inherits the user's MCP servers**
+- **A headless `claude -p` loads every plugin the project enables, and `--settings` disables one only by name**
 - **Git quotes porcelain output per subcommand and per config; `-z` is the one spelling right everywhere**
 - **Git pathspecs over-match, and the literal spelling depends on position**
 - **nvm scopes global packages to one node version**
@@ -3013,8 +3021,8 @@ leaves = { lines = '''
 - **A registered tsx loader parses a `.ts` module as ESM whatever `type` says**
 - **git records a worktree's realpath, whatever spelling `add` reached it through**
 - **A range diff compares two trees, so a path born and died inside the span is named by neither**''' }
-rendered_lines = 39
-rendered_chars = 2672
+rendered_lines = 40
+rendered_chars = 2784
 
 [[declaration.nested_member]]
 host = "rule:posture-sweep"
@@ -3663,6 +3671,15 @@ rendered_chars = 93
 [[declaration.nested_member]]
 host = "skill:platform-facts"
 kind = "route"
+key = "route-claude-p-plugin-override"
+leaves = { topic = "skill:platform-facts/supporting-doc/claude-p-plugin-override", when = "choosing which plugins a headless `claude -p` loads" }
+placed_edges = ["topic"]
+rendered_lines = 1
+rendered_chars = 121
+
+[[declaration.nested_member]]
+host = "skill:platform-facts"
+kind = "route"
 key = "route-commonjs-chain-ts"
 leaves = { topic = "skill:platform-facts/supporting-doc/commonjs-chain-ts", when = "loading a `chain.ts` or the package from a CommonJS scope" }
 placed_edges = ["topic"]
@@ -4048,6 +4065,25 @@ the declared opt-out.""", level = "1", serves = ["root/requirement/platform-know
 placed_edges = []
 rendered_lines = 12
 rendered_chars = 644
+
+[[declaration.nested_member]]
+host = "skill:platform-facts/supporting-doc/claude-p-plugin-override"
+kind = "fact"
+key = "claude-p-plugin-override"
+leaves = { claim = "A headless `claude -p` loads every plugin the project enables, and `--settings` disables one only by name", detail = """
+Under `--setting-sources project`, the binary loads each plugin
+`.claude/settings.json` sets true in `enabledPlugins`. A plugin can be a mod,
+which rewrites the prompt or allows and denies tool calls, so a plugin enabled
+for interactive sessions also runs in every tick.
+
+A `--settings` value with `enabledPlugins: { "<name>@<marketplace>": false }`
+keeps that plugin from loading. The map merges key by key: an empty
+`enabledPlugins` and a `"*": false` key each disable nothing. To load fewer
+plugins than the project enables, name each one to disable. The init event's
+`plugins` array lists what loaded, and that list is how to check.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = """Probed on Claude Code 2.1.336 (2026-12-04): a scratch project enabling `typescript-lsp@claude-plugins-official`, run with `-p --output-format stream-json --verbose --setting-sources project --strict-mcp-config`. The init event listed the plugin at baseline, with `{}`, and with `{"*":false}`, and omitted it with the plugin's key set false.""", sourced = "cited" }
+placed_edges = []
+rendered_lines = 14
+rendered_chars = 1099
 
 [[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/commonjs-chain-ts"
@@ -4978,6 +5014,10 @@ member = "skill:platform-facts/supporting-doc/claude-p-mcp-servers"
 surface = "the procedure for when spawning a headless `claude -p`"
 
 [[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/claude-p-plugin-override"
+surface = "the procedure for when choosing which plugins a headless `claude -p` loads"
+
+[[declaration.pattern.members]]
 member = "skill:platform-facts/supporting-doc/git-porcelain-quoting"
 surface = "the procedure for when parsing git porcelain or name-only output"
 
@@ -5151,6 +5191,10 @@ source_path = ".temper/playbooks/platform-facts.ts"
 
 [[declaration.member_source]]
 member = "skill:platform-facts/supporting-doc/claude-p-mcp-servers"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/claude-p-plugin-override"
 source_path = ".temper/playbooks/platform-facts.ts"
 
 [[declaration.member_source]]
@@ -5363,7 +5407,7 @@ import_hash = "905e4aad10956c694015ce5eaf8f03cd93c9b6016f833e95667bb528323705f2"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/platform-facts.ts"
-import_hash = "b797b4e2546baa8394c0366a6c88eec969578e41ad0aaf7c7c60bb375ac154bb"
+import_hash = "99812b5188e4afb5a0fdaf2f4c39918c6f9de81443b94fba73fc45192c464900"
 
 [[declaration.module]]
 member = "root"
