@@ -1,0 +1,61 @@
+{
+  "tag": "A-SPEC-COMMIT-HAS-ONE-DERIVER",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "harness/gates.ts",
+        "description": "the one-deriver gate, wired to the inbox phase alone beside the goal-rank and new-blocker gates"
+      },
+      {
+        "path": "harness/inboxWindow.ts",
+        "description": "the derive cursor handed to the drain, and the header's claim that the cursor is not among this slice's reads"
+      },
+      {
+        "path": "harness/prompts/plan-inbox.md",
+        "description": "the ruling beside the cursor paragraph: no entry for a section past the cursor, the body instead, a question for what the section does not rule"
+      },
+      {
+        "path": "docs/CHAIN-AUTHORING.md",
+        "description": "the discipline-gate list"
+      },
+      {
+        "path": "CHANGELOG.md",
+        "description": "the gate's entry"
+      },
+      {
+        "path": "tests/harnessGates.test.ts",
+        "description": "the gate's arms"
+      },
+      {
+        "path": "tests/harnessWindows.test.ts",
+        "description": "the inbox render arm"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the inbox drain may file an entry deriving a spec section changed past the derive cursor, so a wave's two plan slices file one tag and the second merge conflicts and loses its tick",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "Plan state as declared state"
+  },
+  "home": "the package",
+  "acceptance": "the package's plan gate on the inbox phase refuses an inbox commit that adds an entry whose `per` names a section whose text differs between the derive cursor and the tick's base — amended entries exempt — and the inbox window hands the drain that cursor",
+  "tests": [
+    "an inbox commit adding an entry whose per cite names a section changed past the derive cursor is refused",
+    "an inbox commit amending an entry whose per cite names a section changed past the derive cursor is not refused",
+    "an inbox commit adding an entry whose per cite names a section unchanged since the derive cursor is not refused",
+    "the one-deriver refusal names every added entry's tag and the section it cites",
+    "a derive commit adding an entry whose per cite names a section changed past the derive cursor is not refused",
+    "an inbox commit that adds no entry reports the one-deriver gate judged no added entry",
+    "a derive cursor the one-deriver gate cannot read leaves every added entry unjudged and says so",
+    "the inbox window hands the drain the derive cursor"
+  ],
+  "pins": [
+    "docs/CHAIN-AUTHORING.md names every discipline gate harnessGates wires"
+  ],
+  "laneTests": [],
+  "notes": "Verified: no derive-cursor read in harness/gates.ts, and the inbox prompt's cursor paragraph hands the drain no value. `CiteVerdict.ok` already carries the section `text`, so the compare is two `resolveCite` calls; `readCursor` reads the cursor. Precedents beside goalRankGate: `BASE_UNREADABLE`/`PLACEMENT_ONLY` for an unjudgeable leg, and the empty case spelled rather than inherited. Reach the new gate by name through `harnessGates`, so each arm reds at the base rather than failing to collect."
+}
