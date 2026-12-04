@@ -198,6 +198,36 @@ The friction count line has one home: `flume status` and the loop-end
 completion summary print the same line from one source. The engine announces that mail exists and
 never reads it; the declaration and its validation are in `spec/chain.md`.
 
+## Operator discipline is the engine's, and flume ships no provider plugin
+
+The operator who runs a loop (a human, or the agent session that launched it)
+follows the operator rules: commit in the primary checkout through `exclusive`,
+judge liveness by `status`, and acknowledge a stop flag before removing it. The
+engine holds what these rules protect. A commit an operator lands on the tip
+is legal history that the next merge absorbs, and a second engine is refused by
+the tip claim (`spec/loop.md`, *Tip verify — one writer per branch, absorption
+at the merge*). Liveness is a fact `status` reports, `--json` included. What a
+rule adds beyond that is a saved retry, not a held invariant. Each rule is
+stated once, beside the verb it names, on the CLI page. A copy outside this
+repository points at that page and never restates it. The page changes in the
+same commit as the verbs it names, and a copy outside does not.
+
+Flume ships no plugin for an agent provider, and no mod that enforces these
+rules from inside an agent session. A plugin would be a second module carrying
+one provider's shape, outside the adapter that is that shape's one home
+(`spec/chain.md`, *The agent seam*). It would be built on a hook API the provider
+still changes between releases, so flume's releases would follow the
+provider's. And a rule enforced only in Claude Code sessions never reaches a
+human at a terminal or any other agent. Of the three rules, only the commit
+rule is decidable as a tool-call deny, and the engine already holds its
+correctness.
+
+This changes when a rule protects something the engine cannot detect or
+absorb, that only a deny in the agent's own tool calls can hold, and the
+provider's hook API is stable. A plugin would then still only deny, hold no
+loop logic, read every fact from the CLI, and stay out of ticks, which load
+only the plugins a chain names (`spec/chain.md`, *Per-phase agent assignment*).
+
 ## A log line carries the instant it was written
 
 Every narration line the CLI writes to the operator — the supervisor's, its
