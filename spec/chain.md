@@ -230,6 +230,31 @@ a wave, and the operator's own instructions, rules, hooks and settings are
 input the repository cannot see. `project` alone drops the gitignored local
 settings file too, which the repository cannot see either. A settings file the adapter passes itself
 applies either way.
+
+A tick loads only the plugins the chain names. `ClaudeCodeOptions.plugins` is
+an allowlist of plugin ids (`<name>@<marketplace>`), and its default is empty.
+Every plugin the repository's settings enable that the list does not name is
+disabled in the adapter's own settings, so it never loads. The mechanism is the
+adapter's, which is where provider shape lives (*The agent seam*): the engine
+above it neither reads nor names a plugin. The reason is the one behind the two
+flags above. A repository enables plugins for its interactive sessions, and a
+plugin can be a mod that rewrites the prompt or allows and denies tool calls.
+Loaded in a tick, it changes what the prompt says and which calls the gates see,
+outside the declaration.
+
+- **The list only narrows.** It never enables a plugin the repository's
+  settings leave off. A chain that wants a plugin in its ticks that its sessions
+  do not load passes it through `extraArgs`.
+- **The adapter reads the enabled set.** The provider disables a plugin only by
+  naming it, and an empty or wildcard override disables nothing
+  (`platform-facts.md`, *A headless `claude -p` loads every plugin the project
+  enables, and `--settings` disables one only by name*). So the adapter reads
+  the repository's settings file and names each plugin it disables. A settings
+  file that is present and will not read or parse fails the invocation, loudly,
+  and is never taken as an empty set.
+- **`inheritUserSettings` hands the user's plugins over with the user's
+  settings.** The list governs the repository's set alone. A chain that inherits
+  the operator's configuration has taken the operator's plugins as part of it.
 `extraArgs` remains the passthrough for every other
 flag; the engine types the one knob every consumer varies per phase and
 declines to mirror the rest of the CLI (`.claude/rules/engine-boundary.md`,

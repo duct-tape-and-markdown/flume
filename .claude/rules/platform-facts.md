@@ -37,6 +37,7 @@ Each line below is one fact. Its full section is a topic of the
 - **A package-manager shim carries the manager's state into a gate**
 - **A pnpm `.bin` shim can resolve its own tool from every tree**
 - **A headless `claude -p` inherits the user's MCP servers**
+- **A headless `claude -p` loads every plugin the project enables, and `--settings` disables one only by name**
 - **Git quotes porcelain output per subcommand and per config; `-z` is the one spelling right everywhere**
 - **Git pathspecs over-match, and the literal spelling depends on position**
 - **nvm scopes global packages to one node version**
