@@ -140,8 +140,8 @@ import { buildFlumeApi } from "../src/flumeApi.ts";
 
 import { deadPid } from "./helpers/deadPid.ts";
 import { denyFile } from "./helpers/denial.ts";
-import { withPlatform } from "./helpers/fakeAgentChild.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
+import { withPlatform } from "./helpers/platform.ts";
 import {
   REPO_ROOT,
   expectNoFindings,

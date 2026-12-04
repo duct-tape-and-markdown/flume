@@ -6,7 +6,7 @@
  * `claudeCode` (src/claudeCode.ts) — used to spell the detection themselves, and
  * `shellGate`'s copy was exercised only under `describe.runIf(win32)`, which
  * runs in none of this repo's runs. Here the platform is a shim of its own
- * (`withPlatform`) and `execFile` is mocked, so the decision — retry, or
+ * (`withPlatform`, `tests/helpers/platform.ts`) and `execFile` is mocked, so the decision — retry, or
  * propagate — is judged on the host the suite actually runs on.
  */
 
@@ -42,6 +42,7 @@ import {
   isWin32ShimSpawnFailure,
   wordShimRetryWouldRewrite,
 } from "../src/spawnShim.ts";
+import { withPlatform, withPlatformSync } from "./helpers/platform.ts";
 import { SPAWN_BUDGET_MS } from "./helpers/subprocess.ts";
 
 // This file starts processes, so it declares the lane's one budget — cases
@@ -93,30 +94,6 @@ function enoentUntilShell(stdout: string): void {
     else cb(errno("ENOENT"), "", "");
     return {} as never;
   }) as never);
-}
-
-async function withPlatform(
-  platform: NodeJS.Platform,
-  fn: () => Promise<void>,
-): Promise<void> {
-  const original = Object.getOwnPropertyDescriptor(process, "platform")!;
-  Object.defineProperty(process, "platform", { value: platform });
-  try {
-    await fn();
-  } finally {
-    Object.defineProperty(process, "platform", original);
-  }
-}
-
-/** The same swap for a case whose subject is synchronous. */
-function withPlatformSync(platform: NodeJS.Platform, fn: () => void): void {
-  const original = Object.getOwnPropertyDescriptor(process, "platform")!;
-  Object.defineProperty(process, "platform", { value: platform });
-  try {
-    fn();
-  } finally {
-    Object.defineProperty(process, "platform", original);
-  }
 }
 
 beforeEach(() => {

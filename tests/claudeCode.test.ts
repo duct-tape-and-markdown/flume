@@ -25,11 +25,8 @@ import {
   type ClaudeCodeOptions,
 } from "../src/claudeCode.ts";
 
-import {
-  FAKE_PID,
-  fakeChildProcess,
-  withPlatform,
-} from "./helpers/fakeAgentChild.ts";
+import { FAKE_PID, fakeChildProcess } from "./helpers/fakeAgentChild.ts";
+import { withPlatform } from "./helpers/platform.ts";
 
 const spawnMock = vi.mocked(spawn);
 

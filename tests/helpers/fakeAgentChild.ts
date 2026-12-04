@@ -1,5 +1,5 @@
 /**
- * The spawned child every provider case drives, and the host it drives it on.
+ * The spawned child every provider case drives.
  *
  * `src/claudeCode.ts` streams its child's stdio and signals its process
  * group, so a case over it needs a `spawn` return value with the three
@@ -67,18 +67,4 @@ export function fakeChildProcess(): FakeChildProcess {
   proc.stderr = stderr;
   proc.stdin = stdin;
   return proc;
-}
-
-/** Run `fn` with `process.platform` reading as `platform`, restored after. */
-export async function withPlatform(
-  platform: NodeJS.Platform,
-  fn: () => Promise<void>,
-): Promise<void> {
-  const original = Object.getOwnPropertyDescriptor(process, "platform")!;
-  Object.defineProperty(process, "platform", { value: platform });
-  try {
-    await fn();
-  } finally {
-    Object.defineProperty(process, "platform", original);
-  }
 }

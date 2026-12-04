@@ -26,7 +26,7 @@ import { expect, it } from "vitest";
 
 import { budgetHookCommand } from "../src/budgetHook.ts";
 import { hostShellWord, shellWord } from "../src/shellWord.ts";
-import { withPlatform } from "./helpers/fakeAgentChild.ts";
+import { withPlatform } from "./helpers/platform.ts";
 
 /** A declaration whose line composes on any host that can fence its words. */
 const BUDGET = { contextWindow: 200_000, thresholds: [0.7] };

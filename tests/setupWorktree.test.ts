@@ -20,6 +20,7 @@ vi.mock("node:child_process", async () => {
 
 import { setupWorktree } from "../src/setupWorktree.js";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
+import { withPlatform } from "./helpers/platform.ts";
 import { SPAWN_BUDGET_MS } from "./helpers/subprocess.ts";
 
 // This file starts processes, so it declares the lane's one budget — cases
@@ -39,19 +40,6 @@ function succeeds() {
     cb(null, "", "");
     return {} as never;
   }) as never);
-}
-
-async function withPlatform(
-  platform: NodeJS.Platform,
-  fn: () => Promise<void>,
-): Promise<void> {
-  const original = Object.getOwnPropertyDescriptor(process, "platform")!;
-  Object.defineProperty(process, "platform", { value: platform });
-  try {
-    await fn();
-  } finally {
-    Object.defineProperty(process, "platform", original);
-  }
 }
 
 function enoentThenSucceeds() {
