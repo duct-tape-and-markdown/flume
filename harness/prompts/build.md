@@ -62,4 +62,4 @@ The commit runs the repository's own hooks. Keeping them from running, whatever 
 The gates the `<harness>` block names run automatically. If any fails, your commit is reverted and the entry stays in pending.
 
 Do NOT touch the pending queue — the harness updates it after the merge.
-Do NOT touch anything inside the spec locus ({{SPEC_LOCUS}}), the file your `per` cites included: the spec is human-directed and changes only under explicit direction, never from a build tick.
+Do NOT edit anything inside the spec locus ({{SPEC_LOCUS}}), the file your `per` cites included: the spec is human-directed and changes only under explicit direction, never from a build tick.
