@@ -1,0 +1,41 @@
+{
+  "tag": "A-DECLARED-FRONTIER-GLOB-THAT-MATCHES-NO-TRACKED-PATH-IS-NAMED-IN-THE-WINDOW",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/gitRange.ts",
+        "description": "filesMatching, the one reader that resolves a declared glob list against the tree and returns the union with no per-glob attribution"
+      },
+      {
+        "path": "harness/sweepWindow.ts",
+        "description": "the frontier listing and the armed-domain block, which report touched counts over the globs"
+      },
+      {
+        "path": "harness/cursorWindow.ts",
+        "description": "the bootstrap listing, the sibling frontier renderer drawn from the same globs"
+      },
+      {
+        "path": "tests/harnessWindows.test.ts",
+        "description": "the sweep and bootstrap render cases, where the named glob lands"
+      }
+    ]
+  },
+  "summary": "a declared frontier glob matching no tracked path is silent in every window drawn from it, so a stale posture page drops out of the frontier with nothing naming it",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "home": "the package",
+  "acceptance": "the rendered sweep window and the bootstrap listing each name every declared frontier glob — domain or posture page — that matches no tracked path in the tree, and a glob matching nothing still renders its window rather than refusing it",
+  "tests": [
+    "the sweep window names a declared posture glob that matches no tracked path",
+    "the bootstrap listing names a declared domain glob that matches no tracked path"
+  ],
+  "pins": [
+    "the sweep window still renders its frontier listing when a declared posture glob matches no tracked path"
+  ],
+  "notes": "Verified: frontierListing (harness/sweepWindow.ts:443) reports the touched union alone, so an unmatched glob reads as `0 posture page(s) touched`; bootstrap (cursorWindow.ts:98) and armedDomain (:454) both go through filesMatching (gitRange.ts:175), which unions and drops per-glob attribution. Field case: the declaration carried an unmatched posture glob from faed512b0 and nothing said so. A report, never a refusal — the deliberate empty glob must still render."
+}
