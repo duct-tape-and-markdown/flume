@@ -65,7 +65,7 @@ import {
   INLINE_EXEC_RE,
   UncarryableSpanError,
 } from "../src/inlineExecSpan.ts";
-import { resolvePendingDir } from "../src/paths.ts";
+import { matchesAny, resolvePendingDir } from "../src/paths.ts";
 import { shellWord } from "../src/shellWord.ts";
 import type { Phase } from "../src/Phase.ts";
 import {
@@ -1850,4 +1850,121 @@ it("the rendered entry schema states the declared depth cap", async () => {
       past: readsAtCap(cap + 1, cap),
     }).toEqual({ name, at: true, past: false });
   }
+}, SPAWN_BUDGET_MS);
+
+/**
+ * A consumer that keeps its posture outside its spec locus: the spec locus
+ * covers the spec alone, and the sweep's posture pages sit beside it
+ * (`spec/harness.md`, *What a consumer declares*). The two halves of the
+ * cite locus diverge only under a declaration shaped this way — a consumer
+ * whose locus already globs its posture pages renders the same set either
+ * way, and a case built on one would pass over the defect.
+ */
+function sweepingDeclaration(): Declaration {
+  return parseDeclaration({
+    specLocus: ["spec/**"],
+    fence: { build: ["src/**"], "plan-sweep": [".flume/plan/**"] },
+    runner: () => ({
+      run: async () => [],
+      runAtBase: async () => [],
+      lanes: [],
+    }),
+    slices: {
+      enabled: ["plan-sweep"],
+      sweep: {
+        domain: ["src/**"],
+        posturePages: ["rules/posture.md", "rules/boundary.md"],
+      },
+    },
+  });
+}
+
+/**
+ * The one rendered line naming `phrase`, asserted on as a line rather than
+ * as a substring of the whole render: a prompt also carries the queue, a git
+ * log and every other artifact, and a phrase read over all of it turns on
+ * whatever those happen to quote (`.claude/rules/posture-sweep.md`,
+ * *Standing lenses*).
+ */
+function renderedLine(rendered: string, phrase: string, label: string): string {
+  const lines = rendered.split("\n").filter((line) => line.includes(phrase));
+  expect(lines.length, `${label}: lines naming "${phrase}"`).toBe(1);
+  return lines[0]!;
+}
+
+/**
+ * That `line` names every glob in `globs` as the prompts spell one — in
+ * backticks — or names none of them. Asserted as the whole set at once, so a
+ * failure says which paths were missing rather than which single one tripped
+ * the case.
+ */
+function expectNamed(
+  line: string,
+  globs: readonly string[],
+  named: boolean,
+): void {
+  const read = Object.fromEntries(
+    globs.map((glob) => [glob, line.includes(`\`${glob}\``)]),
+  );
+  expect(read).toEqual(Object.fromEntries(globs.map((glob) => [glob, named])));
+}
+
+it("build's prompt bars editing a declared posture page the spec locus does not cover", async () => {
+  const sweeping = sweepingDeclaration();
+  const pages = sweeping.slices.sweep?.posturePages ?? [];
+
+  // Non-vacuity, in the engine's own glob dialect: the declaration carries
+  // posture pages, and the spec locus covers none of them — so a bar reading
+  // `specLocus` alone names a narrower set than the gate admits.
+  expect(pages.length).toBeGreaterThan(0);
+  expect(
+    pages.filter((page) => matchesAny(page, sweeping.specLocus)),
+  ).toEqual([]);
+
+  const bar = renderedLine(
+    await render("build", stateRoot, [], {}, sweeping),
+    "Do NOT edit anything",
+    "build's editing bar",
+  );
+
+  // Both halves of the cite locus, since the bar covers everything a `per`
+  // may point at.
+  expectNamed(bar, [...sweeping.specLocus, ...pages], true);
+}, SPAWN_BUDGET_MS);
+
+it("plan-inbox's prompt names the declared posture pages among the paths a per may cite", async () => {
+  const sweeping = sweepingDeclaration();
+  const pages = sweeping.slices.sweep?.posturePages ?? [];
+  expect(pages.length).toBeGreaterThan(0);
+  expect(
+    pages.filter((page) => matchesAny(page, sweeping.specLocus)),
+  ).toEqual([]);
+
+  const route = renderedLine(
+    await render(INBOX_PHASE, stateRoot, [], {}, sweeping),
+    "a **pending entry**",
+    "plan-inbox's entry route",
+  );
+
+  expectNamed(route, [...sweeping.specLocus, ...pages], true);
+}, SPAWN_BUDGET_MS);
+
+/**
+ * And the narrow set stays narrow where it is the subject: derive's window is
+ * drawn from the spec locus (`harness/deriveWindow.ts`), so the line that
+ * calls that locus the source of truth names it and nothing beside it.
+ */
+it("plan-derive's prompt names the declared spec locus alone as what it derives against", async () => {
+  const sweeping = sweepingDeclaration();
+  const pages = sweeping.slices.sweep?.posturePages ?? [];
+  expect(pages.length).toBeGreaterThan(0);
+
+  const source = renderedLine(
+    await render("plan-derive", stateRoot, [], {}, sweeping),
+    "is the source of truth",
+    "plan-derive's source-of-truth line",
+  );
+
+  expectNamed(source, sweeping.specLocus, true);
+  expectNamed(source, pages, false);
 }, SPAWN_BUDGET_MS);

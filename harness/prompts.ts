@@ -65,7 +65,7 @@ import { resolvePendingDir } from "../src/paths.js";
 import { shellWord } from "../src/shellWord.js";
 import { NO_COMMIT_MODES } from "../src/Prompt.js";
 
-import { citeLocus, resolveCiteSync } from "./citeResolver.js";
+import { admittedPaths, citeLocus, resolveCiteSync } from "./citeResolver.js";
 import {
   PHASES,
   type Declaration,
@@ -212,6 +212,7 @@ export const SHARED_PROMPT_DATA_KEYS = [
   "PINS_HINT",
   "LANE_TESTS_HINT",
   "SPEC_LOCUS",
+  "CITE_LOCUS",
   "QUESTIONS_INDEX",
   "DOMAIN",
   "AUTONOMY",
@@ -299,7 +300,21 @@ export function sharedPromptArgs(
     TESTS_HINT: hintOf(extension, "tests"),
     PINS_HINT: hintOf(extension, "pins"),
     LANE_TESTS_HINT: hintOf(extension, "laneTests"),
+    /**
+     * The declared spec locus alone — what intent changes in, and so what a
+     * window over it is drawn from. A prompt naming the set a `per` may
+     * point at wants the cite-locus arg below instead.
+     */
     SPEC_LOCUS: backticked(declaration.specLocus),
+    /**
+     * Every path a `per` cite may name, off the same union the cite resolver
+     * admits one by — `admittedPaths` (`harness/citeResolver.ts`) — rather
+     * than off the locus field alone: a consumer whose posture pages sit
+     * outside its spec locus has a page the gate admits a cite into, and a
+     * prompt composing the set itself would hold a tick to a narrower set
+     * than the gate does.
+     */
+    CITE_LOCUS: backticked(admittedPaths(citeLocus(declaration))),
     /**
      * Which questions are open, read off the directory that holds them
      * (`questions.ts`) rather than grepped out of a page by a span in each

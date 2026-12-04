@@ -107,6 +107,22 @@ export function citeLocus(declaration: Declaration): CiteLocus {
 }
 
 /**
+ * Every path a cite may point at under `locus`, as globs in the engine's
+ * dialect: the declared spec locus together with the sweep's posture pages.
+ *
+ * The one spelling of that union, so the check below and a prompt naming the
+ * set a tick is held to read the same two fields in the same order rather
+ * than each composing them (`.claude/rules/engineering.md`, *Derived state is
+ * computed, never restated beside its source*). A consumer that keeps its
+ * posture outside the spec locus is the case the two spellings diverge on:
+ * the check admits the page and a prompt reading `specLocus` alone would not
+ * name it.
+ */
+export function admittedPaths(locus: CiteLocus): readonly string[] {
+  return [...locus.specLocus, ...(locus.posturePages ?? [])];
+}
+
+/**
  * One verdict shape, whether the section was found by heading or by a
  * declared resolver — a gate reads `ok` and a prompt reads `text`, and
  * neither learns which resolver ran.
@@ -254,8 +270,8 @@ const refuse = (cite: Cite, message: string): CiteVerdict => ({
  * learn it.
  */
 function outsideLocus(cite: Cite, locus: CiteLocus): CiteVerdict | undefined {
+  if (matchesAny(cite.path, [...admittedPaths(locus)])) return undefined;
   const pages = locus.posturePages ?? [];
-  if (matchesAny(cite.path, [...locus.specLocus, ...pages])) return undefined;
   const posture =
     pages.length === 0 ? "" : ` or the declared posture pages (${pages.join(", ")})`;
   return refuse(
