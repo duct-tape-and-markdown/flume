@@ -36,7 +36,6 @@
     "dist",
     "bin",
     "docs",
-    "!docs/PRD-*.md",
     "examples",
     "README.md",
     "LICENSE",

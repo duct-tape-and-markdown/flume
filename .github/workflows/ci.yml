@@ -259,7 +259,7 @@ jobs:
           const entries = (JSON.parse(readFileSync("package.json", "utf8")).files ?? [])
             .map((e) => e.replace(/\/+$/, ""));
 
-          // "files" supports negated entries ("!docs/PRD-*.md"), which subtract
+          // "files" supports negated entries — a leading "!" — which subtract
           // from a broader entry rather than contributing paths of their own.
           // They are held to the opposite bar: a negation must exclude
           // something that exists, or it is stale narration passing green.
