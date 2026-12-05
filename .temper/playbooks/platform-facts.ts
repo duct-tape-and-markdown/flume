@@ -444,6 +444,22 @@ than passes.`,
   source: { unverified: `no document, probe or TypeScript version recorded.` },
 });
 
+const fact_win32ExclusiveCreateEperm = factOf({
+  key: "win32-exclusive-create-eperm",
+  claim: `An exclusive create that lost a race answers \`EEXIST\` on posix and can answer \`EPERM\` on win32`,
+  detail: `An exclusive create (\`flag: "wx"\`, \`O_CREAT | O_EXCL\`) over a name another
+process holds answers \`EEXIST\` on posix. On win32, while the holder's unlink of
+that name has not finished landing, an open of it, whether the create or a read
+of the file, answers \`EPERM\` instead. Read as a wall, it abandons a name the
+caller had every right to take a moment later.
+
+Treat \`EPERM\` from an exclusive create, or from a read of the file it guards,
+as a second spelling of "somebody got here first": retry it a bounded number of
+times, then refuse naming the path. Only the retry tells a pending delete from a
+real permission wall, because the errno is the same for both.`,
+  source: `Measured on the \`windows\` CI lane, run 47425319445 (2026-12-04): \`EPERM: operation not permitted, open '…\\flume\\ship.lock'\` walled a merge stage during lock contention. libuv maps \`ERROR_ACCESS_DENIED\` to \`UV_EPERM\` (\`src/win/error.c\`, libuv c00b12a68); that a delete-pending open answers access-denied is observed on that lane only, not doc-cited.`,
+});
+
 const fact_win32Chmod = factOf({
   key: "win32-chmod",
   claim: `\`chmod\` denies nothing on win32`,
@@ -718,6 +734,7 @@ const facts = [
   fact_gitPathspecs,
   fact_nvmGlobalPackages,
   fact_tsDeniedLookup,
+  fact_win32ExclusiveCreateEperm,
   fact_win32Chmod,
   fact_win32Shebang,
   fact_tmpdirShortPath,
@@ -762,6 +779,7 @@ const when: Record<(typeof facts)[number]["value"]["key"], string> = {
   "git-pathspecs": "passing a path to git as a pathspec",
   "nvm-global-packages": "relying on a globally installed tool under nvm",
   "ts-denied-lookup": "type-checking where the host denies a directory",
+  "win32-exclusive-create-eperm": "taking a lock or claim with an exclusive create",
   "win32-chmod": "testing a permission denial made with `chmod`",
   "win32-shebang": "spawning a script by its shebang",
   "tmpdir-short-path": "comparing a `tmpdir()` path with one git reports",

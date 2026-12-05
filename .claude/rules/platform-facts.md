@@ -42,6 +42,7 @@ Each line below is one fact. Its full section is a topic of the
 - **Git pathspecs over-match, and the literal spelling depends on position**
 - **nvm scopes global packages to one node version**
 - **TypeScript abandons a module lookup whose directory the host denies**
+- **An exclusive create that lost a race answers `EEXIST` on posix and can answer `EPERM` on win32**
 - **`chmod` denies nothing on win32**
 - **win32 spawns no shebang script**
 - **`tmpdir()` can return an 8.3 short path git never spells**
