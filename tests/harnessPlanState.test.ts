@@ -165,9 +165,10 @@ it("a slice's state at a commit is judged against its state at the base through 
     "sweptThrough moved while the rotation it stamps under is still open, so the frontier that rotation has covered is lost to the next tick",
   ]);
 
-  // Closing the rotation drops the covered set by construction, and that is
-  // the rotation's verdict rather than a loss — both rules read the pair and
-  // leave the closing tick alone.
+  // A close that stamps the tip it closed at drops the covered set by
+  // construction, and that is the rotation's verdict rather than a loss —
+  // every rule the table holds for this slice reads the pair and leaves that
+  // tick alone.
   const closing = await artifactOf("plan-sweep", {
     sweptThrough: DERIVED,
     rotation: { kind: "closed" },
@@ -180,6 +181,72 @@ it("a slice's state at a commit is judged against its state at the base through 
     problems: [],
     cursors: [{ field: "sweptThrough", value: SWEPT, before: undefined }],
   });
+});
+
+/**
+ * A rotation closes at the tip its window was drawn from, and the rotation
+ * that stood open was armed over commits past the stamp — so a close is a
+ * stamp that moved. A close under a standing stamp instead drops the covered
+ * set with the open arm that carries it and leaves the frontier drawn from
+ * the same stamp, which no cursor can show: both ends read the same sha, and
+ * the next tick re-opens the rotation this state declares finished
+ * (`spec/harness.md`, *The rotation closes when the frontier empties*).
+ */
+it("the sweep's state refuses a rotation closed while sweptThrough stands where the tick read it", async () => {
+  const covered = ["src/paths.ts", "src/Gate.ts"];
+  const base = await artifactOf("plan-sweep", openAt(SWEPT, covered));
+  // Vacuity pin: the base really carries the coverage the close below drops,
+  // and really stands open, so the arms are not ruling over an empty set.
+  expect(base.parsed).toMatchObject({
+    sweptThrough: SWEPT,
+    rotation: { kind: "open", covered },
+  });
+
+  const standing = judgeSliceState(
+    "plan-sweep",
+    await artifactOf("plan-sweep", {
+      sweptThrough: SWEPT,
+      rotation: { kind: "closed" },
+    }),
+    base,
+  );
+  expect(standing.problems).toHaveLength(1);
+  // The refusal names what the close dropped and the frontier the next tick
+  // re-draws, since the state file itself shows neither.
+  expect(standing.problems[0]).toContain("src/paths.ts");
+  expect(standing.problems[0]).toContain("src/Gate.ts");
+  expect(standing.problems[0]).toContain(SWEPT);
+  // And the cursor says the stamp stood still, which is the half of the
+  // evidence a judge of two refs holds without this rule.
+  expect(standing.cursors).toEqual([
+    { field: "sweptThrough", value: SWEPT, before: SWEPT },
+  ]);
+
+  // Beside it, the close the spec describes: the same drop, stamped at the
+  // tip the window was drawn from, which every rule in the table admits.
+  expect(
+    judgeSliceState(
+      "plan-sweep",
+      await artifactOf("plan-sweep", {
+        sweptThrough: DERIVED,
+        rotation: { kind: "closed" },
+      }),
+      base,
+    ).problems,
+  ).toEqual([]);
+
+  // A rotation armed but not yet swept is the same loss with nothing to list,
+  // so the refusal says so rather than naming an empty set.
+  const armed = judgeSliceState(
+    "plan-sweep",
+    await artifactOf("plan-sweep", {
+      sweptThrough: SWEPT,
+      rotation: { kind: "closed" },
+    }),
+    await artifactOf("plan-sweep", openAt(SWEPT, [])),
+  );
+  expect(armed.problems).toHaveLength(1);
+  expect(armed.problems[0]).toContain("no neighborhood yet");
 });
 
 /**

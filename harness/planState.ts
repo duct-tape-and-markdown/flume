@@ -523,7 +523,9 @@ const stampsOnlyOnTheTickThatCloses: SliceStateRule<"plan-sweep"> = (
  *
  * Read only where the rotation is open at **both** ends. A tick that closes
  * the rotation drops the covered set by construction — `covered` rides the
- * open arm alone — and that drop is the rotation's verdict, not a loss.
+ * open arm alone — and that drop is the rotation's verdict rather than a
+ * loss exactly where the close stamped the tip it closed at, which is
+ * {@link closesOnlyOnTheTickThatStamps}'s to hold.
  */
 const coveredOnlyGrowsWhileOpen: SliceStateRule<"plan-sweep"> = (at, base) => {
   if (base === undefined) return undefined;
@@ -534,6 +536,39 @@ const coveredOnlyGrowsWhileOpen: SliceStateRule<"plan-sweep"> = (at, base) => {
   const dropped = base.rotation.covered.filter((module) => !kept.has(module));
   if (dropped.length === 0) return undefined;
   return `the open rotation's covered set dropped ${dropped.length} module(s) it had already swept (${dropped.join(", ")}), and the next tick re-derives a frontier that reads as a smaller neighborhood rather than as a failure`;
+};
+
+/**
+ * The rotation closes on a tick that moves the stamp and on no other: a
+ * rotation closes at the tip its window was drawn from, and a rotation
+ * standing open at the base was armed over commits past the stamp that base
+ * carried — so the tip a closing tick stamps at is never the stamp it read
+ * (`spec/harness.md`, *The rotation closes when the frontier empties*).
+ *
+ * A close that leaves `sweptThrough` standing drops the covered set with the
+ * open arm that carries it while leaving the frontier drawn from the same
+ * stamp, so the next tick re-derives every module this rotation had already
+ * swept and re-opens the rotation this state declares finished. That is a
+ * loss no sibling here reads: {@link stampsOnlyOnTheTickThatCloses} reads a
+ * stamp that moved, and {@link coveredOnlyGrowsWhileOpen} reads a pair open
+ * at both ends. The close the spec describes — the same drop, stamped at the
+ * tip the window was drawn from — passes this rule and every sibling's.
+ */
+const closesOnlyOnTheTickThatStamps: SliceStateRule<"plan-sweep"> = (
+  at,
+  base,
+) => {
+  if (base === undefined) return undefined;
+  if (base.rotation.kind !== "open" || at.rotation.kind !== "closed") {
+    return undefined;
+  }
+  if (base.sweptThrough !== at.sweptThrough) return undefined;
+  const covered = base.rotation.covered;
+  const set =
+    covered.length === 0
+      ? "a rotation that had swept no neighborhood yet"
+      : `the ${covered.length} module(s) this rotation had swept (${covered.join(", ")})`;
+  return `the rotation closed while sweptThrough stands where the tick read it (${at.sweptThrough}), dropping ${set}, so the next tick re-draws that same frontier from that same stamp and re-opens the rotation this state closes`;
 };
 
 /**
@@ -614,6 +649,7 @@ const SLICE_STATE_RULES = {
   "plan-sweep": [
     stampsOnlyOnTheTickThatCloses,
     coveredOnlyGrowsWhileOpen,
+    closesOnlyOnTheTickThatStamps,
     retiredClaimsStayRetiredWhileTheStampStands,
   ],
   [INBOX_PHASE]: [lanesKeepTheStampsTheyHave],
