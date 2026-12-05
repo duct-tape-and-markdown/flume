@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 import { sep } from "node:path";
 
 import { withTerminalRenderer, extractResultUsage } from "../src/terminalRender.ts";
-import type { Agent } from "../src/Agent.ts";
+import type { Agent, AgentResult } from "../src/Agent.ts";
 
 describe("withTerminalRenderer", () => {
   function ndjson(...events: unknown[]): string {
@@ -132,12 +132,23 @@ describe("withTerminalRenderer", () => {
   });
 
   describe("default tag", () => {
-    // Renders one non-JSON line so the tag prefix surfaces verbatim.
+    /**
+     * Renders one `tool_use` event, whose summary is short enough that the
+     * tag prefix is the whole of the rest of the line. A stream-json stream,
+     * specifically: the settle leg adds its own tagged notice to a stream
+     * carrying no event at all, which would make this arm's subject the
+     * notice's tag as much as the rendered line's.
+     */
     async function defaultTagOutputFor(cwd: string): Promise<string> {
       const fake: Agent = {
         name: "fake",
         async invoke(inv) {
-          inv.onStdout?.("ping\n");
+          inv.onStdout?.(
+            ndjson({
+              type: "assistant",
+              message: { content: [{ type: "tool_use", name: "Ping" }] },
+            }),
+          );
           return { exitCode: 0, stdout: "", stderr: "" };
         },
       };
@@ -152,7 +163,7 @@ describe("withTerminalRenderer", () => {
 
     it("renders the leaf dir for a POSIX-style cwd", async () => {
       expect(await defaultTagOutputFor("/work/wt-agent-1")).toBe(
-        "[wt-agent-1] ping\n",
+        "[wt-agent-1] Ping\n",
       );
     });
 
@@ -165,12 +176,12 @@ describe("withTerminalRenderer", () => {
           await defaultTagOutputFor(
             "C:\\Users\\dev\\repo\\.flume\\worktrees\\wt-agent-1",
           ),
-        ).toBe("[wt-agent-1] ping\n");
+        ).toBe("[wt-agent-1] Ping\n");
       },
     );
 
     it("falls back to [tick] when the cwd is a bare root", async () => {
-      expect(await defaultTagOutputFor(sep)).toBe("[tick] ping\n");
+      expect(await defaultTagOutputFor(sep)).toBe("[tick] Ping\n");
     });
   });
 
@@ -237,7 +248,12 @@ describe("withTerminalRenderer", () => {
     });
     const line = raw.replace(/\n$/, "");
     expect(line).not.toBe(line.trim());
-    expect(captured.join("")).toBe("[T] warning: something off\n");
+    // Two lines, claimed as a count rather than as a negative over the
+    // render: the trimmed passthrough, then the notice this no-event stream
+    // earns at the settle (pinned on its own arms below).
+    const lines = captured.join("").split("\n").filter((l) => l !== "");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe("[T] warning: something off");
   });
 });
 
@@ -431,5 +447,121 @@ describe("the terminal result line and the reported usage are one decode", () =>
     // The whole line, not a negative over it: an omitted input count is a
     // segment the renderer never emits, never a confident `0 in`.
     expect(line).toBe("[foo] result · 2 turns · 9 out");
+  });
+});
+
+describe("the settle leg of a stream that carried no stream-json event", () => {
+  /**
+   * Drives the real decorator over whatever an agent writes to stdout and
+   * hands back both sides of the settle: every non-blank rendered line, and
+   * the `AgentResult` the invocation resolved with.
+   */
+  async function renderStdout(
+    ...chunks: string[]
+  ): Promise<{ lines: string[]; result: AgentResult }> {
+    const captured: string[] = [];
+    const result = await withTerminalRenderer(
+      {
+        name: "fake",
+        async invoke(inv) {
+          for (const chunk of chunks) inv.onStdout?.(chunk);
+          return { exitCode: 0, stdout: chunks.join(""), stderr: "" };
+        },
+      },
+      { tag: () => "[T]" },
+    ).invoke({
+      cwd: "/work/foo",
+      prompt: "",
+      onStdout: (chunk) => captured.push(chunk),
+    });
+    return {
+      lines: captured.join("").split("\n").filter((line) => line !== ""),
+      result,
+    };
+  }
+
+  const toolUse =
+    JSON.stringify({
+      type: "assistant",
+      message: {
+        content: [{ type: "tool_use", name: "Bash", input: { command: "ls" } }],
+      },
+    }) + "\n";
+
+  it("an invocation that produced output and no stream-json event emits one tagged line naming the output format as the likely cause", async () => {
+    // What a `"text"`-format agent under this decorator looks like: every
+    // line takes the parse-error leg, so the terminal fills up and the
+    // misconfiguration reads as a working tick.
+    const { lines } = await renderStdout("I read the file\n", "then wrote it\n");
+    // Vacuity first: the output the notice is about really was rendered,
+    // both lines of it, and the notice is read off the end of that same set.
+    expect(lines.slice(0, 2)).toEqual([
+      "[T] I read the file",
+      "[T] then wrote it",
+    ]);
+    expect(lines).toHaveLength(3);
+    const notice = lines[2]!;
+    expect(notice.startsWith("[T] ")).toBe(true);
+    expect(notice).toContain("no stream-json event");
+    expect(notice).toContain("output format");
+    expect(notice).toContain("likely cause");
+    expect(notice).toContain('outputFormat: "stream-json"');
+  });
+
+  it("an invocation that saw one stream-json event emits no such line", async () => {
+    // Claimed as the whole rendered set, so the quiet is the absence of a
+    // third line and not a negative over the transcript: the stray line
+    // beside a real event still surfaces, the event still renders, and one
+    // event is enough for the settle to stay silent.
+    const { lines } = await renderStdout("warning: a stray line\n", toolUse);
+    expect(lines).toEqual(["[T] warning: a stray line", "[T] Bash(ls)"]);
+  });
+
+  it("an invocation that produced no output at all emits no such line", async () => {
+    expect((await renderStdout()).lines).toEqual([]);
+    // Whitespace is silence too: nothing was misrendered, so there is
+    // nothing to report.
+    expect((await renderStdout("\n", "   \n")).lines).toEqual([]);
+  });
+
+  it("an invocation over a stream carrying no stream-json event still settles with its result", async () => {
+    const { lines, result } = await renderStdout("plain text output\n");
+    // Vacuity: the stream really did carry non-event output, which is the
+    // condition the notice fires on.
+    expect(lines[0]).toBe("[T] plain text output");
+    expect(result).toEqual({
+      exitCode: 0,
+      stdout: "plain text output\n",
+      stderr: "",
+    });
+    expect(result.usage).toBeUndefined();
+  });
+
+  it("a rejected invocation that produced no stream-json event gets the notice too", async () => {
+    // Settled either way: a throw over the same non-stream output has the
+    // same cause, and the renderer's line never replaces the rejection. The
+    // half-line also pins that the buffer flush precedes the notice.
+    const captured: string[] = [];
+    const boom = new Error("exit 1");
+    await expect(
+      withTerminalRenderer(
+        {
+          name: "fake",
+          async invoke(inv) {
+            inv.onStdout?.("half a line of text");
+            throw boom;
+          },
+        },
+        { tag: () => "[T]" },
+      ).invoke({
+        cwd: "/work/foo",
+        prompt: "",
+        onStdout: (chunk) => captured.push(chunk),
+      }),
+    ).rejects.toBe(boom);
+    const lines = captured.join("").split("\n").filter((line) => line !== "");
+    expect(lines[0]).toBe("[T] half a line of text");
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toContain("no stream-json event");
   });
 });

@@ -2057,7 +2057,11 @@ Innermost = raw provider; outermost = last transform.
   file as they arrive.
 - `withTerminalRenderer(agent, { tag? })` — parses NDJSON stream events
   and emits a one-line-per-tool-call summary. The wrapped agent must emit
-  NDJSON (`outputFormat: "stream-json"`). Default `tag` prefixes each line
+  NDJSON (`outputFormat: "stream-json"`); an invocation that settles having
+  produced output and not one stream-json event gets one more tagged line
+  saying so and naming the output format as the likely cause, so a stack
+  assembled without it is visible rather than merely verbose. It refuses
+  nothing — by then the agent has run. Default `tag` prefixes each line
   with the basename of the invocation's cwd — every tick's worktree directory
   name: the entry slug under fanout, so a wave's interleaved lines stay
   attributable, and the phase name under singleton.

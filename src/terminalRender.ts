@@ -32,6 +32,15 @@ export interface TerminalRendererOpts {
 }
 
 /**
+ * The line the settle leg adds when an invocation produced output and not one
+ * stream-json event. It names the cause, because the symptom names nothing:
+ * a terminal full of the agent's own stdout reads as a working tick.
+ */
+const NO_STREAM_JSON_NOTICE =
+  "no stream-json event arrived on this invocation; the agent's output " +
+  'format is the likely cause (this renderer needs outputFormat: "stream-json")';
+
+/**
  * Wraps an Agent that emits `claude -p --output-format stream-json --verbose`
  * NDJSON on stdout and forwards a condensed, human-readable summary to the
  * parent's `onStdout` instead of the raw stream. Raw chunks are NOT forwarded
@@ -43,10 +52,12 @@ export interface TerminalRendererOpts {
  *     )
  *
  * The wrapped agent MUST produce stream-json NDJSON — for `claudeCode`
- * (`src/claudeCode.ts`), that means `outputFormat: "stream-json"`. Without
- * it, every line falls through
- * the JSON.parse catch and is emitted verbatim with the tag prefix, which is
- * silently wrong rather than an error.
+ * (`src/claudeCode.ts`), that means `outputFormat: "stream-json"`. Without it
+ * every line falls through the JSON.parse catch and is emitted verbatim
+ * behind the tag prefix, so an invocation that settles having produced output
+ * and no stream-json event at all gets one more tagged line on the same
+ * channel naming the output format as the likely cause. It refuses nothing:
+ * by the time the renderer can know, the agent has already run.
  *
  * Rendered output: one line per `tool_use`, plus a final `result` line with
  * turn count, token usage, cost, and duration. Assistant `thinking`/`text`,
@@ -72,8 +83,15 @@ export function withTerminalRenderer(
       // (spec/loop.md "The tick verdict — one facts artifact", "Every
       // agent invocation leaves a usage row").
       let usage: AgentUsage | undefined;
+      // Counted off that same decode, never a second parse: what the settle
+      // leg below reads to know whether this stream was stream-json at all,
+      // and whether it carried anything to misrender.
+      let eventLines = 0;
+      let carriedLines = 0;
       const emitLine = (line: string): void => {
         const read = readStreamJsonLine(line, tag, inv.cwd);
+        if (read.kind !== "blank") carriedLines++;
+        if (read.kind === "event") eventLines++;
         if (read.usage) usage = read.usage;
         if (read.rendered !== null) inv.onStdout?.(read.rendered + "\n");
       };
@@ -97,6 +115,15 @@ export function withTerminalRenderer(
           emitLine(buf);
           buf = "";
         }
+        // The misconfiguration this decorator cannot refuse, said out loud
+        // instead: every line took the parse-error leg, so the terminal
+        // filled up and the wrong output format read as a working tick.
+        // Settled either way — a rejection over the same non-stream output
+        // has the same cause — and never over silence, where nothing was
+        // misrendered and there is nothing to report.
+        if (eventLines === 0 && carriedLines > 0) {
+          inv.onStdout?.(`${tag} ${NO_STREAM_JSON_NOTICE}\n`);
+        }
       }
       return usage ? { ...result, usage } : result;
     },
@@ -110,6 +137,12 @@ interface StreamJsonLineRead {
   rendered: string | null;
   /** Present only for a `result` event, from the read the render used. */
   usage?: AgentUsage;
+  /**
+   * How {@link parseNdjsonLine} classified the line, carried out of the one
+   * decode so a caller counting events never re-parses to learn whether the
+   * stream it rendered was stream-json.
+   */
+  kind: ReturnType<typeof parseNdjsonLine>["kind"];
 }
 
 /**
@@ -129,25 +162,28 @@ function readStreamJsonLine(
   cwd: string,
 ): StreamJsonLineRead {
   const result = parseNdjsonLine(line);
+  const kind = result.kind;
   if (result.kind === "blank" || result.kind === "non-object") {
-    return { rendered: null };
+    return { kind, rendered: null };
   }
-  if (result.kind === "parse-error") return { rendered: `${tag} ${result.raw}` };
+  if (result.kind === "parse-error") {
+    return { kind, rendered: `${tag} ${result.raw}` };
+  }
   const e = result.event;
 
   if (isAssistantEvent(e)) {
     const lines = contentBlocksOfType(e, "tool_use").map(
       (c) => `${tag} ${formatToolUse(c as unknown as ToolUseBlock, cwd)}`,
     );
-    return { rendered: lines.length > 0 ? lines.join("\n") : null };
+    return { kind, rendered: lines.length > 0 ? lines.join("\n") : null };
   }
 
   if (isResultEvent(e)) {
     const usage = extractResultUsage(e);
-    return { rendered: `${tag} ${formatResult(e, usage)}`, usage };
+    return { kind, rendered: `${tag} ${formatResult(e, usage)}`, usage };
   }
 
-  return { rendered: null };
+  return { kind, rendered: null };
 }
 
 interface ToolUseBlock {
