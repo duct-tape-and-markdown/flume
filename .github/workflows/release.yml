@@ -56,6 +56,19 @@ jobs:
           fi
           echo "spec=$PKG_NAME@$PKG_VERSION" >> "$GITHUB_OUTPUT"
 
+      # The default lane's own judgment, over the tree the tag names. Nothing
+      # ahead of the publish otherwise reads the code: a tag pushed off a red
+      # tree would publish it, and the smoke below can then only report what
+      # already shipped irreversibly. The spellings are ci.yml's `ci` job's,
+      # not a second set — tests/bin.test.ts resolves the two sides against
+      # each other and against package.json's scripts.
+      #
+      # Unconditional, ahead of the registry probe: a red tree reds the cut
+      # whether or not this run is the one that would publish.
+      - run: pnpm typecheck
+
+      - run: pnpm test
+
       # Re-running a green cut, or pushing a tag over a version already
       # published by hand (CLAUDE.md keeps that fallback), must not red the
       # lane: what this job asserts is that the version is on the registry,

@@ -877,6 +877,24 @@ function runCommands(job: string[]): string[] {
   return out;
 }
 
+/** The manifest's `scripts` block — the single source of every command spelling below. */
+async function packageScripts(): Promise<Record<string, string>> {
+  const manifest = fileURLToPath(new URL("../package.json", import.meta.url));
+  return JSON.parse(await readFile(manifest, "utf8")).scripts ?? {};
+}
+
+/**
+ * How a workflow step may spell running a package script: either `pnpm`
+ * invocation, or the script's own body run inline. Resolved against the
+ * manifest rather than a second copy of the command text in a case, so a
+ * re-spelled script moves both sides of every reader at once.
+ */
+const scriptSpellings = (script: string, body: string): string[] => [
+  `pnpm ${script}`,
+  `pnpm run ${script}`,
+  `pnpm ${body}`,
+];
+
 it("the CI workflow runs on every push to main", async () => {
   const lines = await workflowLines(CI_WORKFLOW);
 
@@ -931,9 +949,7 @@ it("the windows-latest lane runs typecheck, the default test lane, build and the
   // below are judging a step set rather than an empty job.
   expect(commands.length).toBeGreaterThan(0);
 
-  const manifest = fileURLToPath(new URL("../package.json", import.meta.url));
-  const scripts: Record<string, string> =
-    JSON.parse(await readFile(manifest, "utf8")).scripts ?? {};
+  const scripts = await packageScripts();
 
   /** Each step `spec/cli.md` names, keyed by the package script that owns its spelling. */
   const steps = [
@@ -947,14 +963,9 @@ it("the windows-latest lane runs typecheck, the default test lane, build and the
     const body = scripts[script];
     expect(body, `package.json must carry a \`${script}\` script`).toBeTypeOf("string");
 
-    // Either spelling of the script invocation, or the script's own body run
-    // inline — resolved against the manifest rather than a second copy of the
-    // command text here.
-    const runs = commands.some(
-      (c) => c === `pnpm ${script}` || c === `pnpm run ${script}` || c === `pnpm ${body}`,
-    );
+    const spellings = scriptSpellings(script, body!);
     expect(
-      runs,
+      commands.some((c) => spellings.includes(c)),
       `the \`${lane!.job}\` lane must run ${step} (\`pnpm ${script}\`) — found: ` +
         commands.join(" / "),
     ).toBe(true);
@@ -964,13 +975,15 @@ it("the windows-latest lane runs typecheck, the default test lane, build and the
 /**
  * `spec/cli.md`, *Versioning policy*: the push of a `v*` tag publishes. The
  * cut's irreversible step is a workflow no typecheck and no suite would
- * otherwise read, and its two failure modes are silent in opposite
- * directions — a trigger that matches no tag publishes nothing while the
- * policy still reads as current, and a smoke step drifting from the flag the
- * script parses reds a cut on its own plumbing. Both cases below are
- * indentation-structural readers over the committed yaml, and the second is
- * an agreement case: the flag is read out of the workflow and resolved
- * against what `scripts/smoke-install.mjs` actually parses.
+ * otherwise read, and its failure modes are silent in opposite directions — a
+ * trigger that matches no tag publishes nothing while the policy still reads
+ * as current; a tagged tree nothing judged publishes whatever it contains,
+ * and the smoke after the publish can only report what already shipped; and a
+ * smoke step drifting from the flag the script parses reds a cut on its own
+ * plumbing. Every case below is an indentation-structural reader over the
+ * committed yaml, and the judgment and the smoke are agreement cases: the
+ * commands are read out of the workflow and resolved against what ci.yml's
+ * own lane runs and what `scripts/smoke-install.mjs` actually parses.
  */
 
 const RELEASE_WORKFLOW = fileURLToPath(new URL("../.github/workflows/release.yml", import.meta.url));
@@ -1061,4 +1074,96 @@ it("the release lane's registry smoke runs scripts/smoke-install.mjs through fla
   // re-smokes a pack of the checked-out tree, which proves nothing about
   // what the tag published.
   expect(passed).toContain("--from-registry");
+});
+
+/**
+ * The judgment that stands in front of the publish. Which lane's judgment is
+ * read off the host: the ci.yml lane that runs on the same runner as the
+ * publish job is the one whose green says something about this tree on this
+ * host, and its typecheck and default suite are what the release lane
+ * borrows. Both sides resolve through `package.json`'s scripts, so a
+ * re-spelled script moves them together or reds here.
+ */
+it("the release workflow judges the tagged tree before its publish step", async () => {
+  const releaseLines = await workflowLines(RELEASE_WORKFLOW);
+
+  const host = yamlScalar(releaseLines, "runs-on", 4);
+  expect(
+    host,
+    `${RELEASE_WORKFLOW}'s publish job must name the host it runs on — the ` +
+      `judgment this case holds it to is the ci.yml lane's that runs there too`,
+  ).toBeTypeOf("string");
+
+  const ciJobs = yamlBlock(await workflowLines(CI_WORKFLOW), "jobs", 0);
+  expect(ciJobs, `${CI_WORKFLOW} must declare \`jobs:\``).toBeDefined();
+
+  const sameHost = (declaration.ci ?? [])
+    .filter((l) => l.workflow === basename(CI_WORKFLOW))
+    .filter((l) => {
+      const job = yamlBlock(ciJobs!, l.job, 2);
+      return job !== undefined && yamlScalar(job, "runs-on", 4) === host;
+    });
+  expect(
+    sameHost.map((l) => l.name),
+    `exactly one declared ${basename(CI_WORKFLOW)} lane must run on ${host} — ` +
+      `that lane's judgment is what this case requires in front of the publish`,
+  ).toHaveLength(1);
+
+  const judge = runCommands(yamlBlock(ciJobs!, sameHost[0]!.job, 2)!);
+  const release = runCommands(releaseLines);
+
+  // Non-vacuity on both sides: each job runs commands at all, so the
+  // membership and ordering claims below read real step sets rather than
+  // holding over two empty ones.
+  expect(judge.length).toBeGreaterThan(0);
+  expect(release.length).toBeGreaterThan(0);
+
+  // The lane's tool-level invocations, for the failure messages below: a
+  // block scalar expands line-wise, and a shell body's `if`/`echo` lines
+  // bury the step a reader needs to see. Every spelling judged below starts
+  // with a package manager, so the narrower report hides no match.
+  const invocations = release.filter((c) => /^(?:pnpm|npm|npx|node)\b/.test(c)).join(" / ");
+
+  const publishAt = release.findIndex((c) => /^npm publish\b/.test(c));
+  expect(
+    publishAt,
+    `${RELEASE_WORKFLOW} must publish with \`npm publish\` — this case reads what ` +
+      `stands in front of it — found: ${invocations}`,
+  ).toBeGreaterThanOrEqual(0);
+
+  const scripts = await packageScripts();
+
+  /** The judgment itself, keyed by the package script that owns its spelling. */
+  const steps = [
+    { step: "typecheck", script: "typecheck" },
+    { step: "the default test lane", script: "test" },
+  ];
+
+  for (const { step, script } of steps) {
+    const body = scripts[script];
+    expect(body, `package.json must carry a \`${script}\` script`).toBeTypeOf("string");
+    const spellings = scriptSpellings(script, body!);
+
+    // The judgment is the ci lane's own, never a second spelling invented for
+    // the cut: a step that lane stopped running is not judgment the release
+    // lane can borrow the authority of.
+    expect(
+      judge.some((c) => spellings.includes(c)),
+      `the \`${sameHost[0]!.job}\` lane must run ${step} (\`pnpm ${script}\`) for ` +
+        `the release lane to apply that lane's judgment`,
+    ).toBe(true);
+
+    const at = release.findIndex((c) => spellings.includes(c));
+    expect(
+      at,
+      `${RELEASE_WORKFLOW} must run ${step} (\`pnpm ${script}\`) over the tagged ` +
+        `tree — the publish is irreversible and the smoke after it can only ` +
+        `report what already shipped — found: ${invocations}`,
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      at,
+      `${RELEASE_WORKFLOW} runs ${step} at command ${at}, past the \`npm publish\` ` +
+        `at ${publishAt} — the registry would have the tree before anything judged it`,
+    ).toBeLessThan(publishAt);
+  }
 });
