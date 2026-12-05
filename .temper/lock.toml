@@ -1,4 +1,4 @@
-engine = "0.0.35"
+engine = "0.0.36"
 
 [[memory]]
 name = "CLAUDE"
@@ -5350,39 +5350,9 @@ tool = "root/tool/tsc"
 project = ".temper/tsconfig.json"
 
 [[declaration.input]]
-member = "rule:engineering"
-source_path = "tests/commentCitations.test.ts"
-import_hash = "d68a5167213bd7933a8f055f74e9bd9c5711f9322e80cad5553d58fbe07256f0"
-
-[[declaration.input]]
-member = "rule:engineering"
-source_path = "tests/docComments.test.ts"
-import_hash = "796203b8da2d74658b92295ebb9f78da4cc1f7690f8881e31ad8662acad5d506"
-
-[[declaration.input]]
-member = "rule:engineering"
-source_path = "tests/pageAnchors.test.ts"
-import_hash = "c8cddf144e830f22d738ebb9f8e15aaf1c5f541c4a65bcb94788b611dec978d1"
-
-[[declaration.input]]
-member = "rule:engineering"
-source_path = "harness/judge.ts"
-import_hash = "d4607646b0ec1aef36ff286eefc4694262354122c750279cd1b14ef67ec3ce7e"
-
-[[declaration.input]]
-member = "rule:engineering"
-source_path = "tests/exportConsumers.test.ts"
-import_hash = "def30490543916b93c5a30757929b04e08e4f837130fa9dceeb48a9ab04f302a"
-
-[[declaration.input]]
 member = "root"
 source_path = ".temper/tsconfig.json"
 import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
-
-[[declaration.input]]
-member = "root/tool/flume"
-source_path = "src/cli.ts"
-import_hash = "3f92e65cb00046197b25ccdc180465da749eb0da49d47f26e70103c09af4672e"
 
 [[declaration.module]]
 member = "root"
@@ -5448,3 +5418,27 @@ import_hash = "cfeb8632c105fb8323edf65ae68415cfa7a92fde928de0aef83f0116eec1134f"
 member = "root"
 source_path = ".temper/settings/settings.ts"
 import_hash = "b1786f80f3aa43f9d7b794e1170595431d5b5bb8ce258e2ea4d5f23b470ed928"
+
+[[declaration.claim]]
+member = "root/tool/flume"
+source_path = "src/cli.ts"
+
+[[declaration.claim]]
+member = "rule:engineering"
+source_path = "tests/commentCitations.test.ts"
+
+[[declaration.claim]]
+member = "rule:engineering"
+source_path = "tests/docComments.test.ts"
+
+[[declaration.claim]]
+member = "rule:engineering"
+source_path = "tests/pageAnchors.test.ts"
+
+[[declaration.claim]]
+member = "rule:engineering"
+source_path = "harness/judge.ts"
+
+[[declaration.claim]]
+member = "rule:engineering"
+source_path = "tests/exportConsumers.test.ts"
