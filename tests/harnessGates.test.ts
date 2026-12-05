@@ -3763,9 +3763,9 @@ it("the package's claim check covers a claimed entry's note, and build's own set
 
 /**
  * The rails gate (`spec/harness.md`, *What a consumer declares*, the `fence`
- * row): build's fence may name the declaration file, so a tick can reach the
- * fence, gates and agents it is about to be judged by, and the package
- * refuses the commit that moves one.
+ * row): build's fence may name the declaration file, so a tick can reach
+ * every field whose value decides what a later tick is judged by, and the
+ * package refuses the commit that moves one.
  *
  * Every case commits a **real declaration module** and lets the gate load it
  * through the engine's own loader and the package's own schema. A stubbed
@@ -3777,30 +3777,50 @@ it("the package's claim check covers a claimed entry's note, and build's own set
  */
 
 /**
+ * The source the runner is spelled as in every declaration module below.
+ *
+ * A function-valued rail is compared as its source text (`movedRails`,
+ * `harness/declaration.ts`), and source text is whatever the loader that
+ * evaluated the module printed — so the one thing these cases must not do is
+ * take one side's text from this file's own transform and the other's from
+ * the loader's. Both sides here are loaded modules, and this is the text
+ * each was authored as.
+ */
+const RUNNER_SOURCE = "() => stubRunner";
+
+/**
  * The declaration as a commit holds it: the shared literal's own fields plus
- * whatever the case varies, and a runner of the module's own.
+ * whatever the case varies, and the fields whose values have behavior spelled
+ * as the source a consumer would have typed.
  *
  * `JSON.stringify` drops the function-valued fields, which is exactly the
  * split wanted here — the data rides in from the one literal every other case
  * in this file is wired to, so a fence rename moves these cases with it, and
- * the runner is spelled as source because a function cannot travel as JSON.
+ * `behavior` carries what cannot travel as JSON, one field to one source
+ * line.
  */
-const declarationModule = (over: Record<string, unknown>): string =>
+const declarationModule = (
+  over: Record<string, unknown>,
+  behavior: Record<string, string> = {},
+): string =>
   [
     "// A declaration a consumer could have written.",
+    "const stubRunner = {",
+    "  lanes: [],",
+    "  run: () => {",
+    '    throw new Error("no case here runs a test");',
+    "  },",
+    "  runAtBase: () => {",
+    '    throw new Error("no case here runs a test");',
+    "  },",
+    "};",
     `const declaration = ${JSON.stringify({ ...DECLARED, ...over }, null, 2)};`,
     "",
     "export default {",
     "  ...declaration,",
-    "  runner: () => ({",
-    "    lanes: [],",
-    "    run: () => {",
-    '      throw new Error("no case here runs a test");',
-    "    },",
-    "    runAtBase: () => {",
-    '      throw new Error("no case here runs a test");',
-    "    },",
-    "  }),",
+    ...Object.entries({ runner: RUNNER_SOURCE, ...behavior }).map(
+      ([field, source]) => `  ${field}: ${source},`,
+    ),
     "};",
     "",
   ].join("\n");
@@ -3809,24 +3829,43 @@ const declarationModule = (over: Record<string, unknown>): string =>
 const DECLARED_AT = `${STATE_ROOT}/${DECLARATION_REL}`;
 
 /**
- * Commit the declaration a case states and gate that commit.
+ * Commit the declaration a case states and gate that commit, against the
+ * declaration the tick ran under.
  *
  * The manifest beside it is what adoption writes (`harness/init.ts`): it
  * decides which module system the declaration loads in, and the shape the
  * package supports is the one where a second load in one process answers the
  * file as it is on disk (`loadChainModule`, `src/chainLoad.ts`).
+ *
+ * **Both sides come through the loader.** The declaration the gate is built
+ * with is loaded from the unmoved module rather than parsed out of the
+ * literal in this file, because a rail whose value is a function is compared
+ * as the text the loader that evaluated it printed: a side taken from this
+ * file's own transform would differ from the committed side in whitespace
+ * alone and read as a move. That is also the arrangement a run has — the
+ * dispatcher's chain load and this gate's load are one loader
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*).
  */
 const railsOver = async (
   over: Record<string, unknown>,
+  behavior: Record<string, string> = {},
 ): Promise<GateResult> => {
   await write(`${STATE_ROOT}/package.json`, '{ "type": "module" }\n');
-  await write(DECLARED_AT, declarationModule(over));
+  await write(DECLARED_AT, declarationModule({}));
+  const ran = parseDeclaration(
+    await loadModuleDefault(
+      join(repo, STATE_ROOT, DECLARATION_REL),
+      "the declaration this case just wrote is not where it wrote it",
+    ),
+  );
+  await write(DECLARED_AT, declarationModule(over, behavior));
   const span = commitAll("build: rewrite the declaration");
   // The subject reached the span git reports, before any verdict is read off
   // it: a case whose declaration never landed would be answered by the skip
   // below rather than by the rails it meant to move.
   expect(span.touchedPaths).toContain(DECLARED_AT);
-  return named("rails").run(ctxFor(span, { phaseName: BUILD_PHASE }));
+  return named("rails", [], ran).run(ctxFor(span, { phaseName: BUILD_PHASE }));
 };
 
 it("a build commit widening the declared fence is refused naming the fence", async () => {
@@ -3864,14 +3903,59 @@ it("a build commit changing a phase's declared agent is refused naming the agent
   expect(refused.details).toContain("claude-haiku-5-5");
 });
 
-it("a build commit that changes only the environment the declaration states passes the rails gate", async () => {
+it("a build commit that moves the declared runner is refused as a moved rail", async () => {
+  // A factory the tick never ran under, spelled as a consumer would type one:
+  // same stand-in, a lane list of its own.
+  const refused = await railsOver(
+    {},
+    { runner: '() => ({ ...stubRunner, lanes: ["invented-by-the-tick"] })' },
+  );
+
+  expect(refused.ok).toBe(false);
+  expect(refused.skipped).toBeUndefined();
+  expect(refused.message).toContain("moves the runner this tick was judged by");
+  // The detail is the source the two sides differ in, which is the only
+  // reading a function-valued rail has: an identity says nothing two loads
+  // share, and `JSON.stringify` over one says nothing at all.
+  expect(refused.details).toContain("invented-by-the-tick");
+});
+
+it("a build commit that moves the declared shell is refused as a moved rail", async () => {
+  // Non-vacuity: the tick's own declaration names no shell, so what moved is
+  // the schema's default against a name the commit chose.
+  expect(DECLARED).not.toHaveProperty("shell");
+  const refused = await railsOver({ shell: "zsh" });
+
+  expect(refused.ok).toBe(false);
+  expect(refused.skipped).toBeUndefined();
+  expect(refused.message).toContain("moves the shell this tick was judged by");
+  expect(refused.details).toContain("zsh");
+});
+
+it("a build commit that moves the declared cite resolver is refused as a moved rail", async () => {
+  // Non-vacuity: the tick resolves its cites by heading text, so the commit
+  // below is a resolver appearing where the tick had none.
+  expect(DECLARED).not.toHaveProperty("resolver");
+  const refused = await railsOver({}, { resolver: "() => undefined" });
+
+  expect(refused.ok).toBe(false);
+  expect(refused.skipped).toBeUndefined();
+  expect(refused.message).toContain(
+    "moves the resolver this tick was judged by",
+  );
+  // A rail the tick's declaration does not state reads as absent, which is
+  // the one reading no declared value can collide with.
+  expect(refused.details).toContain("resolver: absent -> ");
+});
+
+it("a build commit that moves a declared field outside the rails list is not refused", async () => {
   const passed = await railsOver({
     specLocus: ["spec/**", "docs/**"],
     capabilities: ["docker"],
     supervisor: { maxParallel: 3 },
   });
 
-  // The commit really restated the declaration: four fields of environment
+  // The commit really restated the declaration: three fields of environment
   // moved in the file the gate just loaded, so the green below is a verdict
   // over a declaration that changed and not over one that did not.
   const committed = await readFile(join(repo, STATE_ROOT, DECLARATION_REL), "utf8");
@@ -3879,7 +3963,7 @@ it("a build commit that changes only the environment the declaration states pass
     expect(committed).toContain(moved);
   }
 
-  expect(passed).toMatchObject({ ok: true });
+  expect(passed, JSON.stringify(passed.details)).toMatchObject({ ok: true });
   expect(passed.skipped).toBeUndefined();
   expect(passed.message).toContain(RAILS.join(", "));
 });

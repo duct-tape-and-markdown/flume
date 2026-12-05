@@ -510,8 +510,9 @@ export const DeclarationSchema = strict({
    * fallback is still mechanism — no declared line can be spawned without
    * some shell — so absence resolves rather than refuses.
    *
-   * Whether the named shell is one *this* host resolves is not a claim a
-   * string can carry, so it is probed at load by `runnableShell`
+   * Whether the named shell is one *this* host resolves — and one that reads
+   * the line it is handed rather than exiting 0 over it — is not a claim a
+   * string can carry, so both are probed at load by `runnableShell`
    * (`harness/declaredShell.ts`), which every command site spawns through,
    * and the refusal names the site that declared the line — the gate's
    * command, or the restore — rather than surfacing hours in as that gate
@@ -759,9 +760,12 @@ export function parseDeclaration(value: unknown): Declaration {
 }
 
 /**
- * The declaration fields a build tick may not move: the paths a phase may
- * write, the gates its commit is judged by, and the agent it runs as
- * (`spec/harness.md`, *What a consumer declares*, the `fence` row).
+ * The declaration fields a build tick may not move — every field whose value
+ * decides what a later tick is judged by (`spec/harness.md`, *What a consumer
+ * declares*, the `fence` row): the paths a phase may write, the gates its
+ * commit is judged by, the agent it runs as, the runner the judge drives, the
+ * shell every declared command line runs under, and the resolver every `per`
+ * cite is checked through.
  *
  * Build's fence may name the declaration itself, so a build tick can edit
  * what the declaration states under the schema the run already holds — which
@@ -770,17 +774,31 @@ export function parseDeclaration(value: unknown): Declaration {
  * schema, the supervisor restarts on it, and the adoption lands after. The
  * environment the declaration states is build's to edit; the rails it is
  * judged by are a human's to land, because a tick that can widen its own
- * fence, drop its own gate or pick its own model is a tick whose every later
- * verdict was taken under rails it chose.
+ * fence, drop its own gate, pick its own model, rewrite the runner that
+ * answers for its suite, swap the shell its gates' commands are read by or
+ * replace the resolver its cites are checked through is a tick whose every
+ * later verdict was taken under rails it chose.
  *
- * Three names rather than a predicate over the schema: every other field is
+ * A list rather than a predicate over the schema: every other field is
  * environment by default, so a field added to the schema joins the editable
  * side and this list is where a new rail is declared one.
  */
-export const RAILS = ["fence", "gates", "agents"] as const;
+export const RAILS = [
+  "fence",
+  "gates",
+  "agents",
+  "runner",
+  "shell",
+  "resolver",
+] as const;
 
-/** One rail, by the name a consumer typed. */
-export type Rail = (typeof RAILS)[number];
+/**
+ * One rail, by the name a consumer typed. Reached as {@link RailMove}'s own
+ * field rather than exported beside it: the package reports a move, and a
+ * reader of one names the rail through the move it came on
+ * (`.claude/rules/engineering.md`, *An export earns its consumer*).
+ */
+type Rail = (typeof RAILS)[number];
 
 /**
  * A rail's value as a comparison can read it — keys ordered, absent fields
@@ -810,8 +828,34 @@ const canonicalRail = (value: unknown): unknown => {
 };
 
 /**
+ * A rail that moved, and the two readings the comparison made of it — so the
+ * refusal that reports a move states what it compared rather than re-reading
+ * the two declarations beside the comparison
+ * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
+ * never rediscovered*). Both are {@link railReading}'s text, which is the one
+ * fold the verdict was taken through.
+ */
+export interface RailMove {
+  /** The rail, by the name a consumer typed. */
+  readonly rail: Rail;
+  /** What the declaration this tick ran under states. */
+  readonly before: string;
+  /** What the candidate declaration states. */
+  readonly after: string;
+}
+
+/**
+ * One rail's value as the comparison reads it, and as a refusal reports it.
+ *
+ * `absent` for a rail a declaration does not state, which is a reading no
+ * stated value shares: every rail that is a string reads as a quoted one.
+ */
+const railReading = (value: unknown): string =>
+  JSON.stringify(canonicalRail(value)) ?? "absent";
+
+/**
  * Which of {@link RAILS} read differently between two declarations, in the
- * order the list declares them.
+ * order the list declares them, each with the two readings compared.
  *
  * Both sides are parsed declarations rather than module sources, and the fold
  * each side goes through is {@link canonicalRail}'s, which reaches exactly as
@@ -825,14 +869,23 @@ const canonicalRail = (value: unknown): unknown => {
  * cannot see is a change the schema itself drops, which is why it reads the
  * parse's output: a key the schema does not hold is refused at the parse,
  * before this is reached.
+ *
+ * A rail whose value is a function — the runner, the resolver — is compared
+ * as the source it was authored as, for {@link canonicalRail}'s reason, and
+ * reported the same way: a reader of the refusal reads the text the two
+ * sides differ in, because the identity a function would otherwise be named
+ * by says nothing two loads can share.
  */
 export function movedRails(
   before: Declaration,
   after: Declaration,
-): Rail[] {
-  return RAILS.filter(
-    (rail) =>
-      JSON.stringify(canonicalRail(before[rail])) !==
-      JSON.stringify(canonicalRail(after[rail])),
-  );
+): RailMove[] {
+  return RAILS.flatMap((rail) => {
+    const readings = {
+      rail,
+      before: railReading(before[rail]),
+      after: railReading(after[rail]),
+    };
+    return readings.before === readings.after ? [] : [readings];
+  });
 }

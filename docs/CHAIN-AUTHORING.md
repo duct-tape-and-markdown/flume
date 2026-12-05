@@ -264,7 +264,11 @@ there declares the one it installed — `bash`, or an absolute path to it. The
 declared shell is probed once at chain load, and a shell this host will not
 run refuses the load naming the line that declared a command for it, rather
 than reporting itself as that gate failing on the tick that first reached it
-— or as every worktree in a wave failing to provision.
+— or as every worktree in a wave failing to provision. The probe asks the
+shell to answer a line, not merely to resolve: a name that resolves to
+something exiting 0 over any argv refuses the load too, since every command
+the declaration carries would otherwise run under it as a green that ran
+nothing.
 
 #### What a declared command gate's reader answers
 

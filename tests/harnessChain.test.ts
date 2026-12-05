@@ -3057,15 +3057,33 @@ it("an undeclared shell runs a command gate under sh", async () => {
   }
 });
 
-it("chain load refuses a shell the host does not resolve, naming the gate", () => {
-  const command = "printf ran";
-  const loadWith = (shell: string) => (): Chain =>
+/**
+ * A chain load over a declared `shell`, with one command gate hung on build
+ * so the refusal has a site to name.
+ */
+const loadUnderShell =
+  (shell: string, command: string) =>
+  (): Chain =>
     chainFor({
       ...DECLARATION,
       runner: recordingRunner([]),
       shell,
       gates: { build: [{ kind: "shell", command, when: "afterCommit" }] },
     });
+
+/** The message a load refused, or a throw where it did not refuse at all. */
+const refusedLoad = (load: () => Chain): string => {
+  try {
+    load();
+  } catch (error) {
+    return (error as Error).message;
+  }
+  throw new Error("the load this case expects a refusal from returned a chain");
+};
+
+it("a declared shell this host does not resolve is refused at load", () => {
+  const command = "printf ran";
+  const loadWith = (shell: string) => loadUnderShell(shell, command);
 
   // Control: the package's default shell loads on this host, so the refusal
   // below is the declared shell's doing and not the gate declaration's.
@@ -3075,19 +3093,68 @@ it("chain load refuses a shell the host does not resolve, naming the gate", () =
   // no host answers to.
   expect(loadWith(COMMAND)).toThrow();
 
-  let message = "";
-  try {
-    loadWith(COMMAND)();
-  } catch (error) {
-    message = (error as Error).message;
-  }
   // Both halves by name: which gate is stranded, and which shell stranded it.
   // Either alone leaves a consumer with several command gates guessing.
+  const message = refusedLoad(loadWith(COMMAND));
   expect({ gate: message.includes(command), shell: message.includes(COMMAND) }).toEqual({
     gate: true,
     shell: true,
   });
 });
+
+/**
+ * A name this host resolves to something that is no shell: an executable
+ * that exits 0 over any argv it is handed and runs none of it.
+ *
+ * The stand-in every load-time probe worth having has to refuse — it
+ * resolves exactly as well as `sh` does, so a probe reading resolution alone
+ * calls it a shell, and every gate command and the setup restore under it
+ * would then be a green that ran nothing.
+ *
+ * **POSIX-only, by construction**, for {@link recordingShell}'s reasons: a
+ * shebang line and an executable bit are what make this file spawnable, and
+ * win32 carries neither (`.claude/rules/platform-facts.md`, *`chmod` denies
+ * nothing on win32*, *win32 spawns no shebang script*).
+ */
+async function silentShell(tree: string): Promise<string> {
+  const shell = join(tree, "exits-zero-over-anything");
+  await writeFile(shell, "#!/bin/sh\nexit 0\n");
+  await chmod(shell, 0o755);
+  return shell;
+}
+
+posixOnly(
+  "a declared shell that exits 0 whatever argument it is given is refused at load",
+  async () => {
+    const tree = await mkTempDir("flume-harness-chain-silent-shell-");
+    try {
+      const shell = await silentShell(tree);
+      const command = "printf ran";
+
+      // Non-vacuity: this host really does run the stand-in, and runs it
+      // green over the very argv a command gate would hand it. What the
+      // refusal below reads is therefore the answer and not the spawn.
+      const ran = spawnCaptureSync(shell, ["-c", command], { cwd: tree });
+      expect({ status: ran.status, said: ran.stdout }).toEqual({
+        status: 0,
+        said: "",
+      });
+
+      const message = refusedLoad(loadUnderShell(shell, command));
+
+      // The site, the shell, and what it did rather than what it is: a
+      // consumer reading "did not run" over a shell that ran would go
+      // looking for the wrong thing.
+      expect({
+        gate: message.includes(command),
+        shell: message.includes(shell),
+        why: message.includes("did not carry the line it was handed"),
+      }).toEqual({ gate: true, shell: true, why: true });
+    } finally {
+      await rm(tree, { recursive: true, force: true });
+    }
+  },
+);
 
 /**
  * The setup hook of a chain built over `declaration`, refusing where the

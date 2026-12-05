@@ -104,7 +104,7 @@ import {
   PLAN_SLICES,
   RAILS,
   type Declaration,
-  type Rail,
+  type RailMove,
 } from "./declaration.js";
 import {
   entryExtension,
@@ -1702,15 +1702,13 @@ function sliceStateGate(engine: GateEngine): Gate {
 
 /**
  * The declaration a commit holds states the same **rails** the tick ran
- * under: the fence a phase writes within, the gates its commit is judged by,
- * and the agent it runs as (`spec/harness.md`, *What a consumer declares*,
- * the `fence` row).
+ * under: every field whose value decides what a later tick is judged by
+ * (`spec/harness.md`, *What a consumer declares*, the `fence` row).
  *
  * Build's fence may name the declaration file, so that a tick can edit what
  * the declaration states — and the moment it can, it can reach the rails it
  * is about to be judged by. Everything else in the file is environment and
- * stays build's to edit; the three rails are a human's to land
- * ({@link RAILS}).
+ * stays build's to edit; the rails are a human's to land ({@link RAILS}).
  *
  * **The commit is read by being evaluated, at a path this process has not
  * loaded.** A declaration is a TypeScript module whose fields include values
@@ -1789,14 +1787,15 @@ function railsGate(declaration: Declaration, engine: GateEngine): Gate {
         );
       }
 
-      const moved: Rail[] = movedRails(declaration, committed);
+      const moved: RailMove[] = movedRails(declaration, committed);
       if (moved.length > 0) {
         return refuse(
-          `${rel} moves the ${moved.join(", ")} this tick was judged by; build may change the environment the declaration states, and a change to its rails is a human's to land`,
-          moved.map(
-            (rail) =>
-              `${rail}: ${JSON.stringify(declaration[rail] ?? null)} -> ${JSON.stringify(committed[rail] ?? null)}`,
-          ),
+          `${rel} moves the ${moved.map((move) => move.rail).join(", ")} this tick was judged by; build may change the environment the declaration states, and a change to its rails is a human's to land`,
+          // The readings the comparison itself made, not a second read of the
+          // two declarations: a rail whose value is a function — the runner,
+          // the resolver — has no JSON of its own, and re-serializing one
+          // here would report every such move as `undefined -> undefined`.
+          moved.map((move) => `${move.rail}: ${move.before} -> ${move.after}`),
         );
       }
 
