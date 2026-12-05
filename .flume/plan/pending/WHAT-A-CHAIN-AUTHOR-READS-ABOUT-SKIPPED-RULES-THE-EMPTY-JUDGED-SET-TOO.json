@@ -1,10 +1,12 @@
 {
   "tag": "WHAT-A-CHAIN-AUTHOR-READS-ABOUT-SKIPPED-RULES-THE-EMPTY-JUDGED-SET-TOO",
   "gate": {
-    "kind": "blockedBy",
-    "tags": ["A-GATE-GREEN-OVER-A-JUDGED-SET-IT-FOUND-EMPTY-SPELLS-THE-ZERO-NOT-SKIPPED"]
+    "kind": "open"
   },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
+    "new": [],
     "edit": [
       {
         "path": "src/Gate.ts",
@@ -22,14 +24,20 @@
         "path": "tests/examples.test.ts",
         "description": "the arm pinning that green"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "the surfaces a chain author reads about `skipped` state the did-not-run reading alone, and the example spells one over a declaration it read and found empty",
-  "per": { "path": "spec/chain.md", "section": "What a gate returns" },
+  "per": {
+    "path": "spec/chain.md",
+    "section": "What a gate returns"
+  },
   "home": "the engine",
   "acceptance": "the `skipped` field's doc and the authoring page both state that a judge that ran over an empty judged set carries no `skipped` and names the zero in `verdict`, and the example chain's empty-declaration green spells it that way",
   "tests": [
     "the cascade example's declared files green over an entry declaring no files states the zero in verdict and no skipped"
   ],
+  "pins": [],
+  "laneTests": [],
   "notes": "Sibling of the entry it waits on, cut from one section and ordered rather than collided: no file overlap, and the doc states what those arms do. The migration guides keep their wording — a guide names retired surface on purpose (`engineering.md`, *Narration is the ladder's bottom rung*)."
 }
