@@ -1,0 +1,32 @@
+{
+  "tag": "THE-PACK-GUARDS-ENTRY-POINT-ARM-READS-NPMS-IMPLIED-SET-SO-AN-EXPORTS-LEAF-OR-TYPES-PATH-THE-TARBALL-LACKS-READS-GREEN",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "scripts/check-pack.mjs",
+        "description": "the manifest read and the entry-point arm, which select over the paths npm implies from `main` and `bin` alone"
+      },
+      {
+        "path": "tests/packGuard.test.ts",
+        "description": "the entry-point arm's cases, beside the `main` and `bin` ones"
+      },
+      {
+        "path": "tests/harnessPackaging.test.ts",
+        "description": "`entryPathsOf`, the sibling computation of the published set, if it shares rather than re-derives"
+      }
+    ]
+  },
+  "summary": "the entry-point arm reads npm's implied set, so an `exports` leaf or `types` path no packed path answers reads green while the line counts entry points packed",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A green verdict is proven non-vacuous"
+  },
+  "home": "the package",
+  "acceptance": "every path the manifest publishes as an entry point — each `exports` string leaf and `types`, beside the `main` and `bin` paths npm implies — reds the entry-point arm when no packed path answers it, and the green line's count is that whole set; the published set rides the manifest read beside the rules and never as positives, so attribution, `packs` and `manifestRules`'s own shape are unchanged and an `exports` leaf no `files` entry reaches is still over-inclusion",
+  "tests": [
+    "the pack file-set guard refuses an exports subpath the manifest publishes and the tarball does not carry",
+    "the pack file-set guard refuses a types path the manifest publishes and the tarball does not carry"
+  ],
+  "notes": "Verified: the live manifest over a tarball lacking `dist/harness/index.js` and `dist/src/index.d.ts` leaves every drift set empty, `ok` true, `3 published entry point(s) packed` (:529, :586). `impliedPaths` (:146) is npm's pack set, not the manifest's published set; `entryPathsOf` (tests/harnessPackaging.test.ts:378) already computes the latter, against the emit rather than the tarball. The cases reach the new input through a symbol the base exports, or they never collect there."
+}
