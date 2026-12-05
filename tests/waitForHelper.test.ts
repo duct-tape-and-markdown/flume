@@ -78,10 +78,11 @@ it("the wait helper rejects naming what it waited for when its deadline passes",
   expect(looks).toBeGreaterThan(1);
 
   const err = await caught;
-  // The class, not just `Error`: it is what the refusal is recognized by
-  // where a caller absorbs the throw instead of surfacing it (`runAgentBody`,
-  // `tests/helpers/dispatcherFixture.ts`), so a ceiling that threw a bare
-  // `Error` would leave that caller recording nothing.
+  // The class, not just `Error`: the ceiling's refusal is the one throw a
+  // caller may want to tell from everything else a body raises — a wrapper
+  // recording them records the message either way (`runAgentBody`,
+  // `tests/helpers/dispatcherFixture.ts`), and only the class says which of
+  // them ended the wait.
   expect(err).toBeInstanceOf(BlownWait);
   // The refusal *is* the assertion the call site dropped, so it has to say
   // what was awaited and what ceiling it blew.

@@ -2,9 +2,11 @@
  * One job — *what a suite driving a real tick needs around it*: the temp-repo
  * fixture and the verdict/chain fixtures `Dispatcher.test.ts` and
  * `loopSupervisor.test.ts` both drive, the wrapper a fake agent's body
- * runs under so a wait blown in there survives the tick's absorption of it,
- * and the door a case reads a wave's shipped set through
- * ({@link expectShippedTags}) so an absent result reds as the absence it is.
+ * runs under so a throw in there survives the tick's absorption of it
+ * ({@link runAgentBody}), the door a case reads the queue on disk through
+ * ({@link queueOnDisk}) in a settled form and a probing one, and the door a
+ * case reads a wave's shipped set through ({@link expectShippedTags}) so an
+ * absent result reds as the absence it is.
  * Shared rather than copied when the supervisor suites moved out of
  * `Dispatcher.test.ts` alongside `src/loopSupervisor.ts` — two copies of one
  * fixture is a second thing that can go stale (`.claude/rules/engineering.md`, "Derived state is computed,
@@ -23,11 +25,16 @@ import { expect } from "vitest";
 import type { Logger } from "../../src/log.ts";
 import type { TickResult } from "../../src/Phase.ts";
 import type { TickChildRequest } from "../../src/loopSupervisor.ts";
+import {
+  parsePendingQueue,
+  type PendingEntry,
+} from "../../src/PendingSchema.ts";
+import { readQueueOnDisk } from "../../src/pendingLedger.ts";
+import { thrownMessage } from "../../src/thrown.ts";
 import { tickVerdictPath, type TickVerdict } from "../../src/tickVerdict.ts";
 import { RUNTIME_IGNORES } from "../../src/runtimeIgnores.ts";
 
 import { mkTempDir } from "./fixtureRoot.ts";
-import { BlownWait } from "./waitFor.ts";
 import {
   minimalChainSrc,
   type MinimalChainDeclarations,
@@ -129,50 +136,129 @@ export async function plantChildVerdict(
 
 // ---------- agent bodies ----------
 
-const blownInBodies: string[] = [];
+const thrownInBodies: string[] = [];
 
 /**
- * Run a fake agent's body, recording a wait it blew where the case that held
- * it can read it ({@link blownWaitsInAgentBodies}).
+ * A throw a case makes **as its own subject** — the one class
+ * {@link runAgentBody} leaves out of its record.
+ *
+ * A case whose arm is a thrown invocation is asking what the engine does with
+ * it, and reads that off the tick's own verdict. Every other class is an
+ * assertion the body dropped, so the default is to record: a case that means
+ * its throw says so by raising this, rather than by a reader remembering
+ * which throws were deliberate.
+ */
+export class SubjectThrow extends Error {}
+
+/**
+ * Run a fake agent's body, recording whatever it threw where the case that
+ * held it can read it ({@link throwsInAgentBodies}).
  *
  * A tick absorbs whatever an agent invocation throws: the post-invocation
  * `rev-parse` still runs and the phase falls through with `committed: false`
  * (`invokeAgent`, `src/tickAttempt.ts`). That is the engine's contract for a
- * real agent and stays as it is. But a `waitFor` ceiling blown in a fake body
- * is the assertion the case dropped, and absorbed it reds that case as a
- * wrong `shippedTags` — an entry that did not commit — with the wait nowhere
- * in the message (`.claude/rules/engineering.md`, "Loud or nothing"). The
- * message recorded here survives the absorption, and the case asserts this
- * list empty before its verdict.
+ * real agent and stays as it is. But a throw inside a *fake* body is the
+ * assertion the case dropped, and absorbed it reds that case as a wrong value
+ * — a `shippedTags` missing an entry that did not commit, a probe's variable
+ * left `undefined` — with the cause nowhere in the message
+ * (`.claude/rules/engineering.md`, "Loud or nothing"). What is recorded here
+ * survives the absorption, and the case asserts this list empty before its
+ * verdict.
  *
- * Only a {@link BlownWait} is recorded. A body that throws on purpose — an
- * unregistered slug, a case whose arm is a thrown invocation — is that case's
- * own subject and stays absorbed exactly as it was.
+ * Every class but {@link SubjectThrow}, because a body throws for more
+ * reasons than its own waits: a `waitFor` ceiling (`BlownWait`,
+ * `tests/helpers/waitFor.ts`), a helper refusing inside the body, an `ENOENT`
+ * a probe took over the queue the wave was rewriting under it. Each is the
+ * same lost assertion, and a recorder that recognized one class reported
+ * nothing for the rest.
  */
 export async function runAgentBody<T>(body: () => Promise<T>): Promise<T> {
   try {
     return await body();
   } catch (err) {
-    if (err instanceof BlownWait) blownInBodies.push(err.message);
+    if (!(err instanceof SubjectThrow)) thrownInBodies.push(thrownMessage(err));
     throw err;
   }
 }
 
 /**
- * Every wait blown inside an agent body since the last
- * {@link forgetBlownWaits}, oldest first.
+ * Every throw a fake agent body made since the last
+ * {@link forgetAgentBodyThrows}, oldest first, each as the message it raised
+ * (`thrownMessage`, `src/thrown.ts` — so a thrown non-`Error` reads as itself
+ * rather than as `undefined`).
  */
-export function blownWaitsInAgentBodies(): readonly string[] {
-  return [...blownInBodies];
+export function throwsInAgentBodies(): readonly string[] {
+  return [...thrownInBodies];
 }
 
 /**
  * Drop the record. Module state outlives a case, so a suite driving agent
  * bodies calls this per case — a refusal one case left behind would otherwise
- * red the next one, naming a wait that case never held.
+ * red the next one, naming a throw that case never held.
  */
-export function forgetBlownWaits(): void {
-  blownInBodies.length = 0;
+export function forgetAgentBodyThrows(): void {
+  thrownInBodies.length = 0;
+}
+
+// ---------- the queue on disk ----------
+
+/**
+ * The entries the queue directory holds **right now**, parsed — the read a
+ * case takes once the tick it is asserting on has settled.
+ *
+ * `null` from the listing is the directory's absence, which is nothing
+ * pending (`readQueueOnDisk`, `src/pendingLedger.ts`). A file that does not
+ * parse refuses here, naming the file and the reason, rather than dropping an
+ * entry from the set the case then asserts — an entry silently missing reads
+ * as a queue the tick retired (`.claude/rules/engineering.md`, "Loud or
+ * nothing").
+ */
+export function queueOnDisk(
+  stateRoot: string,
+  queueDir: string,
+): PendingEntry[] {
+  const parsed = parsePendingQueue(readQueueOnDisk(stateRoot, queueDir) ?? []);
+  if (!parsed.ok)
+    throw new Error(
+      `the queue at ${queueDir} did not parse: ` +
+        parsed.errors.map((e) => `${e.file}: ${e.message}`).join("; "),
+    );
+  return parsed.entries;
+}
+
+/**
+ * {@link queueOnDisk} as a probe inside a `waitFor`: the entries, or
+ * `undefined` for "not yet" while a wave's ledger rewrite is in flight under
+ * the read.
+ *
+ * A pick's rewrite `git rm`s the shipped entry's file (`entryFileName`,
+ * `src/PendingSchema.ts`) in the primary checkout while a sibling's agent is
+ * still running, and the read lists the directory and then opens every name
+ * it listed. A name the rewrite took between those two steps raises `ENOENT`
+ * at the open, which is the rewrite doing exactly what the case is waiting
+ * for — folded to "not yet", because a refusal there reds an innocent case
+ * over a span that shipped.
+ *
+ * Only that reading, and only at the open: the listing's own ancestors are
+ * proven directories before it (`isDirectoryOrAbsentUnder`, `src/fsProbe.ts`),
+ * so win32's `ENOENT` for a lookup through a plain file cannot arrive here as
+ * the fold (`.claude/rules/platform-facts.md`, *win32 reports a path through
+ * a non-directory as not found*). Everything else — an obstructed ancestor, a
+ * file that does not parse — refuses as it does in the settled read, and the
+ * fold itself is bounded by the wait's own ceiling (`waitFor`,
+ * `tests/helpers/waitFor.ts`): a queue that never settles blows the wait and
+ * names it.
+ */
+export function queueOnDiskProbe(
+  stateRoot: string,
+  queueDir: string,
+): PendingEntry[] | undefined {
+  try {
+    return queueOnDisk(stateRoot, queueDir);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    throw err;
+  }
 }
 
 // ---------- a wave's shipped set ----------

@@ -221,13 +221,15 @@ import {
 import { deadPid } from "./helpers/deadPid.ts";
 import { denyFile } from "./helpers/denial.ts";
 import {
-  blownWaitsInAgentBodies,
   expectShippedCount,
   expectShippedTags,
-  forgetBlownWaits,
+  forgetAgentBodyThrows,
   makeFixture,
+  queueOnDisk,
+  queueOnDiskProbe,
   runAgentBody,
   silent,
+  throwsInAgentBodies,
   verdictFixture,
   writeMinimalChain,
   type Fixture,
@@ -322,8 +324,8 @@ let fx: Fixture;
 beforeEach(async () => {
   fx = await makeFixture();
   // The recorder is module state, so it outlives a case
-  // (`forgetBlownWaits`, tests/helpers/dispatcherFixture.ts).
-  forgetBlownWaits();
+  // (`forgetAgentBodyThrows`, tests/helpers/dispatcherFixture.ts).
+  forgetAgentBodyThrows();
 });
 
 afterEach(async () => {
@@ -509,11 +511,22 @@ async function writePending(
   }
 }
 
+/** This fixture's queue, settled: what a case reads once its tick returned. */
 function readPendingFromDisk(repo: string): PendingEntry[] {
-  const files = readQueueOnDisk(join(repo, ".flume"), queueDirOf(repo));
-  const r = parsePendingQueue(files ?? []);
-  if (!r.ok) throw new Error("the queue failed to parse");
-  return r.entries;
+  return queueOnDisk(join(repo, ".flume"), queueDirOf(repo));
+}
+
+/**
+ * The same queue read **from inside a wave**, as the tags it holds — a read
+ * racing the ledger rewrite of whichever sibling just shipped, so a name the
+ * rewrite took between the listing and the open is "not yet" rather than a
+ * refusal inside an agent body (`queueOnDiskProbe`,
+ * tests/helpers/dispatcherFixture.ts).
+ */
+function queueTagsWhileRewriting(repo: string): string[] | undefined {
+  return queueOnDiskProbe(join(repo, ".flume"), queueDirOf(repo))?.map(
+    (e) => e.tag,
+  );
 }
 
 /**
@@ -4506,7 +4519,7 @@ describe("Dispatcher — Chain.order is the queue's sequencing policy", () => {
         },
       }),
     );
-    expect(blownWaitsInAgentBodies()).toEqual([]);
+    expect(throwsInAgentBodies()).toEqual([]);
 
     // Non-vacuity: the wave opened on both slots, and the opening selection
     // carried nothing in flight — the fill is what puts the first entries
@@ -8894,7 +8907,7 @@ describe("Dispatcher fanout — a wait blown inside an agent body", () => {
     // What reaches the case: the refusal itself, naming the wait and the
     // ceiling it blew. Non-vacuity for the line below — the list holds
     // exactly this wave's one blown wait, not some earlier case's residue.
-    const blown = blownWaitsInAgentBodies();
+    const blown = throwsInAgentBodies();
     expect(blown).toHaveLength(1);
     // Everything but the elapsed figure, which is what the host spent
     // reaching the ceiling and not a claim this case makes.
@@ -8904,7 +8917,7 @@ describe("Dispatcher fanout — a wait blown inside an agent body", () => {
 
     // And the guard the ordering cases above hold reds on it, in the wait's
     // own words rather than as a wrong `shippedTags`.
-    expect(() => expectNoFindings(blownWaitsInAgentBodies())).toThrow(
+    expect(() => expectNoFindings(throwsInAgentBodies())).toThrow(
       /a sibling span that never lands/,
     );
   });
@@ -8958,7 +8971,7 @@ describe("Dispatcher fanout — a wave merges each entry as its agent finishes",
     // Before the verdict: the wait this case's agent body held ended on
     // its event rather than its ceiling (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // The ordering the entry buys: the fast span was already on trunk while
     // the slow agent was still writing its own worktree.
     expect(slowSawFastOnTrunk).toBe(true);
@@ -9004,12 +9017,18 @@ describe("Dispatcher fanout — the ledger commit lands with its own merge", () 
         "ledger-fast": (cwd) =>
           writeAndCommit(cwd, "src/ledger-fast.ts", "f\n", "build: LEDGER-FAST"),
         "ledger-slow": async (cwd) => {
-          await waitFor("LEDGER-FAST out of the queue on disk", () =>
-            readPendingFromDisk(fx.repo).some((e) => e.tag === "LEDGER-FAST")
-              ? undefined
-              : true,
+          // The queue the wait ends on *is* the queue this sibling read —
+          // one read, not a second one taken after the wait, which would race
+          // the same rewrite again and red as a wrong value.
+          queueWhileSlowRan = await waitFor(
+            "LEDGER-FAST out of the queue on disk",
+            () => {
+              const tags = queueTagsWhileRewriting(fx.repo);
+              if (tags === undefined || tags.includes("LEDGER-FAST"))
+                return undefined;
+              return tags;
+            },
           );
-          queueWhileSlowRan = readPendingFromDisk(fx.repo).map((e) => e.tag);
           await writeAndCommit(cwd, "src/ledger-slow.ts", "s\n", "build: LEDGER-SLOW");
         },
       }),
@@ -9022,7 +9041,7 @@ describe("Dispatcher fanout — the ledger commit lands with its own merge", () 
     // Before the verdict: the wait this case's agent body held ended on
     // its event rather than its ceiling (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // The queue the still-running sibling read: its own entry and nothing
     // else. Populated, so the read is not a vacuous empty (the wave had two
     // entries and one of them was still in flight).
@@ -9074,7 +9093,7 @@ describe("Dispatcher fanout — the ledger commit lands with its own merge", () 
     // Before the verdict: the wait this case's agent body held ended on
     // its event rather than its ceiling (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     expectShippedTags(outcome.result, ["LEDGER-A", "LEDGER-B"]);
     const { stdout } = await exec("git", ["log", "--format=%s", "-n", "20"], {
       cwd: fx.repo,
@@ -9141,7 +9160,7 @@ describe("Dispatcher fanout — the ledger commit lands with its own merge", () 
     // Before the verdict: the wait this case's agent body held ended on
     // its event rather than its ceiling (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // Vacuity: "both ledger commits" means nothing over a wave that shipped
     // one entry, so the two-entry ship is asserted before the set is.
     expectShippedTags(outcome.result, ["LEDGER-SET-A", "LEDGER-SET-B"]);
@@ -9595,7 +9614,7 @@ describe("Dispatcher — trunk moves only by fast-forward to a judged candidate"
 
     const outcome = await dispatcher.tick();
 
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // Vacuity: the pick really conflicted, rather than this case having
     // raced its two spans into some other fate.
     expect(
@@ -9756,7 +9775,7 @@ describe("Dispatcher — trunk moves only by fast-forward to a judged candidate"
 
     const outcome = await dispatcher.tick();
 
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // Vacuity: the later span's gate really did run over a candidate, and
     // really did refuse it.
     expect(lateSawSibling, "the later span's gate never ran").toBe(true);
@@ -13930,7 +13949,7 @@ describe("Dispatcher fanout — a merge-stage throw outside the ledger rewrite c
     // Before anything else: the order this case's agent body held for ended on
     // its event rather than its ceiling (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // Vacuity, in the order the wave produced it. The obstruction is still
     // standing, so the record removal it refused really was refused…
     expect(lstatSync(obstructed).isDirectory()).toBe(true);
@@ -13974,7 +13993,7 @@ describe("Dispatcher fanout — a merge-stage throw outside the ledger rewrite c
   it("a non-ledger throw out of a wave's merge stage reports no ledger-refusal class", async () => {
     const { outcome, thrown, obstructed } = await waveWalledByAnUnwritableRecord();
 
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // The same vacuity the sibling carries, because a class absence asserted
     // over a tick that never walled — or never carried a verdict at all — is a
     // line no refusal produced: the obstruction stood, the tick failed over
@@ -14088,7 +14107,7 @@ describe("Dispatcher fanout — a merge-stage throw outside the ledger rewrite c
     // WALL-A's whole hold out rather than giving up on its ceiling and
     // landing ahead of the wall…
     expect(heldWait).toBeUndefined();
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // …the obstruction still stands, so the record removal really refused…
     expect(lstatSync(obstructed).isDirectory()).toBe(true);
     // …both agents ran and were paid for, so CARRY-B's span exists and the
@@ -14219,7 +14238,7 @@ describe("Dispatcher fanout — a merge-stage throw outside the ledger rewrite c
     // Vacuity, in the order the wave produced it. The held slot waited
     // SPAN-A's whole hold out rather than landing beside it…
     expect(heldWait).toBeUndefined();
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // …the obstruction still stands, so the record write really refused…
     expect(lstatSync(obstructed).isDirectory()).toBe(true);
     // …and both agents ran, so there really was a sibling span to carry.
@@ -14366,7 +14385,7 @@ describe("Dispatcher fanout — a merge-stage throw outside the ledger rewrite c
     // Vacuity, in the order the wave produced it. Both ordering waits ended on
     // their event rather than their ceiling, so the offers really arrived in
     // the order this case turns on…
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     expect(reached).toEqual(["ENDS-A's candidate", "WALLS-B's ledger commit"]);
     // …ENDS-A's hook really ran twice, so what threw above was its candidate's
     // provisioning and not its build worktree's…
@@ -20334,7 +20353,7 @@ describe("TickResult.pickableAfter / entries — dispatcher-computed facts a han
     // Before the verdict: the wait this case's agent body held ended on
     // its event rather than its ceiling (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     // Non-vacuity: the conflict leg really ran — one entry landed, the other
     // stayed queued because its pick aborted.
     expect(outcome.result?.shippedTags).toEqual(["PICKS-CLEAN"]);
@@ -29580,7 +29599,7 @@ describe("Dispatcher fanout — a merge carries a batch of spans, gated once (sp
     // event rather than its ceiling, or the order it arms is whatever the
     // race happened to produce (`runAgentBody`,
     // `tests/helpers/dispatcherFixture.ts`).
-    expectNoFindings(blownWaitsInAgentBodies());
+    expectNoFindings(throwsInAgentBodies());
     expectShippedTags(outcome.result, ["SUBJECT-A", "SUBJECT-Z"]);
     // One ledger commit for the pair, which is what makes the subject on top
     // of the log the batch's own rather than one span's.

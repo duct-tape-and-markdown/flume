@@ -71,11 +71,11 @@ export const WAIT_INTERVAL_MS = 25;
  * not, because the engine absorbs whatever an invocation throws and the tick
  * falls through as an entry that did not commit (`invokeAgent`,
  * `src/tickAttempt.ts`). That absorption is the engine's own contract, not a
- * test's to change — so the refusal reaching past a body rests on being
- * recognizable rather than on the caller rethrowing it, and this class is how
- * the fake agents' body wrapper tells it from a body's own deliberate throw
- * and records it where the case reads it (`runAgentBody`,
- * `tests/helpers/dispatcherFixture.ts`).
+ * test's to change — so the refusal reaching past a body rests on the fake
+ * agents' body wrapper recording what it caught rather than on the caller
+ * rethrowing it (`runAgentBody`, `tests/helpers/dispatcherFixture.ts`). The
+ * wrapper records every class but the one a case declares as its own subject,
+ * so this one is carried by the default and needs no recognizing.
  */
 export class BlownWait extends Error {}
 
