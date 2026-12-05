@@ -123,6 +123,15 @@ export const declaration: DeclarationInput = {
   // is the engine's default.
   supervisor: { maxParallel: 2, maxTicks: 2 },
 
+  // A pointer at the platform-facts playbook, rendered ahead of every tool
+  // call. The path-scoped rule (.claude/rules/platform-facts.md) reaches a
+  // tick only after its first touch of the area, and asks for a decision
+  // before it.
+  slots: {
+    domain:
+      "This repository ships a `platform-facts` skill: one topic per toolchain or host-OS fact (git, node, pnpm, npm, tsx, vitest, Windows) it has paid to learn. Invoke it before writing code that spawns a process, composes or compares a path, provisions a worktree, or parses a tool's output.",
+  },
+
   // Every provisioned worktree gets the engine's own lockfile-aware install
   // at its root, singleton and fanout alike. `.temper` holds the binary every
   // temper hook in .claude/settings.json runs (`./.temper/node_modules/.bin/temper`);
