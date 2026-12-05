@@ -1,0 +1,34 @@
+{
+  "tag": "NEITHER-EXPORTS-NOR-TYPES-REACHES-THE-PACK-GUARDS-PUBLISHED-SET-SO-A-TARGET-OUTSIDE-THE-LIST-IS-REPORTED-BY-NO-ARM",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "scripts/check-pack.mjs",
+        "description": "the manifest's published set, which reads `main` and `bin` and no other entry point, and the arm and heading that report it"
+      },
+      {
+        "path": "tests/packGuard.test.ts",
+        "description": "the entry-point arms' cases, beside the implied-positive ones"
+      }
+    ]
+  },
+  "summary": "an `exports` target or `types` path no `files` entry covers reaches no arm, so the guard is green over a tarball missing what the manifest publishes",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A green verdict is proven non-vacuous"
+  },
+  "home": "the package",
+  "acceptance": "every `exports` map target, in each spelling the map admits, and the `types` path are judged as published entry points: one nothing packed reds in its own arm, named by the field that published it. Two facts, kept apart — what npm packs from the manifest still reads `main` and `bin` alone, so attribution and the negation walk are unchanged — and the green line's entry-point count covers the widened set",
+  "tests": [
+    "the pack file-set guard refuses a types path the manifest publishes and the tarball does not carry",
+    "the pack file-set guard refuses an exports subpath target no packed path answers"
+  ],
+  "pins": [
+    "a packed path answering only an exports target is reported as over-inclusion",
+    "a negation reaching only a types path subtracts nothing and is reported vacuous"
+  ],
+  "notes": "Probed npm 10.9.9 / node v22.23.5: `files:[\"lib\"]` with `sub.js`, `deep/nested.js`, `decl.d.ts`, `esm.mjs` on disk packed only `lib/in.js` and the manifest, so `exports`, `types` and `module` imply nothing. Refutes the note's \"one more contributor to `impliedPaths`\": published yet unpacked, they feed the under-inclusion side alone. Cases drive `manifestPackRules` + `judgePack`, which exist at the base. `module` out: no resolver honors it. This repo's map points into `dist`."
+}
