@@ -25,7 +25,7 @@
  */
 
 import { existsSync } from "node:fs";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -39,7 +39,7 @@ import {
 } from "../src/git.ts";
 import type { Logger } from "../src/log.ts";
 import { namespacedJoin } from "../src/paths.ts";
-import { parsePidClaim, renderPidClaim } from "../src/pidClaim.ts";
+import { renderPidClaim } from "../src/pidClaim.ts";
 import {
   acquireWaitLock,
   type WaitLock,
@@ -50,7 +50,7 @@ import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
 import { makeScratchRepo, type ScratchRepo } from "./helpers/scratchRepo.ts";
 import { CLI, SPAWN_BUDGET_MS, TSX_CLI, exec } from "./helpers/subprocess.ts";
-import { waitFor } from "./helpers/waitFor.ts";
+import { pidClaimIn, waitFor } from "./helpers/waitFor.ts";
 
 // This file starts processes (`git worktree` and the scratch repo's seed), so
 // it declares the lane's one budget — cases and hooks alike — once here
@@ -84,11 +84,30 @@ const refusedCreates = new Map<string, NodeJS.ErrnoException>();
 const refusedCreateCalls: string[] = [];
 
 /**
- * The rejection libuv raises for a create the host refused, down to the
- * message, so a case asserting on what the acquirer was handed is asserting
- * on the shape the lane handed it.
+ * The reads this suite has the host refuse, keyed and answered the same way:
+ * the path `readPidClaimAt` (`src/pidClaim.ts`) opens, which is the lock file
+ * the acquire's holder probe reads behind its create.
+ *
+ * A second map rather than a second entry in the one above, because the two
+ * opens of one lock file are what these cases tell apart: a fault keyed by
+ * path alone would refuse the create and the probe together, and every arm
+ * below would be the create's arm again.
  */
-function refusedCreate(
+const refusedReads = new Map<string, NodeJS.ErrnoException>();
+
+/** Every refused read the map above answered, in the order they came. */
+const refusedReadCalls: string[] = [];
+
+/**
+ * The rejection libuv raises for an open the host refused, down to the
+ * message, so a case asserting on what the acquirer was handed is asserting
+ * on the shape the lane handed it. One shape for the create and for the
+ * probe's read alike: both fail at the open, and an open-phase failure is
+ * what carries the path the lane's wall named
+ * (`.claude/rules/platform-facts.md`, *A read that fails after the open names
+ * no path*).
+ */
+function refusedOpen(
   code: string,
   said: string,
   path: string,
@@ -100,25 +119,35 @@ function refusedCreate(
   });
 }
 
-// Partial mock: every call passes through to the real `writeFile` except a
-// write to a path `refusedCreates` names. The factory itself reads neither of
-// the two collections above — only the wrapper does, at call time — because
-// the factory runs while this file's own imports are still resolving, before
-// a `const` here is initialized.
+// Partial mock: every call passes through to the real function except an
+// open of a path the maps above name. The factory itself reads none of the
+// four collections — only the wrappers do, at call time — because the factory
+// runs while this file's own imports are still resolving, before a `const`
+// here is initialized.
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
-  const real = actual.writeFile as (...args: unknown[]) => Promise<void>;
-  const refusing = async (...args: unknown[]): Promise<void> => {
+  const realWrite = actual.writeFile as (...args: unknown[]) => Promise<void>;
+  const refusingWrite = async (...args: unknown[]): Promise<void> => {
     const target = args[0];
-    if (typeof target !== "string") return real(...args);
+    if (typeof target !== "string") return realWrite(...args);
     const refusal = refusedCreates.get(target);
-    if (refusal === undefined) return real(...args);
+    if (refusal === undefined) return realWrite(...args);
     refusedCreateCalls.push(target);
+    throw refusal;
+  };
+  const realRead = actual.readFile as (...args: unknown[]) => Promise<unknown>;
+  const refusingRead = async (...args: unknown[]): Promise<unknown> => {
+    const target = args[0];
+    if (typeof target !== "string") return realRead(...args);
+    const refusal = refusedReads.get(target);
+    if (refusal === undefined) return realRead(...args);
+    refusedReadCalls.push(target);
     throw refusal;
   };
   return {
     ...actual,
-    writeFile: refusing as unknown as typeof actual.writeFile,
+    writeFile: refusingWrite as unknown as typeof actual.writeFile,
+    readFile: refusingRead as unknown as typeof actual.readFile,
   };
 });
 
@@ -128,10 +157,16 @@ function recording(): Logger & { lines: string[] } {
   return { lines, info: (l) => lines.push(l), warn: () => {}, error: () => {} };
 }
 
-/** Who the guard file at `path` names, or `null` when there is no file. */
-async function holderAt(path: string): Promise<number | null> {
-  if (!existsSync(path)) return null;
-  return parsePidClaim(await readFile(path, "utf8"))?.pid ?? null;
+/**
+ * Who the guard file at `path` names, or `null` when there is no file — the
+ * lane's own decode of one (`pidClaimIn`, `tests/helpers/waitFor.ts`).
+ *
+ * Sync, and through `node:fs`, because this file refuses opens on
+ * `node:fs/promises` to inject the host's answers: a verdict read through the
+ * function under fault would answer the fault instead of the disk.
+ */
+function holderAt(path: string): number | null {
+  return pidClaimIn(path)?.pid ?? null;
 }
 
 /** Plant a live holder — this process — on `path`. */
@@ -164,8 +199,8 @@ describe("acquireWaitLock — the wait-and-reclaim guard", () => {
       // The holder on disk is this acquirer now, not the stale pid it
       // reclaimed over — the whole verdict, since a file that still named
       // `stale` would be a lock nothing took.
-      expect(await holderAt(path)).toBe(process.pid);
-      expect(await holderAt(path)).not.toBe(stale);
+      expect(holderAt(path)).toBe(process.pid);
+      expect(holderAt(path)).not.toBe(stale);
       // A reclaim is not a wait, and says nothing.
       expect(log.lines).toEqual([]);
 
@@ -205,7 +240,7 @@ describe("acquireWaitLock — the release drops the file its own acquire created
       // naming this process. Absent here, the assertion below would be about
       // a path nothing ever wrote.
       expect(existsSync(lock.path)).toBe(true);
-      expect(await holderAt(lock.path)).toBe(process.pid);
+      expect(holderAt(lock.path)).toBe(process.pid);
 
       lock.release();
 
@@ -238,7 +273,7 @@ describe("acquireWaitLock — the release drops the file its own acquire created
         log: recording(),
         pollMs: 10,
       });
-      expect(await holderAt(path)).toBe(process.pid);
+      expect(holderAt(path)).toBe(process.pid);
 
       // The first acquirer's exit handler, firing after its `finally` already
       // dropped: the drop is spent, so this call unlinks nothing.
@@ -248,7 +283,7 @@ describe("acquireWaitLock — the release drops the file its own acquire created
         existsSync(path),
         "a spent release removed the later holder's lock file",
       ).toBe(true);
-      expect(await holderAt(path)).toBe(process.pid);
+      expect(holderAt(path)).toBe(process.pid);
 
       later.release();
       expect(existsSync(path)).toBe(false);
@@ -329,7 +364,7 @@ describe("acquireWaitLock — turns go in arrival order", () => {
       const w = await waiter;
       // Non-vacuity: a turn taken is a lock file this process really holds,
       // not merely a promise that settled.
-      expect(await holderAt(path)).toBe(process.pid);
+      expect(holderAt(path)).toBe(process.pid);
       // And the re-acquire is behind it, still waiting — the ordering, not
       // just the first winner.
       expect(taken).toEqual(["waiter"]);
@@ -337,7 +372,7 @@ describe("acquireWaitLock — turns go in arrival order", () => {
       w.release();
       const r = await reacquire;
       expect(taken).toEqual(["waiter", "reacquire"]);
-      expect(await holderAt(path)).toBe(process.pid);
+      expect(holderAt(path)).toBe(process.pid);
       // A turn on disk is an acquirer still waiting for one: both of these
       // were taken, so the queue is empty rather than holding the next
       // acquirer behind two waits that already ended.
@@ -396,7 +431,7 @@ describe("acquireWaitLock — turns go in arrival order", () => {
       // And it held nobody up on the way: a wait line here would say this
       // acquire queued behind a turn nobody was ever going to take.
       expect(log.lines).toEqual([]);
-      expect(await holderAt(path)).toBe(process.pid);
+      expect(holderAt(path)).toBe(process.pid);
 
       lock.release();
       expect(existsSync(path)).toBe(false);
@@ -441,7 +476,7 @@ describe("acquireWaitLock — a contended create is a turn, not a wall", () => {
       await plantLiveHolder(path);
       refusedCreates.set(
         target,
-        refusedCreate("EPERM", "operation not permitted", target),
+        refusedOpen("EPERM", "operation not permitted", target),
       );
 
       let acquired = false;
@@ -484,7 +519,7 @@ describe("acquireWaitLock — a contended create is a turn, not a wall", () => {
       await rm(path);
 
       const lock = await pending;
-      expect(await holderAt(path)).toBe(process.pid);
+      expect(holderAt(path)).toBe(process.pid);
       lock.release();
       expect(existsSync(path)).toBe(false);
     } finally {
@@ -508,7 +543,7 @@ describe("acquireWaitLock — a contended create is a turn, not a wall", () => {
       // leaves ambiguous, and the only one the bound is spent on.
       refusedCreates.set(
         target,
-        refusedCreate("EPERM", "operation not permitted", target),
+        refusedOpen("EPERM", "operation not permitted", target),
       );
 
       const refusal: unknown = await acquireWaitLock({
@@ -552,7 +587,7 @@ describe("acquireWaitLock — a contended create is a turn, not a wall", () => {
     const path = join(dir, "flume", "some.lock");
     const target = namespacedJoin(path);
     try {
-      const denied = refusedCreate("EACCES", "permission denied", target);
+      const denied = refusedOpen("EACCES", "permission denied", target);
       refusedCreates.set(target, denied);
 
       await expect(
@@ -574,7 +609,7 @@ describe("acquireWaitLock — a contended create is a turn, not a wall", () => {
       refusedCreateCalls.length = 0;
       refusedCreates.set(
         target,
-        refusedCreate("EPERM", "operation not permitted", target),
+        refusedOpen("EPERM", "operation not permitted", target),
       );
       await expect(
         acquireWaitLock({
@@ -587,6 +622,251 @@ describe("acquireWaitLock — a contended create is a turn, not a wall", () => {
       expect(refusedCreateCalls.length).toBeGreaterThan(1);
     } finally {
       refusedCreates.delete(target);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+/**
+ * The same ambiguity one syscall later: the acquire's holder probe.
+ *
+ * The create is not the only open an acquire makes of the lock file — the
+ * probe behind it reads the same name (`probeHolder`, `src/waitLock.ts`), and
+ * on win32 a name whose unlink has not finished landing answers `EPERM` to
+ * both. The lane's wall names an open of the lock path and nothing further
+ * (`.claude/rules/platform-facts.md`, *A read that fails after the open names
+ * no path*), so it cannot say which of the two opens gave it, and a fold that
+ * stopped at the create left the same wall standing one call deeper.
+ *
+ * The fault these cases inject is the probe's read alone: the create answers
+ * the host's own `EEXIST` over a file that is really there, which is what
+ * keeps the arm the probe's. The reading is the create's all the same — a
+ * wait, and never a reclaim, because a claim the acquire could not read is
+ * not a dead one.
+ */
+describe("acquireWaitLock — a contended holder probe is a turn, not a wall", () => {
+  afterEach(() => {
+    refusedReads.clear();
+    refusedReadCalls.length = 0;
+  });
+
+  it("a wait-lock acquire whose holder probe answers EPERM waits for its turn instead of throwing", async () => {
+    const dir = await mkTempDir("flume-wait-lock-probe-wait-");
+    const path = join(dir, "flume", "some.lock");
+    const target = namespacedJoin(path);
+    const log = recording();
+    let pending: Promise<WaitLock> | undefined;
+    try {
+      // A holder that is really there, so the create answers the host's own
+      // EEXIST and the only injected answer is the probe's.
+      await plantLiveHolder(path);
+      refusedReads.set(
+        target,
+        refusedOpen("EPERM", "operation not permitted", target),
+      );
+
+      let acquired = false;
+      pending = acquireWaitLock({
+        path,
+        label: "the ship lock",
+        log,
+        pollMs: 5,
+      }).then((lock) => {
+        acquired = true;
+        return lock;
+      });
+
+      // Raced against the acquire itself, so a tree that throws the probe's
+      // errno reds here with the host's own answer instead of burning the
+      // wait's whole ceiling on a line that is never coming.
+      const line = await Promise.race([
+        waitFor(`the wait line for the lock at ${path}`, () =>
+          log.lines.find((l) => l.includes("waiting to create the ship lock")),
+        ),
+        pending.then(() => undefined),
+      ]);
+
+      // Waiting, not through: an acquirer that announced a wait and took the
+      // lock from under a holder it never read would satisfy the line alone.
+      expect(acquired, "the acquirer took a lock it could not read").toBe(
+        false,
+      );
+      // The probe's EPERM was really answered — absent this the case is the
+      // ordinary EEXIST wait wearing a different title.
+      expect(refusedReadCalls.length).toBeGreaterThan(0);
+      // And the line says what the operator has to go on here: the errno and
+      // the file, there being no holder pid this acquire could read.
+      expect(line).toContain("EPERM");
+      expect(line).toContain(path);
+
+      // The holder finishes and its unlink lands — both halves of what the
+      // EPERM was standing in for.
+      refusedReads.delete(target);
+      await rm(path);
+
+      const lock = await pending;
+      expect(holderAt(path)).toBe(process.pid);
+      lock.release();
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      // The acquire this case started settles before the fixture goes: an
+      // acquirer still polling a directory this removes throws out of its
+      // loop with nobody left to await it.
+      refusedReads.delete(target);
+      await rm(path, { force: true });
+      await pending?.then((lock) => lock.release()).catch(() => {});
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a wait-lock acquire whose holder probe answers EPERM leaves the lock file for its holder", async () => {
+    const dir = await mkTempDir("flume-wait-lock-probe-no-reclaim-");
+    const path = join(dir, "flume", "some.lock");
+    const target = namespacedJoin(path);
+    const stale = deadPid();
+    let pending: Promise<WaitLock> | undefined;
+    try {
+      // The statement on disk names a pid that is gone, which is exactly the
+      // file a reclaim takes. So this is the sharp arm: an acquire that read
+      // the probe's refusal as "no holder stated" would unlink this file and
+      // write its own over it, and on the host that answers EPERM the holder
+      // it removed may be alive.
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(
+        path,
+        renderPidClaim(stale, new Date("2020-01-01T00:00:00.000Z")),
+        "utf8",
+      );
+      refusedReads.set(
+        target,
+        refusedOpen("EPERM", "operation not permitted", target),
+      );
+
+      let acquired = false;
+      pending = acquireWaitLock({
+        path,
+        label: "the ship lock",
+        log: recording(),
+        pollMs: 5,
+      }).then((lock) => {
+        acquired = true;
+        return lock;
+      });
+
+      // Polling, not deciding: more than one refused probe, so the verdict
+      // below is read after the acquire has had every chance to reclaim.
+      await Promise.race([
+        waitFor(`a second refused probe of the lock at ${path}`, () =>
+          refusedReadCalls.length > 1 ? refusedReadCalls.length : undefined,
+        ),
+        pending.then(() => undefined),
+      ]);
+      expect(acquired, "the acquirer took a lock it could not read").toBe(
+        false,
+      );
+
+      // The whole verdict, and it is on disk: the holder's own statement, not
+      // this acquirer's.
+      expect(existsSync(path)).toBe(true);
+      expect(holderAt(path)).toBe(stale);
+      expect(holderAt(path)).not.toBe(process.pid);
+
+      // Readable again, and now the dead pid is read as dead: the wait was a
+      // wait, not a refusal to ever reclaim.
+      refusedReads.delete(target);
+      const lock = await pending;
+      expect(holderAt(path)).toBe(process.pid);
+      lock.release();
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      refusedReads.delete(target);
+      await pending?.then((lock) => lock.release()).catch(() => {});
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a wait-lock acquire refuses by name once the bound is spent on EPERMs from its holder probe", async () => {
+    const dir = await mkTempDir("flume-wait-lock-probe-bound-");
+    const path = join(dir, "flume", "some.lock");
+    const target = namespacedJoin(path);
+    const stale = deadPid();
+    const refused = refusedOpen("EPERM", "operation not permitted", target);
+    try {
+      // A file that stands for the whole acquire, and a probe that never
+      // answers: nothing behind the create's EEXIST is ever read, which is
+      // the one reading the host leaves ambiguous and the only one the bound
+      // is spent on.
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(
+        path,
+        renderPidClaim(stale, new Date("2020-01-01T00:00:00.000Z")),
+        "utf8",
+      );
+      refusedReads.set(target, refused);
+
+      const refusal: unknown = await acquireWaitLock({
+        path,
+        label: "the ship lock",
+        log: recording(),
+        pollMs: 1,
+      }).then(
+        (lock) => {
+          lock.release();
+          return null;
+        },
+        (err: unknown) => err,
+      );
+
+      // Retried, which is the whole instrument: the retry is what tells a
+      // delete still landing from a file this process cannot read, so an
+      // acquirer that threw on the first answer has told them apart with
+      // nothing. Bounded is the refusal below — it arrived at all.
+      expect(refusedReadCalls.length).toBeGreaterThan(1);
+      expect(refusal).toBeInstanceOf(Error);
+      // By name, and loud about the file: every other reading of a standing
+      // EPERM — a directory mode, a foreign handle, a read-only mount — is
+      // read off that path by whoever gets the line.
+      expect((refusal as Error).message).toContain(
+        "could not take the ship lock",
+      );
+      expect((refusal as Error).message).toContain(path);
+      expect((refusal as Error).message).toContain("EPERM");
+      // And the host's own answer rides along rather than being retyped —
+      // this one the probe's, which is the only open that gave one here.
+      expect((refusal as Error).cause).toBe(refused);
+      // A refusal is not a reclaim: the holder's file stands behind it.
+      expect(existsSync(path)).toBe(true);
+      expect(holderAt(path)).toBe(stale);
+    } finally {
+      refusedReads.delete(target);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a wait-lock acquire whose holder probe answers an errno outside the contention set throws at once", async () => {
+    const dir = await mkTempDir("flume-wait-lock-probe-eacces-");
+    const path = join(dir, "flume", "some.lock");
+    const target = namespacedJoin(path);
+    try {
+      await plantLiveHolder(path);
+      const denied = refusedOpen("EACCES", "permission denied", target);
+      refusedReads.set(target, denied);
+
+      await expect(
+        acquireWaitLock({
+          path,
+          label: "the ship lock",
+          log: recording(),
+          pollMs: 1,
+        }),
+      ).rejects.toBe(denied);
+      // At once: the answer reached the caller on the first probe, unretried
+      // and unwrapped. The set's other side is the three cases above, where
+      // the same injected shape carrying EPERM is waited out instead — a tree
+      // with no contention set at all reds there, not here.
+      expect(refusedReadCalls.length).toBe(1);
+    } finally {
+      refusedReads.delete(target);
       await rm(dir, { recursive: true, force: true });
     }
   });
@@ -631,7 +911,7 @@ describe("the ship lock and the worktree lock — sibling ticks take turns at gi
     // The holder finishes. The next poll finds the file gone and creates it.
     await rm(lockPath);
     const lock = await pending;
-    expect(await holderAt(lockPath)).toBe(process.pid);
+    expect(holderAt(lockPath)).toBe(process.pid);
     lock.release();
     expect(existsSync(lockPath)).toBe(false);
   });
@@ -649,7 +929,10 @@ describe("the ship lock and the worktree lock — sibling ticks take turns at gi
     // fixture of them (`.claude/rules/engineering.md`, *A seam gate reads
     // what the real writer wrote*).
     const commands: [string, () => Promise<void>][] = [
-      ["add", () => addWorktree({ repoRoot: repo, path: wt, fromRef: "HEAD", log })],
+      [
+        "add",
+        () => addWorktree({ repoRoot: repo, path: wt, fromRef: "HEAD", log }),
+      ],
       ["remove", () => removeWorktree(repo, wt, log)],
       ["prune", () => pruneWorktrees(repo, log)],
     ];
@@ -664,9 +947,8 @@ describe("the ship lock and the worktree lock — sibling ticks take turns at gi
         done = true;
       });
 
-      await waitFor(
-        `the wait line for git worktree ${name}`,
-        () => log.lines.find((l) => l.includes("waiting for the worktree lock")),
+      await waitFor(`the wait line for git worktree ${name}`, () =>
+        log.lines.find((l) => l.includes("waiting for the worktree lock")),
       );
       expect(done, `git worktree ${name} ran with the lock held`).toBe(false);
 
@@ -748,8 +1030,7 @@ describe("flume exclusive behind a held ship lock", () => {
 
     const line = await waitFor(
       `the verb's wait line for the ship lock at ${lockPath}`,
-      () =>
-        said.includes("waiting for the ship lock") ? said : undefined,
+      () => (said.includes("waiting for the ship lock") ? said : undefined),
     );
     // The holder this verb is waiting on, named: an operator at a stalled
     // `flume exclusive` is looking for the pid to wait out.

@@ -59,28 +59,36 @@ import {
 const DEFAULT_POLL_MS = 250;
 
 /**
- * How many `EPERM`s in a row an exclusive create may answer before the
- * acquire refuses instead of waiting.
+ * How many `EPERM`s in a row an acquire may answer before it refuses instead
+ * of waiting — counted over every open of the lock file the acquire makes:
+ * the exclusive create, and the holder probe behind it
+ * ({@link probeHolder}). The host answers the two the same way and the
+ * answer means the same thing, so one bound covers both.
  *
- * win32 answers a `CREATE_NEW` over a name whose unlink has not finished
- * landing with `EPERM`, where posix answers `EEXIST` (measured on the
- * `windows` lane: run 47425319445 walled a merge stage with `EPERM:
- * operation not permitted, open '…\flume\ship.lock'`; libuv's mapping is
- * nodejs/node#22208). So on that host `EPERM` is the second spelling of
- * "somebody got here first", and an acquire that threw on it abandoned a
- * turn it was entitled to wait for.
+ * win32 answers an open of a name whose unlink has not finished landing with
+ * `EPERM`, where posix answers `EEXIST` to the create and reads the file
+ * fine (measured on the `windows` lane: run 47425319445 walled a merge stage
+ * with `EPERM: operation not permitted, open '…\flume\ship.lock'`; libuv's
+ * mapping is nodejs/node#22208). That wall names an open of the lock file,
+ * which is what both the create and the probe's read are
+ * (`.claude/rules/platform-facts.md`, *A read that fails after the open
+ * names no path*), so neither is ruled out as its source. On that host
+ * `EPERM` is the second spelling of "somebody got here first", and an
+ * acquire that threw on it — from either open — abandoned a turn it was
+ * entitled to wait for.
  *
  * The errno carries no second reading of its own — a directory this process
  * may not write at all answers exactly the same way — so the retry is the
  * only thing that tells the two apart: contention clears within a poll or
  * two, a wall never does. Hence a bound, where the `EEXIST` wait has none:
- * that wait is bounded by a holder's liveness, and this one has no holder to
- * probe when the refusal is the directory's rather than a sibling's.
+ * that wait is bounded by a holder's liveness, and this one has no readable
+ * holder to probe when the refusal is the directory's rather than a
+ * sibling's.
  *
  * Engine-internal for the reason {@link DEFAULT_POLL_MS} is: no chain has
  * anything to key a policy off here.
  */
-const CONTENDED_CREATE_ATTEMPTS = 20;
+const CONTENDED_OPEN_ATTEMPTS = 20;
 
 /**
  * Where the acquirers waiting for the lock file at `path` state their turns:
@@ -172,6 +180,51 @@ async function turnAhead(
   return null;
 }
 
+/**
+ * What one acquire's probe of the lock file's recorded holder saw.
+ *
+ * Three readings where `livePidClaimAt` (`src/pidClaim.ts`) answers two,
+ * because the probe's own open is refused the way the create beside it is:
+ * on win32 a lock file whose unlink has not finished landing answers `EPERM`
+ * to every open of it, the probe's read included
+ * ({@link CONTENDED_OPEN_ATTEMPTS}).
+ */
+type ProbedHolder =
+  /** The live holder the file states — a sibling's turn to wait out. */
+  | { readonly kind: "held"; readonly by: PidClaim }
+  /**
+   * No live holder: no file, a file naming no usable pid, or a dead one.
+   * This is the reading a reclaim is taken on.
+   */
+  | { readonly kind: "free" }
+  /**
+   * The host answered the probe's own open `EPERM`, so what the file states
+   * is unread. Neither of the above, and never reclaimed over: a claim this
+   * acquire could not read is not a dead one, and unlinking it would take a
+   * live sibling's lock out from under it.
+   */
+  | { readonly kind: "contended"; readonly err: unknown };
+
+/**
+ * Read the holder the lock file at `path` states, folding the one read
+ * failure that is contention rather than a wall.
+ *
+ * The fold lands here and not in the shared read (`readPidClaimAt`,
+ * `src/pidClaim.ts`), whose contract is that an unreadable guard file never
+ * reports as an absent one: every other guard flume has reclaims on that
+ * `null`, so folding there would reclaim over a live holder. Only this
+ * acquire has a third answer to give the reading — the bounded wait below.
+ */
+async function probeHolder(path: string): Promise<ProbedHolder> {
+  try {
+    const holder = await livePidClaimAt(path);
+    return holder === null ? { kind: "free" } : { kind: "held", by: holder };
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "EPERM") throw err;
+    return { kind: "contended", err };
+  }
+}
+
 /** A held wait-lock, and the one way to give it up. */
 export interface WaitLock {
   /** The file on disk this holder created. */
@@ -195,7 +248,7 @@ export interface WaitLock {
  * Exclusive-create (`wx`) is the whole arbitration *for the lock file*: the
  * loser of a race is told so by the host — `EEXIST` everywhere, and `EPERM`
  * on win32 while the last holder's unlink is still landing
- * ({@link CONTENDED_CREATE_ATTEMPTS}) — and reads the winner's statement
+ * ({@link CONTENDED_OPEN_ATTEMPTS}) — and reads the winner's statement
  * rather than deciding anything from timing. On either, the recorded holder
  * is probed with the same signal-0 liveness check every other guard in the
  * engine uses (`livePidClaimAt`, `src/pidClaim.ts`):
@@ -212,10 +265,14 @@ export interface WaitLock {
  * sibling's turn, and waiting on one is a stall with nothing to wait for
  * (`.claude/rules/engineering.md`, *Loud or nothing*). `EPERM` is the one
  * answer the host gives both meanings, so it is the one answer the retry has
- * to tell apart: an `EPERM` with a live holder behind it is read as the wait
- * above, and an `EPERM` with nothing behind it at all spends the bound —
- * {@link CONTENDED_CREATE_ATTEMPTS} of those in a row and the acquire
- * refuses, naming the lock file.
+ * to tell apart — and it is read that way whichever of this acquire's two
+ * opens of the lock file answered it. The probe's own `EPERM`
+ * ({@link probeHolder}) is the create's ambiguous answer arriving one syscall
+ * later, so it takes the same wait, and never the reclaim: a claim this
+ * acquire could not read is not a dead one. An `EPERM` with a live holder
+ * behind it is read as the wait above, and an `EPERM` with nothing readable
+ * behind it at all spends the bound — {@link CONTENDED_OPEN_ATTEMPTS} of
+ * those in a row and the acquire refuses, naming the lock file.
  *
  * The create is only reached when no earlier live turn stands, so the queue
  * — not the poll — is what decides who goes next, and a holder releasing and
@@ -251,13 +308,14 @@ export async function acquireWaitLock(opts: {
   let mine: StandingTurn | undefined;
   let announced: string | undefined;
   /**
-   * Creates this acquire has had answered with an unexplained `EPERM` in a
-   * row. Consecutive, not cumulative: every holder that releases reopens
-   * win32's unlink window, so a long honest wait can collect one per turn
-   * ahead of it, and a cumulative count would refuse a contended acquire for
-   * having been patient.
+   * Opens of the lock file this acquire has had answered with an unexplained
+   * `EPERM` in a row — its creates and its holder probes alike. Consecutive,
+   * not cumulative: every holder that releases reopens win32's unlink
+   * window, so a long honest wait can collect one per turn ahead of it, and
+   * a cumulative count would refuse a contended acquire for having been
+   * patient.
    */
-  let contendedCreates = 0;
+  let contendedOpens = 0;
   /** Say what this acquirer is waiting on, once per distinct answer. */
   const announce = (what: string, line: string): void => {
     if (announced === what) return;
@@ -283,67 +341,77 @@ export async function acquireWaitLock(opts: {
       } catch (err) {
         const code = (err as NodeJS.ErrnoException).code;
         if (code !== "EEXIST" && code !== "EPERM") throw err;
-        const holder = await livePidClaimAt(path);
-        // The bound is spent by one answer only — an `EPERM` with nothing
-        // live behind it, which is the single reading the host leaves
-        // ambiguous. An `EEXIST` is contention by definition, and a named
-        // live holder is contention whichever errno reported it: either says
-        // there is a sibling at the other end of this wait, so the count
-        // starts over and a patient acquirer is never refused for waiting.
-        if (code === "EPERM" && holder === null) {
-          if (++contendedCreates >= CONTENDED_CREATE_ATTEMPTS) {
+        const probe = await probeHolder(path);
+        // The bound is spent by the ambiguous answers only — an `EPERM` with
+        // nothing readable behind it, from either open. An `EEXIST` over a
+        // file this acquire could read is contention by definition, and a
+        // named live holder is contention whichever errno reported it:
+        // either says there is a sibling at the other end of this wait, so
+        // the count starts over and a patient acquirer is never refused for
+        // waiting.
+        const ambiguous =
+          probe.kind === "contended" ||
+          (code === "EPERM" && probe.kind === "free");
+        if (ambiguous) {
+          if (++contendedOpens >= CONTENDED_OPEN_ATTEMPTS) {
             // The bound is spent, so this is a wall and not a turn. Named
             // loudly, with the file the host refused, because every other
             // reading — a directory mode, a foreign handle, a mount gone
             // read-only — is outside this process and read off that path.
+            // The cause is the host's own answer, from whichever of the two
+            // opens gave it.
             throw new Error(
               `[flume] could not take ${label} (${path}): the host answered ` +
-                `EPERM to ${CONTENDED_CREATE_ATTEMPTS} exclusive creates in ` +
-                `a row, so this is a path this process cannot write rather ` +
-                `than a sibling tick's turn`,
-              { cause: err },
+                `EPERM to ${CONTENDED_OPEN_ATTEMPTS} opens of it in a row, ` +
+                `so this is a path this process cannot write rather than a ` +
+                `sibling tick's turn`,
+              { cause: probe.kind === "contended" ? probe.err : err },
             );
           }
         } else {
-          contendedCreates = 0;
+          contendedOpens = 0;
         }
-        if (holder !== null) {
+        if (probe.kind === "held") {
           mine ??= await plantStandingTurn(turns);
           announce(
-            `holder ${holder.pid}`,
-            `[flume] waiting for ${label} held by pid ${holder.pid} (${path})`,
+            `holder ${probe.by.pid}`,
+            `[flume] waiting for ${label} held by pid ${probe.by.pid} (${path})`,
           );
           await sleep(pollMs);
           continue;
         }
-        // Reclaim. Loud or nothing (`.claude/rules/engineering.md`): only
-        // ENOENT — another reclaimer won the race — is swallowed, so an
-        // EACCES becomes an error here instead of spinning this loop forever.
-        try {
-          await unlink(target);
-        } catch (unlinkErr) {
-          if ((unlinkErr as NodeJS.ErrnoException).code !== "ENOENT") {
-            throw unlinkErr;
+        if (probe.kind === "free") {
+          // Reclaim. Loud or nothing (`.claude/rules/engineering.md`): only
+          // ENOENT — another reclaimer won the race — is swallowed, so an
+          // EACCES becomes an error here instead of spinning this loop
+          // forever. A `contended` probe reaches no reclaim at all: the file
+          // states a holder this acquire never read, and removing it would
+          // take a live sibling's lock.
+          try {
+            await unlink(target);
+          } catch (unlinkErr) {
+            if ((unlinkErr as NodeJS.ErrnoException).code !== "ENOENT") {
+              throw unlinkErr;
+            }
           }
+          // After an `EEXIST` reclaim the retry has something new to answer
+          // — a name this acquirer just removed — so it goes straight back
+          // to the create.
+          if (code === "EEXIST") continue;
         }
-        if (code === "EPERM") {
-          // The one place the `EPERM` arm diverges from the `EEXIST` one, and
-          // the divergence is what makes its bound mean anything. After an
-          // `EEXIST` reclaim the retry has something new to answer — a name
-          // this acquirer just removed — so it goes straight back to the
-          // create. After an `EPERM` the name may be mid-unlink with nothing
-          // of this acquirer's to remove, and a bound of tight retries would
-          // be spent inside a millisecond, refusing over a contention that
-          // was never given a poll to clear. So the retries are spread the
-          // way a wait is. Announced on the same once-per-answer dedupe as a
-          // wait, because an operator watching the stall has no holder pid to
-          // look for here — only the errno.
-          announce(
-            "contended create",
-            `[flume] waiting to create ${label} (${path}): the host answered EPERM`,
-          );
-          await sleep(pollMs);
-        }
+        // An `EPERM`, from the create or from the probe, with no live holder
+        // read behind it. The name may be mid-unlink with nothing of this
+        // acquirer's to remove, and a bound of tight retries would be spent
+        // inside a millisecond, refusing over a contention that was never
+        // given a poll to clear. So the retries are spread the way a wait is
+        // — which is what makes the bound mean anything. Announced on the
+        // same once-per-answer dedupe as a wait, because an operator watching
+        // the stall has no holder pid to look for here — only the errno.
+        announce(
+          "contended open",
+          `[flume] waiting to create ${label} (${path}): the host answered EPERM`,
+        );
+        await sleep(pollMs);
         continue;
       }
       // The drop narrates through this acquirer's own log, not the console:
