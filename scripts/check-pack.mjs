@@ -22,15 +22,22 @@
  * typecheck and no suite read is the one that drifts.
  *
  * This module is also the one home for the `files` semantics themselves — the
- * parse into rules, npm's always-packed names, and the last-match-wins
- * verdict. The suite's own reader of that list, `tests/helpers/packedPages.ts`,
- * answers a different question off the same semantics and reads them from
- * here rather than spelling them a second time.
+ * parse into rules, the set npm packs whatever the list says, the paths npm
+ * implies from `main` and `bin`, and the last-match-wins verdict. The suite's
+ * own reader of that list, `tests/helpers/packedPages.ts`, answers a
+ * different question off the same semantics and reads them from here rather
+ * than spelling them a second time. Every claim this module makes about what
+ * npm does is a probed one, cited at the site by the npm and node versions
+ * it was probed on (`.claude/rules/collaboration.md`, *External facts are
+ * cited or probed, never remembered*).
  *
  * The glob dialect is the engine's (`matchesAny`, `src/paths.ts`), not a
  * second one grown here, which is why every site that runs this script
  * carries a TS loader: `node --import tsx scripts/check-pack.mjs <pack.json>`,
- * where `<pack.json>` is the output of `npm pack --dry-run --json`.
+ * where `<pack.json>` is the output of `npm pack --dry-run --json`. npm reads
+ * `files` in a wider dialect than that matcher, so an entry spelled in the
+ * part it does not read is refused at the parse rather than matched against
+ * nothing (`FOREIGN_FORMS` below).
  *
  * The run is behind the direct-invocation guard every script in this
  * directory carries (`isDirectInvocation`, `scripts/directInvocation.mjs`):
@@ -45,9 +52,20 @@ import { matchesAny } from "../src/paths.ts";
 import { isDirectInvocation } from "./directInvocation.mjs";
 
 /**
- * One `files` entry: the glob it states, and whether it subtracts.
+ * One rule in a manifest's published file set: the glob it states, whether it
+ * subtracts, and whether the manifest's `files` list is where it came from.
  *
- * @typedef {{ readonly glob: string, readonly negated: boolean }} PackRule
+ * `stated` is false for the rules npm implies from `main` and `bin`
+ * ({@link manifestPackRules}). Those are *prepended* positives rather than
+ * unconditional packs — a later `!` entry subtracts them — so they attribute
+ * a packed path without being able to carry an under-inclusion verdict,
+ * which is a claim about what the list asked for.
+ *
+ * @typedef {{
+ *   readonly glob: string,
+ *   readonly negated: boolean,
+ *   readonly stated: boolean,
+ * }} PackRule
  */
 
 /**
@@ -63,26 +81,162 @@ import { isDirectInvocation } from "./directInvocation.mjs";
  */
 
 /**
- * Whether npm packs a path whatever `files` says — `package.json`, the readme
- * and the licence, in either spelling and at any extension. Stated here
- * because it is npm's rule rather than the manifest's, and no `!` entry
- * subtracts one: a reader applying the list alone would report a manifest
- * omitting `README.md` as shipping none, and this guard would report every
- * such path as over-inclusion.
+ * Whether npm packs a root path whatever `files` says *and* whatever a `!`
+ * entry subtracts — `package.json`, and the readme, licence and copying
+ * names, in either licence spelling and at any extension. Stated here
+ * because it is npm's rule rather than the manifest's: a reader applying the
+ * list alone would report a manifest omitting `README.md` as shipping none,
+ * and this guard would report every such path as over-inclusion.
+ *
+ * Probed on npm 10.9.9 / node v22.23.5, over a list naming one built
+ * directory: npm packs the manifest, the readme in both an uppercase `.md`
+ * spelling and a lowercase one at a foreign extension, a bare `COPYING` and
+ * a `COPYING` carrying an extension, and both licence spellings, one of them
+ * extensionless. It packs no `NOTICE`, no changelog, no `HISTORY`, no
+ * `AUTHORS`, no shrinkwrap, and neither the `types` nor the `module` file.
+ * Adding a `!` entry for each name it does pack changes nothing — npm packs
+ * every one regardless, unlike the `main` and `bin` paths
+ * {@link impliedPaths} answers, which the same probe shows a `!` entry
+ * subtracting.
  *
  * @param {string} path a repo-relative, posix-separated path
  * @returns {boolean}
  */
 export const alwaysPacked = (path) =>
-  /^(?:package\.json|readme|licen[cs]e)(?:\.[^/]+)?$/i.test(path);
+  /^(?:package\.json|readme|licen[cs]e|copying)(?:\.[^/]+)?$/i.test(path);
+
+/**
+ * One `files` entry or manifest path in the alphabet the tarball reports:
+ * no `./` lead, no trailing separator.
+ *
+ * @param {unknown} value
+ * @returns {string}
+ */
+const normalizeGlob = (value) =>
+  String(value)
+    .replace(/^\.\//, "")
+    .replace(/\/+$/, "");
+
+/**
+ * The paths npm packs because the manifest names them as the package's entry
+ * points — the `main` file, and every `bin` file in either the string or the
+ * map spelling.
+ *
+ * Probed on npm 10.9.9 / node v22.23.5: over a list naming one emitted file,
+ * a `main` naming a second file beside it packs that second file too, and a
+ * `bin` naming a file in an unlisted directory packs it — in the string
+ * spelling, and for every value of the map spelling. An absent `main`
+ * implies nothing: npm's index default reaches the resolver, not the
+ * tarball, and the same probe with that name on disk and no `main` packed it
+ * nowhere. So this reads only what the manifest says outright
+ * (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+ *
+ * @param {Record<string, unknown> | undefined} manifest
+ * @returns {string[]}
+ */
+function impliedPaths(manifest) {
+  const bin = manifest?.bin;
+  const binPaths =
+    typeof bin === "string"
+      ? [bin]
+      : bin !== null && typeof bin === "object"
+        ? Object.values(bin)
+        : [];
+  return [manifest?.main, ...binPaths]
+    .filter((value) => typeof value === "string" && value !== "")
+    .map(normalizeGlob);
+}
+
+/**
+ * The `files` spellings npm expands as operators and {@link matchesAny}
+ * escapes as literals — the shape this reader can only silently match
+ * nothing, so the guard reports the entry as under-inclusion and every path
+ * npm expanded it to as over-inclusion, naming both directions of a drift
+ * that is neither.
+ *
+ * Probed on npm 10.9.9 / node v22.23.5 over a `dist/` holding `a.js`,
+ * `b.js`, `ab.js`: `dist/?.js` packs all three single-letter names,
+ * `dist/[ab].js` packs `a.js` and `b.js`, `dist/{a,b}.js` packs `a.js` and
+ * `b.js`, and `dist/?(a|ab).js`, `dist/*(a|b).js`, `dist/+(a|b).js`,
+ * `dist/@(a|b).js`, `dist/!(a).js` each expand their group.
+ *
+ * Only the decidable spellings, for the reason `foreignGlobForm`
+ * (`src/paths.ts`) states: `dist/{a}.js` carries no comma and the same probe
+ * shows npm matching the literal `dist/{a}.js` on disk, and a lone `[` with
+ * no closing bracket is a literal in minimatch too. A leading `!` is not
+ * here at all — it is npm's negation, which this module reads
+ * ({@link packRules}) — but `!(` is an extglob group, and the extglob arm
+ * reads the raw entry before the negation is stripped so that spelling is
+ * still caught.
+ *
+ * @type {readonly {
+ *   readonly test: RegExp,
+ *   readonly form: string,
+ *   readonly dialect: string,
+ * }[]}
+ */
+const FOREIGN_FORMS = [
+  {
+    test: /[?*+@!]\(/,
+    form: "opens an extglob group — a `(` behind one of `? * + @ !`",
+    dialect:
+      "a repetition or alternation group in minimatch, standing for the " +
+      "branches inside it",
+  },
+  {
+    test: /\?/,
+    form: "holds a `?`",
+    dialect: "a single-character wildcard in minimatch",
+  },
+  {
+    test: /\[[^\]]*\]/,
+    form: "holds a `[…]` pair",
+    dialect:
+      "a character class in minimatch, standing for each character in it",
+  },
+  {
+    test: /\{[^{}]*,[^{}]*\}/,
+    form: "holds a `{…,…}` alternation",
+    dialect:
+      "a brace set in minimatch, standing for each of its branches in turn",
+  },
+];
+
+/**
+ * The refusal a `files` entry earns for being written in npm's glob dialect
+ * past what this matcher reads, or `undefined` for every other entry — which
+ * is the overwhelming majority.
+ *
+ * @param {string} entry the entry as the manifest spells it, `!` and all
+ * @param {string} source what to name in the refusal
+ * @returns {string | undefined}
+ */
+function foreignEntryRefusal(entry, source) {
+  const foreign = FOREIGN_FORMS.find((form) => form.test.test(entry));
+  if (!foreign) return undefined;
+  return (
+    `${source} files entry ${JSON.stringify(entry)} ${foreign.form}: that is ` +
+    `${foreign.dialect}, and a literal in the dialect this module matches ` +
+    `paths in — matchesAny (\`src/paths.ts\`), where regex specials are ` +
+    `escaped and '*' and '**' are the only wildcards. The entry would match ` +
+    `only a path spelling it exactly, so the guard would report it as ` +
+    `under-inclusion and every path npm expanded it to as over-inclusion. ` +
+    `Spell the paths out, or narrow with '*' and '**'.`
+  );
+}
 
 /**
  * A `files` list as rules, in the order the manifest states them.
  *
+ * Two refusals, each over an input this module's answer would otherwise be
+ * silently wrong about (`.claude/rules/engineering.md`, *Loud or nothing*).
  * A manifest stating no list packs its whole tree, which is a different rule
- * from the one this module implements — refused rather than approximated, so
- * no caller reads "packs everything" as "packs nothing"
- * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ * from the one implemented here — refused rather than approximated, so no
+ * caller reads "packs everything" as "packs nothing". And an entry written
+ * in npm's glob dialect past what `matchesAny` reads is refused here, where
+ * the entry's own spelling is still in hand ({@link foreignEntryRefusal}):
+ * downstream it has become a glob matching nothing, and the verdict it
+ * produces is a drift report in both directions over a list that is correct.
  *
  * @param {unknown} listed the manifest's `files` value
  * @param {string} source what to name in a refusal
@@ -94,26 +248,57 @@ export function packRules(listed, source) {
       `${source} states no files list; this module answers what a files list packs`,
     );
   return listed.map((entry) => {
-    const negated = String(entry).startsWith("!");
+    const text = String(entry);
+    const refusal = foreignEntryRefusal(text, source);
+    if (refusal) throw new Error(refusal);
+    const negated = text.startsWith("!");
     return {
-      glob: (negated ? String(entry).slice(1) : String(entry))
-        .replace(/^\.\//, "")
-        .replace(/\/+$/, ""),
+      glob: normalizeGlob(negated ? text.slice(1) : text),
       negated,
+      stated: true,
     };
   });
 }
 
 /**
- * The `files` rules the manifest at `root` states.
+ * A whole manifest's published file set as rules: the paths npm implies from
+ * `main` and `bin` first, then the `files` list {@link packRules} reads. The
+ * implied paths lead so that a `!` entry can subtract one, which is what the
+ * probe in {@link impliedPaths} shows npm doing.
+ *
+ * Separate from the list parse rather than folded into it, because the list
+ * and the manifest are two different questions: a caller holding only a
+ * `files` value asks the first, and nothing it can say about `main` would be
+ * a fact about the published set.
+ *
+ * @param {Record<string, unknown> | undefined} manifest the parsed manifest
+ * @param {string} source what to name in a refusal
+ * @returns {PackRule[]}
+ */
+export function manifestPackRules(manifest, source) {
+  return [
+    ...impliedPaths(manifest).map((path) => ({
+      glob: path,
+      negated: false,
+      stated: false,
+    })),
+    ...packRules(manifest?.files, source),
+  ];
+}
+
+/**
+ * The rules the manifest at `root` carries — its list, and what npm packs
+ * from the rest of it.
  *
  * @param {string} root the directory holding the manifest
  * @returns {PackRule[]}
  */
 export function manifestRules(root) {
   const manifest = join(root, "package.json");
-  const parsed = JSON.parse(readFileSync(manifest, "utf8"));
-  return packRules(parsed.files, manifest);
+  return manifestPackRules(
+    JSON.parse(readFileSync(manifest, "utf8")),
+    manifest,
+  );
 }
 
 /**
@@ -236,7 +421,10 @@ export function packedPaths(report, source) {
  * - `stray`: packed, and no positive entry attributes it.
  * - `leaked`: packed, attributed, and subtracted by a later `!` npm did not
  *   honor.
- * - `empty`: a positive entry nothing packed answers.
+ * - `empty`: a positive entry the `files` list *states* that nothing packed
+ *   answers. A path npm implies from `main` or `bin` is attributed but never
+ *   reported here: under-inclusion is a claim about what the list asked for,
+ *   and the list did not ask for it.
  * - `vacuous`: a `!` entry nothing on disk matches, so the subtraction it
  *   claims to perform is no subtraction at all.
  *
@@ -258,7 +446,9 @@ export function judgePack({ rules, packed, listUnder }) {
       (path) => attributed(path) && !packs(rules, path),
     ),
     empty: positive
-      .filter((rule) => !packed.some((path) => reaches(rule, path)))
+      .filter(
+        (rule) => rule.stated && !packed.some((path) => reaches(rule, path)),
+      )
       .map((rule) => rule.glob),
     vacuous: negated
       .filter(
@@ -312,7 +502,7 @@ export function packReport({ rules, packed, drift }) {
     ok: true,
     lines: [
       `npm pack file-set guard: OK (${packed.length} files packed, ` +
-        `all attributable to the "files" allowlist; ` +
+        `all attributable to the "files" allowlist or to npm's own set; ` +
         `${negations} negation(s) verified non-vacuous)`,
     ],
   };

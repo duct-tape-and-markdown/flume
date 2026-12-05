@@ -19,6 +19,14 @@
  * verdict is a fact about files, and a walk that found nothing would report
  * every negation vacuous for the wrong reason.
  *
+ * The attribution cases are the other half: what npm packs over a `files`
+ * list rather than from it, so a correct manifest is not reported as drift.
+ * Each states which npm produced the behavior it drives, because that is the
+ * one claim here no fixture can hold — the version cite lives beside the set
+ * itself in `scripts/check-pack.mjs`, and these cases pin that the guard
+ * reads it (`.claude/rules/collaboration.md`, *External facts are cited or
+ * probed, never remembered*).
+ *
  * That the committed workflow step is a single invocation of this module, and
  * not a heredoc again, is `tests/bin.test.ts`'s — the structural readers over
  * the committed yaml live there.
@@ -32,6 +40,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import {
   judgePack,
   listUnderRoot,
+  manifestPackRules,
   manifestRules,
   packReport,
   packRules,
@@ -42,9 +51,24 @@ import { REPO_ROOT } from "./helpers/repoProgram.ts";
 
 /**
  * The tree the negation arms are judged against: a built directory carrying
- * two emitted files and no source map, and a page outside it.
+ * two emitted files and no source map, a page outside it, the root names npm
+ * packs whatever the list says, and the entry-point files a manifest can
+ * name through `main` and `bin`.
  */
-const FIXTURE_FILES = ["dist/index.js", "dist/debug.js", "docs/guide.md"];
+const FIXTURE_FILES = [
+  "dist/index.js",
+  "dist/debug.js",
+  "docs/guide.md",
+  "README.md",
+  "readme.foo",
+  "LICENCE.txt",
+  "COPYING",
+  "lib/main.js",
+  "lib/cli.js",
+];
+
+/** One rule, as the semantics' home states it. */
+type PackRule = ReturnType<typeof packRules>[number];
 
 let fixture: string;
 
@@ -61,9 +85,8 @@ afterAll(async () => {
   if (fixture) await rm(fixture, { recursive: true, force: true });
 });
 
-/** One run of the guard: an allowlist, a tarball's paths, and the fixture disk. */
-const judge = (files: string[], packed: string[]) => {
-  const rules = packRules(files, "fixture package.json");
+/** One run of the guard over a rule list and a tarball's paths. */
+const judgeRules = (rules: PackRule[], packed: string[]) => {
   const drift = judgePack({
     rules,
     packed,
@@ -71,6 +94,17 @@ const judge = (files: string[], packed: string[]) => {
   });
   return { rules, drift, report: packReport({ rules, packed, drift }) };
 };
+
+/** One run over a `files` list alone: an allowlist, a tarball, the fixture disk. */
+const judge = (files: string[], packed: string[]) =>
+  judgeRules(packRules(files, "fixture package.json"), packed);
+
+/**
+ * One run over a whole manifest — the list, plus the `main` and `bin` paths
+ * npm packs on top of it.
+ */
+const judgeManifest = (manifest: Record<string, unknown>, packed: string[]) =>
+  judgeRules(manifestPackRules(manifest, "fixture package.json"), packed);
 
 it("the pack file-set guard refuses a negation that matches nothing on disk", () => {
   const packed = ["package.json", "dist/index.js", "dist/debug.js"];
@@ -198,4 +232,139 @@ it("the pack file-set guard refuses a manifest that states no files list", () =>
   expect(() => packRules([], "fixture package.json")).toThrow(
     /states no files list/,
   );
+
+  // And a manifest naming entry points but no list is the same refusal: the
+  // paths npm packs from `main` and `bin` are prepended to a list, never a
+  // list of their own.
+  expect(() =>
+    manifestPackRules(
+      { main: "./lib/main.js", bin: "./lib/cli.js" },
+      "fixture package.json",
+    ),
+  ).toThrow(/states no files list/);
+});
+
+it("the pack file-set guard attributes the readme and the licence at any extension", () => {
+  const packed = [
+    "package.json",
+    "dist/index.js",
+    "README.md",
+    "readme.foo",
+    "LICENCE.txt",
+    "LICENSE",
+  ];
+  const { rules, drift, report } = judge(["dist"], packed);
+
+  // Non-vacuity: one entry to judge, and a tarball carrying four root names
+  // no entry attributes — an empty one would call the arm clean over nothing.
+  expect(rules.filter((rule) => !rule.negated)).toHaveLength(1);
+  expect(
+    packed.filter((path) => /^(?:readme|licen[cs]e)/i.test(path)),
+  ).toHaveLength(4);
+
+  expect(drift.stray).toEqual([]);
+  expect(drift.empty).toEqual([]);
+  expect(report.ok).toBe(true);
+});
+
+it("the pack file-set guard attributes a root copying file npm packs whatever the files list says", () => {
+  const packed = ["package.json", "dist/index.js", "COPYING", "COPYING.md"];
+  const { rules, drift, report } = judge(["dist"], packed);
+
+  // Non-vacuity: the entry is there to judge, and the tarball carries the
+  // copying names this arm is about — npm packs both over a `files` list
+  // naming only `dist` (probed, npm 10.9.9 / node v22.23.5), so a reader
+  // applying the list alone calls each of them over-inclusion.
+  expect(rules.filter((rule) => !rule.negated)).toHaveLength(1);
+  expect(packed.filter((path) => path.startsWith("COPYING"))).toHaveLength(2);
+
+  expect(drift.stray).toEqual([]);
+  expect(report.ok).toBe(true);
+});
+
+it("the pack file-set guard attributes the manifest's own main and bin files", () => {
+  const entryPoints = { main: "./lib/main.js", bin: { c: "./lib/cli.js" } };
+  const packed = [
+    "package.json",
+    "dist/index.js",
+    "lib/main.js",
+    "lib/cli.js",
+  ];
+  const { rules, drift, report } = judgeManifest(
+    { ...entryPoints, files: ["dist"] },
+    packed,
+  );
+
+  // Non-vacuity: the manifest's entry points reached the rules as positives
+  // the list did not state, and the tarball carries both of them — npm packs
+  // the `main` file and every `bin` file on top of the list (probed, npm
+  // 10.9.9 / node v22.23.5), so neither is over-inclusion.
+  expect(rules.filter((rule) => !rule.stated).map((rule) => rule.glob)).toEqual(
+    ["lib/main.js", "lib/cli.js"],
+  );
+  expect(packed.filter((path) => path.startsWith("lib/"))).toHaveLength(2);
+
+  expect(drift.stray).toEqual([]);
+  expect(report.ok).toBe(true);
+
+  // An implied path attributes, and never claims under-inclusion: the same
+  // manifest against a tarball carrying neither entry point reports nothing,
+  // because the list never asked for them.
+  expect(
+    judgeManifest({ ...entryPoints, files: ["dist"] }, [
+      "package.json",
+      "dist/index.js",
+    ]).drift,
+  ).toEqual({ stray: [], leaked: [], empty: [], vacuous: [] });
+
+  // And a `!` entry behind one subtracts it, which is what npm does with
+  // `main` and does not do with the readme: in the same probe, a list
+  // naming a built directory and then negating the file `main` names packs
+  // that file nowhere.
+  const subtracted = judgeManifest(
+    { ...entryPoints, files: ["dist", "!lib/main.js"] },
+    packed,
+  );
+  expect(subtracted.drift.vacuous).toEqual([]);
+  expect(subtracted.drift.leaked).toEqual(["lib/main.js"]);
+  expect(subtracted.report.ok).toBe(false);
+});
+
+it("the pack file-set guard refuses a files entry in a glob form npm reads as an operator", () => {
+  // Non-vacuity: the dialect this matcher *does* read parses, negation and
+  // all, so the arms below refuse a form rather than refusing globs.
+  expect(
+    packRules(["dist/*.js", "!dist/debug.js"], "fixture package.json"),
+  ).toHaveLength(2);
+
+  // Each spelling npm expands and `matchesAny` escapes (probed, npm 10.9.9 /
+  // node v22.23.5). Matched against nothing, such an entry reports itself as
+  // under-inclusion and every path npm expanded it to as over-inclusion —
+  // both directions of a drift the list does not have.
+  for (const [entry, form] of [
+    ["dist/*.?s", "holds a `?`"],
+    ["dist/[ab].js", "holds a `[…]` pair"],
+    ["dist/{a,b}.js", "holds a `{…,…}` alternation"],
+    ["dist/+(a|b).js", "opens an extglob group"],
+    ["!(dist)", "opens an extglob group"],
+  ] as const) {
+    let message = "";
+    try {
+      packRules([entry], "fixture package.json");
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain(`files entry ${JSON.stringify(entry)}`);
+    expect(message).toContain(form);
+    expect(message).toContain("matchesAny");
+  }
+
+  // A brace pair with no comma is a literal in npm's dialect too — the same
+  // probe packs the file named `dist/{a}.js` and nothing else — so it is not
+  // refused, and the matcher matches the path spelling it.
+  expect(
+    packRules(["dist/{a}.js"], "fixture package.json").map(
+      (rule) => rule.glob,
+    ),
+  ).toEqual(["dist/{a}.js"]);
 });
