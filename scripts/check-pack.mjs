@@ -9,7 +9,12 @@
  * entry attributes is over-inclusion, and an entry that packs nothing is
  * under-inclusion. A `!` entry is held to the opposite bar, because it
  * subtracts rather than contributes: it must exclude a path some positive
- * entry contributes, and npm must honor it in the tarball.
+ * entry contributes, and npm must honor it in the tarball. A path npm
+ * implies from `main` or `bin` is held to the bar the list cannot state on
+ * its behalf: the manifest *publishes* that entry point, so a tarball that
+ * does not carry it installs a package resolving to nothing — however the
+ * path went missing, whether the build never emitted it or a later `!` entry
+ * subtracted it.
  *
  * The judge used to be a heredoc the publish-acceptance step in
  * `.github/workflows/ci.yml` wrote to a temp file and ran — a judge no suite
@@ -59,7 +64,10 @@ import { isDirectInvocation } from "./directInvocation.mjs";
  * ({@link manifestPackRules}). Those are *prepended* positives rather than
  * unconditional packs — a later `!` entry subtracts them — so they attribute
  * a packed path without being able to carry an under-inclusion verdict,
- * which is a claim about what the list asked for.
+ * which is a claim about what the list asked for. The claim they do carry is
+ * the stronger one, and it is their own arm: the manifest publishes the path
+ * as an entry point, so the tarball answers it (`absent`,
+ * {@link judgePack}).
  *
  * @typedef {{
  *   readonly glob: string,
@@ -69,13 +77,14 @@ import { isDirectInvocation } from "./directInvocation.mjs";
  */
 
 /**
- * The drift between a `files` list and a tarball, as the four sets a verdict
+ * The drift between a `files` list and a tarball, as the five sets a verdict
  * is read off. Each is reported by the glob or path that carries it.
  *
  * @typedef {{
  *   readonly stray: readonly string[],
  *   readonly leaked: readonly string[],
  *   readonly empty: readonly string[],
+ *   readonly absent: readonly string[],
  *   readonly vacuous: readonly string[],
  * }} PackDrift
  */
@@ -452,6 +461,16 @@ export function packedPaths(report, source) {
  *   answers. A path npm implies from `main` or `bin` is attributed but never
  *   reported here: under-inclusion is a claim about what the list asked for,
  *   and the list did not ask for it.
+ * - `absent`: a path npm implies from `main` or `bin` that nothing packed
+ *   answers — the published entry point the tarball does not carry. The
+ *   same predicate as `empty` over the other half of the positives, because
+ *   the two verdicts differ only in which side made the claim: a stated
+ *   entry asked for paths, and an implied one *is* a path the manifest
+ *   publishes. Reported whatever emptied it, a `!` entry honored over it
+ *   included — npm subtracts an implied path (probed, {@link impliedPaths}),
+ *   and a subtraction that lands on an entry point is a real subtraction
+ *   with a broken install behind it, so the negation arms rule it sound and
+ *   this one still reds.
  * - `vacuous`: a `!` entry that subtracts no path a positive entry
  *   contributes, so the subtraction it claims to perform is no subtraction
  *   at all.
@@ -468,6 +487,11 @@ export function judgePack({ rules, packed, listUnder }) {
   const negated = rules.filter((rule) => rule.negated);
   const attributed = (path) =>
     alwaysPacked(path) || positive.some((rule) => reaches(rule, path));
+
+  // A positive rule no packed path answers — the one predicate behind both
+  // under-inclusion arms, which select the two halves of the positives by
+  // which side stated them.
+  const unanswered = (rule) => !packed.some((path) => reaches(rule, path));
 
   // The paths on disk the positive entries contribute — the only set a `!`
   // entry can subtract from, and so the candidates the vacuous arm is read
@@ -500,9 +524,10 @@ export function judgePack({ rules, packed, listUnder }) {
       (path) => attributed(path) && !packs(rules, path),
     ),
     empty: positive
-      .filter(
-        (rule) => rule.stated && !packed.some((path) => reaches(rule, path)),
-      )
+      .filter((rule) => rule.stated && unanswered(rule))
+      .map((rule) => rule.glob),
+    absent: positive
+      .filter((rule) => !rule.stated && unanswered(rule))
       .map((rule) => rule.glob),
     vacuous: negated
       .filter((rule) => !contributed.some((path) => reaches(rule, path)))
@@ -512,9 +537,11 @@ export function judgePack({ rules, packed, listUnder }) {
 
 /**
  * What the guard prints, and whether it passed. The green line states the
- * size of every set it judged, the negation count included: this manifest
- * declares no `!` entry today, and a guard whose negation arms select over
- * nothing says so rather than reading as having checked something.
+ * size of every set it judged, the negation and entry-point counts included:
+ * this manifest declares no `!` entry today, and a manifest naming neither
+ * `main` nor `bin` publishes no entry point at all, so a guard whose arms
+ * select over nothing says so rather than reading as having checked
+ * something.
  *
  * @param {object} input
  * @param {readonly PackRule[]} input.rules
@@ -527,6 +554,11 @@ export function packReport({ rules, packed, drift }) {
   const arms = [
     [drift.stray, 'over-inclusion — packed but not in "files":', "  + "],
     [drift.empty, 'under-inclusion — in "files" but nothing packed:', "  - "],
+    [
+      drift.absent,
+      'missing entry point — published by "main" or "bin" but nothing packed:',
+      "  - ",
+    ],
     [drift.leaked, 'negation not honored — packed despite a "!" entry:', "  + "],
     [
       drift.vacuous,
@@ -551,11 +583,13 @@ export function packReport({ rules, packed, drift }) {
   }
 
   const negations = rules.filter((rule) => rule.negated).length;
+  const entryPoints = rules.filter((rule) => !rule.stated).length;
   return {
     ok: true,
     lines: [
       `npm pack file-set guard: OK (${packed.length} files packed, ` +
         `all attributable to the "files" allowlist or to npm's own set; ` +
+        `${entryPoints} published entry point(s) packed; ` +
         `${negations} negation(s) verified non-vacuous)`,
     ],
   };

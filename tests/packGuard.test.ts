@@ -242,7 +242,13 @@ it("the pack file-set guard states its negation count over an allowlist that dec
   // every arm agrees it is clean, and the negation arms select over nothing.
   expect(rules.length).toBeGreaterThan(0);
   expect(rules.filter((rule) => rule.negated)).toEqual([]);
-  expect(drift).toEqual({ stray: [], leaked: [], empty: [], vacuous: [] });
+  expect(drift).toEqual({
+    stray: [],
+    leaked: [],
+    empty: [],
+    absent: [],
+    vacuous: [],
+  });
 
   expect(report.ok).toBe(true);
   expect(report.lines.join("\n")).toContain(
@@ -250,6 +256,15 @@ it("the pack file-set guard states its negation count over an allowlist that dec
   );
   expect(report.lines.join("\n")).toContain(
     "0 negation(s) verified non-vacuous",
+  );
+
+  // The entry-point arm is the other one a list alone leaves empty — read off
+  // a `files` value, there is no `main` and no `bin` to imply a path from, so
+  // the green line says it selected over nothing rather than reading as
+  // having answered for an entry point.
+  expect(rules.filter((rule) => !rule.stated)).toEqual([]);
+  expect(report.lines.join("\n")).toContain(
+    "0 published entry point(s) packed",
   );
 
   // And the live manifest is such an allowlist, which is why the fixtures
@@ -366,15 +381,16 @@ it("the pack file-set guard attributes the manifest's own main and bin files", (
   expect(drift.stray).toEqual([]);
   expect(report.ok).toBe(true);
 
-  // An implied path attributes, and never claims under-inclusion: the same
-  // manifest against a tarball carrying neither entry point reports nothing,
-  // because the list never asked for them.
-  expect(
-    judgeManifest({ ...entryPoints, files: ["dist"] }, [
-      "package.json",
-      "dist/index.js",
-    ]).drift,
-  ).toEqual({ stray: [], leaked: [], empty: [], vacuous: [] });
+  // An implied path attributes, and the under-inclusion arm stays the list's:
+  // the same manifest against a tarball carrying neither entry point leaves
+  // `empty` clean, because the list never asked for them, and reports both
+  // under the arm that is theirs.
+  const unanswered = judgeManifest({ ...entryPoints, files: ["dist"] }, [
+    "package.json",
+    "dist/index.js",
+  ]).drift;
+  expect(unanswered.empty).toEqual([]);
+  expect(unanswered.absent).toEqual(["lib/main.js", "lib/cli.js"]);
 
   // And a `!` entry behind one subtracts it, which is what npm does with
   // `main` and does not do with the readme: in the same probe, a list
@@ -387,6 +403,58 @@ it("the pack file-set guard attributes the manifest's own main and bin files", (
   expect(subtracted.drift.vacuous).toEqual([]);
   expect(subtracted.drift.leaked).toEqual(["lib/main.js"]);
   expect(subtracted.report.ok).toBe(false);
+});
+
+it("the pack file-set guard refuses a main the manifest publishes and the tarball does not carry", () => {
+  const packed = ["package.json", "dist/index.js"];
+  const { rules, drift, report } = judgeManifest(
+    { main: "./lib/main.js", files: ["dist"] },
+    packed,
+  );
+
+  // Non-vacuity: the manifest's `main` reached the rules as a positive the
+  // list did not state, and the tarball carries paths the allowlist answers
+  // — a report naming nothing is the packed-set refusal, not this arm, so
+  // the arm is selecting over a real tarball.
+  expect(rules.filter((rule) => !rule.stated).map((rule) => rule.glob)).toEqual(
+    ["lib/main.js"],
+  );
+  expect(packed.length).toBeGreaterThan(0);
+  expect(drift.empty).toEqual([]);
+  expect(drift.stray).toEqual([]);
+
+  // The `main` the manifest publishes is in no tarball, so the install it
+  // produces resolves to nothing. The list asked for none of it, which is
+  // why no other arm has a verdict here.
+  expect(drift.absent).toEqual(["lib/main.js"]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("missing entry point");
+});
+
+it("the pack file-set guard refuses a bin path a later negation subtracted", () => {
+  const packed = ["package.json", "dist/index.js", "dist/debug.js"];
+  const { rules, drift, report } = judgeManifest(
+    { bin: { c: "./lib/cli.js" }, files: ["dist", "!lib/cli.js"] },
+    packed,
+  );
+
+  // Non-vacuity, and the shape that makes this the second route into the
+  // arm: the `bin` path reached the rules as an implied positive, there is a
+  // negation for the negation arms to judge, and the file it names is on
+  // disk and contributed — so npm honored a real subtraction, both negation
+  // arms rule the list sound, and the drift is the entry point alone.
+  expect(rules.filter((rule) => !rule.stated).map((rule) => rule.glob)).toEqual(
+    ["lib/cli.js"],
+  );
+  expect(rules.filter((rule) => rule.negated)).toHaveLength(1);
+  expect(listUnderRoot(fixture)("lib/cli.js")).toEqual(["lib/cli.js"]);
+  expect(drift.vacuous).toEqual([]);
+  expect(drift.leaked).toEqual([]);
+  expect(drift.empty).toEqual([]);
+
+  expect(drift.absent).toEqual(["lib/cli.js"]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("missing entry point");
 });
 
 it("the pack file-set guard refuses a files entry in a glob form npm reads as an operator", () => {
