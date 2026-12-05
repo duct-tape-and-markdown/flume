@@ -622,6 +622,9 @@ Standing consequences:
   subheading renders only over a non-empty bucket; an empty one has no cue to give.
 - The version bump, the changelog curation, the release commit, and the tag are
   human-performed at cut time. The push of a `v*` tag publishes: a CI job
+  first runs the repository's test suite over the tagged tree and publishes
+  nothing when it is red, since the release commit's own changelog and version
+  edits are judged nowhere else before the one irreversible step. It then
   publishes the tagged tree to the registry under the repository's `NPM_TOKEN`
   secret, skips when that version already resolves there, and then installs
   the published tarball from the registry and runs the shim — the install
