@@ -8,7 +8,9 @@
  * subject. The budget flag's own argv is `tests/agentBudget.test.ts`.
  */
 
+import { mkdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
+import { join } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,6 +28,7 @@ import {
 } from "../src/claudeCode.ts";
 
 import { FAKE_PID, fakeChildProcess } from "./helpers/fakeAgentChild.ts";
+import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { withPlatform } from "./helpers/platform.ts";
 
 const spawnMock = vi.mocked(spawn);
@@ -52,7 +55,7 @@ function withoutSettings(args: readonly string[]): string[] {
 /** The argv of one invocation of `claudeCode(opts)`, driven to its close. */
 async function argvFor(
   opts: ClaudeCodeOptions,
-  invocation: { extraEnv?: Record<string, string> } = {},
+  invocation: { cwd?: string; extraEnv?: Record<string, string> } = {},
 ): Promise<string[]> {
   const proc = fakeChildProcess();
   spawnMock.mockReturnValueOnce(proc as never);
@@ -288,6 +291,159 @@ describe("claudeCode — outputFormat flags", () => {
     const registered = (settings.hooks?.PostToolUse ?? []).flatMap((m) => m.hooks);
     expect(registered).toHaveLength(1);
     expect(registered[0]!.command).toContain("--context-window 200000");
+  });
+});
+
+/**
+ * The plugin allowlist (`spec/chain.md`, *Per-phase agent assignment*): what
+ * a tick loads is the list the chain named, and every plugin the repository
+ * enables beyond it is disabled by id in the settings this adapter composes.
+ *
+ * Driven over a real settings file on disk rather than a stubbed reader —
+ * the enabled set is read off the provider's own project settings source at
+ * the invocation's cwd, and the word that reaches the argv is the whole
+ * claim (`.claude/rules/engineering.md`, *A seam gate reads what the real
+ * writer wrote*).
+ */
+describe("claudeCode — the plugins allowlist", () => {
+  const LSP = "typescript-lsp@claude-plugins-official";
+  const MOD = "prompt-mod@some-marketplace";
+  const THIRD = "reviewer@some-marketplace";
+
+  /** A repository whose `.claude/settings.json` is this literal text. */
+  async function repoWithSettings(text: string): Promise<string> {
+    const root = await mkTempDir("flume-plugin-settings-");
+    await mkdir(join(root, ".claude"), { recursive: true });
+    await writeFile(join(root, ".claude", "settings.json"), text, "utf8");
+    return root;
+  }
+
+  /**
+   * A repository enabling every id in `on` and leaving every id in `off`
+   * explicitly false — the two the merge treats differently, both spelled so
+   * a case can assert over either.
+   */
+  async function repoEnabling(
+    on: readonly string[],
+    off: readonly string[] = [],
+  ): Promise<string> {
+    return repoWithSettings(
+      JSON.stringify({
+        enabledPlugins: Object.fromEntries([
+          ...on.map((id) => [id, true]),
+          ...off.map((id) => [id, false]),
+        ]),
+      }),
+    );
+  }
+
+  /** The `enabledPlugins` map one invocation's `--settings` word carries. */
+  function pluginsOf(args: readonly string[]): unknown {
+    const at = args.indexOf("--settings");
+    if (at < 0) return undefined;
+    return (JSON.parse(args[at + 1]!) as { enabledPlugins?: unknown })
+      .enabledPlugins;
+  }
+
+  it("a declared plugins list disables every plugin the repository's settings enable that it does not name", async () => {
+    const cwd = await repoEnabling([LSP, MOD, THIRD]);
+
+    // Vacuity pin: the file this invocation reads enables three, so the map
+    // below is a narrowing of a populated set rather than an empty one
+    // passing for a complete answer.
+    expect(pluginsOf(await argvFor({}, { cwd }))).toEqual({
+      [LSP]: false,
+      [MOD]: false,
+      [THIRD]: false,
+    });
+
+    const args = await argvFor({ plugins: [LSP] }, { cwd });
+    // The two the list left out, each by name — the only spelling the
+    // provider's key-by-key merge acts on — and nothing for the one it named.
+    expect(pluginsOf(args)).toEqual({ [MOD]: false, [THIRD]: false });
+    expect(args.filter((word) => word === "--settings")).toHaveLength(1);
+  });
+
+  it("an agent declaring no plugins disables every plugin the repository's settings enable", async () => {
+    const cwd = await repoEnabling([LSP, MOD]);
+
+    // The default is empty, not "whatever the repository enables": the
+    // declaration is the whole set, so an agent that names none loads none.
+    expect(pluginsOf(await argvFor({}, { cwd }))).toEqual({
+      [LSP]: false,
+      [MOD]: false,
+    });
+
+    // And a repository enabling nothing at all leaves the key off rather
+    // than carrying an empty object — the shape that keeps an invocation
+    // with nothing else to declare on a bare argv.
+    const bare = await repoEnabling([]);
+    expect(pluginsOf(await argvFor({}, { cwd: bare }))).toBeUndefined();
+  });
+
+  it("a plugins list never enables a plugin the repository's settings leave off", async () => {
+    // `MOD` is in the list and false in the settings; `THIRD` is in the list
+    // and absent from the settings entirely. Neither may appear, because the
+    // only value this adapter ever writes is `false`.
+    const cwd = await repoEnabling([LSP], [MOD]);
+    const args = await argvFor({ plugins: [MOD, THIRD] }, { cwd });
+
+    // Vacuity pin: the narrowing did happen — `LSP` is enabled and unlisted,
+    // so the map is populated and the absences below are this claim's.
+    expect(pluginsOf(args)).toEqual({ [LSP]: false });
+
+    // And nowhere else in the word, read off the parsed object rather than
+    // searched for in the rendered JSON: an absence asserted over a whole
+    // blob turns on whatever else that blob quotes, where the key set is the
+    // arm's own subject.
+    const settings = JSON.parse(
+      args[args.indexOf("--settings") + 1]!,
+    ) as Record<string, unknown>;
+    expect(Object.keys(settings).sort()).toEqual([
+      "claudeMdExcludes",
+      "enabledPlugins",
+    ]);
+  });
+
+  it("a repository settings file that is present and will not parse fails the invocation", async () => {
+    const cwd = await repoWithSettings('{ "enabledPlugins": ');
+
+    // No child is queued on the mock: the refusal lands before the spawn, so
+    // a queued one would be handed to the invocation below instead.
+    await expect(
+      claudeCode({ plugins: [LSP] }).invoke({ cwd, prompt: "p" }),
+    ).rejects.toThrow(join(cwd, ".claude", "settings.json"));
+    // Loudly, and before the spawn: an unreadable enabled set taken for an
+    // empty one would hand the tick every plugin the file was narrowing
+    // (`.claude/rules/engineering.md`, *Loud or nothing*).
+    expect(spawnMock).not.toHaveBeenCalled();
+
+    // The same file as a map of something other than flags is the same
+    // unresolved input, not a set this adapter guesses at.
+    const typed = await repoWithSettings('{ "enabledPlugins": { "a@b": "yes" } }');
+    await expect(
+      claudeCode({}).invoke({ cwd: typed, prompt: "p" }),
+    ).rejects.toThrow(/enabledPlugins/);
+
+    // And a directory with no settings file at all is the empty set, which
+    // is the absence this refusal must not swallow.
+    const none = await mkTempDir("flume-plugin-settings-none-");
+    expect(pluginsOf(await argvFor({}, { cwd: none }))).toBeUndefined();
+  });
+
+  it("under inheritUserSettings a plugins list governs the repository's enabled set alone", async () => {
+    const cwd = await repoEnabling([LSP, MOD]);
+    const args = await argvFor({ inheritUserSettings: true, plugins: [LSP] }, { cwd });
+
+    // The operator's own plugins come over with the operator's own settings,
+    // so the source selection and the memory exclusions are both gone — and
+    // the repository's enabled set is still narrowed to what the chain named.
+    expect(args).not.toContain("--setting-sources");
+    const at = args.indexOf("--settings");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(JSON.parse(args[at + 1]!)).toEqual({
+      enabledPlugins: { [MOD]: false },
+    });
   });
 });
 

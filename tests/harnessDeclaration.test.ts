@@ -96,6 +96,7 @@ const fullDeclaration = (): Record<string, unknown> => ({
       model: "claude-opus-5",
       extraArgs: ["--verbose"],
       contextWindow: 200_000,
+      plugins: ["lsp@official"],
       inheritUserMcp: true,
       inheritUserSettings: true,
     },
@@ -252,8 +253,13 @@ describe("the harness declaration schema", () => {
     // names a model alone parses just the same, since a consumer who never
     // declared a window gets an agent built without one.
     expect(parsed.agents?.build?.contextWindow).toBe(200_000);
+    // The allowlist is the engine's knob too, and the whole set a tick loads:
+    // the row that names none carries none, which is the engine's own empty
+    // default rather than the repository's enabled set.
+    expect(parsed.agents?.build?.plugins).toEqual(["lsp@official"]);
     expect(parsed.agents?.["plan-sweep"]?.model).toBe("claude-sonnet-5");
     expect(parsed.agents?.["plan-sweep"]?.contextWindow).toBeUndefined();
+    expect(parsed.agents?.["plan-sweep"]?.plugins).toBeUndefined();
     // The forest's depth cap as a number, since the package reads it: the
     // prompt's schema render states it and the gates' queue parses refuse
     // past it (`sharedPromptArgs` and `harnessGates`, `harness/prompts.ts`
@@ -383,13 +389,15 @@ describe("the harness declaration schema", () => {
 
     // The string lists the schema reads by some other rule, each excused by
     // name and by reason rather than by the loop skipping it: `extraArgs` is
-    // an argv, `capabilities` and `slices.enabled` are vocabularies, and
+    // an argv, `plugins` is plugin ids the provider matches exactly,
+    // `capabilities` and `slices.enabled` are vocabularies, and
     // `setup.directories` names literal directories to install in.
     // `supervisor.partitionIgnore` is globs — the engine's own, refused at
     // the chain load that reads them (`src/chainLoad.ts`), never a second
     // opinion formed here about a field this schema only forwards.
     expect(paths.filter((path) => !globLists.includes(path))).toEqual([
       "agents.build.extraArgs",
+      "agents.build.plugins",
       "supervisor.partitionIgnore",
       "setup.directories",
       "slices.enabled",

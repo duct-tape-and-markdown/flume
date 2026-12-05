@@ -1823,6 +1823,43 @@ it("a declared agents inheritUserSettings reaches the phase's claudeCode options
   }
 });
 
+it("a declared agents plugins reaches the phase's claudeCode options", () => {
+  // The allowlist is the engine's knob and the strict `agents` row is the
+  // only spelling a consumer has for it, so the claim is the same
+  // pass-through the two inheritance cases above make — read off the real
+  // factory's calls into the real engine surface.
+  const { chain, captured, optionsFor } = capturedAgentOptions(
+    Object.fromEntries(
+      PHASES.map((phase) => [
+        phase,
+        {
+          model: MODELS[phase],
+          ...(phase === BUILD_PHASE
+            ? { plugins: ["lsp@official", "reviewer@official"] }
+            : {}),
+        },
+      ]),
+    ),
+  );
+
+  // Vacuity pin: one call per phase the factory wired, so a chain that built
+  // no agent at all cannot satisfy the assertions below.
+  expect(captured).toHaveLength(chain.phases.length);
+  expect(chain.phases.length).toBeGreaterThan(0);
+
+  // The whole list, in the order declared — a set the adapter narrows by, so
+  // a dropped member is a plugin that stops loading.
+  expect(optionsFor(BUILD_PHASE).plugins).toEqual([
+    "lsp@official",
+    "reviewer@official",
+  ]);
+  // Every other phase is left on the engine's own default — empty — rather
+  // than handed a list the package invented.
+  for (const phase of PLAN_SLICES) {
+    expect([phase, "plugins" in optionsFor(phase)]).toEqual([phase, false]);
+  }
+});
+
 it("a declared agents.contextWindow reaches the adapter as its budget window", () => {
   // How many tokens a model holds is a provider fact nothing in the tree can
   // look up, so the declaration is where it lives — and the engine takes it

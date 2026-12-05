@@ -519,9 +519,9 @@ export const DeclarationSchema = strict({
    */
   shell: z.string().min(1).default(DEFAULT_SHELL),
   /**
-   * Model per phase, extra agent arguments, the model's context window, and
-   * whether the tick inherits the operator's own MCP servers or settings;
-   * absent means the package's default.
+   * Model per phase, extra agent arguments, the model's context window, the
+   * plugins the tick may load, and whether the tick inherits the operator's
+   * own MCP servers or settings; absent means the package's default.
    *
    * `inheritUserMcp` and `inheritUserSettings` are the engine's own knobs
    * (`ClaudeCodeOptions`), spelled here because the schema is strict:
@@ -542,12 +542,20 @@ export const DeclarationSchema = strict({
    * tool call, which is what a prompt reading its own percentages needs.
    * Absent, the phase's agent carries no budget at all and no hook is
    * registered.
+   *
+   * `plugins` is the engine's knob again, and the one whose absence is not
+   * the quiet option: the engine's default is empty, so a phase naming none
+   * loads none, and a repository that enables a plugin for its own sessions
+   * states it here too or its ticks run without it. The list only narrows —
+   * a plugin a tick wants and the repository does not enable is `extraArgs`
+   * business, not this field's.
    */
   agents: byPhase(
     strict({
       model: z.string().min(1).optional(),
       extraArgs: z.array(z.string().min(1)).optional(),
       contextWindow: z.number().int().positive().optional(),
+      plugins: z.array(z.string().min(1)).optional(),
       inheritUserMcp: z.boolean().optional(),
       inheritUserSettings: z.boolean().optional(),
     }),

@@ -149,12 +149,15 @@ wrote — see *What a declared command gate's reader answers* below),
 `shell` (the shell every command line the
 declaration carries runs under — a `shell` or `script` gate's, `setup`'s
 restore — `sh` where the declaration is silent), `agents` (per phase, and
-each of its five subfields optional: `model`, the model that phase's tick
+each of its six subfields optional: `model`, the model that phase's tick
 runs under, absent leaving the binary's own; `extraArgs`, arguments appended
 to that tick's argv; `contextWindow`, how many tokens that model holds — a
 provider fact nothing can look up, forwarded as the adapter's `budget` with
 no cadence and no thresholds, so the tick is handed its own room after every
-tool call, and absent registers no budget hook at all; `inheritUserMcp`,
+tool call, and absent registers no budget hook at all; `plugins`, the plugin
+ids that tick may load, which is the whole set it loads — absent names none,
+and a plugin your repository enables for its own sessions runs in no tick
+until you list it here; `inheritUserMcp`,
 whether the tick loads your own MCP configuration beside the one the chain
 hands it; and `inheritUserSettings`, whether it loads your own Claude Code
 settings, instructions, rules and hooks beside the repository's, memory the
@@ -1973,7 +1976,29 @@ Spawns `claude -p` with the rendered prompt on stdin. Options:
   over it rather than handed to `cmd.exe` to re-parse. So on Windows an
   agent whose binary node cannot spawn directly is told it cannot have both
   — install the native build, or set `inheritUserSettings: true` on an agent
-  declaring no `budget`, which is the one shape whose argv is bare flags.
+  declaring no `budget` and run it over a repository enabling no plugin its
+  `plugins` list leaves out, which is the shape whose argv is bare flags.
+- `plugins` — the plugin ids (`<name>@<marketplace>`) this invocation may
+  load. Default: the empty list, so a chain that names none loads none.
+  Every plugin the repository's own settings enable that your list does not
+  name is disabled by id in the invocation's `--settings` blob, and never
+  loads. The reason is `inheritUserMcp`'s and `inheritUserSettings`': a
+  plugin can be a mod, which rewrites the prompt or allows and denies tool
+  calls, so a plugin your interactive sessions load would change what a
+  tick's prompt says and which calls its gates see, outside your chain.
+
+  The list only narrows. It cannot enable a plugin your repository's
+  settings leave off — the provider's map merges key by key and the adapter
+  writes nothing but `false` into it — so a plugin you want in ticks and not
+  in sessions goes through `extraArgs` instead. `inheritUserSettings: true`
+  hands your own plugins over with your own settings; the list still governs
+  the repository's enabled set, which is the only set the adapter reads.
+
+  That set comes off `.claude/settings.json` in the directory the invocation
+  runs in, read at invocation. No such file is no enabled plugins; a file
+  that is there and will not read, will not parse, or states
+  `enabledPlugins` as anything but a map of booleans fails the invocation
+  naming the path, rather than being taken for an empty set.
 - `model` — passes `--model <value>`. No default: undeclared, the flag is
   omitted and the binary's own default applies.
 - `budget` — report the room the agent has left, mid-session. Declared, the

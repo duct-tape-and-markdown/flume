@@ -16,6 +16,7 @@
   "dist/harness/prompts.js": "the published build's layout, not a checkout's",
   "dist/src/cli.js": "the published build's layout, not a checkout's",
   "enableGlobalVirtualStore": "a pnpm workspace setting, named in pnpm's own namespace",
+  "enabledPlugins": "the agent binary's own settings key for which plugins a session loads, which `ClaudeCodeOptions.plugins` narrows by writing into it",
   "exactOptionalPropertyTypes": "a tsconfig compiler option",
   "fs.rm": "`node:fs/promises`, under a namespace this tree never imports",
   "gc.autoDetach": "a git config key, spelled in git's own namespace",

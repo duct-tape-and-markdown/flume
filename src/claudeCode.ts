@@ -2,15 +2,19 @@
  * The `claude` CLI as an {@link Agent} — the one provider this tree ships.
  *
  * Everything here is Claude Code's own shape: the argv its flags spell, the
- * settings blob its budget hook and its memory exclusions are armed through,
- * the rejection an aborted invocation settles with, and the extraction that
- * lifts its closing prose out of a transcript. A second provider is a
- * sibling module implementing the same seam, not an edit here
- * (`src/Agent.ts`).
+ * settings blob its budget hook, its memory exclusions and its plugin
+ * disables are armed through, the repository settings file whose enabled
+ * plugins those disables are read off, the rejection an aborted invocation
+ * settles with, and the extraction that lifts its closing prose out of a
+ * transcript. A second provider is a sibling module implementing the same
+ * seam, not an edit here (`src/Agent.ts`).
  */
 
+import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
+
+import { namespacedJoin } from "./paths.js";
 
 import {
   assistantTurnText,
@@ -86,6 +90,32 @@ export interface ClaudeCodeOptions {
    */
   inheritUserSettings?: boolean;
   /**
+   * The plugin ids (`<name>@<marketplace>`) this invocation may load — an
+   * allowlist, and its default is empty.
+   *
+   * Every plugin the repository's settings enable that this list does not
+   * name is disabled in the invocation's own settings
+   * ({@link invocationSettings}), so it never loads. A plugin can be a mod,
+   * which rewrites the prompt or allows and denies tool calls: loaded in a
+   * tick it changes what the prompt says and which calls a gate sees,
+   * outside the chain's declaration. The reason is
+   * {@link ClaudeCodeOptions.inheritUserMcp}'s and
+   * {@link ClaudeCodeOptions.inheritUserSettings}'s — an invocation loads
+   * only the configuration it was handed.
+   *
+   * **The list only narrows.** It never enables a plugin the repository's
+   * settings leave off, because the provider's own map merges key by key and
+   * the adapter writes nothing but `false` into it; a plugin wanted in these
+   * invocations and not in the repository's own sessions is
+   * {@link ClaudeCodeOptions.extraArgs}'s business.
+   *
+   * {@link ClaudeCodeOptions.inheritUserSettings} hands the operator's
+   * plugins over with the operator's settings: this list governs the
+   * repository's enabled set alone, and the disables are composed either
+   * way.
+   */
+  plugins?: readonly string[];
+  /**
    * Pass `--model <value>`. No default: undeclared, the flag is omitted and
    * the binary's own default applies.
    */
@@ -129,8 +159,9 @@ export interface ClaudeCodeOptions {
  * so on win32 the two cannot both be had: a `claude` node reaches only
  * through the shell is told so and refused, and the remedy is a binary node
  * spawns directly — the native install rather than an npm `.cmd` shim — or
- * `inheritUserSettings: true` on an agent declaring no `budget`, which gives
- * up the exclusions to get the fallback.
+ * `inheritUserSettings: true` on an agent declaring no `budget`, invoked
+ * where the repository enables no plugin {@link ClaudeCodeOptions.plugins}
+ * leaves out, which gives up the exclusions to get the fallback.
  */
 export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
   const binary = opts.binary ?? "claude";
@@ -143,6 +174,9 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
       ? ["--output-format", "stream-json", "--verbose"]
       : [];
   const extra = opts.extraArgs ?? [];
+  // Empty where the chain named none, which is the whole default: every
+  // plugin the repository enables is then disabled by name.
+  const allowedPlugins = new Set(opts.plugins ?? []);
   // Rendered once, as the agent is built: a declaration the hook cannot be
   // run on throws here, where a chain author is standing, rather than once
   // per tool call into a hook's stderr.
@@ -179,6 +213,10 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
           ...invocationSettings(
             inheritUserSettings ? undefined : userMemoryExcludes(childEnv),
             budgetHooks,
+            // Read at invocation, not at build: the settings file whose
+            // enabled set is narrowed is the one in the directory this
+            // invocation runs in, which only the caller knows.
+            pluginDisables(cwd, allowedPlugins),
           ),
           ...extra,
         ];
@@ -353,12 +391,12 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
  * own, as the `--settings` word — or no word at all, where the chain
  * declared neither half.
  *
- * One word for both halves, because the flag is one value: a second
+ * One word for every part, because the flag is one value: a second
  * `--settings` replaces the first rather than merging with it — probed on
  * Claude Code 2.1.332, where an exclusion passed ahead of a second `settings`
- * word stopped applying — so the memory exclusions and a declared budget's
- * hook are composed here or one of them is silently the only one that
- * arrives.
+ * word stopped applying — so the memory exclusions, a declared budget's hook
+ * and the plugin disables are composed here or one of them is silently the
+ * only one that arrives.
  *
  * Inline JSON rather than a settings file: the flag takes either, and a
  * value that never lands on disk cannot be read by a second invocation, left
@@ -372,15 +410,18 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
  * command in, which is not that shell. An invocation whose spawn needs the
  * shim fallback is told it cannot have both (`shimRetryRefusal`,
  * `src/spawnShim.ts`), and the remedy is a binary node can spawn directly or
- * an agent that inherits the operator's settings and declares no budget —
- * the one shape that puts no word here.
+ * an agent that inherits the operator's settings, declares no budget, and is
+ * invoked over a repository enabling no plugin its allowlist leaves out —
+ * the shape that puts no word here.
  */
 function invocationSettings(
   claudeMdExcludes: string[] | undefined,
   hooks: BudgetHookSettings | undefined,
+  enabledPlugins: Record<string, false> | undefined,
 ): string[] {
   const settings = {
     ...(claudeMdExcludes === undefined ? {} : { claudeMdExcludes }),
+    ...(enabledPlugins === undefined ? {} : { enabledPlugins }),
     ...(hooks ?? {}),
   };
   if (Object.keys(settings).length === 0) return [];
@@ -436,6 +477,123 @@ function userMemoryExcludes(env: NodeJS.ProcessEnv): string[] {
     (dir) => `${dir.replaceAll("\\", "/").replace(/\/+$/, "")}/**`,
   );
   return [...new Set(globs)];
+}
+
+/**
+ * Where a repository states which plugins its own sessions load, relative to
+ * the directory an invocation runs in — the provider's project settings
+ * source, which is the one `--setting-sources project` selects.
+ */
+const REPOSITORY_SETTINGS_REL = [".claude", "settings.json"] as const;
+
+/**
+ * The `enabledPlugins` map an invocation declares as settings of its own:
+ * every plugin the repository enables that the allowlist does not name,
+ * keyed to `false`.
+ *
+ * Named one by one, because naming is the only thing that works. The
+ * provider merges this map into the repository's key by key, so an empty map
+ * and a `"*": false` wildcard each disable nothing — probed on Claude Code
+ * 2.1.336 (linux), where a project enabling one plugin listed it in the init
+ * event's `plugins` array at baseline, under `{}` and under `{"*": false}`
+ * alike, and omitted it only with that plugin's own key set `false`. So the
+ * enabled set is read and each exclusion spelled out.
+ *
+ * `undefined` where the allowlist covers everything the repository enables,
+ * including the common case of a repository that enables none: the key is
+ * then absent rather than an empty object, so an invocation with nothing
+ * else to declare carries no `--settings` word at all.
+ *
+ * Only ever `false`. The map this returns cannot turn a plugin on, so a
+ * chain naming one the repository leaves off gets no plugin rather than a
+ * second installer ({@link ClaudeCodeOptions.plugins}).
+ */
+function pluginDisables(
+  cwd: string,
+  allowed: ReadonlySet<string>,
+): Record<string, false> | undefined {
+  const off = repositoryEnabledPlugins(cwd).filter((id) => !allowed.has(id));
+  if (off.length === 0) return undefined;
+  return Object.fromEntries(off.map((id) => [id, false as const]));
+}
+
+/**
+ * The plugin ids the repository at `cwd` enables, read off its own settings
+ * file.
+ *
+ * Absent is the empty set — a repository that states nothing enables
+ * nothing. Present and unreadable is not: a settings file this adapter
+ * cannot read or cannot parse is an input that never resolved, and taking it
+ * as an empty set would silently hand the invocation every plugin the file
+ * was going to narrow (`.claude/rules/engineering.md`, *Loud or nothing*).
+ * It throws where the chain's agent was invoked, naming the path.
+ *
+ * `ENOTDIR` reads as absent beside `ENOENT`, which is what a `.claude` that
+ * is not a directory raises here — and is the error win32 reports for that
+ * same tree as `ENOENT` (`.claude/rules/platform-facts.md`, *win32 reports a
+ * path through a non-directory as not found*), so the fold is what keeps one
+ * tree from being an empty set on one host and a refusal on the other.
+ *
+ * The shape is read as strictly as it is consumed: the document is an object,
+ * `enabledPlugins` is an object if it is there at all, and every value in it
+ * is a boolean. A map this adapter cannot read as a set of flags is the same
+ * unresolved input as a file that would not parse.
+ */
+function repositoryEnabledPlugins(cwd: string): string[] {
+  // The shared idiom, because the read is an fs call on a composed path and
+  // a worktree under a state root is where win32's total-length limit bites
+  // (`namespacedJoin`, `src/paths.ts`).
+  const path = namespacedJoin(cwd, ...REPOSITORY_SETTINGS_REL);
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code === "ENOENT" || code === "ENOTDIR") return [];
+    throw new Error(
+      `cannot read the repository settings whose enabled plugins this invocation narrows (${path}): ${String(err)}`,
+      { cause: err },
+    );
+  }
+
+  let document: unknown;
+  try {
+    document = JSON.parse(text) as unknown;
+  } catch (err) {
+    throw new Error(
+      `cannot parse the repository settings whose enabled plugins this invocation narrows (${path}): ${String(err)}`,
+      { cause: err },
+    );
+  }
+  if (!isPlainObject(document)) {
+    throw new Error(
+      `the repository settings whose enabled plugins this invocation narrows is not a JSON object (${path})`,
+    );
+  }
+
+  const declared = document["enabledPlugins"];
+  if (declared === undefined) return [];
+  if (!isPlainObject(declared)) {
+    throw new Error(
+      `the repository settings declare enabledPlugins as something other than an object (${path})`,
+    );
+  }
+
+  const enabled: string[] = [];
+  for (const [id, flag] of Object.entries(declared)) {
+    if (typeof flag !== "boolean") {
+      throw new Error(
+        `the repository settings declare enabledPlugins[${JSON.stringify(id)}] as something other than a boolean (${path})`,
+      );
+    }
+    if (flag) enabled.push(id);
+  }
+  return enabled;
+}
+
+/** A JSON object, as distinct from `null`, an array, or a scalar. */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
