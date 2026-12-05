@@ -19,7 +19,9 @@ declaration field a later verdict rests on, and a gate that judged an empty
 set says so in `verdict` instead of claiming it never ran. `flume status`
 gains a `--json` form, `flume log` prints what each agent cost, and the
 Windows lock and teardown paths stop walling or hanging on races they used to
-lose.
+lose. [`docs/MIGRATING-0.25.md`](docs/MIGRATING-0.25.md) walks the
+eight breaks; **add `home` to your standing queue entries before the first
+run** (section 5).
 
 ### Breaking
 

@@ -1455,12 +1455,12 @@ it("every minor that shipped a break has a docs/MIGRATING note, and a note skipp
       named: skipped,
     });
   }
-  // …and there were none to judge. The series runs contiguously from its
-  // earliest note, so no note skips a released minor and the loop above had
-  // no subject. Spelled, never inherited: a minor cut with no breaks and no
-  // page repopulates this set, and the equality is the cue to name it here
+  // …and the spans there are, spelled rather than inherited. 0.24 broke
+  // nothing and owns no page, so the 0.25 note is the one place a reader
+  // jumping from 0.23 learns it sits behind them. A minor cut with no breaks
+  // and no page adds a row here, and the equality is the cue to name it
   // deliberately rather than to discover the loop had been idle for releases.
-  expect(spanning).toEqual([]);
+  expect(spanning).toEqual([{ page: "docs/MIGRATING-0.25.md", skipped: ["0.24"] }]);
 });
 
 /**
