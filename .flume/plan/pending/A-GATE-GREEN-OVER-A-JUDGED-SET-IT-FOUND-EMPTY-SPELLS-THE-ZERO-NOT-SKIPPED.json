@@ -1,0 +1,45 @@
+{
+  "tag": "A-GATE-GREEN-OVER-A-JUDGED-SET-IT-FOUND-EMPTY-SPELLS-THE-ZERO-NOT-SKIPPED",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/gates.ts",
+        "description": "the greens over an artifact read and found empty: the per, goal-rank, new-blocker and one-deriver added-none arms, and the one-deriver's locus-narrowed zero"
+      },
+      {
+        "path": "harness/judgeGate.ts",
+        "description": "the green over an entry that named no line"
+      },
+      {
+        "path": "tests/harnessGates.test.ts",
+        "description": "the arms pinning those greens; the locus-narrowed zero has none"
+      },
+      {
+        "path": "tests/harnessJudge.test.ts",
+        "description": "the arm pinning the no-line green"
+      }
+    ]
+  },
+  "summary": "a package gate green over a judged set it read and found empty spells `skipped`, claiming no judge ran where one did, and names the zero only in prose",
+  "per": {
+    "path": "spec/chain.md",
+    "section": "What a gate returns"
+  },
+  "home": "the package",
+  "acceptance": "every package gate green over a judged set it read and found empty carries no `skipped` and states the zero in `verdict`; the arms where no judge ran keep theirs",
+  "tests": [
+    "a per cites green over an empty queue states the zero in verdict and no skipped",
+    "a goal rank green over an empty queue states the zero in verdict and no skipped",
+    "a new blocker green over a queue stating no edge states the zero in verdict and no skipped",
+    "a one deriver green over a commit adding no entry states the zero in verdict and no skipped",
+    "a one deriver green whose added entries all cite outside the spec locus states the zero in verdict",
+    "a judge gate green over an entry that named no line states the zero in verdict and no skipped"
+  ],
+  "pins": [
+    "a one deriver green over a derive cursor it could not read still spells skipped"
+  ],
+  "notes": "The cut: a gate that read its artifact and found it empty states the zero; a gate whose subject is absent from the span's touched paths keeps `skipped` (the relocated-root, records, slice-state and rails arms) — the spec's own no-code-path example. The unread-cursor arm stands: what-holds-the-one-deriver-rule-when-the-derive-cursor-is-unread may replace that green with a refusal. One value across the gates, as `BASE_UNREADABLE` is; the zero takes the field where both hold."
+}
