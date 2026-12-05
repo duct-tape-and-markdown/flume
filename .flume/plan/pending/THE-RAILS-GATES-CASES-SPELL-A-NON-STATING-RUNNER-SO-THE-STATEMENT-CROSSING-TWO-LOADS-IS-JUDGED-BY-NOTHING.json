@@ -1,0 +1,27 @@
+{
+  "tag": "THE-RAILS-GATES-CASES-SPELL-A-NON-STATING-RUNNER-SO-THE-STATEMENT-CROSSING-TWO-LOADS-IS-JUDGED-BY-NOTHING",
+  "gate": {
+    "kind": "open"
+  },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "tests/harnessGates.test.ts",
+        "description": "the rails cases and the declaration-module fixture whose runner they spell"
+      }
+    ]
+  },
+  "summary": "the rails gate's cases spell their runner as a hand-typed function, so the statement a factory writes on one evaluation and the fold reads on another is judged by nothing",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A seam gate reads what the real writer wrote"
+  },
+  "home": "the test",
+  "acceptance": "a rails case commits a declaration whose runner is the package's own factory and moves only the configuration that factory states, so the statement is written on one evaluation of the module and read on another, and a module-scoped key in place of the registry one reds that case instead of reading every statement as none stated",
+  "tests": [],
+  "pins": [
+    "the rails gate refuses a commit whose declared runner moved only in the configuration its factory states"
+  ],
+  "notes": "Verified on this tip: every rails case spells its runner `RUNNER_SOURCE` (tests/harnessGates.test.ts:3945), hand-typed, so `canonicalRail`'s stating branch (harness/declaration.ts:829) runs in no gate case — while `.flume/declaration.ts:75` declares `vitestRunner({...})`, the live path. The stating arms (tests/harnessDeclaration.test.ts:1020) build both sides in one evaluation, where `STATEMENT` (harness/railStatement.ts:30) is one key whichever `Symbol` form it takes."
+}
