@@ -38,5 +38,5 @@
     "a one deriver green over an unread cursor and every added cite off the spec locus states the zero in verdict"
   ],
   "laneTests": [],
-  "notes": "Verified: gates.ts:844-851 states `verdict` only for a half-read base; the edgeless arm at :788 states the zero and `oneDeriverGate` states it at both narrowing stages. An empty added set implies `baseUnread` empty, so that green carries no field. tests/harnessGates.test.ts:1145 is the standing-edge case, asserting nothing on `verdict`. Revert at 94b3eb04c: both judged lines held, the red was Dispatcher.test.ts's ledger-probe race alone — ordered behind the entry fixing it."
+  "notes": "Verified: gates.ts:844-851 states `verdict` only for a half-read base; the edgeless arm at :788 states the zero and `oneDeriverGate` states it at both narrowing stages. An empty added set implies `baseUnread` empty, so that green carries no field. tests/harnessGates.test.ts:1145 is the standing-edge case, asserting nothing on `verdict`. The revert at 94b3eb04c held both judged lines; its red was Dispatcher.test.ts's ledger-probe race, shipped green at 5aca2d2c0."
 }

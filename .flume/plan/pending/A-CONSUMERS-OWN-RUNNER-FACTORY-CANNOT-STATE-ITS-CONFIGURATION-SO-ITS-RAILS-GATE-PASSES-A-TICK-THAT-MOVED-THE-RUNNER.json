@@ -1,0 +1,48 @@
+{
+  "tag": "A-CONSUMERS-OWN-RUNNER-FACTORY-CANNOT-STATE-ITS-CONFIGURATION-SO-ITS-RAILS-GATE-PASSES-A-TICK-THAT-MOVED-THE-RUNNER",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "harness/index.ts",
+        "description": "the package's public surface, which withholds the lever"
+      },
+      {
+        "path": "harness/railStatement.ts",
+        "description": "the module header, which cites a symbol the package does not ship"
+      },
+      {
+        "path": "docs/CHAIN-AUTHORING.md",
+        "description": "the own-runner section, which names no statement"
+      },
+      {
+        "path": "tests/harnessDeclaration.test.ts",
+        "description": "the rails arms, which drive the package's own two factories alone"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a consumer's own runner factory cannot state the configuration it resolved — the lever is no package surface — so their rails gate passes a build tick that moved which lane the judge runs",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "What a consumer declares"
+  },
+  "home": "the package",
+  "acceptance": "the lever a factory states its configuration through is surface a consumer reaches from the package's own entry, the authoring page names when a consumer's own factory must state and what the rails leave unjudged when it declines, and a configuration stated through that surface reads as a rail move when only it moves",
+  "tests": [
+    "a runner factory stating its configuration through the package's public surface reads as a moved rail when only that configuration moves"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "interface": {
+    "changes": "a consumer authoring its own runner factory can state the configuration it resolved, so the rails reading covers what the closure closed over and not only its source text",
+    "hides": "that the statement rides the value under a global-registry symbol, and that the rails fold is what reads it back",
+    "rejected": "refusing a runner rail that states nothing: a hand-typed `(ctx) => Runner` is wholly its own source, so the refusal would fire where source-only is already a complete reading"
+  },
+  "notes": "Verified: `statesConfiguration` (`harness/railStatement.ts`) is absent from harness/index.ts, and `canonicalRail` reads the declaration's `runner` field, which holds the factory product — one expression in the factory's module. docs/CHAIN-AUTHORING.md:461 tells such a consumer to author `(ctx) => Runner` and names no statement. Reach the new export by namespace import so the base collects; re-home the header's `canonicalRail` cite or docComments.test.ts reds."
+}
