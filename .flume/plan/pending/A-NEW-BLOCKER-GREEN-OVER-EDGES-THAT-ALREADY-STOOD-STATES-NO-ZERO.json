@@ -1,7 +1,10 @@
 {
   "tag": "A-NEW-BLOCKER-GREEN-OVER-EDGES-THAT-ALREADY-STOOD-STATES-NO-ZERO",
   "gate": {
-    "kind": "open"
+    "kind": "blockedBy",
+    "tags": [
+      "A-FAKE-AGENT-BODYS-ABSORBED-THROW-LEAVES-THE-CASE-A-WRONG-VALUE-AND-NO-CAUSE"
+    ]
   },
   "dependsOnForks": [],
   "kind": "work",
@@ -25,7 +28,7 @@
     "section": "A green verdict is proven non-vacuous"
   },
   "home": "the package",
-  "acceptance": "the new-blocker gate's green over an empty added set states the zero on `verdict` whichever stage emptied it — a queue stating no edge, or one whose every edge already stood — a green over an edge this commit added still carries none, and the one-deriver gate's unread-cursor green over a locus-narrowed-empty set keeps its own stated zero under a pin",
+  "acceptance": "the new-blocker gate's green over an empty added set states the zero on `verdict` whichever stage emptied it \u2014 a queue stating no edge, or one whose every edge already stood \u2014 a green over an edge this commit added still carries none, and the one-deriver gate's unread-cursor green over a locus-narrowed-empty set keeps its own stated zero under a pin",
   "tests": [
     "a new-blocker green over a queue whose every edge already stood states the zero in verdict"
   ],
@@ -33,7 +36,7 @@
     "a one deriver green over an unread cursor and every added cite off the spec locus states the zero in verdict"
   ],
   "laneTests": [],
-  "notes": "Verified: gates.ts:844-851 states `verdict` only for a half-read base, while the edgeless arm at :788 states the zero and `oneDeriverGate` states it at both narrowing stages. An empty added set implies `baseUnread` empty, so that green carries no field. tests/harnessGates.test.ts:1145 is the standing-edge case, asserting nothing on `verdict`. The `pins[]` line is a drained note's: the unread-cursor green narrowed to nothing now spells `judged-set-empty`, unpinnable at its own shipping base.",
+  "notes": "Verified: gates.ts:844-851 states `verdict` only for a half-read base; the edgeless arm at :788 states the zero and `oneDeriverGate` states it at both narrowing stages. An empty added set implies `baseUnread` empty, so that green carries no field. tests/harnessGates.test.ts:1145 is the standing-edge case, asserting nothing on `verdict`. Revert at 94b3eb04c: both judged lines held, the red was Dispatcher.test.ts's ledger-probe race alone \u2014 ordered behind the entry fixing it.",
   "observedFiles": [
     ".flume/plan/notes/A-NEW-BLOCKER-GREEN-OVER-EDGES-THAT-ALREADY-STOOD-STATES-NO-ZERO.md",
     "harness/gates.ts",
