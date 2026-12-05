@@ -37,6 +37,7 @@ import { detailOf } from "./exec.js";
 import {
   commitsPast,
   filesMatching,
+  mergeBaseWithTip,
   resolvesInTree,
   tipOf,
   type DeclaredGlobs,
@@ -244,8 +245,23 @@ export const unresolvedCursorRefusal = (
  * *The gates the discipline needs*) — so a window that named any advance over
  * this cursor would be naming one the gate reverts the tick for taking, every
  * tick, with the slice's whole output lost each time. The tick is told what
- * the cursor is instead, and the repair is the same hand the unresolved
- * cursor above asks for.
+ * the cursor is instead, and the repair is the one the gate's own bound
+ * admits.
+ *
+ * **The repair is a sha, named here.** The gate gives the forward leg way to
+ * a bound for exactly this cursor — the merge-base of the abandoned value and
+ * the tip, or an ancestor of it — so the one value every arm of that bound
+ * accepts is that merge-base, and a refusal that asked only for "a commit on
+ * the tip's own history" sent the tick to a value the gate reverts it for
+ * choosing (`mergeBaseWithTip`, `gitRange.ts`). Read through the window's own
+ * reader, because every commit past that sha is one this cursor never covered
+ * and a tick that guessed higher would skip spec changes nothing derived.
+ *
+ * **A history sharing no commit with the tip admits no repair at all**, and
+ * the refusal says so: there is no value both an ancestor of the tip and of
+ * the abandoned cursor, so every sha a tick could write is one the gate
+ * refuses, and the cursor is an operator's to set
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
  * Rendered by the window that would have named the advance
  * ({@link cursorWindow}'s callers), rather than by the walk here: whether a
@@ -261,18 +277,28 @@ export const unresolvedCursorRefusal = (
  * table does name).
  */
 export const offLineCursorRefusal = (
+  cwd: string,
   name: string,
   cursor: string,
   stateFile: string,
-): string =>
-  refusal(
+): string => {
+  const shared = mergeBaseWithTip(cwd, cursor);
+  return refusal(
     `\`${name}\` is \`${cursor}\`, which resolves here but which no commit ` +
       `this tick's tip reaches descends from, so no sha in this window is a ` +
       `step forward from it`,
-    `repair \`${name}\` in ${stateFile} to a commit on ` +
-      `the tip's own history and say in the commit body what it was and what ` +
-      `you set it to.`,
+    shared === undefined
+      ? `that value and this tick's tip share no commit, so no value a tick ` +
+        `could write is one the slice-state gate admits as a repair: an ` +
+        `operator must set \`${name}\` in ${stateFile} to a commit on the ` +
+        `tip's own history.`
+      : `repair \`${name}\` in ${stateFile} to ${shared} — the merge-base of ` +
+        `that value and this tick's tip, the last commit both histories hold ` +
+        `and the newest value the slice-state gate admits as a repair — or ` +
+        `to an ancestor of it, and say in the commit body what it was and ` +
+        `what you set it to.`,
   );
+};
 
 /**
  * The bound `answeredPast`'s fail-open already promises (`gitRange.ts`, which

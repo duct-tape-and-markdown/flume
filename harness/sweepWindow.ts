@@ -200,6 +200,7 @@ function renderSweepWindow(
     if (tip === undefined) {
       return {
         refusal: offLineCursorRefusal(
+          ctx.cwd,
           "sweptThrough",
           cursor,
           cursorStateFile("sweptThrough", ctx.flumeDir),
@@ -313,7 +314,12 @@ function retiredCursor(
   }
   if (lineTip(ctx.cwd, retired) === undefined) {
     return {
-      refusal: offLineCursorRefusal("retiredThrough", retired, stateFile),
+      refusal: offLineCursorRefusal(
+        ctx.cwd,
+        "retiredThrough",
+        retired,
+        stateFile,
+      ),
     };
   }
   return { searched: retired };

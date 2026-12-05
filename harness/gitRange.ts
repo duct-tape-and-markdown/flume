@@ -1,10 +1,10 @@
 /**
  * Every read a plan slice's window makes of the tree: the commits past a
  * cursor with the paths each touched, the diffs inside that range, the
- * commits of that range the cursor's own line to the tip carries, the lines
- * the range deleted, the sentences it reworded on a page, and the corpus
- * listing a window with no cursor yet opens over — all under one pathspec
- * dialect.
+ * commits of that range the cursor's own line to the tip carries, the last
+ * commit a cursor the tip abandoned still shares with it, the lines the range
+ * deleted, the sentences it reworded on a page, and the corpus listing a
+ * window with no cursor yet opens over — all under one pathspec dialect.
  *
  * **This module knows nothing about slices.** It is handed a working tree, a
  * revision and a list of path globs, and it answers in commits, paths and
@@ -19,7 +19,8 @@
  * second, silent reading of the declaration.
  *
  * **Nothing here is caught.** A cursor naming no commit is a verdict
- * ({@link resolvesInTree}); every other git failure travels out as a throw,
+ * ({@link resolvesInTree}), and so is a history sharing no base with the tip
+ * ({@link mergeBaseWithTip}); every other git failure travels out as a throw,
  * for the caller that bounds a render to name (`.claude/rules/engineering.md`,
  * *Loud or nothing*).
  */
@@ -396,6 +397,45 @@ export function lineTip(cwd: string, cursor: string): string | undefined {
   const stop = cursorLine(cwd, cursor).at(-1);
   if (stop !== undefined) return stop;
   return tipOf(cwd) === cursor ? cursor : undefined;
+}
+
+/**
+ * The status `merge-base` exits with when the two revisions it was handed
+ * share no commit at all — and nothing else. A revision it cannot resolve
+ * exits 128 saying so, exactly as {@link NO_SUCH_COMMIT} is read apart from
+ * the failures beside it: git spells "no base" apart from "no such tree", so
+ * the reader below answers the first and throws the second
+ * (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+ */
+const NO_MERGE_BASE = 1;
+
+/**
+ * The last commit `cursor` and this tree's tip both hold, or `undefined`
+ * where the two histories share none.
+ *
+ * For the window whose cursor the tip's own history has abandoned
+ * ({@link lineTip} answering `undefined`): every commit past this sha is one
+ * the cursor never covered, so it is the newest value a repair may take and
+ * the sha that refusal names (`spec/harness.md`, *The gates the discipline
+ * needs*). Read here rather than at the refusal, so the one git dialect this
+ * module declares answers it along with every other read a window makes.
+ *
+ * **Absence is the verdict and the failure is not**, as the readers above
+ * answer it: two unrelated roots admit no repair at all, and that is a
+ * sentence the window says rather than a throw it dies of, while a tree git
+ * will not read travels out for the window's own bound to name
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+export function mergeBaseWithTip(
+  cwd: string,
+  cursor: string,
+): string | undefined {
+  try {
+    return git(cwd, ["merge-base", cursor, "HEAD"]).trim();
+  } catch (err) {
+    if (exitStatusOf(err) === NO_MERGE_BASE) return undefined;
+    throw err;
+  }
 }
 
 /**

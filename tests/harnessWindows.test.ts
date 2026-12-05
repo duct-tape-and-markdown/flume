@@ -1994,6 +1994,115 @@ it("a derive window whose cursor is on no line the tip reaches refuses rather th
 });
 
 /**
+ * What that refusal sends the tick to write. Every value on the tip's own
+ * history fails the slice-state gate's forward leg against an abandoned
+ * cursor, so a refusal asking only for "a commit on the tip's own history"
+ * names a repair the gate reverts the tick for taking — the same window, the
+ * same revert, every tick. The gate gives that leg way to a bound instead,
+ * and the bound is one sha: the merge-base of the abandoned value and the
+ * tip, the last commit both histories hold (`spec/harness.md`, *The gates the
+ * discipline needs*).
+ */
+it("the off-line cursor refusal names the merge-base of the abandoned cursor and the tip as the repair", async () => {
+  const shared = commit({ "spec/loop.md": "# Loop\n" }, "spec: the loop");
+
+  git("checkout", "-q", "-b", "abandoned");
+  const orphan = commit(
+    { "spec/loop.md": body("orphan", 4) },
+    "spec: on a branch the tip abandoned",
+  );
+
+  git("checkout", "-q", "main");
+  commit({ "spec/loop.md": body("trunk", 4) }, "spec: on the trunk");
+  const tip = commit({ "spec/chain.md": body("chain", 2) }, "spec: one more");
+  writeState({ derivedThrough: orphan });
+
+  const ctx = { cwd: repo, flumeDir: stateRoot() };
+  const window = windows()["plan-derive"].args(ctx).SPEC_WINDOW!;
+
+  // Vacuity: the cursor is abandoned, the sha the refusal must name is git's
+  // own merge-base, and it is behind the tip rather than either end — so the
+  // repair below is a value this fixture could get wrong.
+  expect(await stepsForward(orphan, tip)).toBe(false);
+  expect(git("merge-base", orphan, tip).trim()).toBe(shared);
+  expect(shared).not.toBe(tip);
+  // And it is a value the gate's own bound admits: on both lines at once.
+  expect(await stepsForward(shared, tip)).toBe(true);
+  expect(await stepsForward(shared, orphan)).toBe(true);
+
+  expect(window.startsWith(REFUSAL_LEAD)).toBe(true);
+  expect(window).toContain(
+    `repair \`derivedThrough\` in ${planStatePath(stateRoot(), "plan-derive")} ` +
+      `to ${shared} — the merge-base of that value and this tick's tip`,
+  );
+  // The whole of the shas it names: the cursor that was abandoned and the one
+  // value to write, so no commit of the window reads as a second candidate.
+  expect(shasNamed(window)).toEqual([orphan, shared]);
+
+  // The control: the one fact flipped — the same tree and the same window,
+  // with the cursor on the line, which names an advance and asks no repair.
+  writeState({ derivedThrough: shared });
+  const onLine = windows()["plan-derive"].args(ctx).SPEC_WINDOW;
+  expect(advanceNamed(onLine)).toEqual([tip]);
+  expect(onLine).not.toContain("the merge-base of");
+});
+
+/**
+ * The one cursor no repair reaches: a value from a history that shares no
+ * commit with the tip at all. Nothing is an ancestor of two unrelated roots,
+ * so every sha a tick could write fails the gate's bound as surely as the
+ * forward leg — the file is an operator's to set, and the refusal says so
+ * rather than naming a repair the next tick is reverted for taking
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+it("the off-line cursor refusal over a history sharing no merge-base with the tip says an operator must set the cursor", async () => {
+  commit({ "spec/loop.md": "# Loop\n" }, "spec: the loop");
+
+  git("checkout", "-q", "--orphan", "unrelated");
+  git("rm", "-q", "-rf", ".");
+  const unrelated = commit(
+    { "spec/loop.md": "# Loop, from another root\n" },
+    "spec: a root of its own",
+  );
+
+  git("checkout", "-q", "main");
+  const tip = commit({ "spec/loop.md": body("trunk", 4) }, "spec: on the trunk");
+  writeState({ derivedThrough: unrelated });
+
+  const ctx = { cwd: repo, flumeDir: stateRoot() };
+  const window = windows()["plan-derive"].args(ctx).SPEC_WINDOW!;
+
+  // Vacuity: git itself finds no base between the two, which is the fact the
+  // sentence below rests on — and the cursor resolves, so what refuses is the
+  // history and not a sha this tree does not hold.
+  expect(() => git("merge-base", unrelated, tip)).toThrow();
+  expect(git("rev-parse", "--verify", "-q", `${unrelated}^{commit}`).trim()).toBe(
+    unrelated,
+  );
+  expect(await stepsForward(unrelated, tip)).toBe(false);
+
+  expect(window.startsWith(REFUSAL_LEAD)).toBe(true);
+  expect(window).toContain(
+    "no value a tick could write is one the slice-state gate admits as a repair",
+  );
+  expect(window).toContain(
+    `an operator must set \`derivedThrough\` in ` +
+      `${planStatePath(stateRoot(), "plan-derive")} to a commit on the tip's ` +
+      `own history`,
+  );
+  // No repair sha named, read as every sha the render carries: there is none
+  // to name, so the cursor's own value is the only one in it.
+  expect(shasNamed(window)).toEqual([unrelated]);
+
+  // The control: the same window over a cursor sharing the tip's history
+  // names a sha to write instead of an operator.
+  writeState({ derivedThrough: git("rev-parse", "HEAD~1").trim() });
+  const related = windows()["plan-derive"].args(ctx).SPEC_WINDOW;
+  expect(advanceNamed(related)).toEqual([tip]);
+  expect(related).not.toContain("an operator must set");
+});
+
+/**
  * A filename may not contain `*` on win32, so this fixture cannot exist
  * there. The title is the queue entry's own `pins[]` line, matched on the
  * full name.
@@ -4103,9 +4212,11 @@ it("a sweep window whose cursor is on no line the tip reaches refuses rather tha
     orphan,
     "sweptThrough",
   ]);
-  // No stamp named, read as every sha the render carries: the cursor's own
-  // value is the only one in it, so neither closing line reached the prompt.
-  expect(shasNamed(window)).toEqual([orphan]);
+  // No stamp named, read as every sha the render carries: the cursor the tip
+  // abandoned and the merge-base the repair takes are the only two in it, so
+  // neither closing line reached the prompt.
+  expect(git("merge-base", orphan, tip).trim()).toBe(base);
+  expect(shasNamed(window)).toEqual([orphan, base]);
   // And the whole render is that one sentence — no frontier listing, phrase
   // delta or retired-claim block stands beside it as material the tick may act
   // on.
@@ -4168,16 +4279,18 @@ it("a sweep window whose retired-claim cursor is on no line the tip reaches refu
   expect(window).toContain(REFUSAL_LEAD);
   expect(window).toContain("no commit this tick's tip reaches descends from");
   expect(window).toContain(planStatePath(stateRoot(), "plan-sweep"));
-  // Every name the refusal spells is the field that was off the line, and the
-  // only sha in it is that field's own value — so the stamp that was correct
-  // is named neither as a field to repair nor as a sha to doubt, by the whole
-  // of what the refusal names.
+  // Every name the refusal spells is the field that was off the line — so the
+  // stamp that was correct is named as no field to repair, by the whole of
+  // what the refusal backticks. The shas are that field's own value and the
+  // merge-base the repair takes, which this fork makes the stamp's own value:
+  // a sha to write, never a second field to rewrite.
   expect(backtickedNames(window)).toEqual([
     "retiredThrough",
     orphan,
     "retiredThrough",
   ]);
-  expect(shasNamed(window)).toEqual([orphan]);
+  expect(git("merge-base", orphan, tip).trim()).toBe(stamp);
+  expect(shasNamed(window)).toEqual([orphan, stamp]);
   expect(renderedLines(window)).toHaveLength(1);
 });
 

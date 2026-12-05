@@ -2297,6 +2297,50 @@ async function offHistory(): Promise<string> {
 }
 
 /**
+ * The tree a history rewrite leaves behind: a fork point both lines hold, two
+ * commits on the line the tip abandoned, and the tip's own line past the
+ * fork.
+ *
+ * A cursor left at `orphan` is the state no step can repair — every value on
+ * the tip's history fails a descendant read against it — so the bound the
+ * gate gives way to is `forked`, and `earlier` and `past` are the two sides
+ * of it (`spec/harness.md`, *The gates the discipline needs*).
+ *
+ * Real commits on a real branch rather than a fixture's idea of one: what the
+ * gate reads is git's ancestry, so the fork has to be git's
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*).
+ */
+async function abandonedLine(): Promise<{
+  /** An ancestor of the bound — the repo's own first commit. */
+  readonly earlier: string;
+  /** The last commit both lines hold: the bound a repair may take. */
+  readonly forked: string;
+  /** The first commit of the abandoned line, behind the value the cursor holds. */
+  readonly orphanFirst: string;
+  /** The value the cursor was left at when the rewrite moved the tip. */
+  readonly orphan: string;
+  /** A commit on the tip's own line, past the bound. */
+  readonly past: string;
+}> {
+  const earlier = git(repo, ["rev-parse", "HEAD"]);
+  await write("src/shared.ts", `export const shared = 1;\n`);
+  const forked = commitAll("build: the last commit both lines hold").commitSha;
+
+  const branch = git(repo, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  git(repo, ["checkout", "-q", "-b", "abandoned"]);
+  await write("src/side.ts", `export const side = 1;\n`);
+  const orphanFirst = commitAll("side: the first commit the rewrite left behind").commitSha;
+  await write("src/side.ts", `export const side = 2;\n`);
+  const orphan = commitAll("side: the value the cursor was left at").commitSha;
+  git(repo, ["checkout", "-q", branch]);
+
+  await write("src/widget.ts", `export const widget = "rewritten";\n`);
+  const past = commitAll("build: the line the rewrite put the tip on").commitSha;
+  return { earlier, forked, orphanFirst, orphan, past };
+}
+
+/**
  * The slice-state gate, and the state paths it keys the package's slices on —
  * derive's file for `derivedThrough`, sweep's for `sweptThrough` and the
  * retired-claim cursor beside it, the inbox's for the lane stamps that hold
@@ -2380,6 +2424,186 @@ it("the slice-state gate passes a plan commit that steps its derive cursor forwa
   // the arm a commit with no pre-commit value never reaches.
   expect(passed.skipped).toBeUndefined();
   expect(passed.message).toContain(`${short(first)} -> ${short(second)}`);
+});
+
+/**
+ * The commit a cursor the tip's history abandoned is repaired by: the value
+ * the tick read is on no line the gated commit reaches, so there is no
+ * forward to step from, and the bound the gate reads instead is the merge-base
+ * of that value and the tip (`spec/harness.md`, *The gates the discipline
+ * needs*). A gate holding such a move to the forward leg alone refuses every
+ * value a tick could write, and the slice reverts on every tick it runs until
+ * an operator resets the file.
+ *
+ * Judged by two ancestry probes rather than a merge-base sha: a value an
+ * ancestor of both ends is an ancestor of their base, which is the read the
+ * assertions below pin against git's own answer.
+ */
+it("the slice-state gate admits a cursor repaired to the merge-base of a value the tip's history abandoned and the tip", async () => {
+  const line = await abandonedLine();
+
+  // The step-forward case on this very tree first, so the green below is the
+  // repair leg and not a gate that passes whatever it is handed.
+  writeState(line.forked);
+  const forward = commitAll("plan: stamp the cursor at the fork point");
+  writeState(line.past);
+  const stepped = commitAll("plan: step the cursor over the tip's own line");
+  expect(
+    await sliceState().run(ctxFor(stepped, { phaseName: "plan-derive" })),
+  ).toMatchObject({ ok: true });
+  expect(forward.commitSha).toBe(stepped.baseSha);
+
+  writeState(line.orphan);
+  const left = commitAll("plan: the cursor a rewrite left off the tip");
+  writeState(line.forked);
+  const span = commitAll("plan: repair the cursor to the merge-base");
+
+  // Vacuity: the value the tick read is the abandoned one, the gate judges
+  // the move this span carries, and the repair is the sha git calls the base.
+  expect(span.baseSha).toBe(left.commitSha);
+  expect(span.touchedPaths).toContain(STATE_PATH);
+  expect(await isAncestor(repo, line.orphan, span.commitSha)).toBe(false);
+  expect(git(repo, ["merge-base", line.orphan, span.commitSha])).toBe(line.forked);
+
+  const passed = await sliceState().run(ctxFor(span, { phaseName: "plan-derive" }));
+
+  expect(passed.ok).toBe(true);
+  expect(passed.skipped).toBeUndefined();
+});
+
+/**
+ * The bound is the base **or anything behind it**: every commit past that sha
+ * is one the cursor never covered, and a value behind it only re-opens a span
+ * some tick already read. Re-deriving is a cost; skipping is a defect
+ * (`spec/harness.md`, *The gates the discipline needs*).
+ */
+it("the slice-state gate admits a cursor repaired to an ancestor of that merge-base", async () => {
+  const line = await abandonedLine();
+
+  writeState(line.orphan);
+  commitAll("plan: the cursor a rewrite left off the tip");
+  writeState(line.earlier);
+  const span = commitAll("plan: repair the cursor behind the merge-base");
+
+  // Vacuity: the repair really is behind the bound, and the bound really is
+  // the base of the two lines.
+  expect(git(repo, ["merge-base", line.orphan, span.commitSha])).toBe(line.forked);
+  expect(await isAncestor(repo, line.earlier, line.forked)).toBe(true);
+  expect(line.earlier).not.toBe(line.forked);
+
+  const passed = await sliceState().run(ctxFor(span, { phaseName: "plan-derive" }));
+
+  expect(passed.ok).toBe(true);
+  expect(passed.skipped).toBeUndefined();
+});
+
+/**
+ * And the bound is a bound: a repair past the base steps the slice over
+ * commits no tick derived, which is the silent failure the forward leg exists
+ * to catch wearing a repair's clothes. The refusal names the bound, because
+ * the value to write is what the tick is missing.
+ */
+it("the slice-state refusal over a repair past that merge-base names the merge-base as the bound", async () => {
+  const line = await abandonedLine();
+
+  writeState(line.orphan);
+  commitAll("plan: the cursor a rewrite left off the tip");
+  writeState(line.past);
+  const span = commitAll("plan: repair the cursor past the merge-base");
+
+  const refused = await sliceState().run(ctxFor(span, { phaseName: "plan-derive" }));
+
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain(
+    `derivedThrough ${short(line.orphan)} -> ${short(line.past)} is no repair the bound admits: the gated commit ${short(span.commitSha)} does not hold ${short(line.orphan)}, so the bound is the merge-base of ${short(line.orphan)} and ${short(span.commitSha)}`,
+  );
+  // The one half that could fire did: the value is on the gated commit's own
+  // history, so only the bound can catch it.
+  expect(await isAncestor(repo, line.past, span.commitSha)).toBe(true);
+  expect((refused.details ?? "").split("\n")).toHaveLength(1);
+  expect(refused.details).not.toContain("is not an ancestor of the gated commit");
+});
+
+/**
+ * A repair is not the step the bound normally reads, and the verdict says
+ * which it judged: a green line reading as a step forward would have the gate
+ * narrating a move nobody made (`.claude/rules/engine-boundary.md`, *Told,
+ * not inferred*).
+ */
+it("the slice-state verdict names an admitted repair from an abandoned value as a repair", async () => {
+  const line = await abandonedLine();
+
+  // The ordinary step's own verdict, for the one word that separates them.
+  writeState(line.forked);
+  commitAll("plan: stamp the cursor at the fork point");
+  writeState(line.past);
+  const stepped = commitAll("plan: step the cursor over the tip's own line");
+  const forward = await sliceState().run(ctxFor(stepped, { phaseName: "plan-derive" }));
+  expect(forward.message).toContain(`${short(line.forked)} -> ${short(line.past)}`);
+  expect(forward.message).not.toContain("as a repair");
+
+  writeState(line.orphan);
+  commitAll("plan: the cursor a rewrite left off the tip");
+  writeState(line.forked);
+  const span = commitAll("plan: repair the cursor to the merge-base");
+
+  const passed = await sliceState().run(ctxFor(span, { phaseName: "plan-derive" }));
+
+  expect(passed.ok).toBe(true);
+  expect(passed.message).toContain(
+    `derivedThrough ${short(line.orphan)} -> ${short(line.forked)} as a repair, the gated commit's history holding no ${short(line.orphan)}`,
+  );
+});
+
+/**
+ * The repair leg is a bound, never a licence: a value the gated commit cannot
+ * reach is refused by the ancestor half whatever it was repairing from, which
+ * is the half no abandoned value relaxes.
+ */
+it("the slice-state gate refuses a repaired cursor the gated commit's history does not hold", async () => {
+  const line = await abandonedLine();
+
+  writeState(line.orphan);
+  commitAll("plan: the cursor a rewrite left off the tip");
+  writeState(line.orphanFirst);
+  const span = commitAll("plan: repair the cursor back along the abandoned line");
+
+  const refused = await sliceState().run(ctxFor(span, { phaseName: "plan-derive" }));
+
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain(
+    `derivedThrough ${short(line.orphanFirst)} is not an ancestor of the gated commit ${short(span.commitSha)}`,
+  );
+  // Vacuity on the arm: the value really is on the abandoned line, behind the
+  // value the tick read, so it is a repair and not a step.
+  expect(await isAncestor(repo, line.orphanFirst, line.orphan)).toBe(true);
+});
+
+/**
+ * And the forward leg still holds where the value the tick read is on the
+ * gated commit's own history: that is the step the bound reads, and a gate
+ * that reached for the repair bound there would admit every value behind the
+ * cursor as a repair of a line nothing had abandoned.
+ */
+it("the slice-state gate refuses a cursor stepped back from a pre-commit value the tip's history holds", async () => {
+  const line = await abandonedLine();
+
+  writeState(line.past);
+  const ahead = commitAll("plan: stamp the cursor at the tip's own line");
+  writeState(line.forked);
+  const span = commitAll("plan: step the cursor back over derived history");
+
+  const refused = await sliceState().run(ctxFor(span, { phaseName: "plan-derive" }));
+
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain(
+    `derivedThrough ${short(line.past)} -> ${short(line.forked)} is not a step forward`,
+  );
+  // The fact that separates this from a repair: the value the tick read is on
+  // the gated commit's own history, so the bound has a forward to read.
+  expect(await isAncestor(repo, line.past, span.commitSha)).toBe(true);
+  expect(ahead.commitSha).toBe(span.baseSha);
+  expect(refused.details).not.toContain("is no repair the bound admits");
 });
 
 it("a plan commit touching no judged slice's state file is skipped by the slice-state gate", async () => {

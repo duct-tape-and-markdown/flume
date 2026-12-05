@@ -138,6 +138,7 @@ function renderSpecWindow(
     if (prefix.advance === undefined) {
       return {
         refusal: offLineCursorRefusal(
+          ctx.cwd,
           "derivedThrough",
           cursor,
           cursorStateFile("derivedThrough", ctx.flumeDir),

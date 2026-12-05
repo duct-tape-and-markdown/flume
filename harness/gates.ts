@@ -1393,13 +1393,89 @@ function cleanTreeGate(
 }
 
 /**
+ * What one cursor's move across the gated span is: a step forward, a repair
+ * of a value the gated commit's history no longer holds, or the clause that
+ * refuses it.
+ *
+ * Three answers rather than a boolean because the admitted repair is a
+ * verdict the tick is told about: it is not the step the bound normally reads
+ * and a green that said "stepped forward" would be the gate narrating a move
+ * nobody made (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+ */
+type CursorMove =
+  | { readonly kind: "forward" }
+  | { readonly kind: "repair" }
+  | { readonly kind: "refused"; readonly clause: string };
+
+/**
+ * One cursor's move judged from the value the tick read to the value its
+ * commit carries — the second half of this gate's own bound
+ * (`spec/harness.md`, *The gates the discipline needs*).
+ *
+ * **A value the gated commit's history does not hold has no forward.** A
+ * history rewrite leaves a cursor on a line the tip abandoned, and every sha
+ * a tick could then write fails a descendant-of-`before` read: the slice
+ * reverts on every tick it runs until an operator resets the file, which is
+ * the state no gate may leave a consumer in (`spec/harness.md`: no state of
+ * the queue needs a hand edit). So the forward leg gives way there to a
+ * bound — the merge-base of the abandoned value and the tip, or an ancestor
+ * of it — which is the last commit both histories share and therefore the
+ * newest value covering no span the cursor skipped. A repair past it would
+ * step the slice over commits no tick derived, and is refused naming that
+ * bound.
+ *
+ * **Read as two ancestry probes, never as a merge-base sha.** A value that is
+ * an ancestor of both the abandoned value and the gated commit is an ancestor
+ * of their merge-base, and the gate already asks the second half for every
+ * cursor it judges — so the bound costs one probe and this module keeps its
+ * promise to spawn nothing of its own. The window that renders the refusal is
+ * where the sha itself is named, because that is where a tick reads what to
+ * write (`offLineCursorRefusal`, `cursorWindow.ts`).
+ *
+ * **Histories sharing no commit admit no repair**, and need no arm of their
+ * own: nothing is an ancestor of two unrelated roots, so every value fails
+ * the bound and the clause below is what the tick is handed.
+ *
+ * The forward probe runs first, which is the ordering a settled tree pays
+ * for: a cursor that stepped forward within its own history is one probe, and
+ * only a move that failed it reads the two that tell a step back from a
+ * repair.
+ */
+async function judgeCursorMove(
+  engine: GateEngine,
+  ctx: GateContext,
+  field: string,
+  before: string,
+  value: string,
+): Promise<CursorMove> {
+  if (await engine.git.isAncestor(ctx.repoRoot, before, value)) {
+    return { kind: "forward" };
+  }
+  if (await engine.git.isAncestor(ctx.repoRoot, before, ctx.commitSha)) {
+    return {
+      kind: "refused",
+      clause: `${field} ${short(before)} -> ${short(value)} is not a step forward: ${short(value)} is not a descendant of the value the tick read at ${short(ctx.baseSha)}`,
+    };
+  }
+  if (await engine.git.isAncestor(ctx.repoRoot, value, before)) {
+    return { kind: "repair" };
+  }
+  return {
+    kind: "refused",
+    clause: `${field} ${short(before)} -> ${short(value)} is no repair the bound admits: the gated commit ${short(ctx.commitSha)} does not hold ${short(before)}, so the bound is the merge-base of ${short(before)} and ${short(ctx.commitSha)} — the last commit both histories hold — or an ancestor of it, and ${short(value)} is past it`,
+  };
+}
+
+/**
  * Every slice's state file moves **only as that slice's own invariants
  * allow**, read as a rule over the file at the base and at the commit
  * (`spec/harness.md`, *The gates the discipline needs*).
  *
  * **One check is this gate's own**, made over every declared cursor whatever
  * slice holds it and whatever that slice's schema makes of it: an ancestor of
- * the gated commit, and a descendant of the value the tick read before it. A
+ * the gated commit, and a descendant of the value the tick read before it —
+ * or, where that value is one the gated commit's history does not hold, the
+ * bound the forward leg gives way to there ({@link judgeCursorMove}). A
  * cursor the commit's own state leaves absent — one its slice declares
  * optional, where absence is a state — names no git object, so it reaches
  * this loop as no step at all and the rest of that slice's cursors are judged
@@ -1568,26 +1644,25 @@ function sliceStateGate(engine: GateEngine): Gate {
             );
           }
 
-          if (
-            before !== undefined &&
-            !(await engine.git.isAncestor(ctx.repoRoot, before, value))
-          ) {
-            problems.push(
-              `${field} ${short(before)} -> ${short(value)} is not a step forward: ${short(value)} is not a descendant of the value the tick read at ${short(ctx.baseSha)}`,
-            );
-          }
+          const move =
+            before === undefined
+              ? undefined
+              : await judgeCursorMove(engine, ctx, field, before, value);
+          if (move?.kind === "refused") problems.push(move.clause);
 
           judged.push(
             before === undefined
               ? `${field} ${short(value)}`
-              : `${field} ${short(before)} -> ${short(value)}`,
+              : move?.kind === "repair"
+                ? `${field} ${short(before)} -> ${short(value)} as a repair, the gated commit's history holding no ${short(before)}`
+                : `${field} ${short(before)} -> ${short(value)}`,
           );
         }
       }
 
       if (problems.length > 0) {
         return refuse(
-          `${problems.length} plan-state problem(s) below; a cursor off the gated commit's own history or stepped back from the value the tick read, and whatever a judged slice's state forbids of its own, fail silently on every tick after`,
+          `${problems.length} plan-state problem(s) below; a cursor off the gated commit's own history, stepped back from the value the tick read, or repaired past the bound an abandoned value leaves, and whatever a judged slice's state forbids of its own, fail silently on every tick after`,
           problems,
         );
       }
