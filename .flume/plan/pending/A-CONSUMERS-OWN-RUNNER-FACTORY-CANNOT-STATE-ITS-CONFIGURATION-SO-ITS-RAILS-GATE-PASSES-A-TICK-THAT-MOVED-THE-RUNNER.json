@@ -33,16 +33,16 @@
     "section": "What a consumer declares"
   },
   "home": "the package",
-  "acceptance": "the lever a factory states its configuration through is surface a consumer reaches from the package's own entry, the authoring page names when a consumer's own factory must state and what the rails leave unjudged when it declines, and a configuration stated through that surface reads as a rail move when only it moves",
+  "acceptance": "the lever a factory states its configuration through is surface a consumer reaches from the package's own entry, the authoring page names when a consumer's own factory must state and what the rails leave unjudged when it declines, a configuration stated through that surface reads as a rail move when only it moves, and the statement's own type admits only what the fold reads faithfully, so no consumer's configuration collapses to a reading another one shares",
   "tests": [
     "a runner factory stating its configuration through the package's public surface reads as a moved rail when only that configuration moves"
   ],
   "pins": [],
   "laneTests": [],
   "interface": {
-    "changes": "a consumer authoring its own runner factory can state the configuration it resolved, so the rails reading covers what the closure closed over and not only its source text",
+    "changes": "a consumer authoring its own runner factory can state the configuration it resolved, in the shape the rails fold reads, so the reading covers what the closure closed over and not only its source text",
     "hides": "that the statement rides the value under a global-registry symbol, and that the rails fold is what reads it back",
     "rejected": "refusing a runner rail that states nothing: a hand-typed `(ctx) => Runner` is wholly its own source, so the refusal would fire where source-only is already a complete reading"
   },
-  "notes": "Verified: `statesConfiguration` (`harness/railStatement.ts`) is absent from harness/index.ts, and `canonicalRail` reads the declaration's `runner` field, which holds the factory product — one expression in the factory's module. docs/CHAIN-AUTHORING.md:461 tells such a consumer to author `(ctx) => Runner` and names no statement. Reach the new export by namespace import so the base collects; re-home the header's `canonicalRail` cite or docComments.test.ts reds."
+  "notes": "Verified: `statesConfiguration` (`harness/railStatement.ts`) is absent from harness/index.ts; `canonicalRail` (harness/declaration.ts:829) reads the `runner` field — the factory's one expression — and folds a statement through JSON, where a Map or a prototype-accessor instance reads `{}` like any other. docs/CHAIN-AUTHORING.md:461 tells such a consumer to author `(ctx) => Runner` and names no statement. Reach the export by namespace import; re-home the header cite or docComments.test.ts reds."
 }
