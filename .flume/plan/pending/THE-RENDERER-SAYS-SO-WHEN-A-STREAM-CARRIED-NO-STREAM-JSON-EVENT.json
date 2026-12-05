@@ -1,7 +1,12 @@
 {
   "tag": "THE-RENDERER-SAYS-SO-WHEN-A-STREAM-CARRIED-NO-STREAM-JSON-EVENT",
-  "gate": { "kind": "open" },
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
+    "new": [],
     "edit": [
       {
         "path": "src/terminalRender.ts",
@@ -11,10 +16,14 @@
         "path": "tests/terminalRender.test.ts",
         "description": "the no-event arm and the arms that must stay quiet"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "an agent emitting no stream-json has every line take the parse-error leg, so output still appears and the misconfiguration reads as working",
-  "per": { "path": "spec/chain.md", "section": "The agent seam" },
+  "per": {
+    "path": "spec/chain.md",
+    "section": "The agent seam"
+  },
   "home": "the engine",
   "acceptance": "an invocation that settles having produced output and no stream-json event emits one more tagged line on the same channel, naming the missing format as the likely cause, and refuses nothing",
   "tests": [
@@ -25,5 +34,12 @@
     "an invocation that produced no output at all emits no such line",
     "an invocation over a stream carrying no stream-json event still settles with its result"
   ],
-  "notes": "No counter exists today: readStreamJsonLine returns a rendered string for every parse-error line and nothing at the settle counts events. The doc comment's \"silently wrong rather than an error\" paragraph is the prose this ruling retires (engineering.md, *Narration is the ladder's bottom rung*)."
+  "laneTests": [],
+  "notes": "No counter exists today: readStreamJsonLine returns a rendered string for every parse-error line and nothing at the settle counts events. The doc comment's \"silently wrong rather than an error\" paragraph is the prose this ruling retires (engineering.md, *Narration is the ladder's bottom rung*).",
+  "observedFiles": [
+    ".flume/plan/notes/THE-RENDERER-SAYS-SO-WHEN-A-STREAM-CARRIED-NO-STREAM-JSON-EVENT.md",
+    "docs/CHAIN-AUTHORING.md",
+    "src/terminalRender.ts",
+    "tests/terminalRender.test.ts"
+  ]
 }
