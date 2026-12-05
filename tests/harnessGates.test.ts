@@ -21,6 +21,7 @@
 
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -78,7 +79,7 @@ import { putDownPredicate } from "../harness/putDown.ts";
 import type { RunnerFactory } from "../harness/runner.ts";
 import { sectionOf } from "./helpers/docSections.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
-import { expectNoFindings } from "./helpers/repoProgram.ts";
+import { REPO_ROOT, expectNoFindings } from "./helpers/repoProgram.ts";
 import { stubRunner } from "./helpers/stubRunner.ts";
 import { SPAWN_BUDGET_MS, gitOutSync } from "./helpers/subprocess.ts";
 
@@ -3945,6 +3946,33 @@ it("the package's claim check covers a claimed entry's note, and build's own set
 const RUNNER_SOURCE = "() => stubRunner";
 
 /**
+ * The package's own entry point, as a file URL a module written into a
+ * fixture repository can import it by.
+ *
+ * A consumer reaches it through the bare specifier adoption records, which
+ * resolves out of that repository's `node_modules` (`harness/init.ts`); a
+ * fixture repository has none, and what the specifier resolves *to* is this
+ * checkout's entry either way. The URL is what a load can reach with no
+ * install in front of it, and it names the same module the bare specifier
+ * would.
+ */
+const HARNESS_ENTRY = pathToFileURL(join(REPO_ROOT, "harness", "index.ts")).href;
+
+/** What a case varies about the declaration module it commits. */
+interface DeclaredModule {
+  /** The fields this module states over the shared literal's, as JSON. */
+  readonly over?: Record<string, unknown>;
+  /** The fields whose values have behavior, one field to one source expression. */
+  readonly behavior?: Record<string, string>;
+  /**
+   * What those expressions are written against: the package's own names, for
+   * a declaration whose runner is a factory the package ships rather than a
+   * function the consumer typed.
+   */
+  readonly imports?: readonly string[];
+}
+
+/**
  * The declaration as a commit holds it: the shared literal's own fields plus
  * whatever the case varies, and the fields whose values have behavior spelled
  * as the source a consumer would have typed.
@@ -3955,12 +3983,14 @@ const RUNNER_SOURCE = "() => stubRunner";
  * `behavior` carries what cannot travel as JSON, one field to one source
  * line.
  */
-const declarationModule = (
-  over: Record<string, unknown>,
-  behavior: Record<string, string> = {},
-): string =>
+const declarationModule = ({
+  over = {},
+  behavior = {},
+  imports = [],
+}: DeclaredModule = {}): string =>
   [
     "// A declaration a consumer could have written.",
+    ...imports,
     "const stubRunner = {",
     "  lanes: [],",
     "  run: () => {",
@@ -3984,9 +4014,21 @@ const declarationModule = (
 /** Where the declaration sits in this repo, as the commit's own path list spells it. */
 const DECLARED_AT = `${STATE_ROOT}/${DECLARATION_REL}`;
 
+/** The declaration module's absolute path, as every load below is pointed at it. */
+const declaredPath = (): string => join(repo, STATE_ROOT, DECLARATION_REL);
+
+/** The declaration on the tree right now, through the engine's own loader. */
+const loadDeclared = async (): Promise<Declaration> =>
+  parseDeclaration(
+    await loadModuleDefault(
+      declaredPath(),
+      "the declaration this case wrote is not where it wrote it",
+    ),
+  );
+
 /**
- * Commit the declaration a case states and gate that commit, against the
- * declaration the tick ran under.
+ * Commit the declaration `after` states over the one `before` states, and
+ * gate that commit against the declaration the tick ran under.
  *
  * The manifest beside it is what adoption writes (`harness/init.ts`): it
  * decides which module system the declaration loads in, and the shape the
@@ -4002,27 +4044,38 @@ const DECLARED_AT = `${STATE_ROOT}/${DECLARATION_REL}`;
  * dispatcher's chain load and this gate's load are one loader
  * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
  * wrote*).
+ *
+ * The declaration the tick ran under is handed back beside the verdict, so a
+ * case about what crosses the two loads can read the side the gate was built
+ * with rather than rebuilding it here.
  */
-const railsOver = async (
-  over: Record<string, unknown>,
-  behavior: Record<string, string> = {},
-): Promise<GateResult> => {
+const railsBetween = async (
+  before: DeclaredModule,
+  after: DeclaredModule,
+): Promise<{ result: GateResult; ran: Declaration }> => {
   await write(`${STATE_ROOT}/package.json`, '{ "type": "module" }\n');
-  await write(DECLARED_AT, declarationModule({}));
-  const ran = parseDeclaration(
-    await loadModuleDefault(
-      join(repo, STATE_ROOT, DECLARATION_REL),
-      "the declaration this case just wrote is not where it wrote it",
-    ),
-  );
-  await write(DECLARED_AT, declarationModule(over, behavior));
+  await write(DECLARED_AT, declarationModule(before));
+  const ran = await loadDeclared();
+  await write(DECLARED_AT, declarationModule(after));
   const span = commitAll("build: rewrite the declaration");
   // The subject reached the span git reports, before any verdict is read off
   // it: a case whose declaration never landed would be answered by the skip
   // below rather than by the rails it meant to move.
   expect(span.touchedPaths).toContain(DECLARED_AT);
-  return named("rails", [], ran).run(ctxFor(span, { phaseName: BUILD_PHASE }));
+  return {
+    result: await named("rails", [], ran).run(
+      ctxFor(span, { phaseName: BUILD_PHASE }),
+    ),
+    ran,
+  };
 };
+
+/** The same, where the tick's own side is the shared literal unmoved. */
+const railsOver = async (
+  over: Record<string, unknown>,
+  behavior: Record<string, string> = {},
+): Promise<GateResult> =>
+  (await railsBetween({}, { over, behavior })).result;
 
 it("a build commit widening the declared fence is refused naming the fence", async () => {
   const refused = await railsOver({
@@ -4074,6 +4127,47 @@ it("a build commit that moves the declared runner is refused as a moved rail", a
   // reading a function-valued rail has: an identity says nothing two loads
   // share, and `JSON.stringify` over one says nothing at all.
   expect(refused.details).toContain("invented-by-the-tick");
+});
+
+it("the rails gate refuses a commit whose declared runner moved only in the configuration its factory states", async () => {
+  // The live shape, which the hand-typed runner above is not: the runner is a
+  // factory the package ships, so the closure both sides declare is one
+  // expression in `harness/vitestRunner.ts` and the options behind it are the
+  // only thing that moved. The statement is written by the evaluation of
+  // `harness/railStatement.ts` that each load of this module pulled in, and
+  // read by the one `movedRails` runs under — three evaluations in this
+  // process, which is why the key the statement rides on is a registry symbol
+  // rather than a module-scoped one.
+  //
+  // The import and the call are spelled once, so the two sides a consumer
+  // could have written differ in the stated option alone.
+  const declaring = (options = ""): DeclaredModule => ({
+    imports: [`import { vitestRunner } from "${HARNESS_ENTRY}";`],
+    behavior: { runner: `vitestRunner({${options}})` },
+  });
+  const { result: refused, ran } = await railsBetween(
+    declaring(),
+    declaring(' scope: ["--project", "unit"] '),
+  );
+
+  // Non-vacuity, and the defect this case covers at once: the two sides print
+  // one closure text, so a comparison reading source alone has nothing to
+  // tell them apart and would pass the commit. Both texts come from a loader
+  // — the tick's side from the load the gate was built with, the commit's
+  // side from a load of the file the commit left — never from this file's own
+  // transform (`.claude/rules/engineering.md`, *A green verdict is proven
+  // non-vacuous*).
+  const committed = await loadDeclared();
+  expect(committed.runner.toString()).toBe(ran.runner.toString());
+
+  expect(refused.ok).toBe(false);
+  expect(refused.skipped).toBeUndefined();
+  expect(refused.message).toContain("moves the runner this tick was judged by");
+  // The option the factory resolved, on each side: the tick ran under the
+  // whole suite the consumer's config collects, and the commit narrowed every
+  // spawn the judge makes to one project.
+  expect(refused.details).toContain('"scope":[]');
+  expect(refused.details).toContain('"scope":["--project","unit"]');
 });
 
 it("a build commit that moves the declared shell is refused as a moved rail", async () => {
@@ -4137,7 +4231,7 @@ it("the rails gate reads a commit that left the declaration alone as skipped, no
 });
 
 it("a build commit that removes the declaration is refused rather than skipped", async () => {
-  await write(DECLARED_AT, declarationModule({}));
+  await write(DECLARED_AT, declarationModule());
   commitAll("build: the declaration as it stood");
   await rm(join(repo, STATE_ROOT, DECLARATION_REL));
   const span = commitAll("build: and gone");
