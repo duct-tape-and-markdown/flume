@@ -880,9 +880,11 @@ const DERIVE_CURSOR: CursorField = "derivedThrough";
  * **Every way it can fail is a value, never a throw.** The slice that owns it
  * may have written no file yet, the bytes may not decode, and the artifact may
  * not be that slice's shape — the last of which is a throw out of the judge
- * ({@link judgeSliceState}). All three are a cursor on trunk that this commit
- * neither wrote nor can repair, so a refusal would wall every drain off a file
- * no tick could fix (`spec/harness.md`, *The gates the discipline needs*).
+ * ({@link judgeSliceState}). All three are one fact to the caller, which tells
+ * no section's derivation state apart and says so in the words the read
+ * failed with, rather than throwing a trunk-side defect this commit neither
+ * wrote nor can repair out of a gate run
+ * (`spec/harness.md`, *The gates the discipline needs*).
  */
 async function deriveCursorAt(
   ctx: GateContext,
@@ -988,6 +990,14 @@ function citingEntries(files: readonly QueueFile[]): {
  * a declared posture page is one derive never files — and refusing an entry
  * for it would wall the drain over a page it is the only slice reading.
  *
+ * **A cursor the gate cannot read refuses the whole locus.** Absent because
+ * derive has walked nothing yet, or present and undecodable, it tells no
+ * section apart — so in the window where the drain knows least it may file no
+ * spec-locus entry at all, and every other added entry still files. The
+ * refusal names the read's own failure, and the record it holds back routes
+ * into the commit body as derive's, which is where the compare's own refusal
+ * sends one.
+ *
  * Wired to the drain alone. The rule is about the slice that routes records:
  * derive's whole job is filing these entries, and the sweep's own reads are
  * not the drain's.
@@ -1079,12 +1089,43 @@ function oneDeriverGate(declaration: Declaration, engine: GateEngine): Gate {
       }
       const states = `${added.length} entr${added.length === 1 ? "y" : "ies"} added to ${queue.rel} by this commit`;
 
+      // The added entries this gate rules on at all, narrowed before the
+      // cursor is read because the unread arm below rules on exactly this
+      // set: a cite outside the locus names a page no derive tick walks, so
+      // whether the cursor reads says nothing about it.
+      const onLocus = added.flatMap((entry) => {
+        const cite = PerSchema.parse(entry.per);
+        return matchesAny(cite.path, [...locus.specLocus])
+          ? [{ tag: entry.tag, cite }]
+          : [];
+      });
+
       const cursor = await deriveCursorAt(ctx, engine, stateRootRel);
       if (!("sha" in cursor)) {
+        // A cursor absent because derive has walked nothing yet, or present
+        // and undecodable, leaves no section told apart — so every cite in
+        // the locus is one this commit cannot show is not derive's, and the
+        // refusal is over the whole of that set, naming the read's own words
+        // as the reason (`spec/harness.md`, *Plan state as declared state*).
+        // Nothing is walled: a record this holds back routes into the commit
+        // body as derive's, exactly as one the compare refuses does.
+        if (onLocus.length > 0) {
+          return refuse(
+            `${ctx.phaseName}'s commit files ${onLocus.length} entr${onLocus.length === 1 ? "y" : "ies"} citing the spec locus while \`${DERIVE_CURSOR}\` cannot be read, so no section reads as one derive has walked: ${cursor.why} — drain the record into the commit body as derive's, and say in the body that the cursor was unread`,
+            onLocus.map(
+              ({ tag, cite }) =>
+                `${tag}: "${cite.section}" in ${cite.path}, with no cursor to tell a section derive has walked from one it has not`,
+            ),
+          );
+        }
+        // Read and narrowed to nothing, which is the same judge that ran over
+        // an empty set under a cursor that does read: the cite is off the
+        // locus either way ({@link JUDGED_SET_EMPTY}, `spec/chain.md`, *What
+        // a gate returns*).
         return {
           ok: true,
-          message: `${states}, none of them judged: ${cursor.why}${baseUnread}`,
-          skipped: `the derive cursor could not be read: ${cursor.why}`,
+          message: `${states}, none of them citing the spec locus, so none needs the \`${DERIVE_CURSOR}\` this commit does not say: ${cursor.why}${baseUnread}`,
+          verdict: JUDGED_SET_EMPTY,
         };
       }
 
@@ -1095,9 +1136,7 @@ function oneDeriverGate(declaration: Declaration, engine: GateEngine): Gate {
       /** One line per added entry this gate could not place either side. */
       const unjudged: string[] = [];
       let judged = 0;
-      for (const entry of added) {
-        const cite = PerSchema.parse(entry.per);
-        if (!matchesAny(cite.path, [...locus.specLocus])) continue;
+      for (const { tag, cite } of onLocus) {
         const now = await resolveCite(cite, locus, read);
         if (!now.ok) {
           // The `per` gate ahead of this one resolves every cite at the
@@ -1105,20 +1144,20 @@ function oneDeriverGate(declaration: Declaration, engine: GateEngine): Gate {
           // that will not resolve in the tree the tick worked from is a
           // section this gate has nothing to compare against, rather than a
           // second refusal over the one that gate already owns.
-          unjudged.push(`${entry.tag}: ${now.message} at ${short(ctx.baseSha)}`);
+          unjudged.push(`${tag}: ${now.message} at ${short(ctx.baseSha)}`);
           continue;
         }
         judged += 1;
         const then = await resolveCite(cite, locus, walked);
         if (!then.ok) {
           derivers.push(
-            `${entry.tag}: "${cite.section}" in ${cite.path} does not resolve at ${short(cursor.sha)} (${then.message}), so the section arrived past the cursor`,
+            `${tag}: "${cite.section}" in ${cite.path} does not resolve at ${short(cursor.sha)} (${then.message}), so the section arrived past the cursor`,
           );
           continue;
         }
         if (then.text !== now.text) {
           derivers.push(
-            `${entry.tag}: "${cite.section}" in ${cite.path} reads differently at ${short(cursor.sha)} than at ${short(ctx.baseSha)}`,
+            `${tag}: "${cite.section}" in ${cite.path} reads differently at ${short(cursor.sha)} than at ${short(ctx.baseSha)}`,
           );
         }
       }

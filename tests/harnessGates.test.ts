@@ -1707,34 +1707,130 @@ it("a one deriver green whose added entries all cite outside the spec locus stat
   expect(verdict.message).toContain("0 citing the spec locus");
 });
 
-it("a one deriver green over a derive cursor it could not read still spells skipped", async () => {
-  const walked = await cursorAt(
+/**
+ * The tree an unread-cursor case is judged on: the cited page committed as
+ * the tick's base holds it, and no cursor stamped over it at all — which is
+ * the state the first drain of an adopted repository meets.
+ */
+async function noCursorYet(): Promise<void> {
+  await write(
+    "spec/harness.md",
     specPage("the gates as they stood", "one file per record"),
-    specPage("the gates, and one more ruling beside them", "one file per record"),
   );
+  commitBase("spec: the page the drain's cites resolve against");
+}
 
-  // The refusal first, over a cursor that does read: the green below is the
-  // unreadable cursor and not a gate that passes this entry.
-  await writeQueue([citing("DERIVED", CITED)]);
-  const refused = await drained("plan: the drain files derive's work");
+/**
+ * **A cursor the gate cannot read refuses the whole locus.** A cursor absent
+ * because derive has walked nothing yet, or present and undecodable, tells no
+ * section apart — so in the window where the drain knows least every
+ * spec-locus cite is one it cannot show is not derive's, and the gate refuses
+ * the lot of them (`spec/harness.md`, *Plan state as declared state*).
+ *
+ * Nothing is walled by it: a record the refusal holds back routes into the
+ * commit body as derive's, exactly as one the compare refuses does, and drains
+ * once derive's cursor has passed its section.
+ */
+it("an added entry citing the spec locus is refused when the derive cursor does not decode", async () => {
+  // The same cite under a cursor that does read, first: derive has walked the
+  // page as this tree holds it, so there is nothing refusable about the entry
+  // itself and the refusal below is the unreadable cursor alone
+  // (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+  const page = specPage("the gates as they stood", "one file per record");
+  await write("spec/harness.md", page);
+  const walked = commitBase("spec: the page as derive walked it");
+  writeState(walked);
+  commitBase("plan: derive stamps its cursor");
+  await writeQueue([citing("WALKED", CITED)]);
+  const green = await drained("plan: the drain files on a section derive walked");
+  expect(green.ok).toBe(true);
+  expect(green.message).toContain("1 citing the spec locus");
+
+  // A hand edit left on trunk: derive's own file, which this commit neither
+  // wrote nor may repair, and which now says nothing about any section.
+  await write(STATE_PATH, "{ not json\n");
+  commitBase("chore: derive's state file as a hand edit left it");
+  await writeQueue([citing("WALKED", CITED), citing("DERIVED", CITED)]);
+  const refused = await drained("plan: the drain files over a cursor it cannot read");
+
   expect(refused.ok).toBe(false);
-  expect(refused.message).toContain(short(walked));
+  // The added entry, and only it: the tag already standing is the drain's.
+  expect((refused.details ?? "").split("\n")).toEqual([
+    `DERIVED: "${CITED}" in spec/harness.md, with no cursor to tell a section derive has walked from one it has not`,
+  ]);
+});
 
-  // A hand edit left on trunk — the one state only a human clears, and the one
-  // this gate may not wall the drain over.
+it("an added entry citing the spec locus is refused when no derive cursor has been written", async () => {
+  await noCursorYet();
+
+  await writeQueue([citing("DERIVED", CITED)]);
+  const refused = await drained("plan: the first drain of an adopted repository");
+
+  expect(refused.ok).toBe(false);
+  expect((refused.details ?? "").split("\n")).toEqual([
+    `DERIVED: "${CITED}" in spec/harness.md, with no cursor to tell a section derive has walked from one it has not`,
+  ]);
+  // And the body is where the record goes instead, which is what the drain
+  // can do about it — the cursor is derive's own to write.
+  expect(refused.message).toContain("drain the record into the commit body");
+});
+
+it("the refusal over an unread derive cursor names why the cursor could not be read", async () => {
+  await noCursorYet();
+  await writeQueue([citing("DERIVED", CITED)]);
+  const absent = await drained("plan: the drain files with no cursor on disk");
+  expect(absent.ok).toBe(false);
+  expect(absent.message).toContain(`${STATE_PATH} is absent from`);
+
   await write(STATE_PATH, "{ not json\n");
   commitBase("chore: derive's state file as a hand edit left it");
   await writeQueue([citing("DERIVED", CITED), citing("SECOND", CITED)]);
-  const verdict = await drained("plan: the drain files the same derivation");
+  const undecodable = await drained("plan: the drain files over bytes that do not decode");
+  expect(undecodable.ok).toBe(false);
+  // The two spellings are one fact to the drain, and each refusal says which
+  // of them it met rather than "unread".
+  expect(undecodable.message).toContain(`${STATE_PATH} does not decode as JSON at`);
+});
+
+it("an added entry citing outside the spec locus still files when the derive cursor cannot be read", async () => {
+  await noCursorYet();
+  await write(STATE_PATH, "{ not json\n");
+  commitBase("chore: derive's state file as a hand edit left it");
+
+  // A finding filed `per` a page `specLocus` does not cover: no derive tick
+  // walks it, so the cursor says nothing about it either way.
+  await write(POSTURE_PAGE, posturePage("the lens as it stands"));
+  await writeQueue([
+    queueEntry("SWEPT", { per: { path: POSTURE_PAGE, section: POSTURE_SECTION } }),
+  ]);
+  const verdict = await drained("plan: the drain files a finding off the locus");
 
   expect(verdict.ok).toBe(true);
-  expect(verdict.skipped).toContain("the derive cursor could not be read");
-  // And not the zero an empty judged set earns: the added set is populated
-  // and the cursor is what this gate could not read, so no judge ran over it
-  // (`spec/chain.md`, *What a gate returns*).
-  expect(verdict.verdict).toBeUndefined();
+  // Non-vacuity: an entry really was added over that unreadable cursor.
+  expect(verdict.message).toContain("1 entry added");
   expect(verdict.message).toContain(STATE_PATH);
-  expect(verdict.message).toContain("none of them judged");
+});
+
+it("a commit that adds no entry reports the empty judged set rather than the unread cursor", async () => {
+  await noCursorYet();
+  await writeQueue([citing("STANDING", CITED)]);
+  commitBase("plan: the entry as it already stood");
+
+  await write(`${STATE_ROOT}/plan/questions/a-gap.md`, "# A gap\n\nAsked.\n");
+  const verdict = await drained("plan: the drain routes a record to a question");
+
+  expect(verdict.ok).toBe(true);
+  // The added set is empty before any cursor is wanted, so the zero is the
+  // judge's own and the cursor never enters the verdict
+  // (`spec/chain.md`, *What a gate returns*).
+  expect(verdict.verdict).toBe("judged-set-empty");
+  expect(verdict.skipped).toBeUndefined();
+  expect(verdict.message).not.toContain(STATE_PATH);
+  // The queue it judged over was not empty: "adds none" is a claim about the
+  // span (`.claude/rules/engineering.md`, *A green verdict is proven
+  // non-vacuous*).
+  expect(verdict.message).toContain("1 entry in");
+  expect(verdict.message).toContain("this commit adds none");
 });
 
 it("the records gate refuses a record written outside the tick's own tag", async () => {

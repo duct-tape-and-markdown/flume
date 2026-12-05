@@ -218,10 +218,10 @@ export function inboxWindow(options: PlanSliceWindowsOptions): PlanSliceWindow {
  * derive is what the same unreadable file stands down.
  *
  * **The block states the fact and rules on nothing.** What a drain does when
- * no cursor came back — no state file yet, or a read that failed — is one
- * ruling, and the prompt's paragraph beside the cursor is where it is written
- * once (`.claude/rules/engineering.md`, *Narration is the ladder's bottom
- * rung*).
+ * no cursor came back — no state file yet, or a read that failed — is the
+ * one-deriver gate's ruling (`gates.ts`), which the prompt's paragraph beside
+ * the cursor points at rather than restates
+ * (`.claude/rules/engineering.md`, *Narration is the ladder's bottom rung*).
  */
 function renderDeriveCursor(ctx: WindowContext): string {
   const cursor = readCursorBounded(ctx.flumeDir, "derivedThrough");
