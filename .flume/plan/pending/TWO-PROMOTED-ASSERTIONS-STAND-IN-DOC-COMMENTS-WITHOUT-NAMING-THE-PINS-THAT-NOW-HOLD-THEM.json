@@ -1,0 +1,24 @@
+{
+  "tag": "TWO-PROMOTED-ASSERTIONS-STAND-IN-DOC-COMMENTS-WITHOUT-NAMING-THE-PINS-THAT-NOW-HOLD-THEM",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/railStatement.ts",
+        "description": "the registry-key paragraph, which argues a hole the rails gate's two-load case now reds on"
+      },
+      {
+        "path": "harness/gates.ts",
+        "description": "the one-deriver locus bold lead, standing beside the gate cases that assert it"
+      }
+    ]
+  },
+  "summary": "two doc comments still argue in full a property a pin now holds, naming neither pin — the family's third noting, which files it once",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "home": "the package",
+  "acceptance": "each of the two comments states its property and points at the pin that holds it, and every external cite and non-obvious reasoning the shrunk prose carried stands at the site that decides on the fact; the comment-citation, doc-comment and page-anchor pins stay green",
+  "notes": "Family *a promoted assertion left standing in its doc comment without naming what now holds it*, third `plan:` body to note it (first: the one-deriver lead; second: a refuted issue cite whose site is now gone). Claims no property, per the three-notes bullet. The pins: the rails case importing `vitestRunner` across two `tsImport` loads, and the one-deriver locus-zero cases. Watch the shrink's re-homing bullet — the registry paragraph carries the `tsImport` platform cite."
+}

@@ -1,0 +1,28 @@
+{
+  "tag": "THE-PACK-GUARD-LEAVES-A-PUBLISHED-ENTRY-POINT-THE-TARBALL-LACKS-REPORTED-BY-NO-ARM",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "scripts/check-pack.mjs",
+        "description": "the drift arms and the report's roster, which select over stated entries and packed paths only"
+      },
+      {
+        "path": "tests/packGuard.test.ts",
+        "description": "the arms' cases, beside the stated-entry under-inclusion case"
+      }
+    ]
+  },
+  "summary": "an implied main or bin path no packed path answers is reported by no arm, so the guard is green over a tarball missing the entry point the manifest publishes",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A green verdict is proven non-vacuous"
+  },
+  "home": "the package",
+  "acceptance": "a positive rule npm implies from `main` or `bin` that no packed path answers reds the guard in its own arm, named as the published entry point it is; the stated-entry under-inclusion arm is unchanged",
+  "tests": [
+    "the pack file-set guard refuses a main the manifest publishes and the tarball does not carry",
+    "the pack file-set guard refuses a bin path a later negation subtracted"
+  ],
+  "notes": "Verified: `empty` filters `rule.stated`, so the implied rules (stated false) sit in no arm — `stray` and `leaked` select over packed paths only, and a `!` subtracting a contributed main is not vacuous. Two live routes: a `main` naming a path nothing on disk answers, and a `!` entry npm honors over one (the probe `impliedPaths` cites). The arm rides `judgePack`'s existing export, so the cases collect at the base."
+}
