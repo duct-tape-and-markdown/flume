@@ -1000,9 +1000,14 @@ function citingEntries(files: readonly QueueFile[]): {
  * standing one.
  *
  * **Only a cite inside the declared spec locus is judged.** The cursor is
- * drawn past the locus and nothing else (`deriveWindow.ts`), so a section on
- * a declared posture page is one derive never files — and refusing an entry
- * for it would wall the drain over a page it is the only slice reading.
+ * drawn past the locus and nothing else (`deriveWindow.ts`), so the
+ * narrowing is read before the cursor and both arms rule on what it leaves.
+ * What refusing an off-locus entry would cost the drain is argued where the
+ * narrowing is held: `tests/harnessGates.test.ts`'s "the one-deriver gate
+ * admits an added entry whose per cite names a declared posture page changed
+ * past the derive cursor" for the compare, and "a one deriver green over an
+ * unread cursor and every added cite off the spec locus states the zero in
+ * verdict" for the arm below.
  *
  * **A cursor the gate cannot read refuses the whole locus.** Absent because
  * derive has walked nothing yet, or present and undecodable, it tells no

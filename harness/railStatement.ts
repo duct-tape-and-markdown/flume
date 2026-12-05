@@ -19,17 +19,15 @@
  * The reader is not, for the reason the key is a symbol: what a statement is
  * folded into, and that it is folded at all, is the comparison's.
  *
- * Keyed by a symbol from the global registry, because the two sides of a
- * rails comparison come from two evaluations of this module: the gate
- * re-loads the committed declaration through `tsImport`, which re-runs the
- * entry and its dependency subgraph (`.claude/rules/platform-facts.md`, *A
- * plain `import()` is pinned; `tsImport` re-reads*; `loadChainModule`,
- * `src/chainLoad.ts`), so a module-scoped symbol would be a different key on
- * each side and every stated configuration would read as none stated — the
- * silent hole this module exists to close (`.claude/rules/engineering.md`,
- * *Loud or nothing*). A registry symbol is one key for every evaluation in
- * the process, and being a symbol it is no part of what the stating value's
- * own callers see.
+ * Keyed by a symbol from the global registry, which is one key for every
+ * evaluation of this module in the process: the two sides of a rails
+ * comparison come from two loads of the committed declaration, and what a
+ * second load answers is stated where it is decided (`loadChainModule`,
+ * `src/chainLoad.ts`). That the key crosses those loads is held rather than
+ * argued here — `tests/harnessGates.test.ts`'s "the rails gate refuses a
+ * commit whose declared runner moved only in the configuration its factory
+ * states" drives them for real, and reds on a module-scoped symbol. Being a
+ * symbol, the key is no part of what the stating value's own callers see.
  */
 
 /** The one key a statement is written and read under. */
