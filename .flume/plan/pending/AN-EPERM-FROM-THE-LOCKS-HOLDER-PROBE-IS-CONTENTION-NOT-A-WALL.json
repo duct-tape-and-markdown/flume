@@ -1,0 +1,33 @@
+{
+  "tag": "AN-EPERM-FROM-THE-LOCKS-HOLDER-PROBE-IS-CONTENTION-NOT-A-WALL",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "src/waitLock.ts",
+        "description": "the acquire's holder probe, whose read throws every errno but ENOENT while the create beside it folds EPERM"
+      },
+      {
+        "path": "tests/waitLock.test.ts",
+        "description": "the injected-EPERM arms, beside the create's"
+      }
+    ]
+  },
+  "summary": "the acquire's EPERM fold stops at the create, so the same win32 window walls it at the holder probe — the other open of the lock file the lane's message cannot tell from the create",
+  "per": {
+    "path": "spec/cli.md",
+    "section": "win32 is a supported host"
+  },
+  "home": "the engine",
+  "acceptance": "the acquire reads an EPERM from its holder probe as the create's ambiguous answer — the bounded wait, never the reclaim, since a claim it could not read is not a dead one — under the same consecutive bound and the same named refusal; the shared pid-claim read keeps its contract, and every other errno from the probe still throws at once",
+  "tests": [
+    "a wait-lock acquire whose holder probe answers EPERM waits for its turn instead of throwing",
+    "a wait-lock acquire whose holder probe answers EPERM leaves the lock file for its holder",
+    "a wait-lock acquire refuses by name once the bound is spent on EPERMs from its holder probe"
+  ],
+  "pins": [
+    "a wait-lock acquire whose holder probe answers an errno outside the contention set throws at once"
+  ],
+  "notes": "Lane-observed: run 47425319445's wall names the lock path, an open-phase answer (`platform-facts.md`, *A read that fails after the open names no path*), and the probe's read opens the same file — so the lane cannot tell it from the create. The fold cannot land in `readPidClaimAt`: an unreadable claim folded into absent reports a live holder as dead, against its own contract. Reach it through `acquireWaitLock`, exported at the base."
+}
