@@ -42,8 +42,8 @@ import {
   contendedCreateRefusal,
   CONTENDED_OPEN_ATTEMPTS,
   DEFAULT_GUARD_POLL_MS,
-  livePidClaimAt,
   type PidClaim,
+  probeHolder,
   readRefusedCreate,
   renderPidClaim,
 } from "./pidClaim.js";
@@ -107,9 +107,35 @@ async function withdrawStandingTurn(path: string): Promise<void> {
   }
 }
 
+/** What the earliest turn standing ahead of this acquirer's says. */
+type TurnAhead =
+  /**
+   * Nothing ahead: this acquirer's own turn is the earliest one standing, or
+   * there are no turns at all. The create is reached on this answer alone.
+   */
+  | { readonly kind: "clear" }
+  /** The live waiter whose turn comes first. Waited out. */
+  | { readonly kind: "standing"; readonly by: PidClaim }
+  /**
+   * A turn whose own open the host answered `EPERM`, so what it states is
+   * unread. Left standing — a turn this acquirer could not read is not a dead
+   * one, exactly as a lock file it could not read names no holder to reclaim
+   * over — and the bound is what tells a waiter's unlink still landing from a
+   * queue this process cannot read at all.
+   */
+  | {
+      readonly kind: "unreadable";
+      readonly path: string;
+      readonly err: unknown;
+    };
+
 /**
- * The holder of the earliest live turn in `dir` that is not `mine`, or `null`
- * when this acquirer's own turn is the earliest one standing.
+ * The earliest turn in `dir` that is not `mine`, read the way the lock file
+ * itself is read: the live waiter holding it, the refusal that leaves it
+ * standing, or nothing ahead at all. The reading is `probeHolder`'s
+ * (`src/pidClaim.ts`) — a standing turn is the same pid-and-instant statement
+ * the lock file carries, so the host refuses an open of one for the same
+ * reasons and the answer means the same thing.
  *
  * Every dead turn it passes is removed on the way: a waiter whose process
  * died states a turn nobody will take, and left standing it would hold the
@@ -120,22 +146,25 @@ async function withdrawStandingTurn(path: string): Promise<void> {
 async function turnAhead(
   dir: string,
   mine: string | undefined,
-): Promise<PidClaim | null> {
+): Promise<TurnAhead> {
   let names: string[];
   try {
     names = await readdir(namespacedJoin(dir));
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
+    if ((err as NodeJS.ErrnoException).code === "ENOENT")
+      return { kind: "clear" };
     throw err;
   }
   for (const name of names.sort()) {
-    if (name === mine) return null;
+    if (name === mine) return { kind: "clear" };
     const path = join(dir, name);
-    const waiter = await livePidClaimAt(path);
-    if (waiter !== null) return waiter;
+    const waiter = await probeHolder(path);
+    if (waiter.kind === "held") return { kind: "standing", by: waiter.by };
+    if (waiter.kind === "contended")
+      return { kind: "unreadable", path, err: waiter.err };
     await withdrawStandingTurn(path);
   }
-  return null;
+  return { kind: "clear" };
 }
 
 /** A held wait-lock, and the one way to give it up. */
@@ -181,6 +210,15 @@ export interface WaitLock {
  * with nothing to wait for (`.claude/rules/engineering.md`, *Loud or
  * nothing*).
  *
+ * The queue read ahead of the create answers the same three, and for the same
+ * reason — a standing turn is the lock file's own statement in another file
+ * ({@link waitLockTurnsDir}), so the host refuses an open of one identically.
+ * A live waiter is waited out, a dead one is reclaimed, and an `EPERM` with
+ * nothing readable behind it leaves the turn standing and spends the bound
+ * above (`turnAhead`). An acquire that walled at the queue instead would have
+ * abandoned a lock it had every right to wait for, one file short of the
+ * reading it already took.
+ *
  * The create is only reached when no earlier live turn stands, so the queue
  * — not the poll — is what decides who goes next, and a holder releasing and
  * re-acquiring joins the back of it like any other arrival. The turn is
@@ -218,12 +256,15 @@ export async function acquireWaitLock(opts: {
   let mine: StandingTurn | undefined;
   let announced: string | undefined;
   /**
-   * Opens of the lock file this acquire has had answered with an unexplained
-   * `EPERM` in a row — its creates and its holder probes alike. Consecutive,
-   * not cumulative: every holder that releases reopens win32's unlink
-   * window, so a long honest wait can collect one per turn ahead of it, and
-   * a cumulative count would refuse a contended acquire for having been
-   * patient.
+   * Opens this acquire has had answered with an unexplained `EPERM` in a row
+   * — its creates of the lock file, its holder probes of it, and its reads of
+   * the turns standing ahead of it alike, every one of them an open of a
+   * pid-claim file the host refuses for the same reason
+   * ({@link CONTENDED_OPEN_ATTEMPTS}). Consecutive, not cumulative: every
+   * holder that releases and every waiter that takes its turn reopens win32's
+   * unlink window, so a long honest wait can collect one per turn ahead of
+   * it, and a cumulative count would refuse a contended acquire for having
+   * been patient.
    */
   let contendedOpens = 0;
   /** Say what this acquirer is waiting on, once per distinct answer. */
@@ -235,11 +276,32 @@ export async function acquireWaitLock(opts: {
   try {
     for (;;) {
       const ahead = await turnAhead(turns, mine?.name);
-      if (ahead !== null) {
+      if (ahead.kind === "unreadable") {
+        // The create's own ambiguous answer, arriving from the queue instead:
+        // nothing here names a waiter to wait out either, so it spends the
+        // same bound and refuses by the same name — with the turn file it
+        // could not read, that being the path whose other readings an
+        // operator has to go on.
+        if (++contendedOpens >= CONTENDED_OPEN_ATTEMPTS) {
+          throw contendedCreateRefusal(label, ahead.path, ahead.err);
+        }
         mine ??= await plantStandingTurn(turns);
         announce(
-          `turn ${ahead.pid}`,
-          `[flume] waiting for ${label} behind the turn of pid ${ahead.pid} (${path})`,
+          `unreadable turn ${ahead.path}`,
+          `[flume] waiting for ${label} behind a turn this acquirer could not ` +
+            `read (${ahead.path}): the host answered EPERM`,
+        );
+        await sleep(pollMs);
+        continue;
+      }
+      if (ahead.kind === "standing") {
+        // A turn this acquirer did read names a waiter at the other end of
+        // the wait, so the count starts over the way a named holder's does.
+        contendedOpens = 0;
+        mine ??= await plantStandingTurn(turns);
+        announce(
+          `turn ${ahead.by.pid}`,
+          `[flume] waiting for ${label} behind the turn of pid ${ahead.by.pid} (${path})`,
         );
         await sleep(pollMs);
         continue;

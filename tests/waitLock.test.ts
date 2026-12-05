@@ -872,6 +872,224 @@ describe("acquireWaitLock — a contended holder probe is a turn, not a wall", (
   });
 });
 
+/**
+ * The same ambiguity one file over: the queue the acquire reads before it
+ * ever reaches the create.
+ *
+ * A standing turn is the lock file's own statement in another file
+ * (`waitLockTurnsDir`, `src/waitLock.ts`), so win32 refuses an open of one
+ * for exactly the reason it refuses an open of the lock — a waiter that has
+ * just taken its turn leaves the name mid-unlink — and the answer means the
+ * same thing. An acquire that folded `EPERM` at the lock file and walled at
+ * the queue abandoned a lock it had every right to wait for, one file short
+ * of the reading it already took.
+ *
+ * The fault these cases inject is the turn's read alone: the turn stands
+ * where the real writer would have put it, stamped an arrival before any turn
+ * the acquirer plants, and the lock file is left absent so nothing but the
+ * queue can be what holds the acquire up.
+ */
+describe("acquireWaitLock — an unreadable turn is a turn, not a wall", () => {
+  afterEach(() => {
+    refusedReads.clear();
+    refusedReadCalls.length = 0;
+  });
+
+  /**
+   * A standing turn in the queue beside `path`, named the way the real writer
+   * names one (`plantStandingTurn`, `src/waitLock.ts`) and stamped an arrival
+   * a minute old, so byte order puts it ahead of every turn the acquirer
+   * plants for itself and the acquire has to pass it.
+   *
+   * The pid it states is one no live process holds, which is the sharp
+   * choice: a tree that read the refusal of this file as "no claim stated"
+   * would withdraw the turn, and on the host that answers `EPERM` the waiter
+   * it cut the queue in front of is alive
+   * (`.claude/rules/platform-facts.md`, *A reaped pid returns to the host's
+   * allocation pool*).
+   */
+  async function plantEarlierTurn(path: string): Promise<string> {
+    const turns = waitLockTurnsDir(path);
+    const at = new Date(Date.now() - 60_000);
+    const stamp = String(at.getTime()).padStart(14, "0");
+    const turn = join(turns, `${stamp}-${deadPid()}-0`);
+    await mkdir(turns, { recursive: true });
+    await writeFile(turn, renderPidClaim(deadPid(), at), "utf8");
+    return turn;
+  }
+
+  it("a standing turn whose open answers EPERM is left standing and the acquire retries instead of throwing", async () => {
+    const dir = await mkTempDir("flume-wait-lock-turn-eperm-");
+    const path = join(dir, "flume", "some.lock");
+    const log = recording();
+    let pending: Promise<WaitLock> | undefined;
+    let target: string | undefined;
+    try {
+      const turn = await plantEarlierTurn(path);
+      target = namespacedJoin(turn);
+      // Non-vacuity: the turn this case is about is on disk, and the lock
+      // file is not — so nothing but the queue can hold the acquire up.
+      expect(existsSync(turn)).toBe(true);
+      expect(existsSync(path)).toBe(false);
+      refusedReads.set(
+        target,
+        refusedOpen("EPERM", "operation not permitted", target),
+      );
+
+      let acquired = false;
+      pending = acquireWaitLock({
+        path,
+        label: "the ship lock",
+        log,
+        pollMs: 5,
+      }).then((lock) => {
+        acquired = true;
+        return lock;
+      });
+
+      // Raced against the acquire itself, so a tree that throws the turn
+      // read's errno reds here with the host's own answer instead of burning
+      // the wait's whole ceiling on a line that is never coming.
+      const line = await Promise.race([
+        waitFor(`the wait line for the turn at ${turn}`, () =>
+          log.lines.find((l) => l.includes("could not read")),
+        ),
+        pending.then(() => undefined),
+      ]);
+
+      // Waiting, not through: an acquirer that announced a wait and took the
+      // lock anyway would satisfy the line alone.
+      expect(acquired, "the acquirer took a lock it had not queued for").toBe(
+        false,
+      );
+      // The turn's EPERM was really answered — absent this the case is the
+      // ordinary dead-turn pass wearing a different title.
+      expect(refusedReadCalls.length).toBeGreaterThan(0);
+      // Left standing, and not credited either: the file the acquirer could
+      // not read is still there, and no lock file stands beside it.
+      expect(
+        existsSync(turn),
+        "a turn the acquirer could not read was withdrawn as dead",
+      ).toBe(true);
+      expect(existsSync(path)).toBe(false);
+      // And the line says what the operator has to go on here: the errno and
+      // the turn file, there being no waiter pid this acquire could read.
+      expect(line).toContain("EPERM");
+      expect(line).toContain(turn);
+
+      // Readable again, and now the dead pid is read as dead: the wait was a
+      // wait, not a refusal to ever pass the turn.
+      refusedReads.delete(target);
+      const lock = await pending;
+      expect(existsSync(turn)).toBe(false);
+      expect(holderAt(path)).toBe(process.pid);
+      // A turn on disk is an acquirer still waiting for one, so the queue the
+      // holder left behind is empty.
+      expect(await readdir(waitLockTurnsDir(path))).toEqual([]);
+      lock.release();
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      // The acquire this case started settles before the fixture goes: an
+      // acquirer still polling a directory this removes throws out of its
+      // loop with nobody left to await it.
+      if (target !== undefined) refusedReads.delete(target);
+      await rm(path, { force: true });
+      await pending?.then((lock) => lock.release()).catch(() => {});
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("an acquire refuses by name once the bound is spent on EPERMs from a standing turn's open", async () => {
+    const dir = await mkTempDir("flume-wait-lock-turn-bound-");
+    const path = join(dir, "flume", "some.lock");
+    let target: string | undefined;
+    try {
+      // A turn that never answers: nothing behind it is ever read, which is
+      // the one reading the host leaves ambiguous and the only one the bound
+      // is spent on.
+      const turn = await plantEarlierTurn(path);
+      target = namespacedJoin(turn);
+      const refused = refusedOpen("EPERM", "operation not permitted", target);
+      refusedReads.set(target, refused);
+
+      const refusal: unknown = await acquireWaitLock({
+        path,
+        label: "the ship lock",
+        log: recording(),
+        pollMs: 1,
+      }).then(
+        (lock) => {
+          lock.release();
+          return null;
+        },
+        (err: unknown) => err,
+      );
+
+      // Retried, which is the whole instrument: the retry is what tells a
+      // waiter's unlink still landing from a queue this process cannot read,
+      // so an acquirer that threw on the first answer has told them apart
+      // with nothing. Bounded is the refusal below — it arrived at all.
+      expect(refusedReadCalls.length).toBeGreaterThan(1);
+      expect(refusal).toBeInstanceOf(Error);
+      // By name, and loud about the turn file: every other reading of a
+      // standing EPERM — a directory mode, a foreign handle, a read-only
+      // mount — is read off that path by whoever gets the line.
+      expect((refusal as Error).message).toContain(
+        "could not take the ship lock",
+      );
+      expect((refusal as Error).message).toContain(turn);
+      expect((refusal as Error).message).toContain("EPERM");
+      // And the host's own answer rides along rather than being retyped —
+      // this one the turn read's, which is the only open that gave one here.
+      expect((refusal as Error).cause).toBe(refused);
+      // A refusal is not a reclaim, and it is not a lock: the turn stands
+      // behind it and no lock file was ever created.
+      expect(existsSync(turn)).toBe(true);
+      expect(existsSync(path)).toBe(false);
+      // The acquirer's own turn went with the acquire that abandoned it: a
+      // turn naming this live pid, left standing, would hold the lock shut
+      // for the rest of this process's life.
+      expect(await readdir(waitLockTurnsDir(path))).toEqual([
+        turn.slice(dirname(turn).length + 1),
+      ]);
+    } finally {
+      if (target !== undefined) refusedReads.delete(target);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a standing turn whose open answers an errno outside the contention set throws at once", async () => {
+    const dir = await mkTempDir("flume-wait-lock-turn-eacces-");
+    const path = join(dir, "flume", "some.lock");
+    let target: string | undefined;
+    try {
+      const turn = await plantEarlierTurn(path);
+      target = namespacedJoin(turn);
+      const denied = refusedOpen("EACCES", "permission denied", target);
+      refusedReads.set(target, denied);
+
+      await expect(
+        acquireWaitLock({
+          path,
+          label: "the ship lock",
+          log: recording(),
+          pollMs: 1,
+        }),
+      ).rejects.toBe(denied);
+      // At once: the answer reached the caller on the first read of the
+      // queue, unretried and unwrapped. The set's other side is the two
+      // cases above, where the same injected shape carrying EPERM is waited
+      // out instead — a tree with no contention set at the queue reds there,
+      // not here.
+      expect(refusedReadCalls.length).toBe(1);
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      if (target !== undefined) refusedReads.delete(target);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("the ship lock and the worktree lock — sibling ticks take turns at git", () => {
   let scratch: ScratchRepo | undefined;
 

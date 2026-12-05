@@ -370,12 +370,13 @@ export const DEFAULT_GUARD_POLL_MS = 250;
 
 /**
  * How many `EPERM`s in a row a guard acquire may answer before it refuses
- * instead of retrying — counted over every open of the guard file the acquire
- * makes: the exclusive create, and the holder probe behind it
- * ({@link readRefusedCreate}). The host answers the two the same way and the
- * answer means the same thing, so one bound covers both — and both acquires,
- * because an exclusive create of a guard file is one primitive and the host
- * refuses it the same way whichever loop took it.
+ * instead of retrying — counted over every open of a pid-claim file the
+ * acquire makes: the exclusive create, the holder probe behind it
+ * ({@link readRefusedCreate}), and the wait lock's read of a standing turn
+ * ahead of it (`turnAhead`, `src/waitLock.ts`). The host answers them the
+ * same way and the answer means the same thing, so one bound covers all of
+ * them — and both acquires, because an exclusive create of a guard file is
+ * one primitive and the host refuses it the same way whichever loop took it.
  *
  * win32 answers an open of a name whose unlink has not finished landing with
  * `EPERM`, where posix answers `EEXIST` to the create and reads the file
@@ -403,12 +404,14 @@ export const DEFAULT_GUARD_POLL_MS = 250;
 export const CONTENDED_OPEN_ATTEMPTS = 20;
 
 /**
- * What one acquire's probe of the guard file's recorded holder saw.
+ * What one probe of the pid a guard file records saw — the file an acquire
+ * just lost a create of, or a standing turn ahead of it in the wait lock's
+ * queue (`turnAhead`, `src/waitLock.ts`).
  *
  * Three readings where {@link livePidClaimAt} answers two, because the
  * probe's own open is refused the way the create beside it is: on win32 a
- * guard file whose unlink has not finished landing answers `EPERM` to every
- * open of it, the probe's read included ({@link CONTENDED_OPEN_ATTEMPTS}).
+ * file whose unlink has not finished landing answers `EPERM` to every open of
+ * it, the probe's read included ({@link CONTENDED_OPEN_ATTEMPTS}).
  */
 type ProbedHolder =
   /** The live holder the file states. */
@@ -433,11 +436,18 @@ type ProbedHolder =
  * The fold lands here and not in the shared read ({@link readPidClaimAt}),
  * whose contract is that an unreadable guard file never reports as an absent
  * one: every reclaim flume takes rides that `null`, so folding there would
- * reclaim over a live holder. Only an acquire that has just lost a create has
- * a third answer to give the reading — the bounded retry
+ * reclaim over a live holder. Only an acquire that can answer a third reading
+ * takes this one, and the answer it has is the bounded retry
  * ({@link CONTENDED_OPEN_ATTEMPTS}).
+ *
+ * Exported for the acquires that have it: the lost-create reading here
+ * ({@link readRefusedCreate}) and the wait lock's read of the standing turns
+ * ahead of it (`turnAhead`, `src/waitLock.ts`), which open pid-claim files of
+ * their own and are refused for the same reason. Shared rather than spelled
+ * twice, so the two cannot come to disagree about what `EPERM` over a claim
+ * means (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
  */
-async function probeHolder(path: string): Promise<ProbedHolder> {
+export async function probeHolder(path: string): Promise<ProbedHolder> {
   try {
     const holder = await livePidClaimAt(path);
     return holder === null ? { kind: "free" } : { kind: "held", by: holder };
@@ -534,10 +544,11 @@ export async function readRefusedCreate(
 
 /**
  * The refusal a guard acquire raises once {@link CONTENDED_OPEN_ATTEMPTS}
- * opens of its guard file in a row have answered `EPERM` with nothing
- * readable behind them — so this is a wall and not a turn. `what` names the
- * guard being taken, as the acquirer calls it, and `path` is the file the host
- * refused.
+ * opens in a row have answered `EPERM` with nothing readable behind them — so
+ * this is a wall and not a turn. `what` names the guard being taken, as the
+ * acquirer calls it, and `path` is the file the host refused, which is the
+ * guard file itself or whichever pid-claim file beside it the acquire could
+ * not read.
  *
  * Named loudly, with that file, because every other reading of a standing
  * `EPERM` — a directory mode, a foreign handle, a mount gone read-only — is
