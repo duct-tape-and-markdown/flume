@@ -547,7 +547,15 @@ Standing consequences:
   is tried first so args keep exact quoting semantics. **The declared
   exception:** the inline-exec path does not share this fallback, because the
   `sh -c` shape it would retry exits 0 with empty stdout under `cmd.exe` — see
-  `spec/prompt.md`.
+  `spec/prompt.md`. **The second:** an agent argv carrying a word `cmd.exe`
+  would rewrite does not take the retry either, and the refusal names the
+  remedy. A default `claudeCode` tick is one, because its inline settings word
+  carries quotes. The remedy is a `claude` binary node spawns directly — the
+  native installer's `claude.exe`, the install the provider recommends on
+  Windows (https://code.claude.com/docs/en/setup, *Install Claude Code*) — or
+  `inheritUserSettings: true` on an agent declaring no budget. The bytes the
+  retry cannot carry are one set, read by this refusal and by the budget
+  hook's win32 fence alike.
 - **Path discipline.** No `"/"`-splitting of filesystem paths — leaf extraction
   is `basename()`, comparison happens on `join()`-built or normalized forms.
   Exception: git porcelain output prints forward slashes on every platform and
