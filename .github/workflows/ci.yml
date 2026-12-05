@@ -243,116 +243,22 @@ jobs:
 
       - name: npm pack file-set guard
         # The packed tarball must contain exactly the package.json "files"
-        # allowlist (plus package.json, which npm packs unconditionally).
-        # Fails on drift in EITHER direction: a path packed but not covered by
-        # "files" (over-inclusion), or a "files" entry that packs nothing
-        # (under-inclusion). "files" is the single source of truth — there is
-        # no .npmignore (spec/cli.md: distribution).
+        # allowlist (plus the names npm packs unconditionally). Fails on drift
+        # in EITHER direction, and over both kinds of entry; the judge is the
+        # committed scripts/check-pack.mjs rather than a heredoc written here,
+        # which is what puts its arms in front of the default suite
+        # (tests/packGuard.test.ts). "files" is the single source of truth —
+        # there is no .npmignore (spec/cli.md: distribution).
+        #
+        # --ignore-scripts: prepack (pnpm build) writes a script banner to
+        # stdout ahead of npm's JSON; dist/ is already built by this job's
+        # earlier `pnpm build` step, so re-running it here is redundant and
+        # only corrupts the JSON npm pack --json emits.
+        #
+        # --import tsx: the judge reads the manifest's `files` list in the
+        # engine's own glob dialect (src/paths.ts) rather than a second one,
+        # and bare node cannot load a .ts file.
         run: |
           set -euo pipefail
-          cat > "$RUNNER_TEMP/check-pack.mjs" <<'EOF'
-          import { readFileSync, readdirSync } from "node:fs";
-
-          const pack = JSON.parse(readFileSync(process.argv[2], "utf8"));
-          const packed = (pack[0]?.files ?? []).map((f) => f.path).sort();
-
-          const entries = (JSON.parse(readFileSync("package.json", "utf8")).files ?? [])
-            .map((e) => e.replace(/\/+$/, ""));
-
-          // "files" supports negated entries — a leading "!" — which subtract
-          // from a broader entry rather than contributing paths of their own.
-          // They are held to the opposite bar: a negation must exclude
-          // something that exists, or it is stale narration passing green.
-          const allow = entries.filter((e) => !e.startsWith("!"));
-          const deny = entries
-            .filter((e) => e.startsWith("!"))
-            .map((e) => e.slice(1));
-
-          const globToRe = (g) =>
-            new RegExp(
-              "^" +
-                g
-                  .split("*")
-                  .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-                  .join("[^/]*") +
-                "$",
-            );
-
-          const onDisk = (dir) => {
-            let out = [];
-            for (const e of readdirSync(dir, { withFileTypes: true })) {
-              const p = dir + "/" + e.name;
-              if (e.isDirectory()) out = out.concat(onDisk(p));
-              else out.push(p);
-            }
-            return out;
-          };
-
-          // npm always packs package.json regardless of "files"; it is not an
-          // allowlist entry. Every other packed path must be attributable to
-          // exactly one positive "files" entry (exact file, or directory
-          // prefix).
-          const attributable = (p) =>
-            p === "package.json" ||
-            allow.some((r) => p === r || p.startsWith(r + "/"));
-
-          const stray = packed.filter((p) => !attributable(p));
-          const empty = allow.filter(
-            (r) => !packed.some((p) => p === r || p.startsWith(r + "/")),
-          );
-
-          // A negation that matched nothing on disk excludes nothing: the
-          // subtraction it claims to perform is vacuous, and the entry reads
-          // as a live exclusion while doing no work.
-          const vacuous = deny.filter((g) => {
-            const re = globToRe(g);
-            const root = g.includes("/") ? g.slice(0, g.lastIndexOf("/")) : ".";
-            let candidates;
-            try {
-              candidates = onDisk(root);
-            } catch {
-              return true;
-            }
-            return !candidates.some((p) => re.test(p));
-          });
-
-          // ...and one that matched on disk must actually be absent from the
-          // tarball, or npm did not honor it.
-          const leaked = packed.filter((p) => deny.some((g) => globToRe(g).test(p)));
-
-          if (stray.length || empty.length || vacuous.length || leaked.length) {
-            if (stray.length) {
-              console.error('over-inclusion — packed but not in "files":');
-              for (const p of stray) console.error("  + " + p);
-            }
-            if (empty.length) {
-              console.error('under-inclusion — in "files" but nothing packed:');
-              for (const r of empty) console.error("  - " + r);
-            }
-            if (leaked.length) {
-              console.error('negation not honored — packed despite a "!" entry:');
-              for (const p of leaked) console.error("  + " + p);
-            }
-            if (vacuous.length) {
-              console.error('vacuous negation — "!" entry matches nothing on disk:');
-              for (const g of vacuous) console.error("  ! " + g);
-            }
-            console.error(
-              '\npackage.json "files" is the single source of truth; ' +
-                "reconcile the allowlist or the build output.",
-            );
-            process.exit(1);
-          }
-
-          console.log(
-            `npm pack file-set guard: OK (${packed.length} files packed, ` +
-              `all attributable to the "files" allowlist; ` +
-              `${deny.length} negation(s) verified non-vacuous)`,
-          );
-          EOF
-          # --ignore-scripts: prepack (pnpm build) writes a script banner to
-          # stdout ahead of npm's JSON; dist/ is already built by this job's
-          # earlier `pnpm build` step, so re-running it here is redundant and
-          # only corrupts the JSON npm pack --json emits.
           npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/pack.json"
-          node "$RUNNER_TEMP/check-pack.mjs" "$RUNNER_TEMP/pack.json"
+          node --import tsx scripts/check-pack.mjs "$RUNNER_TEMP/pack.json"

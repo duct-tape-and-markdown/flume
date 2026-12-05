@@ -802,6 +802,91 @@ it("the consumer-smoke workflow step installs a checked chain file rather than a
 });
 
 /**
+ * The same defect as the two cases above, one step further down the
+ * publish-acceptance run. The pack file-set guard carried its whole judge as
+ * a heredoc written to a temp file and run from there — a judge no suite
+ * could reach, and whose three negation arms selected over an empty set the
+ * day the manifest stopped declaring a `!` entry, so a regression in them
+ * would have shipped a green publish gate
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ *
+ * The step is now one invocation of `scripts/check-pack.mjs`, whose arms the
+ * default suite drives over fixtures (`tests/packGuard.test.ts`), and this
+ * case is what holds it there: no heredoc writes a script, exactly one
+ * command names the judge, the judge resolves on disk, the loader the step
+ * carries is read off what that module actually imports, and the report the
+ * judge is handed is the one the step's own `npm pack` wrote.
+ */
+it("the CI npm pack file-set guard runs a committed script rather than an inline judge", async () => {
+  const lines = (await readFile(CI_WORKFLOW, "utf8")).split(/\r?\n/);
+  const step = stepBody(lines, "npm pack file-set guard");
+
+  // Non-vacuity: the step runs something at all, so what follows judges a
+  // body rather than an empty one.
+  expect(step.length).toBeGreaterThan(0);
+
+  // Nothing in the step writes a script to run. A re-inlined judge arrives
+  // as the heredoc that opens it.
+  expect(
+    step.filter((l) => l.includes("<<")),
+    `the "npm pack file-set guard" step must carry no heredoc — its judge is ` +
+      `a committed module, not a script the workflow writes`,
+  ).toEqual([]);
+
+  const invocations = step.filter((l) => l.includes(PACK_GUARD_SCRIPT));
+  expect(
+    invocations.length,
+    `the "npm pack file-set guard" step must run ${PACK_GUARD_SCRIPT} — no ` +
+      `command in it names that path. found: ${step.join(" / ")}`,
+  ).toBeGreaterThan(0);
+  expect(invocations).toHaveLength(1);
+
+  const words = invocations[0]!.trim().split(/\s+/);
+  expect(words[0]).toBe("node");
+  const at = words.indexOf(PACK_GUARD_SCRIPT);
+  expect(
+    at,
+    `the judge must be invoked as \`node … ${PACK_GUARD_SCRIPT} <report>\` — ` +
+      `found: ${invocations[0]!.trim()}`,
+  ).toBeGreaterThan(0);
+
+  // The module it names is really there, and it is the judge rather than
+  // some other file a rename left at that path.
+  const judge = await readFile(
+    fileURLToPath(new URL(`../${words[at]!}`, import.meta.url)),
+    "utf8",
+  );
+  expect(judge).toContain("export function judgePack");
+
+  // The loader is read off what the judge imports rather than remembered
+  // here: it reaches the engine's own glob dialect, and bare node loads no
+  // `.ts` module.
+  if (/from "\.\.\/src\//.test(judge))
+    expect(
+      words.slice(1, at).join(" "),
+      `${PACK_GUARD_SCRIPT} imports a .ts module, so the step must carry a ` +
+        `TS loader — found: ${invocations[0]!.trim()}`,
+    ).toContain("--import tsx");
+
+  // The handoff inside the step: the report the judge parses is the one this
+  // step's own `npm pack` wrote, in the JSON shape it parses.
+  const report = words[at + 1];
+  expect(
+    report,
+    `the judge must be handed the pack report to read`,
+  ).toBeTypeOf("string");
+
+  const packed = step.filter((l) => l.trim().startsWith("npm pack "));
+  expect(packed).toHaveLength(1);
+  expect(packed[0]!).toContain("--json");
+  expect(
+    packed[0]!,
+    `the \`npm pack\` in the step must write the report the judge is handed ` +
+      `(${report}) — found: ${packed[0]!.trim()}`,
+  ).toContain(report!);
+});
+
+/**
  * `spec/cli.md`, *win32 is a supported host*, makes the support commitment
  * conditional on the Windows lane being read — and the condition is a fact
  * about a committed file that nothing above prose held. A workflow that
@@ -819,6 +904,9 @@ const CI_WORKFLOW = fileURLToPath(new URL("../.github/workflows/ci.yml", import.
 
 /** The install smoke, by the repo-relative path every site that runs it names. */
 const SMOKE_SCRIPT = "scripts/smoke-install.mjs";
+
+/** The pack file-set judge, by the path the workflow step invokes it at. */
+const PACK_GUARD_SCRIPT = "scripts/check-pack.mjs";
 
 /** A workflow with comments and blank lines dropped — every reader below is indentation-structural. */
 async function workflowLines(path: string): Promise<string[]> {

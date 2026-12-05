@@ -1,0 +1,201 @@
+/**
+ * The publish-acceptance file-set guard's own arms: what
+ * `scripts/check-pack.mjs` says about a `files` list and a tarball that
+ * disagree.
+ *
+ * The judge used to live as a heredoc inside the workflow step that ran it,
+ * which is why these cases are the point of the lift: nothing could reach it,
+ * and three of its four arms select over the `!` entries a manifest declares
+ * — a set this package's own manifest has emptied, so they judged nothing
+ * while the step still reported a green file-set guard
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ * Each arm below is driven over an allowlist written to be caught, and the
+ * empty-negation case the live manifest no longer supplies is spelled
+ * explicitly rather than inherited.
+ *
+ * Hand-authored allowlists, by the same section's scope rule: these are
+ * refusal cases, and no real `npm pack` produces the drift they are about.
+ * The disk the negation arms are judged against is real — a negation's
+ * verdict is a fact about files, and a walk that found nothing would report
+ * every negation vacuous for the wrong reason.
+ *
+ * That the committed workflow step is a single invocation of this module, and
+ * not a heredoc again, is `tests/bin.test.ts`'s — the structural readers over
+ * the committed yaml live there.
+ */
+
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+import { afterAll, beforeAll, expect, it } from "vitest";
+
+import {
+  judgePack,
+  listUnderRoot,
+  manifestRules,
+  packReport,
+  packRules,
+  packedPaths,
+} from "../scripts/check-pack.mjs";
+import { mkTempDir } from "./helpers/fixtureRoot.ts";
+import { REPO_ROOT } from "./helpers/repoProgram.ts";
+
+/**
+ * The tree the negation arms are judged against: a built directory carrying
+ * two emitted files and no source map, and a page outside it.
+ */
+const FIXTURE_FILES = ["dist/index.js", "dist/debug.js", "docs/guide.md"];
+
+let fixture: string;
+
+beforeAll(async () => {
+  fixture = await mkTempDir("flume-pack-guard-");
+  for (const rel of FIXTURE_FILES) {
+    const path = join(fixture, rel);
+    await mkdir(join(path, ".."), { recursive: true });
+    await writeFile(path, "");
+  }
+});
+
+afterAll(async () => {
+  if (fixture) await rm(fixture, { recursive: true, force: true });
+});
+
+/** One run of the guard: an allowlist, a tarball's paths, and the fixture disk. */
+const judge = (files: string[], packed: string[]) => {
+  const rules = packRules(files, "fixture package.json");
+  const drift = judgePack({
+    rules,
+    packed,
+    listUnder: listUnderRoot(fixture),
+  });
+  return { rules, drift, report: packReport({ rules, packed, drift }) };
+};
+
+it("the pack file-set guard refuses a negation that matches nothing on disk", () => {
+  const packed = ["package.json", "dist/index.js", "dist/debug.js"];
+  const { rules, drift, report } = judge(["dist", "!dist/**/*.map"], packed);
+
+  // Non-vacuity, three sets deep: the allowlist declares a negation for this
+  // arm to judge, the tarball carries paths, and the walk the arm reads found
+  // candidates — a negation reported vacuous over an empty walk would be this
+  // case passing for the reason it exists to rule out.
+  expect(rules.filter((rule) => rule.negated)).toHaveLength(1);
+  expect(packed.length).toBeGreaterThan(0);
+  expect(listUnderRoot(fixture)("dist").length).toBeGreaterThan(0);
+
+  expect(drift.vacuous).toEqual(["dist/**/*.map"]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("vacuous negation");
+});
+
+it("the pack file-set guard refuses a negation npm did not honor", () => {
+  const packed = ["package.json", "dist/index.js", "dist/debug.js"];
+  const { rules, drift, report } = judge(["dist", "!dist/debug.js"], packed);
+
+  // Non-vacuity: the negation is there to judge, and it is *not* the vacuous
+  // arm firing — the file it names is on disk, so this case is about npm
+  // packing a path the allowlist subtracts.
+  expect(rules.filter((rule) => rule.negated)).toHaveLength(1);
+  expect(drift.vacuous).toEqual([]);
+
+  expect(drift.leaked).toEqual(["dist/debug.js"]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("negation not honored");
+});
+
+it("the pack file-set guard refuses a packed path no positive files entry attributes", () => {
+  const packed = ["package.json", "dist/index.js", "docs/guide.md"];
+  const { rules, drift, report } = judge(["dist"], packed);
+
+  // Non-vacuity: the allowlist states an entry and the tarball carries paths,
+  // so the arm is selecting over both sides of a real comparison.
+  expect(rules.filter((rule) => !rule.negated)).toHaveLength(1);
+  expect(packed.length).toBeGreaterThan(0);
+
+  // The page is over-inclusion; the built directory it sits beside is not,
+  // and `package.json` is packed whatever the list says.
+  expect(drift.stray).toEqual(["docs/guide.md"]);
+  expect(drift.empty).toEqual([]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("over-inclusion");
+});
+
+it("the pack file-set guard refuses a files entry that packs nothing", () => {
+  const packed = ["package.json", "dist/index.js"];
+  const { rules, drift, report } = judge(["dist", "docs"], packed);
+
+  // Non-vacuity: two entries to judge, and a tarball that answers one of
+  // them — an empty tarball would report both and prove nothing.
+  expect(rules.filter((rule) => !rule.negated)).toHaveLength(2);
+  expect(drift.stray).toEqual([]);
+
+  expect(drift.empty).toEqual(["docs"]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("under-inclusion");
+});
+
+it("the pack file-set guard states its negation count over an allowlist that declares no negation", () => {
+  const packed = [
+    "package.json",
+    "dist/index.js",
+    "dist/debug.js",
+    "docs/guide.md",
+    "README.md",
+  ];
+  const { rules, drift, report } = judge(["dist", "docs", "README.md"], packed);
+
+  // The empty case, spelled rather than inherited: the allowlist is read,
+  // every arm agrees it is clean, and the negation arms select over nothing.
+  expect(rules.length).toBeGreaterThan(0);
+  expect(rules.filter((rule) => rule.negated)).toEqual([]);
+  expect(drift).toEqual({ stray: [], leaked: [], empty: [], vacuous: [] });
+
+  expect(report.ok).toBe(true);
+  expect(report.lines.join("\n")).toContain(
+    `${packed.length} files packed`,
+  );
+  expect(report.lines.join("\n")).toContain(
+    "0 negation(s) verified non-vacuous",
+  );
+
+  // And the live manifest is such an allowlist, which is why the fixtures
+  // above are the only thing judging the negation arms at all: the green the
+  // publish-acceptance step prints on this tree is the zero one.
+  const live = manifestRules(REPO_ROOT);
+  expect(live.length).toBeGreaterThan(0);
+  expect(live.filter((rule) => rule.negated).map((rule) => rule.glob)).toEqual(
+    [],
+  );
+});
+
+it("the pack file-set guard refuses a pack report that names no packed file", () => {
+  // The reader's own vacuity floor: every arm above selects over the packed
+  // set, so a report that named nothing would call all four of them clean.
+  expect(() => packedPaths([{ files: [] }], "fixture pack.json")).toThrow(
+    /names no packed file/,
+  );
+  expect(() => packedPaths([], "fixture pack.json")).toThrow(
+    /names no packed file/,
+  );
+
+  // Populated, it answers the paths — posix-separated and sorted, the
+  // alphabet the allowlist is written in.
+  expect(
+    packedPaths(
+      [{ files: [{ path: "dist/index.js" }, { path: "package.json" }] }],
+      "fixture pack.json",
+    ),
+  ).toEqual(["dist/index.js", "package.json"]);
+});
+
+it("the pack file-set guard refuses a manifest that states no files list", () => {
+  // A manifest with no list packs its whole tree, which is a rule this judge
+  // does not implement — refused rather than read as packing nothing.
+  expect(() => packRules(undefined, "fixture package.json")).toThrow(
+    /states no files list/,
+  );
+  expect(() => packRules([], "fixture package.json")).toThrow(
+    /states no files list/,
+  );
+});
