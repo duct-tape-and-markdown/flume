@@ -27,6 +27,12 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { DEFAULT_SHELL, movedRails, PHASES } from "../harness/declaration.ts";
+// The package's own entry, reached as a namespace: the statement a
+// consumer's own factory makes is surface off this module, and a case that
+// named it in a specifier would take the whole file down at a base that does
+// not export it yet — a collection error answers no name, where a failing
+// case answers its own (`harness/judge.ts`).
+import * as flumeHarness from "../harness/index.ts";
 import {
   DeclarationSchema,
   parseDeclaration,
@@ -1101,6 +1107,54 @@ describe("the rails a declaration states", () => {
     // as the text it was authored as and nothing beside it.
     expect(moved[0]?.before).toBe(JSON.stringify(`function ${typedOut.toString()}`));
     expect(moved[0]?.after).toBe(JSON.stringify(`function ${rewritten.toString()}`));
+  });
+
+  /**
+   * A consumer's own factory, stating what it resolved through the one lever
+   * the package hands out — the case the two shipped factories above cannot
+   * make, since each states inside this package where an internal import
+   * would do.
+   *
+   * The closure is one expression here, as it is in every factory: both
+   * sides of a case hand back the same text, and the statement is the whole
+   * of what differs.
+   */
+  const ownFactory = (lane: string): RunnerFactory =>
+    flumeHarness.statesConfiguration(() => stubRunner, {
+      lanes: [{ name: lane, runs: true }],
+    });
+
+  it("a runner factory stating its configuration through the package's public surface reads as a moved rail when only that configuration moves", () => {
+    const before = declaredWith(ownFactory("default"));
+    const after = declaredWith(ownFactory("integration"));
+    sameClosure(before, after);
+
+    const moved = movedRails(before, after);
+
+    expect(moved.map((move) => move.rail)).toEqual(["runner"]);
+    expect(moved[0]?.before).toContain('{"name":"default","runs":true}');
+    expect(moved[0]?.after).toContain('{"name":"integration","runs":true}');
+
+    // "Only that configuration": the same statement over the same closure
+    // moves nothing, so what the move above reads is the configuration and
+    // not the second call to the factory.
+    expect(
+      movedRails(declaredWith(ownFactory("default")), declaredWith(ownFactory("default"))),
+    ).toEqual([]);
+
+    // The bound on what a statement may carry, pinned where the typecheck
+    // reads it: a value the fold walks to an empty record would read as one
+    // every other such value shares, and one it throws on would take the
+    // comparison down (`RailStatement`, `harness/railStatement.ts`). Each
+    // line below is a refusal the gate holds, so the fence cannot shrink to
+    // the prose that describes it (`.claude/rules/engineering.md`,
+    // *Narration is the ladder's bottom rung*).
+    // @ts-expect-error a map's own enumerable properties are none, so its reading is every map's
+    flumeHarness.statesConfiguration(() => stubRunner, { lanes: new Map() });
+    // @ts-expect-error a date's are none either, whatever instant it holds
+    flumeHarness.statesConfiguration(() => stubRunner, { at: new Date() });
+    // @ts-expect-error a bigint is a serialization the fold raises on rather than reads
+    flumeHarness.statesConfiguration(() => stubRunner, { budget: 1n });
   });
 
   it("two equal configurations of the declared runner move no rail", () => {

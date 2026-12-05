@@ -16,6 +16,12 @@ export type {
 } from "./runner.js";
 
 export {
+  statesConfiguration,
+  type RailStatement,
+  type RailStatementValue,
+} from "./railStatement.js";
+
+export {
   resolveVitest,
   vitestRunner,
   type VitestInvocation,

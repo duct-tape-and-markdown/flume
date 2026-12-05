@@ -487,9 +487,31 @@ the operations below. The work is not the signatures, it is what they return.
   "every file is reachable". It is synchronous, because the hint that reads it
   is rendered inside a synchronous `promptArgs` hook.
 
+**A factory that resolved options states them.** The runner is a rail, so a
+rails comparison reads it between the declaration a tick ran under and the
+one that tick committed — and it reads a declared function as its source
+text. That is the whole of a `(ctx) => Runner` typed out by hand. It is not
+the whole of one a factory returned: the closure your factory hands back is a
+single expression in your factory's module, identical however the factory was
+called. Two configurations of it — a different running lane, a narrower
+suite, another command answering for the proof — therefore read as the same
+declared runner, and the rails gate passes a build tick that moved which lane
+the judge runs. So return what `statesConfiguration` hands back, handing it
+the closure and the options your factory resolved, under the names you
+declared them as; the comparison then reads those options beside the source.
+What a statement may carry is what that fold reads back — `RailStatement`:
+primitives, patterns, functions, lists and records of those. Nothing whose
+reading another value's shares: a map, a date, or an instance keeping its
+data behind accessors is refused at the call rather than folded to the empty
+reading every one of them shares. A factory that declines to state is read by
+its source and nothing beside it, which is a complete reading of a hand-typed
+rail and a partial one of a factory's — everything that factory closed over
+sits outside what the rails judge, and a tick is free to move it.
+
 `Runner`, `RunnerFactory`, `RunnerContext`, `RunResult`, `NamedResult`,
 `TestFailure`, `Lane` and `LaneCoverage` are exported from
-`@dtmd/flume/harness`, and
+`@dtmd/flume/harness`, as are `statesConfiguration` and the `RailStatement`
+bound on what it takes, and
 `vitestRunner()` and `scriptRunner()` are two working implementations of
 `Runner` to read against — one over a tool's report, one over a command's
 stdout, whose `ScriptReader`, `ScriptReport` and `ScriptVerdicts` are

@@ -24,8 +24,15 @@ import type { FlumeApi } from "../src/flumeApi.js";
  * a suite that splits — a fast lane and a slow one — can only judge a named
  * behavior whose test lands in the lane the judge actually runs, and plan
  * would otherwise name its lines blind to that and discover it after a wave.
+ *
+ * A type alias rather than an interface, because a factory's declared lanes
+ * are among the options it states — `RailStatement`
+ * (`harness/railStatement.ts`) — and that statement admits a shape
+ * TypeScript knows is plain data, which an anonymous object type is and an
+ * interface, inhabitable by a class holding its data behind accessors, is
+ * not.
  */
-export interface Lane {
+export type Lane = {
   /**
    * The lane's name, as the consumer's own tooling spells it — a label with
    * one other reader: a shipped runner selects an idle lane by it when it
@@ -38,7 +45,7 @@ export interface Lane {
    * carries it — a runner constructed with none or several refuses.
    */
   readonly runs: boolean;
-}
+};
 
 /** The lane a plain, unsplit project has: one lane, and it runs. */
 const DEFAULT_LANE: Lane = { name: "default", runs: true };
