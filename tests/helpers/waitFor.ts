@@ -29,12 +29,27 @@ import { readFileSync } from "node:fs";
 import { parsePidClaim, type PidClaim } from "../../src/pidClaim.ts";
 
 /**
- * How long a wait may run before it refuses. Sized as a ceiling over the
- * slowest thing either lane waits on — a `node`+`tsx` startup reaching its
- * first disk write — with room for a host slower than the one that measured
- * it, and inside `SPAWN_BUDGET_MS` (`tests/helpers/subprocess.ts`), the
- * per-case budget every spawning file declares, so a blown wait reds with its
- * own message rather than the runner's timeout.
+ * How long a wait may run before it refuses.
+ *
+ * Sized as a ceiling over the slowest wait any caller makes, which is not one
+ * `node`+`tsx` startup but a *chain* of them: the park `signalledLoopRun`
+ * (`tests/cli.test.ts`) waits on sits behind the bootstrapper this suite
+ * spawns, `tsx` re-execing itself into the process that becomes the
+ * supervisor, that supervisor loading the repo's chain, and then a tick child
+ * paying its own startup and its own chain load before the park can write a
+ * byte. A ceiling sized over a single startup is sized over the quickest
+ * caller, and the slowest one reds innocently inside it.
+ *
+ * And sized over the host that wait actually runs on: the contended one, with
+ * the whole default suite in flight across the runner's workers under the
+ * build's `afterMerge` gate (`spec/worktrees.md`, "The default test lane must
+ * stay fast"), never a host running one file. Calibrating on the one-file
+ * host is the fixed sleep's own mistake wearing an event's clothes — the wait
+ * ends on the event, and then refuses before a loaded host has reached it.
+ *
+ * Inside `SPAWN_BUDGET_MS` (`tests/helpers/subprocess.ts`), the per-case
+ * budget every spawning file declares, so a blown wait reds with its own
+ * message rather than the runner's timeout.
  *
  * No figure of that budget is restated here. It has one home, this ceiling is
  * sized against it, and `tests/subprocessHelper.test.ts` holds the relation,
@@ -42,7 +57,7 @@ import { parsePidClaim, type PidClaim } from "../../src/pidClaim.ts";
  * warrant that still reads true (`.claude/rules/engineering.md`, "Derived
  * state is computed, never restated beside its source").
  */
-export const WAIT_TIMEOUT_MS = 10_000;
+export const WAIT_TIMEOUT_MS = 25_000;
 
 /** Gap between probes. Short enough that "as soon as" means it. */
 export const WAIT_INTERVAL_MS = 25;
