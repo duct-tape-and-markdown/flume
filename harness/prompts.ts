@@ -122,14 +122,22 @@ const TURN_BOUNDARY = `**One tick is one turn.** Ending your turn ends this invo
  * Each names the phase's own coherent unit and the cursor or record that
  * carries what is left, because "stop" without it is an instruction to
  * abandon a tick rather than to close one.
+ *
+ * **The act alone, never the rule behind it.** Which values a slice's cursor
+ * may hold, and why carrying one forward costs nothing, is that slice's own
+ * cursor or stamp paragraph — pointing in turn at the discipline page's
+ * plan-state bullet. Restating it here would put two copies of one ruling
+ * inside one rendered prompt, where the stale copy instructs a tick into a
+ * value the slice-state gate reverts (`.claude/rules/engineering.md`,
+ * *Derived state is computed, never restated beside its source*).
  */
 const PUT_DOWN_ACTS: Record<HarnessPhase, string> = {
   "plan-inbox":
     "commit the records you have routed, and leave the rest on disk for the next inbox tick to see again",
   "plan-derive":
-    "commit the entries you have derived, and carry `derivedThrough` forward unchanged — a window derived in part is not a sha the window named, and the next tick judges the entries you queued done",
+    "commit the entries you have derived, and carry `derivedThrough` forward unchanged",
   "plan-sweep":
-    "commit the neighborhoods you have swept with every frontier module you read recorded covered, and leave the rotation open",
+    "commit the neighborhoods you have swept, and leave the rotation open",
   build:
     "commit the coherent, green segment you have and declare the rest another tick's work in a continuing note",
 };
