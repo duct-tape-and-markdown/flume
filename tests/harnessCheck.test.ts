@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, expect, it, vi } from "vitest";
 
 import { HARNESS_HELP } from "../harness/cliHelp.ts";
+import { INBOX_PHASE } from "../harness/declaration.ts";
 
 import { mkFixtureRoot } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
@@ -89,13 +90,33 @@ const declarationModule = (declaration: Record<string, unknown>): string =>
 const ENABLED = ["plan-inbox", "plan-derive", "plan-sweep"];
 
 /**
+ * The plan slice both fixtures give a fence of its own: the record-draining
+ * slice, over the channel directory it drains, which is what a consumer
+ * declares a slice fence for.
+ *
+ * Declared at all because the verb renders one row per slice carrying a fence
+ * (`declaredGlobLists`, `harness/check.ts`), so a fixture declaring none hands
+ * that leg an input it cannot render from — the roster below would claim every
+ * list a declaration carries while comparing a set the per-slice row is
+ * outside of, and deleting the leg would keep the suite green
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*). One of the three slices rather than all of them, so the same
+ * roster states that a slice declaring no fence of its own draws no row.
+ */
+const FENCED_SLICE = INBOX_PHASE;
+
+/**
  * A declaration whose every list carries one glob the tree holds a tracked
  * path for and one it does not — so a single report answers for the locus,
- * the fence, build's entry channel and both of the sweep's lists at once.
+ * build's fence, {@link FENCED_SLICE}'s own, build's entry channel and both
+ * of the sweep's lists at once.
  */
 const DEAD = {
   specLocus: ["spec/**", "contract/**"],
-  fence: { build: ["src/**", "packages/**"] },
+  fence: {
+    build: ["src/**", "packages/**"],
+    [FENCED_SLICE]: ["notes/**", "inbox/**"],
+  },
   channelPaths: ["notes/*.md", "channel/**"],
   slices: {
     enabled: ENABLED,
@@ -113,7 +134,7 @@ const DEAD = {
  */
 const LIVE = {
   specLocus: ["spec/**"],
-  fence: { build: ["src/**"] },
+  fence: { build: ["src/**"], [FENCED_SLICE]: ["notes/**"] },
   slices: {
     enabled: ENABLED,
     sweep: { domain: ["src/**"], posturePages: ["rules/live.md"] },
@@ -122,7 +143,9 @@ const LIVE = {
 
 /**
  * The tracked paths both fixtures commit — what the live globs name, the
- * channel's own page included, which only {@link DEAD} declares a list over.
+ * channel's own page included: both fixtures fence {@link FENCED_SLICE} over
+ * the directory it drains, and {@link DEAD} declares the channel list itself
+ * over the page in it.
  */
 const TRACKED = {
   "spec/loop.md": "# Loop\n",
@@ -138,6 +161,7 @@ const TRACKED = {
 const DEAD_FIELDS = [
   "channelPaths",
   "fence.build",
+  `fence.${FENCED_SLICE}`,
   "slices.sweep.domain",
   "slices.sweep.posturePages",
   "specLocus",
@@ -296,6 +320,13 @@ it("`flume-harness check` names a sweep domain glob and a posture-page glob matc
 it("`flume-harness check` names a fence glob matching no tracked path", async () => {
   const dead = await deadReport();
   expect(deadGlobsUnder(dead.out, "fence.build")).toEqual(["packages/**"]);
+});
+
+it("`flume-harness check` names a plan-slice fence glob matching no tracked path", async () => {
+  const dead = await deadReport();
+  expect(deadGlobsUnder(dead.out, `fence.${FENCED_SLICE}`)).toEqual([
+    "inbox/**",
+  ]);
 });
 
 it("`flume-harness check` names a channel-paths glob matching no tracked path", async () => {
