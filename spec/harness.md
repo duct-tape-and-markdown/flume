@@ -284,6 +284,12 @@ absent by design (`spec/pending.md`, *Pickability*), so an edge already standing
 is never judged again — a restored or relocated queue stays runnable — and only
 the producer writing an edge is told, at its own commit, that the tag names
 nothing.
+A gate that refuses against a set the package computes renders that set into
+the prompt of every phase it judges, from the same computation the gate reads,
+never named in prose: a refusal whose valid values its subject cannot read
+reverts a tick for a fact nothing told it. The `per` gate's admitted set, the
+spec locus joined with the sweep's posture pages, reaches every producer it
+judges, and the sweep's prompt names the posture pages it must read.
 The record byte cap is not the gate's: a note over the cap ships with its entry,
 and the drain that reads it says so in the plan commit body — a shape rule on
 a prose channel refuses the prose, never the code it rode in with.
