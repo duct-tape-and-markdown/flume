@@ -1,13 +1,13 @@
 {
   "drainedRuns": {
     "windows": {
-      "run": "47425319445",
+      "run": "47487253807",
       "titles": [
-        "Dispatcher fanout — a merge carries a batch of spans, gated once (spec/worktrees.md 'Batched merges') > a merge carries up to mergeBatch finished spans of the same tick"
+        "every minor that shipped a break has a docs/MIGRATING note, and a note skipping one names it ahead of its first section"
       ]
     },
     "posix": {
-      "run": "46055881285",
+      "run": "47487253807",
       "titles": []
     }
   }

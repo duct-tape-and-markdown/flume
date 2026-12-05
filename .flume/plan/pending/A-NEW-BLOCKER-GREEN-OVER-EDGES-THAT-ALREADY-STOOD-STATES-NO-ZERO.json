@@ -1,6 +1,8 @@
 {
   "tag": "A-NEW-BLOCKER-GREEN-OVER-EDGES-THAT-ALREADY-STOOD-STATES-NO-ZERO",
-  "gate": { "kind": "open" },
+  "gate": {
+    "kind": "open"
+  },
   "files": {
     "edit": [
       {
@@ -19,9 +21,12 @@
     "section": "A green verdict is proven non-vacuous"
   },
   "home": "the package",
-  "acceptance": "the new-blocker gate's green over an empty added set states the zero on `verdict` whichever stage emptied it — a queue stating no edge, or one whose every edge already stood — and a green over an edge this commit added still carries none",
+  "acceptance": "the new-blocker gate's green over an empty added set states the zero on `verdict` whichever stage emptied it — a queue stating no edge, or one whose every edge already stood — a green over an edge this commit added still carries none, and the one-deriver gate's unread-cursor green over a locus-narrowed-empty set keeps its own stated zero under a pin",
   "tests": [
     "a new-blocker green over a queue whose every edge already stood states the zero in verdict"
   ],
-  "notes": "Verified: harness/gates.ts:844-851 states `verdict` only for a half-read base, while the edgeless arm at :788 states the zero and `oneDeriverGate` states it at both narrowing stages (:1077, :1148). An empty added set implies `baseUnread` empty, so that green carries no field at all. tests/harnessGates.test.ts:1145 is the standing-edge case, asserting nothing on `verdict`; the added-edge green's bare field is already pinned at :1269, so no `pins[]` line."
+  "pins": [
+    "a one deriver green over an unread cursor and every added cite off the spec locus states the zero in verdict"
+  ],
+  "notes": "Verified: gates.ts:844-851 states `verdict` only for a half-read base, while the edgeless arm at :788 states the zero and `oneDeriverGate` states it at both narrowing stages. An empty added set implies `baseUnread` empty, so that green carries no field. tests/harnessGates.test.ts:1145 is the standing-edge case, asserting nothing on `verdict`. The `pins[]` line is a drained note's: the unread-cursor green narrowed to nothing now spells `judged-set-empty`, unpinnable at its own shipping base."
 }
