@@ -308,7 +308,9 @@ const inWords = (s: SpanShape): string =>
  * same prediction the fanout partition was cut from — went unmet, with the
  * one gate that could have said so reporting success. The empty case that is
  * legitimate is the entry declaring no files at all, and it is spelled
- * separately rather than inherited.
+ * separately rather than inherited — as a `verdict`, because the judge did
+ * run over the declaration it read, and only the no-entry arm above it is a
+ * `skipped` (spec/chain.md, *What a gate returns*).
  *
  * Existence at a ref comes from the engine's own at-sha reader rather than a
  * hand-rolled `git cat-file`: it answers "absent from that commit" with
@@ -354,8 +356,11 @@ export function declaredFilesGate(
           return {
             ok: true,
             message: `${entry.tag}: declares no files, so the span ${span} has no class to judge`,
-            skipped:
-              "an entry whose own files declaration and its steps' are both empty contradicts nothing",
+            // The judge ran: it read the session's whole declaration and
+            // found it empty, so the zero goes on `verdict` and not on
+            // `skipped`, which would tell a later tick the gate's subject was
+            // absent from the span (`src/Gate.ts`, `GateResult.skipped`).
+            verdict: "judged-set-empty",
           };
         }
         return {

@@ -339,6 +339,13 @@ export interface GateResult {
    * (spec/chain.md "What a gate returns"). A gate returning `ok: true`
    * without it claims it ran — vacuous-by-design is spelled, never inherited
    * (`.claude/rules/engineering.md` "A green verdict is proven non-vacuous").
+   *
+   * A judge that *ran* and found its judged set empty — a queue it read and
+   * found drained, a set its own narrowing emptied — did run: its green
+   * carries no `skipped`, and the zero is stated in {@link verdict}, the
+   * field a reader keys on. Spelling that green here would tell a chain the
+   * gate's subject was absent from the span, which is the one thing this
+   * field says.
    */
   skipped?: string;
   /**

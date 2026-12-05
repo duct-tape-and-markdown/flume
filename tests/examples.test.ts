@@ -2343,16 +2343,38 @@ describe("cascade-chain.ts — the entry's file classes are judged against the s
     expect(noEntry.ok).toBe(true);
     expect(noEntry.skipped).toBeTruthy();
 
+    // Skipped before reading a ref: there was no declaration to read.
+    expect(reader.asked).toEqual([]);
+  });
+
+  it("the cascade example's declared files green over an entry declaring no files states the zero in verdict and no skipped", async () => {
+    const reader = readerOver({ [BASE]: ["src/kept.ts"], [TIP]: ["src/kept.ts"] });
+    const gate = declaredFilesGate(reader.read);
+
     // An entry that declared no files has no class to judge at all — the one
     // legitimately empty selection, spelled in its own case rather than
-    // inherited from the zero-touched refusal below.
+    // inherited from the zero-touched refusal below. The gate *ran*: it read
+    // the session's whole declaration and found it empty, so the zero is a
+    // `verdict` and not a `skipped`, which a later tick keying its retry or
+    // wake policy on would read as "the subject was absent from this span"
+    // (`src/Gate.ts`, `GateResult.skipped`).
     const nothingDeclared = await gate.run(
       ctxFor(entryDeclaring({}), ["src/kept.ts"]),
     );
-    expect(nothingDeclared.ok).toBe(true);
-    expect(nothingDeclared.skipped).toBeTruthy();
+    expect(nothingDeclared.ok, nothingDeclared.message).toBe(true);
+    expect(nothingDeclared.verdict).toBe("judged-set-empty");
+    expect(nothingDeclared.skipped).toBeUndefined();
 
-    // Every branch above refused or skipped before reading a ref.
+    // Vacuity pin (.claude/rules/engineering.md, "A green verdict is proven
+    // non-vacuous"): the arm under test is the *declaration-empty* one, not
+    // the no-entry skip above it, so the entry it gated is named and the span
+    // it read is quoted — a context carrying no assignment would reach the
+    // other branch and satisfy a bare `ok` assertion.
+    expect(nothingDeclared.message).toContain(TAG);
+    expect(nothingDeclared.message).toContain(`${BASE.slice(0, 7)}..${TIP.slice(0, 7)}`);
+
+    // The span's touched list is non-empty, so the zero is the declaration's
+    // own and not a commit that changed nothing.
     expect(reader.asked).toEqual([]);
   });
 
