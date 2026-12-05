@@ -317,14 +317,16 @@ presentation, and it lives in the same module.
   `withTerminalRenderer(withSessionCapture(claudeCode({ outputFormat:
   "stream-json" }), { dir }))`. Inverted, the capture files the rendered
   summary instead of the transcript.
-- **The renderer requires stream-json, and violating that is quiet.** It
+- **The renderer requires stream-json, and says so when it gets none.** It
   forwards only `assistant` events' `tool_use` blocks and the final `result`
   line; every other event is dropped, and a line that does not parse as JSON is
-  re-emitted verbatim with the tag prefix. An agent not producing stream-json
-  therefore has *all* of its output take the parse-error leg — output still
-  appears, so the misconfiguration reads as working. The site declares this
-  (`withTerminalRenderer`); a refusal on repeated parse failure is
-  the standing alternative, not shipped.
+  re-emitted verbatim with the tag prefix, so a stray line beside real events
+  still surfaces. An invocation that settles having produced output and no
+  stream-json event at all emits one more tagged line on the same channel,
+  saying no stream-json event arrived and the agent's output format is the
+  likely cause. It refuses nothing: by the time it can know, the agent has
+  run, and a throw would discard a tick's work over how that work was
+  displayed.
 - **`withSessionCapture` tees stdout only.** It creates `opts.dir` on demand,
   closes the stream on failure as well as success, and never captures stderr.
   Its default filename is an ISO timestamp plus the invocation's `cwd`
