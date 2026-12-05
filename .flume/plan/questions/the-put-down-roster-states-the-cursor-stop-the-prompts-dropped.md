@@ -42,9 +42,15 @@ moved. Under (b) there is nothing in the spec for a prompt rewording to
 falsify, and the rule the roster was leaning on is already stated whole one
 section away.
 
-## The package-side half, already queued
+## The package-side half has landed, and the gap is wider for it
 
-`THE-PROMPTS-STATE-THE-CURSOR-RULE-IN-ONE-PLACE-NOT-TWICE-PER-PROMPT`
-collapses the copies inside the prompts, per *Plan state as declared state*'s
-"the prompts state this one rule in one place". It cannot reach the spec, and
-the entry's acceptance does not depend on this answer.
+`THE-PROMPTS-STATE-THE-CURSOR-RULE-IN-ONE-PLACE-NOT-TWICE-PER-PROMPT` shipped
+at 91d2e6fd9: the derive put-down act now names the act alone — "commit the
+entries you have derived, and carry `derivedThrough` forward unchanged" — and
+every other copy of the rule inside the prompts points at the discipline
+page's plan-state bullet.
+
+So the roster in *A tick puts work down* is the last site on the tree
+offering the intermediate stop. Nothing in the package contradicts *Plan state
+as declared state* any more; the one sentence that still does is the spec's
+own, and only a human can move it.
