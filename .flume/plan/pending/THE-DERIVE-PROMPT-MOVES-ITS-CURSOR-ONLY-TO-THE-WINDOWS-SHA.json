@@ -1,0 +1,21 @@
+{
+  "tag": "THE-DERIVE-PROMPT-MOVES-ITS-CURSOR-ONLY-TO-THE-WINDOWS-SHA",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "harness/prompts/plan-derive.md",
+        "description": "the cursor paragraph, which names a stop the window never names"
+      }
+    ]
+  },
+  "summary": "the derive prompt tells a tick to stamp the last commit whose sections it derived, which over a merge is a side-branch commit the slice-state gate reverts the whole tick for",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "Plan state as declared state"
+  },
+  "home": "the package",
+  "acceptance": "the derive prompt's cursor paragraph offers two values and no third — the sha the window names, written when the tick processed the whole rendered window, and the incoming value, carried forward unchanged — and names no stop of its own, the rule being stated once where the discipline page already states it",
+  "notes": "Live defect: the paragraph reads \"advance derivedThrough to the last commit whose every changed section you derived\". plan-discipline.md's plan-state bullet already rules the window's named sha, and plan-sweep.md's two stamp paragraphs agree with it, so derive's is the one copy out of step. No test: prompt prose is harness governance, which no suite reads (engineering.md, Narration is the ladder's bottom rung)."
+}
