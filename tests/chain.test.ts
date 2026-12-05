@@ -7,7 +7,7 @@
  * chain reaches the engine through.
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,7 +46,7 @@ import { hostShellWord, shellWord } from "../src/shellWord.ts";
 import { gitPath, matchesAny, namespacedJoin } from "../src/paths.ts";
 import chainFactory from "../.flume/chain.ts";
 import { declaration } from "../.flume/declaration.ts";
-import { PLAN_SLICES } from "../harness/declaration.ts";
+import { BUILD_PHASE, PLAN_SLICES } from "../harness/declaration.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { pageIdentifiers } from "./helpers/pageAnchors.ts";
 import { REPO_ROOT } from "./helpers/repoProgram.ts";
@@ -379,6 +379,21 @@ describe("this repo's chain is the harness factory applied to its declaration (s
     declaration.slices.enabled.includes(name),
   );
 
+  // The plugin ids this repository enables for its own interactive
+  // sessions, read off the settings file an invocation narrows against
+  // (.claude/settings.json) rather than spelled again here: the keys its
+  // map flags on. Either side of the agreement below moving reds the arm.
+  const enabledPlugins = Object.entries(
+    (
+      JSON.parse(
+        readFileSync(join(REPO_ROOT, ".claude", "settings.json"), "utf8"),
+      ) as { readonly enabledPlugins?: Record<string, boolean> }
+    ).enabledPlugins ?? {},
+  )
+    .filter(([, on]) => on)
+    .map(([id]) => id)
+    .sort();
+
   it("declares build ahead of the plan slices its declaration enables, and nothing else", () => {
     // Vacuity pin: every slice the declaration enables is placed, counted
     // against that list rather than assumed — a filter that dropped one would
@@ -416,6 +431,31 @@ describe("this repo's chain is the harness factory applied to its declaration (s
     expect(gates).toContain("clean-tree@afterCommit");
     expect(gates).toContain("tsc@afterCommit");
     expect(gates).toContain("tsc@afterMerge");
+  });
+
+  it("every phase's declared plugins are the plugins .claude/settings.json enables", () => {
+    // Vacuity pin: an enabled set that read empty would agree with a
+    // declaration naming no plugin for any phase, so the arm would be green
+    // over nothing at all.
+    expect(enabledPlugins.length).toBeGreaterThan(0);
+
+    // The subject is every phase the chain runs, not whichever keys the
+    // declaration's agents map happens to carry: a phase given no entry
+    // declares no plugin and so loads none, which is the same drift as a
+    // list that fell behind the settings file.
+    const subject = [BUILD_PHASE, ...enabledSlices];
+    expect(subject).toEqual(chain.phases.map((p) => p.name));
+
+    expect(
+      Object.fromEntries(
+        subject.map((name) => [
+          name,
+          [...(declaration.agents?.[name]?.plugins ?? [])].sort(),
+        ]),
+      ),
+    ).toEqual(
+      Object.fromEntries(subject.map((name) => [name, enabledPlugins])),
+    );
   });
 
   it("every plan slice may write the package's plan artifacts and nothing of the consumer's", () => {
