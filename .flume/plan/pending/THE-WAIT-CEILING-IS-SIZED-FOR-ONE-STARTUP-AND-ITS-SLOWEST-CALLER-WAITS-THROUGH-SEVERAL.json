@@ -1,0 +1,33 @@
+{
+  "tag": "THE-WAIT-CEILING-IS-SIZED-FOR-ONE-STARTUP-AND-ITS-SLOWEST-CALLER-WAITS-THROUGH-SEVERAL",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "tests/helpers/waitFor.ts",
+        "description": "the shared ceiling and the warrant naming the slowest thing it is sized over"
+      },
+      {
+        "path": "tests/subprocessHelper.test.ts",
+        "description": "the warrant pins and the ceiling-inside-the-budget relation that read it"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the shared wait ceiling is sized for one node+tsx startup while its slowest caller waits through a chain of them, so a loaded host reverts an innocent span",
+  "per": {
+    "path": "spec/worktrees.md",
+    "section": "The default test lane must stay fast"
+  },
+  "home": "the test",
+  "acceptance": "the ceiling's warrant names the slowest wait a caller actually makes — an event behind a chain of node+tsx startups, not one — and the ceiling is sized against that subject, still refusing inside the per-case spawn budget, with the relation pin and the no-figure warrant pin both green over the result",
+  "tests": [],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Third note of the family (d5a6f1bc2, 6fe207a67), so it files per the discipline's three-notes bullet and claims no property: a ceiling is no judgeable behavior. Measured: the signalled-loop driver's parked-pid wait sits behind the supervisor's tsx re-exec, a tick child's own startup and a chain load — two cold startups at least — against a ceiling the warrant sizes for one (10026ms vs 10000, the renderer record). A per-caller ceiling would leave the relation pin reading the default alone."
+}

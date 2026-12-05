@@ -1,0 +1,36 @@
+{
+  "tag": "THE-CHECK-VERB-REPORTS-THE-CHANNEL-PATHS-GLOB-LIST-IT-LEAVES-UNREAD",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "harness/check.ts",
+        "description": "the roster of declared glob lists the verb judges, which names four kinds and not this one"
+      },
+      {
+        "path": "tests/harnessCheck.test.ts",
+        "description": "the per-list cases and the two list-count vacuity pins that read the roster"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the check verb's roster leaves the declaration's channel-paths glob list unread, so a dead glob in build's entry channel is the silence this verb exists to break",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "Adoption and upgrade"
+  },
+  "home": "the harness package",
+  "acceptance": "the verb reports the declaration's channel-paths list beside the locus, the sweep's two lists and the fence, naming its unmatched globs and counting them into the page's totals; a declaration that omits the optional list reports no row for it; and the list-count vacuity pins state the roster they now judge rather than the stale four",
+  "tests": [
+    "`flume-harness check` names a channel-paths glob matching no tracked path",
+    "`flume-harness check` reports no channel-paths row over a declaration that omits the list"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "The rule governs, not its gloss: \"every declared glob list\" is the subject, and the colon list restates the declaration's fields, which `spec-writing.md`, *The spec does not restate a sibling* leaves illustrative. `channelPaths` is `globs.optional()` beside `fence`, is build's `entryChannelPaths`, and is reported by no window (`unmatchedGlobBlock` has one caller, the cursor windows) — the same silence `fence.build` is reported for. Each case reaches the verb in its own body; no shared hook."
+}
