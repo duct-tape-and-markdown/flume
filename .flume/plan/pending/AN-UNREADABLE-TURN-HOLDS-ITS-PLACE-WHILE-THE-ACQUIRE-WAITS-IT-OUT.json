@@ -1,0 +1,32 @@
+{
+  "tag": "AN-UNREADABLE-TURN-HOLDS-ITS-PLACE-WHILE-THE-ACQUIRE-WAITS-IT-OUT",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "src/waitLock.ts",
+        "description": "the turns-queue read, which walls on every errno but ENOENT one function from the holder probe that folds EPERM, and the bound they would share"
+      },
+      {
+        "path": "tests/waitLock.test.ts",
+        "description": "the injected-EPERM arms over a standing turn, on the refused-read fault the holder-probe arms already inject"
+      }
+    ]
+  },
+  "summary": "a standing turn whose open answers EPERM walls the acquire, where the holder probe one function over reads that same answer as contention and waits it out",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "The fix lands at the mechanism"
+  },
+  "home": "the engine",
+  "acceptance": "the acquire reads a standing turn it could not open the way it reads a lock file it could not open — EPERM is contention, so the turn is left standing, neither withdrawn nor credited as live, and the acquire retries under the same consecutive bound, refuses by name once that bound is spent naming the turn it could not read, and throws at once on every other errno",
+  "tests": [
+    "a standing turn whose open answers EPERM is left standing and the acquire retries instead of throwing",
+    "an acquire refuses by name once the bound is spent on EPERMs from a standing turn's open"
+  ],
+  "pins": [
+    "a standing turn whose open answers an errno outside the contention set throws at once"
+  ],
+  "notes": "Verified: turnAhead's livePidClaimAt throws on every errno, beside ProbedHolder's contended arm stating the reading ('a claim this acquire could not read is not a dead one'). A merge stage then walls at the queue, not the lock. Scoped to the open: a readdir answering EPERM is the note's extrapolation, unmeasured. Shares src/waitLock.ts and its bound with BOTH-GUARD-ACQUIRES-READ-AN-EXCLUSIVE-CREATES-EPERM-AS-A-LOST-RACE."
+}
