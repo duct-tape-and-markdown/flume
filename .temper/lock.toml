@@ -39,8 +39,8 @@ emit_hash = "8372b3224280c9b4a51b464acf52491381ecf93064ec4084a94a95828111cfc0"
 [[rule]]
 name = "platform-facts"
 source_path = ".claude/rules/platform-facts.md"
-source_hash = "1d1e1ae16831a4d17dda3aecc3dbaea56fae2033734f1cdf0d9edba6b4f69655"
-emit_hash = "1d1e1ae16831a4d17dda3aecc3dbaea56fae2033734f1cdf0d9edba6b4f69655"
+source_hash = "9dd1eafa539a1ae46f1e3120bf91260f043b8ac98f6562734b05e26a9ad015f1"
+emit_hash = "9dd1eafa539a1ae46f1e3120bf91260f043b8ac98f6562734b05e26a9ad015f1"
 
 [[rule]]
 name = "posture-sweep"
@@ -111,8 +111,8 @@ emit_hash = "e6644b1101ae5f93c0c5e9528372a228c6cbc9935a54a9139d0b1d8f8f4c010f"
 [[skill]]
 name = "platform-facts"
 source_path = ".claude/skills/platform-facts/SKILL.md"
-source_hash = "bc674eac838e1414e9ee8744d9376dae62d761c76a77e5bcd5aa7804eb235349"
-emit_hash = "bc674eac838e1414e9ee8744d9376dae62d761c76a77e5bcd5aa7804eb235349"
+source_hash = "aac5e400f9bf8eccc08103fb661524b556e1c2e16dab84eca5b93991f45d6261"
+emit_hash = "aac5e400f9bf8eccc08103fb661524b556e1c2e16dab84eca5b93991f45d6261"
 
 [[skill]]
 name = "temper"
@@ -364,6 +364,13 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/win32-chmod.md"
 source_hash = "2483543fc4116b225fdeffe8cb845eab54bb442ea3016f22fe7b1e20332299a4"
 emit_hash = "2483543fc4116b225fdeffe8cb845eab54bb442ea3016f22fe7b1e20332299a4"
+
+[[supporting-doc]]
+name = "win32-exclusive-create-eperm"
+host = "skill:platform-facts"
+source_path = ".claude/skills/platform-facts/win32-exclusive-create-eperm.md"
+source_hash = "1d67000b2102d8e60064c2864384be3126a6f395da81210d4e626eedd1f79c21"
+emit_hash = "1d67000b2102d8e60064c2864384be3126a6f395da81210d4e626eedd1f79c21"
 
 [[supporting-doc]]
 name = "win32-long-cwd"
@@ -3007,6 +3014,7 @@ leaves = { lines = '''
 - **Git pathspecs over-match, and the literal spelling depends on position**
 - **nvm scopes global packages to one node version**
 - **TypeScript abandons a module lookup whose directory the host denies**
+- **An exclusive create that lost a race answers `EEXIST` on posix and can answer `EPERM` on win32**
 - **`chmod` denies nothing on win32**
 - **win32 spawns no shebang script**
 - **`tmpdir()` can return an 8.3 short path git never spells**
@@ -3021,8 +3029,8 @@ leaves = { lines = '''
 - **A registered tsx loader parses a `.ts` module as ESM whatever `type` says**
 - **git records a worktree's realpath, whatever spelling `add` reached it through**
 - **A range diff compares two trees, so a path born and died inside the span is named by neither**''' }
-rendered_lines = 40
-rendered_chars = 2784
+rendered_lines = 41
+rendered_chars = 2885
 
 [[declaration.nested_member]]
 host = "rule:posture-sweep"
@@ -3959,6 +3967,15 @@ rendered_chars = 89
 [[declaration.nested_member]]
 host = "skill:platform-facts"
 kind = "route"
+key = "route-win32-exclusive-create-eperm"
+leaves = { topic = "skill:platform-facts/supporting-doc/win32-exclusive-create-eperm", when = "taking a lock or claim with an exclusive create" }
+placed_edges = ["topic"]
+rendered_lines = 1
+rendered_chars = 125
+
+[[declaration.nested_member]]
+host = "skill:platform-facts"
+kind = "route"
 key = "route-win32-long-cwd"
 leaves = { topic = "skill:platform-facts/supporting-doc/win32-long-cwd", when = "spawning a process in a deep working directory" }
 placed_edges = ["topic"]
@@ -4713,6 +4730,25 @@ rendered_lines = 17
 rendered_chars = 1150
 
 [[declaration.nested_member]]
+host = "skill:platform-facts/supporting-doc/win32-exclusive-create-eperm"
+kind = "fact"
+key = "win32-exclusive-create-eperm"
+leaves = { claim = "An exclusive create that lost a race answers `EEXIST` on posix and can answer `EPERM` on win32", detail = """
+An exclusive create (`flag: "wx"`, `O_CREAT | O_EXCL`) over a name another
+process holds answers `EEXIST` on posix. On win32, while the holder's unlink of
+that name has not finished landing, an open of it, whether the create or a read
+of the file, answers `EPERM` instead. Read as a wall, it abandons a name the
+caller had every right to take a moment later.
+
+Treat `EPERM` from an exclusive create, or from a read of the file it guards,
+as a second spelling of "somebody got here first": retry it a bounded number of
+times, then refuse naming the path. Only the retry tells a pending delete from a
+real permission wall, because the errno is the same for both.""", level = "1", serves = ["root/requirement/platform-knowledge"], source = '''Measured on the `windows` CI lane, run 47425319445 (2026-12-04): `EPERM: operation not permitted, open '…\flume\ship.lock'` walled a merge stage during lock contention. libuv maps `ERROR_ACCESS_DENIED` to `UV_EPERM` (`src/win/error.c`, libuv c00b12a68); that a delete-pending open answers access-denied is observed on that lane only, not doc-cited.''', sourced = "cited" }
+placed_edges = []
+rendered_lines = 14
+rendered_chars = 1120
+
+[[declaration.nested_member]]
 host = "skill:platform-facts/supporting-doc/win32-long-cwd"
 kind = "fact"
 key = "win32-long-cwd"
@@ -5034,6 +5070,10 @@ member = "skill:platform-facts/supporting-doc/ts-denied-lookup"
 surface = "the procedure for when type-checking where the host denies a directory"
 
 [[declaration.pattern.members]]
+member = "skill:platform-facts/supporting-doc/win32-exclusive-create-eperm"
+surface = "the procedure for when taking a lock or claim with an exclusive create"
+
+[[declaration.pattern.members]]
 member = "skill:platform-facts/supporting-doc/win32-chmod"
 surface = "the procedure for when testing a permission denial made with `chmod`"
 
@@ -5322,6 +5362,10 @@ member = "skill:platform-facts/supporting-doc/win32-chmod"
 source_path = ".temper/playbooks/platform-facts.ts"
 
 [[declaration.member_source]]
+member = "skill:platform-facts/supporting-doc/win32-exclusive-create-eperm"
+source_path = ".temper/playbooks/platform-facts.ts"
+
+[[declaration.member_source]]
 member = "skill:platform-facts/supporting-doc/win32-long-cwd"
 source_path = ".temper/playbooks/platform-facts.ts"
 
@@ -5377,7 +5421,7 @@ import_hash = "905e4aad10956c694015ce5eaf8f03cd93c9b6016f833e95667bb528323705f2"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/platform-facts.ts"
-import_hash = "99812b5188e4afb5a0fdaf2f4c39918c6f9de81443b94fba73fc45192c464900"
+import_hash = "38c203aa39c1b19d0d89e5f968cfd9c3b07edd7f2125a05f6bd22fa0f6d537ae"
 
 [[declaration.module]]
 member = "root"

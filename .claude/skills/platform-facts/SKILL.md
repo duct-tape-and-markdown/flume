@@ -57,6 +57,8 @@ description: "Invoke this skill first when you are about to write code that spaw
 
 - When type-checking where the host denies a directory: read [ts-denied-lookup](ts-denied-lookup.md).
 
+- When taking a lock or claim with an exclusive create: read [win32-exclusive-create-eperm](win32-exclusive-create-eperm.md).
+
 - When testing a permission denial made with `chmod`: read [win32-chmod](win32-chmod.md).
 
 - When spawning a script by its shebang: read [win32-shebang](win32-shebang.md).
