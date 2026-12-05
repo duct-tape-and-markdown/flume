@@ -32,6 +32,7 @@
  * the committed yaml live there.
  */
 
+import { existsSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -45,6 +46,7 @@ import {
   packReport,
   packRules,
   packedPaths,
+  reaches,
 } from "../scripts/check-pack.mjs";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { REPO_ROOT } from "./helpers/repoProgram.ts";
@@ -54,10 +56,18 @@ import { REPO_ROOT } from "./helpers/repoProgram.ts";
  * two emitted files and no source map, a page outside it, the root names npm
  * packs whatever the list says, and the entry-point files a manifest can
  * name through `main` and `bin`.
+ *
+ * Three of them are the trees a candidate walk has to get right. The root
+ * `node_modules` holds the one source map anywhere under this root, and the
+ * `.git` a directory of its own: npm packs out of neither, so a negation
+ * whose only match is in there subtracts nothing. The `node_modules` nested
+ * inside the built directory is the opposite case — npm packs it (probed,
+ * npm 10.9.9 / node v22.23.5), so the walk descends it.
  */
 const FIXTURE_FILES = [
   "dist/index.js",
   "dist/debug.js",
+  "dist/node_modules/nested.js",
   "docs/guide.md",
   "README.md",
   "readme.foo",
@@ -65,6 +75,8 @@ const FIXTURE_FILES = [
   "COPYING",
   "lib/main.js",
   "lib/cli.js",
+  "node_modules/dep/x.js.map",
+  ".git/config",
 ];
 
 /** One rule, as the semantics' home states it. */
@@ -121,6 +133,53 @@ it("the pack file-set guard refuses a negation that matches nothing on disk", ()
   expect(drift.vacuous).toEqual(["dist/**/*.map"]);
   expect(report.ok).toBe(false);
   expect(report.lines.join("\n")).toContain("vacuous negation");
+});
+
+it("the pack file-set guard reports a negation matching only a path no positive files entry packs as vacuous", () => {
+  const packed = ["package.json", "dist/index.js", "dist/debug.js"];
+  const { rules, drift, report } = judge(["dist", "!**/*.map"], packed);
+
+  // Non-vacuity, and the shape that makes this case the one it is: the
+  // allowlist declares a negation for the arm to judge, the tarball carries
+  // paths, the positive entry contributes candidates — and the negation's
+  // glob *does* reach a path on disk, the dependency's source map. The
+  // verdict below is vacuous anyway, because no positive entry packs that
+  // path, which is the whole claim.
+  expect(rules.filter((rule) => rule.negated)).toHaveLength(1);
+  expect(packed.length).toBeGreaterThan(0);
+  expect(listUnderRoot(fixture)("dist").length).toBeGreaterThan(0);
+  expect(existsSync(join(fixture, "node_modules", "dep", "x.js.map"))).toBe(
+    true,
+  );
+  expect(
+    reaches(
+      { glob: "**/*.map", negated: true, stated: true },
+      "node_modules/dep/x.js.map",
+    ),
+  ).toBe(true);
+
+  expect(drift.vacuous).toEqual(["**/*.map"]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("vacuous negation");
+
+  // The candidate walk is the other half: a rootward entry's prefix is the
+  // root itself, and the trees npm packs nothing out of are not descended
+  // from it — while a `node_modules` nested inside a directory the list names
+  // is, because npm packs that one.
+  const walked = listUnderRoot(fixture)("");
+  expect(
+    walked.filter(
+      (path) => path.startsWith("node_modules/") || path.startsWith(".git/"),
+    ),
+  ).toEqual([]);
+  expect(walked).toContain("dist/node_modules/nested.js");
+
+  // A root name npm packs whatever the list says is the same vacuity: the
+  // probe `alwaysPacked` cites shows a `!` entry subtracting none of them, so
+  // the negation claims a subtraction npm never performs.
+  expect(judge(["dist", "!README.md"], packed).drift.vacuous).toEqual([
+    "README.md",
+  ]);
 });
 
 it("the pack file-set guard refuses a negation npm did not honor", () => {

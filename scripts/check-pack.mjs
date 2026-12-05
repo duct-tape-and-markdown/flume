@@ -8,8 +8,8 @@
  * the tarball must agree in both directions: a path packed that no positive
  * entry attributes is over-inclusion, and an entry that packs nothing is
  * under-inclusion. A `!` entry is held to the opposite bar, because it
- * subtracts rather than contributes: it must exclude something that exists on
- * disk, and npm must honor it in the tarball.
+ * subtracts rather than contributes: it must exclude a path some positive
+ * entry contributes, and npm must honor it in the tarball.
  *
  * The judge used to be a heredoc the publish-acceptance step in
  * `.github/workflows/ci.yml` wrote to a temp file and ran — a judge no suite
@@ -345,10 +345,36 @@ export function globlessPrefix(glob) {
 }
 
 /**
+ * Whether a repo-relative directory is one npm packs nothing out of, so no
+ * `!` entry can subtract a path inside it and no walk for candidates has
+ * business descending it.
+ *
+ * Probed on npm 10.9.9 / node v22.23.5, over a list naming `node_modules`,
+ * `.git` and a subdirectory outright beside a rootward wildcard entry: npm
+ * packed nothing under the root `node_modules` and nothing under a `.git` at
+ * either depth, while it did pack the file under a `node_modules` nested
+ * inside the named subdirectory. So the `node_modules` prune is the root's
+ * own, never the name at any depth — a nested one a positive entry reaches is
+ * packed, and a negation subtracting from it is a real subtraction.
+ *
+ * @param {string} rel a repo-relative, posix-separated directory path
+ * @returns {boolean}
+ */
+const neverPacked = (rel) =>
+  rel === "node_modules" || rel === ".git" || rel.endsWith("/.git");
+
+/**
  * The paths on disk under one of a rule's prefixes, repo-relative and
- * posix-separated — the walk the vacuous-negation arm asks for. A prefix no
- * directory answers yields nothing, which is the arm's own verdict on it:
- * a negation with no candidates excludes nothing.
+ * posix-separated — the walk the vacuous-negation arm draws its candidates
+ * from, over the prefixes the *positive* entries name. A prefix no directory
+ * answers yields nothing, which is a positive entry contributing no
+ * candidate.
+ *
+ * The trees npm packs nothing out of are never descended
+ * ({@link neverPacked}). A path there is in no tarball, so a negation that
+ * reaches one subtracts nothing — and a rootward entry's prefix is the root
+ * itself, so without the prune the walk is the whole checkout, dependencies
+ * and git objects included.
  *
  * Posix-joined rather than `node:path`-joined: these paths are compared
  * against globs written in the manifest's alphabet, and the host's separator
@@ -362,6 +388,7 @@ export const listUnderRoot = (root) => (prefix) => {
   const out = [];
   /** @param {string} rel */
   const walk = (rel) => {
+    if (neverPacked(rel)) return;
     const abs = rel === "" ? root : join(root, rel);
     /** @type {import("node:fs").Dirent[]} */
     let entries;
@@ -425,13 +452,15 @@ export function packedPaths(report, source) {
  *   answers. A path npm implies from `main` or `bin` is attributed but never
  *   reported here: under-inclusion is a claim about what the list asked for,
  *   and the list did not ask for it.
- * - `vacuous`: a `!` entry nothing on disk matches, so the subtraction it
- *   claims to perform is no subtraction at all.
+ * - `vacuous`: a `!` entry that subtracts no path a positive entry
+ *   contributes, so the subtraction it claims to perform is no subtraction
+ *   at all.
  *
  * @param {object} input
  * @param {readonly PackRule[]} input.rules
  * @param {readonly string[]} input.packed
- * @param {(prefix: string) => readonly string[]} input.listUnder
+ * @param {(prefix: string) => readonly string[]} input.listUnder the paths on
+ *   disk under one prefix ({@link listUnderRoot})
  * @returns {PackDrift}
  */
 export function judgePack({ rules, packed, listUnder }) {
@@ -439,6 +468,31 @@ export function judgePack({ rules, packed, listUnder }) {
   const negated = rules.filter((rule) => rule.negated);
   const attributed = (path) =>
     alwaysPacked(path) || positive.some((rule) => reaches(rule, path));
+
+  // The paths on disk the positive entries contribute — the only set a `!`
+  // entry can subtract from, and so the candidates the vacuous arm is read
+  // over. Drawn from the positive entries' own prefixes rather than the
+  // negation's: `!**/*.map` is anchored on nothing, and a walk from there
+  // answers with every path under the root, so a negation matching only a
+  // dependency's source map read as a verified subtraction.
+  //
+  // npm's always-packed names are not candidates either: the probe
+  // `alwaysPacked` cites shows npm packing each of them whatever a `!` entry
+  // says, so a negation reaching only one of those subtracts nothing.
+  //
+  // Walked only where there is a negation to judge — a manifest declaring no
+  // `!` entry pays for no disk read at all.
+  const contributed =
+    negated.length === 0
+      ? []
+      : [
+          ...new Set(
+            positive.flatMap((rule) => listUnder(globlessPrefix(rule.glob))),
+          ),
+        ].filter(
+          (path) =>
+            !alwaysPacked(path) && positive.some((rule) => reaches(rule, path)),
+        );
 
   return {
     stray: packed.filter((path) => !attributed(path)),
@@ -451,12 +505,7 @@ export function judgePack({ rules, packed, listUnder }) {
       )
       .map((rule) => rule.glob),
     vacuous: negated
-      .filter(
-        (rule) =>
-          !listUnder(globlessPrefix(rule.glob)).some((path) =>
-            reaches(rule, path),
-          ),
-      )
+      .filter((rule) => !contributed.some((path) => reaches(rule, path)))
       .map((rule) => rule.glob),
   };
 }
@@ -479,7 +528,11 @@ export function packReport({ rules, packed, drift }) {
     [drift.stray, 'over-inclusion — packed but not in "files":', "  + "],
     [drift.empty, 'under-inclusion — in "files" but nothing packed:', "  - "],
     [drift.leaked, 'negation not honored — packed despite a "!" entry:', "  + "],
-    [drift.vacuous, 'vacuous negation — "!" entry matches nothing on disk:', "  ! "],
+    [
+      drift.vacuous,
+      'vacuous negation — "!" entry subtracts no path the list packs:',
+      "  ! ",
+    ],
   ];
 
   /** @type {string[]} */
