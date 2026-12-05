@@ -1,0 +1,27 @@
+{
+  "tag": "A-NEW-BLOCKER-GREEN-OVER-EDGES-THAT-ALREADY-STOOD-STATES-NO-ZERO",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/gates.ts",
+        "description": "the new-blocker gate's final green, which states the zero for no empty set"
+      },
+      {
+        "path": "tests/harnessGates.test.ts",
+        "description": "the standing-edge arm, which reads the green that gate returns"
+      }
+    ]
+  },
+  "summary": "the new-blocker gate's green over a queue whose every edge already stood states no zero, so a judged set it found empty reads as a green it earned",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A green verdict is proven non-vacuous"
+  },
+  "home": "the package",
+  "acceptance": "the new-blocker gate's green over an empty added set states the zero on `verdict` whichever stage emptied it — a queue stating no edge, or one whose every edge already stood — and a green over an edge this commit added still carries none",
+  "tests": [
+    "a new-blocker green over a queue whose every edge already stood states the zero in verdict"
+  ],
+  "notes": "Verified: harness/gates.ts:844-851 states `verdict` only for a half-read base, while the edgeless arm at :788 states the zero and `oneDeriverGate` states it at both narrowing stages (:1077, :1148). An empty added set implies `baseUnread` empty, so that green carries no field at all. tests/harnessGates.test.ts:1145 is the standing-edge case, asserting nothing on `verdict`; the added-edge green's bare field is already pinned at :1269, so no `pins[]` line."
+}
