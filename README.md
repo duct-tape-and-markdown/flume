@@ -83,12 +83,13 @@ plus the release's migration note.
 The bin's other verb only reads. `flume-harness check` reads that
 declaration against the paths tracked at your tip and names every declared
 glob list that drew nothing — the spec locus, the fence, build's entry
-channel, and the sweep's domain and posture pages. It refuses nothing and
-wakes nothing: a glob matching no tracked path may be one over paths still
-to come, and the spellings the engine cannot honour are already refused when
-your chain loads. A plan window names its own dead globs whenever it
-renders, so what this verb is for is the slice whose *every* glob is dead —
-it never wakes, so no window of it is ever drawn.
+channel, the supervisor's partition-ignore list, and the sweep's domain and
+posture pages. It refuses nothing and wakes nothing: a glob matching no
+tracked path may be one over paths still to come, and the spellings the
+engine cannot honour are already refused when your chain loads. A plan
+window names its own dead globs whenever it renders, so what this verb is
+for is the slice whose *every* glob is dead — it never wakes, so no window
+of it is ever drawn.
 
 Install the dependency with whichever package manager this repo uses, edit
 the declaration's placeholders, then:

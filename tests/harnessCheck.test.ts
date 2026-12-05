@@ -108,8 +108,8 @@ const FENCED_SLICE = INBOX_PHASE;
 /**
  * A declaration whose every list carries one glob the tree holds a tracked
  * path for and one it does not — so a single report answers for the locus,
- * build's fence, {@link FENCED_SLICE}'s own, build's entry channel and both
- * of the sweep's lists at once.
+ * build's fence, {@link FENCED_SLICE}'s own, build's entry channel, the
+ * supervisor's partition-ignore list and both of the sweep's lists at once.
  */
 const DEAD = {
   specLocus: ["spec/**", "contract/**"],
@@ -118,6 +118,7 @@ const DEAD = {
     [FENCED_SLICE]: ["notes/**", "inbox/**"],
   },
   channelPaths: ["notes/*.md", "channel/**"],
+  supervisor: { partitionIgnore: ["pnpm-lock.yaml", "package-lock.json"] },
   slices: {
     enabled: ENABLED,
     sweep: {
@@ -129,8 +130,9 @@ const DEAD = {
 
 /**
  * The same declaration with every dead glob removed — and with the optional
- * `channelPaths` left off entirely, so this fixture is also what a report
- * over a declaration that declined an optional list looks like.
+ * `channelPaths` and `supervisor` left off entirely, so this fixture is also
+ * what a report over a declaration that declined an optional list looks
+ * like.
  */
 const LIVE = {
   specLocus: ["spec/**"],
@@ -143,15 +145,17 @@ const LIVE = {
 
 /**
  * The tracked paths both fixtures commit — what the live globs name, the
- * channel's own page included: both fixtures fence {@link FENCED_SLICE} over
- * the directory it drains, and {@link DEAD} declares the channel list itself
- * over the page in it.
+ * channel's own page and the lockfile included: both fixtures fence
+ * {@link FENCED_SLICE} over the directory it drains, {@link DEAD} declares
+ * the channel list itself over the page in it, and the lockfile is the shared
+ * path a consumer keeps a fanout wave from colliding on.
  */
 const TRACKED = {
   "spec/loop.md": "# Loop\n",
   "src/engine.ts": "export const engine = 1;\n",
   "rules/live.md": "# Live\n",
   "notes/TAG.md": "# A note\n",
+  "pnpm-lock.yaml": "lockfileVersion: '9.0'\n",
 };
 
 /**
@@ -165,14 +169,20 @@ const DEAD_FIELDS = [
   "slices.sweep.domain",
   "slices.sweep.posturePages",
   "specLocus",
+  "supervisor.partitionIgnore",
 ];
 
 /**
- * Every field a report over {@link LIVE} names: the same roster less the
- * optional list that fixture declines, which is no list at all rather than an
- * empty one.
+ * The optional lists {@link LIVE} declines, each no list at all rather than
+ * an empty one.
  */
-const LIVE_FIELDS = DEAD_FIELDS.filter((field) => field !== "channelPaths");
+const DECLINED = ["channelPaths", "supervisor.partitionIgnore"];
+
+/**
+ * Every field a report over {@link LIVE} names: the same roster less the
+ * optional lists that fixture declines.
+ */
+const LIVE_FIELDS = DEAD_FIELDS.filter((field) => !DECLINED.includes(field));
 
 /** One real `flume-harness check` run, as the operator sees it. */
 interface CheckRun {
@@ -339,6 +349,32 @@ it("`flume-harness check` names a channel-paths glob matching no tracked path", 
   expect(dead.out).toContain(
     `${DEAD_FIELDS.length} declared glob(s) across ${DEAD_FIELDS.length} list(s)`,
   );
+});
+
+it("`flume-harness check` names a partition-ignore glob matching no tracked path", async () => {
+  const dead = await deadReport();
+  expect(
+    deadGlobsUnder(dead.out, "supervisor.partitionIgnore"),
+  ).toEqual(["package-lock.json"]);
+  // Reported under the field a consumer typed, which for this one list is
+  // the engine's own policy forwarded whole: a row keyed `partitionIgnore`
+  // would name no line of the declaration an operator opens.
+  expect(fieldsIn(dead.out)).toContain("supervisor.partitionIgnore");
+});
+
+it("`flume-harness check` reports no partition-ignore row over a declaration that omits the list", async () => {
+  // The absence read against a verb that reports the list when it is
+  // declared, for the reason the channel-paths case below states: on a page
+  // carrying no such row for anybody the claim is vacuous
+  // (`.claude/rules/engineering.md`, *A green verdict is proven
+  // non-vacuous*).
+  const dead = await deadReport();
+  expect(fieldsIn(dead.out)).toContain("supervisor.partitionIgnore");
+  const live = await runOf("flume-harness-check-live-", LIVE);
+  // The whole roster rather than the one absence, again for that case's
+  // reason: a page naming no list at all would satisfy the narrower claim.
+  expectRoster(live, LIVE_FIELDS);
+  expect(fieldsIn(live.out)).not.toContain("supervisor.partitionIgnore");
 });
 
 it("`flume-harness check` reports no channel-paths row over a declaration that omits the list", async () => {

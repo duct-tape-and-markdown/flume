@@ -43,8 +43,9 @@ Commands:
   check               Read ${DEFAULT_STATE_ROOT}/${DECLARATION_REL} against the tracked paths
                       at this repository's tip and report every declared
                       glob list that drew nothing — the spec locus, the
-                      fence, build's entry channel, and the sweep's domain
-                      and posture pages.
+                      fence, build's entry channel, the supervisor's
+                      partition-ignore list, and the sweep's domain and
+                      posture pages.
                       Refuses nothing and wakes nothing: a glob matching no
                       tracked path is a fact about the tree, and a slice
                       whose every glob is dead is the one case no plan

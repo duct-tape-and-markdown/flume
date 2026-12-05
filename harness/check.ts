@@ -3,12 +3,13 @@
  * tracked paths its own tip holds (`spec/harness.md`, *Adoption and upgrade*).
  *
  * **The one report nothing else gives.** Every glob list the declaration
- * carries draws a frontier, a locus, a fence or a channel, and a glob the tree
- * holds no tracked path for subtracts from one of those without subtracting
- * anything a reader can see. A plan window names such a glob whenever it
- * renders (`unmatchedGlobBlock`, `sliceWindow.ts`), so the window is the
- * report for every slice that wakes — and a slice whose every glob is dead
- * never wakes, which leaves exactly one silence for this verb to break
+ * carries draws a frontier, a locus, a fence, a channel or the set a fanout
+ * wave collides on, and a glob the tree holds no tracked path for subtracts
+ * from one of those without subtracting anything a reader can see. A plan
+ * window names such a glob whenever it renders (`unmatchedGlobBlock`,
+ * `sliceWindow.ts`), so the window is the report for every slice that wakes
+ * — and a slice whose every glob is dead never wakes, which leaves exactly
+ * one silence for this verb to break
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
  * **It refuses nothing and wakes nothing.** A glob matching no tracked path
@@ -99,33 +100,45 @@ export interface HarnessCheckResult {
  * field it was declared under (`.claude/rules/engineering.md`, *Derived state
  * is computed, never restated beside its source*). An optional field the
  * consumer declined is no list at all — reporting it would be reporting a
- * glob nobody wrote.
+ * glob nobody wrote — and so is the one field the schema admits as an empty
+ * list, which is the same decision spelled out.
  */
-const declaredGlobLists = (
-  declaration: Declaration,
-): NamedGlobs[] => [
-  { field: "specLocus", globs: declaration.specLocus },
-  { field: "fence.build", globs: declaration.fence.build },
-  ...PLAN_SLICES.flatMap((slice) => {
-    const globs = declaration.fence[slice];
-    return globs === undefined ? [] : [{ field: `fence.${slice}`, globs }];
-  }),
-  ...(declaration.channelPaths === undefined
-    ? []
-    : [{ field: "channelPaths", globs: declaration.channelPaths }]),
-  ...(declaration.slices.sweep === undefined
-    ? []
-    : [
-        {
-          field: "slices.sweep.domain",
-          globs: declaration.slices.sweep.domain,
-        },
-        {
-          field: "slices.sweep.posturePages",
-          globs: declaration.slices.sweep.posturePages,
-        },
-      ]),
-];
+const declaredGlobLists = (declaration: Declaration): NamedGlobs[] => {
+  // The engine's own policy, forwarded whole rather than spelled as the
+  // package's globs (`harness/declaration.ts`), so this is the one list the
+  // schema admits empty — and the empty list is what the engine takes when
+  // the field is absent, so a consumer who spelled it has declined it in the
+  // only sense anything reads, and draws no row for the same reason a
+  // declined field draws none.
+  const partitionIgnore = declaration.supervisor?.partitionIgnore ?? [];
+
+  return [
+    { field: "specLocus", globs: declaration.specLocus },
+    { field: "fence.build", globs: declaration.fence.build },
+    ...PLAN_SLICES.flatMap((slice) => {
+      const globs = declaration.fence[slice];
+      return globs === undefined ? [] : [{ field: `fence.${slice}`, globs }];
+    }),
+    ...(declaration.channelPaths === undefined
+      ? []
+      : [{ field: "channelPaths", globs: declaration.channelPaths }]),
+    ...(partitionIgnore.length === 0
+      ? []
+      : [{ field: "supervisor.partitionIgnore", globs: partitionIgnore }]),
+    ...(declaration.slices.sweep === undefined
+      ? []
+      : [
+          {
+            field: "slices.sweep.domain",
+            globs: declaration.slices.sweep.domain,
+          },
+          {
+            field: "slices.sweep.posturePages",
+            globs: declaration.slices.sweep.posturePages,
+          },
+        ]),
+  ];
+};
 
 /**
  * Read the declaration under `repoRoot` and judge each of its glob lists
@@ -234,8 +247,8 @@ export function checkReport(result: HarnessCheckResult): string {
           `${dead} declared glob(s) across ${lists} list(s) matched no tracked path at`,
           `this tip — each a fact about the tree and not a malformed declaration: a`,
           `glob over paths still to come is sound, and a glob over paths that have`,
-          `gone names what no frontier, locus, fence or channel reaches any more.`,
-          `Nothing was refused and no phase was woken.`,
+          `gone names what no frontier, locus, fence, channel or partition`,
+          `set reaches any more. Nothing was refused and no phase was woken.`,
         ]),
     "",
   ].join("\n");
