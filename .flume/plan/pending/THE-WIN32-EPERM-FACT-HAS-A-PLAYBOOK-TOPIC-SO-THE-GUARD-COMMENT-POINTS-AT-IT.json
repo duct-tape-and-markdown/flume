@@ -1,13 +1,19 @@
 {
   "tag": "THE-WIN32-EPERM-FACT-HAS-A-PLAYBOOK-TOPIC-SO-THE-GUARD-COMMENT-POINTS-AT-IT",
-  "gate": { "kind": "open" },
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
+    "new": [],
     "edit": [
       {
         "path": "src/pidClaim.ts",
         "description": "the EPERM bound's doc comment, which restates the fact and cites an unrelated issue"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "the guard-acquire EPERM comment carries a platform fact that now has a playbook topic, and cites an issue that does not hold",
   "per": {
@@ -16,5 +22,12 @@
   },
   "home": "the engine",
   "acceptance": "the comment states the bound's own reasoning and points at the `win32-exclusive-create-eperm` topic for the platform fact, and no site in the tree cites nodejs/node#22208",
-  "notes": "One site: src/pidClaim.ts:385. The cite is wrong on its face — nodejs/node#22208 is a 2018 symlinkSync EEXIST report, read 2026-12-05 — and the topic's own source holds instead (libuv src/win/error.c at c00b12a68, plus lane run 47425319445). Prose only; no test pins a citation's meaning, so this entry claims no property. The shrink must leave the retry-bound reasoning, which is the engine's and not the fact's."
+  "tests": [],
+  "pins": [],
+  "laneTests": [],
+  "notes": "One site: src/pidClaim.ts:385. The cite is wrong on its face — nodejs/node#22208 is a 2018 symlinkSync EEXIST report, read 2026-12-05 — and the topic's own source holds instead (libuv src/win/error.c at c00b12a68, plus lane run 47425319445). Prose only; no test pins a citation's meaning, so this entry claims no property. The shrink must leave the retry-bound reasoning, which is the engine's and not the fact's.",
+  "observedFiles": [
+    ".flume/plan/notes/THE-WIN32-EPERM-FACT-HAS-A-PLAYBOOK-TOPIC-SO-THE-GUARD-COMMENT-POINTS-AT-IT.md",
+    "src/pidClaim.ts"
+  ]
 }
