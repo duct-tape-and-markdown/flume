@@ -714,6 +714,18 @@ usage and exits 0 before anything is written. A consumer never copies a
 prompt, a slice, or a judge from another consumer; what it wants to change it
 declares.
 
+`flume-harness check` reads the declaration against the tree at the tip and
+reports every declared glob list that drew nothing: the spec locus, the
+sweep's domain and posture pages, and the fence. It refuses nothing and wakes
+nothing. A glob matching no tracked path is a fact about the tree, not a
+malformed declaration, since a consumer may declare one over paths still to
+come. A plan window names such a glob whenever it renders, but a slice whose
+every glob is dead never wakes, so no window reports it. That is the one
+silent case, the harness package's to report and the operator's to run
+`check` for. The wake stays silent because a slice woken on a dead glob would
+have nothing to route, and *The phases* refuses a tick that runs and files
+nothing; the liveness checks say so where they decide.
+
 A page the package puts in front of a consumer inside the consumer's own
 tree or terminal — the `PROTOCOL.md` init writes, a prompt, a `--help`
 literal — cites only what the install carries: `docs/`, the README, a
