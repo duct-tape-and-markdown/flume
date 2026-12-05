@@ -1,0 +1,42 @@
+{
+  "tag": "THE-RAILS-GATE-READS-A-FACTORY-RUNNERS-SOURCE-TEXT-SO-A-TICK-THAT-MOVES-WHICH-LANE-THE-JUDGE-RUNS-MOVES-NO-RAIL",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "harness/declaration.ts",
+        "description": "the fold a rail is compared through, which reads a closure's source and not what it closed over"
+      },
+      {
+        "path": "harness/vitestRunner.ts",
+        "description": "the factory whose resolved configuration that fold cannot see"
+      },
+      {
+        "path": "tests/harnessDeclaration.test.ts",
+        "description": "the movedRails arms over two configurations of the package's own factory, and the source-only pin beside them"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the rails gate compares a factory-built runner by its closure source, so a tick that moves which lane the judge runs, or narrows the suite, moves no rail",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A green verdict is proven non-vacuous"
+  },
+  "home": "the package",
+  "contractTouching": true,
+  "acceptance": "a change to the declared runner's own configuration \u2014 which lane the judge runs, the scope the suite is narrowed to, the invocation it spawns \u2014 reads as a `runner` move, so the rails gate refuses the build commit that made it; a function rail that states no configuration still compares by its source alone, with that bound declared at the fold",
+  "tests": [
+    "a change to the declared runner's running lane moves the runner rail"
+  ],
+  "pins": [
+    "a runner rail spelled as a function stating no configuration moves on a change to its own source"
+  ],
+  "laneTests": [],
+  "notes": "Probed this tick: `movedRails` over two `vitestRunner({...})` products differing in which lane carries `runs` and in `scope` answered `[]`. canonicalRail (declaration.ts:817) folds a function to `toString()` \u2014 the factory's returned arrow (vitestRunner.ts:641), invariant across its options \u2014 so the rail admits the move it was added for. `resolver` has the same hole as a factory product. The rails arm (tests/harnessGates.test.ts:4002) spells its runner inline, the one form the fold reads."
+}
