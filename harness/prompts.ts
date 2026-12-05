@@ -127,7 +127,7 @@ const PUT_DOWN_ACTS: Record<HarnessPhase, string> = {
   "plan-inbox":
     "commit the records you have routed, and leave the rest on disk for the next inbox tick to see again",
   "plan-derive":
-    "commit the entries you have derived, and advance `derivedThrough` only through the commits you finished — never past them as bookkeeping",
+    "commit the entries you have derived, and carry `derivedThrough` forward unchanged — a window derived in part is not a sha the window named, and the next tick judges the entries you queued done",
   "plan-sweep":
     "commit the neighborhoods you have swept with every frontier module you read recorded covered, and leave the rotation open",
   build:
