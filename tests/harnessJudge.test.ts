@@ -1285,6 +1285,54 @@ describe("the named-lines gate", () => {
     expect(parked.skipped).not.toBe(result.skipped);
   });
 
+  it("a judge gate green over an entry that named no line states the zero in verdict and no skipped", async () => {
+    /** The merged suite every arm here runs: green, and populated. */
+    const green = (): FakeSuite => ({
+      passing: [{ fullName: `widget > ${line}`, file: "tests/widget.test.ts" }],
+    });
+    const empty: PendingEntry = { ...entryNaming(line), tests: [], pins: [] };
+    const span = gateContext({ entry: empty, touchedPaths: ["src/widget.ts"] });
+
+    const { runner, asked } = fakeRunner(green());
+    const result = await namedLinesGate(runner, finished).run(span);
+
+    expect(result.ok).toBe(true);
+    // The suite ran over this span — the gate declined none of it — so the
+    // zero goes on the field a reader keys on, and `skipped`, which would
+    // claim no judge ran at all, stays off it.
+    expect(result.verdict).toBe("judged-set-empty");
+    expect(result.skipped).toBeUndefined();
+    // Non-vacuity on the run: the suite this zero is over really ran, and
+    // passed cases, which is what makes the entry's own zero the only empty
+    // set here.
+    expect(asked.run).toHaveLength(1);
+    expect(asked.runAtBase).toEqual([]);
+
+    // The same gate, the same green suite, one named line: it rules and the
+    // green carries no zero — so the field above is the empty entry's
+    // statement and not one every green this gate returns carries.
+    const judged = await namedLinesGate(
+      fakeRunner(green(), {
+        passing: [],
+        failures: [redAtBase(`widget > ${line}`, "tests/widget.test.ts")],
+      }).runner,
+      finished,
+    ).run(gateContext({ entry: entryNaming(line), touchedPaths: ["src/widget.ts"] }));
+    expect(judged.ok).toBe(true);
+    expect(judged.verdict).toBeUndefined();
+    expect(judged.skipped).toBeUndefined();
+
+    // And a red suite over that same empty entry refuses: the gate judges
+    // this span rather than standing aside from it, which is the whole of
+    // why its green is no skip.
+    const red = await namedLinesGate(redBoth(), finished).run(span);
+    expect(red.ok).toBe(false);
+    // Under its own discriminant, not the zero: the set the gate judged was
+    // the suite, and the suite answered.
+    expect(red.verdict).toBe("base-red");
+    expect(red.skipped).toBeUndefined();
+  });
+
   it("a judge gate over an entry whose only named lines are laneTests passes with every line owed to its lane", async () => {
     const gated = "walls a worktree path only win32 refuses";
     const runner = fakeRunner({

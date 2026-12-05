@@ -545,11 +545,11 @@ it("a sweep entry citing a declared posture page outside specLocus resolves, and
   );
 });
 
-it("the per gate reports a drained queue as skipped, not as a judged green", async () => {
+it("a per cites green over an empty queue states the zero in verdict and no skipped", async () => {
   const gate = sliceNamed("plan-derive", "per cites resolve");
 
   // A queue with one entry first: the same gate, on the same repo, rules and
-  // says so — so the skip below is the empty queue's verdict and not a gate
+  // says so — so the zero below is the empty queue's verdict and not a gate
   // that never judges anything.
   await writeQueue([queueEntry("RESOLVES")]);
   const judged = await gate.run(
@@ -557,6 +557,9 @@ it("the per gate reports a drained queue as skipped, not as a judged green", asy
   );
   expect(judged).toMatchObject({ ok: true });
   expect(judged.skipped).toBeUndefined();
+  // And no zero on it: the field below is the empty queue's statement, not
+  // one every green this gate returns carries.
+  expect(judged.verdict).toBeUndefined();
   expect(judged.message).toContain("1 per cite(s) resolve");
 
   await writeQueue([]);
@@ -571,14 +574,17 @@ it("the per gate reports a drained queue as skipped, not as a judged green", asy
   );
   expect(files).toEqual([]);
 
-  const skipped = await gate.run(ctxFor(span, { phaseName: "plan-derive" }));
+  const zero = await gate.run(ctxFor(span, { phaseName: "plan-derive" }));
 
-  // Vacuous by design, and spelled: green, with the fact that nothing was
-  // judged carried on the verdict rather than read back out of the message.
-  expect(skipped.ok).toBe(true);
-  expect(skipped.skipped).toBe("the queue is empty");
-  expect(skipped.message).toContain("cites nothing");
-  expect(skipped.message).not.toContain("per cite(s) resolve");
+  // Vacuous by design, and spelled: green, with the zero carried on the
+  // field a reader keys on rather than read back out of the message. Not
+  // `skipped` — this gate read the queue it was pointed at, so a skip would
+  // claim no judge ran where one did.
+  expect(zero.ok).toBe(true);
+  expect(zero.verdict).toBe("judged-set-empty");
+  expect(zero.skipped).toBeUndefined();
+  expect(zero.message).toContain("cites nothing");
+  expect(zero.message).not.toContain("per cite(s) resolve");
 });
 
 /**
@@ -915,6 +921,48 @@ it("a rank an inbox commit changes on a standing goal passes the gate", async ()
   expect(verdict.skipped).toBeUndefined();
 });
 
+it("a goal rank green over an empty queue states the zero in verdict and no skipped", async () => {
+  const gate = goalRankGateOf(INBOX_PHASE);
+
+  // A ranked goal through the same gate on the same repo first: both legs
+  // rule and the green names the move, so the zero below is the drained
+  // queue's verdict and not a gate that judges nothing.
+  await baseQueue([queueEntry("THE-WORK")]);
+  await writeQueue([queueEntry("THE-WORK"), goal("A-GOAL", 3)]);
+  const judged = await gate.run(
+    ctxFor(commitAll("plan: the drain files the operator's goal"), {
+      phaseName: INBOX_PHASE,
+    }),
+  );
+  expect(judged, judged.details ?? judged.message).toMatchObject({ ok: true });
+  expect(judged.message).toContain("A-GOAL: ranked `3` by this commit");
+  // And no zero on it: the field below is the empty queue's statement rather
+  // than one every green this gate returns carries.
+  expect(judged.verdict).toBeUndefined();
+
+  await writeQueue([]);
+  const span = commitAll("plan: the drain empties the queue");
+  // The queue the gate is about to read, at the commit it reads it from:
+  // present and parsing, carrying nothing. Absent would be the gate's
+  // refusal arm, which is a different verdict entirely.
+  const files = await readQueueAtRef(
+    repo,
+    span.commitSha,
+    `${STATE_ROOT}/plan/pending`,
+  );
+  expect(files).toEqual([]);
+
+  const zero = await gate.run(ctxFor(span, { phaseName: INBOX_PHASE }));
+
+  // Vacuous by design, and spelled: green, with the zero on the field a
+  // reader keys on. Not `skipped` — the gate read the queue and placed every
+  // entry it held, which was none.
+  expect(zero.ok).toBe(true);
+  expect(zero.verdict).toBe("judged-set-empty");
+  expect(zero.skipped).toBeUndefined();
+  expect(zero.message).toContain("names no entry");
+});
+
 it("a goal-rank verdict under a relocated state root states that it ruled on placement alone", async () => {
   const gate = goalRankGateOf("plan-derive");
 
@@ -1198,22 +1246,43 @@ it("a blockedBy tag naming an entry the commit's own queue carries is accepted",
   expect(verdict.skipped).toBeUndefined();
 });
 
-it("a queue stating no blockedBy edge is reported skipped, not as a judged green", async () => {
+it("a new blocker green over a queue stating no edge states the zero in verdict and no skipped", async () => {
   const gate = newBlockerGateOf(INBOX_PHASE);
 
-  await baseQueue([queueEntry("THE-WORK")]);
+  // A new edge through the same gate on the same repo first: it reads the
+  // edge and names it, so the zero below is this queue's verdict and not a
+  // gate that judges nothing.
+  await baseQueue([queueEntry("THE-BLOCKER")]);
+  await writeQueue([
+    queueEntry("THE-BLOCKER"),
+    waitsOn("THE-WAITER", "THE-BLOCKER"),
+  ]);
+  const judged = await gate.run(
+    ctxFor(commitAll("plan: the drain files work behind its blocker"), {
+      phaseName: INBOX_PHASE,
+    }),
+  );
+  expect(judged, judged.details ?? judged.message).toMatchObject({ ok: true });
+  expect(judged.message).toContain("THE-WAITER -> THE-BLOCKER");
+  // And no zero on it: the field below is the edgeless queue's statement
+  // rather than one every green this gate returns carries.
+  expect(judged.verdict).toBeUndefined();
+
   await writeQueue([queueEntry("THE-WORK"), queueEntry("MORE-WORK")]);
-  const verdict = await gate.run(
+  const zero = await gate.run(
     ctxFor(commitAll("plan: the drain files open work"), {
       phaseName: INBOX_PHASE,
     }),
   );
 
-  expect(verdict).toMatchObject({ ok: true });
-  expect(verdict.skipped).toBe("the queue declares no blocker");
+  expect(zero).toMatchObject({ ok: true });
   // Vacuous-by-design is spelled over a populated queue: the entries were
-  // there and none of them stated an edge.
-  expect(verdict.message).toContain("2 entries");
+  // there, the gate read every one of them, and none stated an edge — so the
+  // zero takes the verdict and `skipped`, which would claim the gate read no
+  // queue at all, stays off it.
+  expect(zero.verdict).toBe("judged-set-empty");
+  expect(zero.skipped).toBeUndefined();
+  expect(zero.message).toContain("2 entries");
 });
 
 it("a new-blocker verdict under a relocated state root is reported skipped, not as a judged green", async () => {
@@ -1249,7 +1318,7 @@ it("a new-blocker verdict under a relocated state root is reported skipped, not 
   expect(verdict).toMatchObject({ ok: true });
   // Non-vacuity on the skip: the edge was there and the gate read it, so this
   // is a judge that could not run rather than a queue that stated nothing —
-  // which the empty-queue arm's own skip would say instead.
+  // which the edgeless queue's own zero says instead, on `verdict`.
   expect(verdict.message).toContain("1 `blockedBy` edge");
   expect(verdict.skipped).toBe(
     "no edge can be told from a standing one under a relocated state root",
@@ -1508,7 +1577,10 @@ it("an inbox commit amending an entry whose per cite names a section changed pas
   const verdict = await drained("plan: the drain folds the finding into it");
 
   expect(verdict.ok).toBe(true);
-  expect(verdict.skipped).toBe("the commit adds no entry to the queue");
+  // The added set the gate read is empty, which is a judge that ran over
+  // nothing rather than one that did not run.
+  expect(verdict.verdict).toBe("judged-set-empty");
+  expect(verdict.skipped).toBeUndefined();
 });
 
 it("the one-deriver refusal names every added entry's tag and the section it cites", async () => {
@@ -1572,7 +1644,7 @@ it("a derive commit adding an entry whose per cite names a section changed past 
   ).toEqual([]);
 });
 
-it("an inbox commit that adds no entry reports the one-deriver gate judged no added entry", async () => {
+it("a one deriver green over a commit adding no entry states the zero in verdict and no skipped", async () => {
   await cursorAt(
     specPage("the gates as they stood", "one file per record"),
     specPage("the gates, and one more ruling beside them", "one file per record"),
@@ -1584,7 +1656,11 @@ it("an inbox commit that adds no entry reports the one-deriver gate judged no ad
   const verdict = await drained("plan: the drain routes a record to a question");
 
   expect(verdict.ok).toBe(true);
-  expect(verdict.skipped).toBe("the commit adds no entry to the queue");
+  // The two listings were read and the added set they name is empty — a
+  // judge that ran, so the zero takes `verdict` and a `skipped` claiming
+  // none ran stays off it.
+  expect(verdict.verdict).toBe("judged-set-empty");
+  expect(verdict.skipped).toBeUndefined();
   // The queue it judged over was not empty: "adds none" is a claim about the
   // span, not about a drained queue (`.claude/rules/engineering.md`, *A green
   // verdict is proven non-vacuous*).
@@ -1592,7 +1668,46 @@ it("an inbox commit that adds no entry reports the one-deriver gate judged no ad
   expect(verdict.message).toContain("this commit adds none");
 });
 
-it("a derive cursor the one-deriver gate cannot read leaves every added entry unjudged and says so", async () => {
+/**
+ * And the zero is the gate's own narrowing as much as the span's: a cite
+ * outside the declared spec locus names a page no derive tick walks past its
+ * cursor, so the gate drops it from the set it rules on — and a green over
+ * what is left of that set is still a judge that ran
+ * (`spec/chain.md`, *What a gate returns*).
+ */
+it("a one deriver green whose added entries all cite outside the spec locus states the zero in verdict", async () => {
+  const walked = await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "one file per record"),
+  );
+
+  // A spec-locus cite on the same tree first, through the same gate: it reads
+  // the cursor and refuses, so the green below is the narrowing and not a
+  // gate that judges nothing here at all (`.claude/rules/engineering.md`, *A
+  // green verdict is proven non-vacuous*).
+  await writeQueue([citing("DERIVED", CITED)]);
+  const refused = await drained("plan: the drain files derive's work");
+  expect(refused.ok).toBe(false);
+  expect(refused.message).toContain(short(walked));
+
+  // The same drain filing a finding `per` a page the declaration's
+  // `specLocus` does not cover. The cite is outside the set this gate rules
+  // on, so the added entry is read and judged against nothing.
+  await write(POSTURE_PAGE, posturePage("the lens as it stands"));
+  await writeQueue([
+    queueEntry("SWEPT", { per: { path: POSTURE_PAGE, section: POSTURE_SECTION } }),
+  ]);
+  const verdict = await drained("plan: the drain files a finding off the locus");
+
+  expect(verdict.ok).toBe(true);
+  expect(verdict.verdict).toBe("judged-set-empty");
+  expect(verdict.skipped).toBeUndefined();
+  // Non-vacuity: an entry really was added, and none of it reached the locus.
+  expect(verdict.message).toContain("1 entry added");
+  expect(verdict.message).toContain("0 citing the spec locus");
+});
+
+it("a one deriver green over a derive cursor it could not read still spells skipped", async () => {
   const walked = await cursorAt(
     specPage("the gates as they stood", "one file per record"),
     specPage("the gates, and one more ruling beside them", "one file per record"),
@@ -1614,6 +1729,10 @@ it("a derive cursor the one-deriver gate cannot read leaves every added entry un
 
   expect(verdict.ok).toBe(true);
   expect(verdict.skipped).toContain("the derive cursor could not be read");
+  // And not the zero an empty judged set earns: the added set is populated
+  // and the cursor is what this gate could not read, so no judge ran over it
+  // (`spec/chain.md`, *What a gate returns*).
+  expect(verdict.verdict).toBeUndefined();
   expect(verdict.message).toContain(STATE_PATH);
   expect(verdict.message).toContain("none of them judged");
 });

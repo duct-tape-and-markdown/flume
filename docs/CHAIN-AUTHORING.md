@@ -991,7 +991,11 @@ acts on — and it acts on what you declared, never on what it inferred.
 - Set `skipped` whenever the gate returns `ok: true` **without running its
   judge** — no touched path its runner covers, a runner the chain scopes out
   by design. A bare `ok: true` claims the check was earned; spelling the skip
-  is how a green verdict stays non-vacuous.
+  is how a green verdict stays non-vacuous. A judge that **ran and found its
+  judged set empty** is not that case — a queue it read and found drained, a
+  set its own narrowing emptied — so it carries no `skipped`, and the zero is
+  stated in `verdict`, which is the field a later tick keys on. The
+  package's own gates spell that zero `"judged-set-empty"`.
 - Set `failingFiles` (repo-relative, forward-slash) when the runner names the
   files it blamed — a test reporter's JSON, a type-checker's diagnostics. It
   rides the tick verdict's gate row and the `gate-revert` prior-attempt

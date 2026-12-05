@@ -547,8 +547,9 @@ the working tree, so it judges the commit under inspection and not the one
 before it. It resolves the `section` — heading text, or your declared
 `resolver` — where a stat only proves the file exists. It reports every
 unresolved cite in one message, tag first, rather than handing the queue back
-one fix per tick. And over a drained queue it returns green *marked skipped*,
-so a pass over zero entries is spelled rather than inherited. Delete the gate
+one fix per tick. And over a drained queue it returns green with the zero
+stated in `verdict` — the queue was read and held nothing, which is a judge
+that ran — so a pass over zero entries is spelled rather than inherited. Delete the gate
 body; what survives it is two table rows, `specLocus` and `resolver`, which
 are the only things of yours it reads.
 

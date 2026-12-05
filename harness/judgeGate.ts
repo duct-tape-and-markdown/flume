@@ -7,7 +7,10 @@
  * The ruling itself lives in `judge.ts` and the runner that observes it in
  * `runner.ts`; nothing here re-decides either. What this module owns is the
  * gate's own vocabulary: the skips and how each reads, the discriminant each
- * base-run refusal carries, and the detail block.
+ * base-run refusal carries, and the detail block. The one discriminant that
+ * is not this gate's own is the zero every package gate states over a judged
+ * set it found empty, which has one home for every gate that carries it
+ * (`gateVerdict.ts`).
  */
 
 import type {
@@ -19,6 +22,7 @@ import type {
 } from "../src/Gate.js";
 
 import { LaneTestsSchema, NamedLinesSchema } from "./entryExtension.js";
+import { JUDGED_SET_EMPTY } from "./gateVerdict.js";
 import {
   judgeNamedLines,
   type JudgeOutcome,
@@ -267,10 +271,16 @@ export function namedLinesGate(
         // empty case is asserted rather than inherited: what it costs is
         // the chain's policy, and this package's is "nothing" — plan not
         // naming a line is plan's defect to fix, not this commit's.
+        //
+        // The judge did run — the suite ran, over a span this gate declined
+        // nothing of — so the zero is {@link JUDGED_SET_EMPTY} and not a
+        // `skipped`, which is what the skips above, where no suite answered
+        // for these lines, carry instead (`spec/chain.md`, *What a gate
+        // returns*).
         return {
           ok: true,
           message,
-          skipped: "the entry named no line to judge",
+          verdict: JUDGED_SET_EMPTY,
         };
       }
       return {

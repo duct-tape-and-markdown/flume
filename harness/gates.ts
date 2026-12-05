@@ -111,6 +111,7 @@ import {
   GOAL_RANK_FIELD,
   PerSchema,
 } from "./entryExtension.js";
+import { JUDGED_SET_EMPTY } from "./gateVerdict.js";
 import {
   continuingNotePath,
   DECLARATION_REL,
@@ -392,13 +393,16 @@ function perGate(declaration: Declaration, engine: GateEngine): Gate {
       );
       if (queued.length === 0) {
         // Spelled, never inherited: a drained queue cites nothing, and
-        // reporting that as a judged green is the false pass that hides
-        // longest (`.claude/rules/engineering.md`, *A green verdict is
-        // proven non-vacuous*).
+        // reporting that as an ordinary judged green is the false pass that
+        // hides longest (`.claude/rules/engineering.md`, *A green verdict is
+        // proven non-vacuous*). The zero is the whole of it — this gate read
+        // the queue and ruled on what it held — so the fact is
+        // {@link JUDGED_SET_EMPTY} and not a `skipped` claiming no judge ran
+        // (`spec/chain.md`, *What a gate returns*).
         return {
           ok: true,
           message: "the queue names no entry, so it cites nothing",
-          skipped: "the queue is empty",
+          verdict: JUDGED_SET_EMPTY,
         };
       }
       const read = atRef(ctx, engine, ctx.commitSha);
@@ -533,12 +537,15 @@ function goalRankGate(
       }
       if (parsed.entries.length === 0) {
         // Spelled, never inherited: a drained queue holds no goal and no
-        // rank, and reporting that as a judged green is the false pass that
-        // hides longest.
+        // rank, and reporting that as an ordinary judged green is the false
+        // pass that hides longest. Both legs read the queue they were given
+        // and ruled on what it held, so the zero is {@link JUDGED_SET_EMPTY}
+        // rather than a `skipped` claiming neither ran (`spec/chain.md`,
+        // *What a gate returns*).
         return {
           ok: true,
           message: `${queue.rel} names no entry, so it holds no goal to rank`,
-          skipped: "the queue is empty",
+          verdict: JUDGED_SET_EMPTY,
         };
       }
 
@@ -768,13 +775,17 @@ function newBlockerGate(phaseName: string, engine: GateEngine): Gate {
       }
       if (edges.length === 0) {
         // Spelled, never inherited: a queue whose every gate is `open` states
-        // no edge, and reporting that as a judged green is the false pass
-        // that hides longest (`.claude/rules/engineering.md`, *A green
-        // verdict is proven non-vacuous*).
+        // no edge, and reporting that as an ordinary judged green is the
+        // false pass that hides longest
+        // (`.claude/rules/engineering.md`, *A green verdict is proven
+        // non-vacuous*). The queue was read and every entry in it answered,
+        // so the zero is {@link JUDGED_SET_EMPTY} and not a `skipped` — which
+        // is what the relocated-root arm below, where no edge can be read at
+        // all, carries instead (`spec/chain.md`, *What a gate returns*).
         return {
           ok: true,
           message: `${queued.size} entr${queued.size === 1 ? "y" : "ies"} in ${queue.rel} state no \`blockedBy\` edge`,
-          skipped: "the queue declares no blocker",
+          verdict: JUDGED_SET_EMPTY,
         };
       }
       const stated = `${edges.length} \`blockedBy\` edge${edges.length === 1 ? "" : "s"} in ${queue.rel}`;
@@ -1052,14 +1063,18 @@ function oneDeriverGate(declaration: Declaration, engine: GateEngine): Gate {
       if (added.length === 0) {
         // Spelled, never inherited: a drain that routed every record to a
         // question, to a debt line or to an amendment adds no entry, and
-        // reporting that as a judged green is the false pass that hides
-        // longest (`.claude/rules/engineering.md`, *A green verdict is proven
-        // non-vacuous*).
+        // reporting that as an ordinary judged green is the false pass that
+        // hides longest (`.claude/rules/engineering.md`, *A green verdict is
+        // proven non-vacuous*). Both listings were read and the added set
+        // they name is empty, so the zero is {@link JUDGED_SET_EMPTY} rather
+        // than a `skipped` claiming no judge ran (`spec/chain.md`, *What a
+        // gate returns*) — and it takes the field over
+        // {@link BASE_UNREADABLE}, whose own message rides along: a half-read
+        // base can only widen this set, and it widened it to nothing.
         return {
           ok: true,
           message: `${entries.length} entr${entries.length === 1 ? "y" : "ies"} in ${queue.rel}; this commit adds none, so no added entry has a section to judge${baseUnread}`,
-          skipped: "the commit adds no entry to the queue",
-          ...(baseUnread === "" ? {} : { verdict: BASE_UNREADABLE }),
+          verdict: JUDGED_SET_EMPTY,
         };
       }
       const states = `${added.length} entr${added.length === 1 ? "y" : "ies"} added to ${queue.rel} by this commit`;
@@ -1122,9 +1137,18 @@ function oneDeriverGate(declaration: Declaration, engine: GateEngine): Gate {
       return {
         ok: true,
         message: `${states}, ${judged} citing the spec locus and none of them deriving a section changed past \`${DERIVE_CURSOR}\` ${short(cursor.sha)}${aside}`,
-        ...(unjudged.length === 0 && baseUnread === ""
-          ? {}
-          : { verdict: BASE_UNREADABLE }),
+        // The added set was read and narrowed — a cite outside the spec locus
+        // names a page no derive tick walks — so a green over none of it is a
+        // judge that ran and ruled on nothing, and says so
+        // ({@link JUDGED_SET_EMPTY}, `spec/chain.md`, *What a gate returns*).
+        // The zero takes the field where the base's own half-read holds too:
+        // a section this gate never compared is the stronger fact about what
+        // it judged, and either way the message carries both.
+        ...(judged === 0
+          ? { verdict: JUDGED_SET_EMPTY }
+          : unjudged.length === 0 && baseUnread === ""
+            ? {}
+            : { verdict: BASE_UNREADABLE }),
       };
     },
   };
