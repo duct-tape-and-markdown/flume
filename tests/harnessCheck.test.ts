@@ -8,7 +8,7 @@
  * its `main` at import (`harness/cli.ts`), so no suite can reach the verb
  * through it. Each case below reads a real `check` run's stdout and exit
  * code — one spawn per fixture rather than one per case, because what the
- * three dead-glob cases differ in is which list of one report they read
+ * dead-glob cases differ in is which list of one report they read
  * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
  * wrote*).
  *
@@ -91,11 +91,12 @@ const ENABLED = ["plan-inbox", "plan-derive", "plan-sweep"];
 /**
  * A declaration whose every list carries one glob the tree holds a tracked
  * path for and one it does not — so a single report answers for the locus,
- * the fence and both of the sweep's lists at once.
+ * the fence, build's entry channel and both of the sweep's lists at once.
  */
 const DEAD = {
   specLocus: ["spec/**", "contract/**"],
   fence: { build: ["src/**", "packages/**"] },
+  channelPaths: ["notes/*.md", "channel/**"],
   slices: {
     enabled: ENABLED,
     sweep: {
@@ -105,7 +106,11 @@ const DEAD = {
   },
 };
 
-/** The same declaration with every dead glob removed. */
+/**
+ * The same declaration with every dead glob removed — and with the optional
+ * `channelPaths` left off entirely, so this fixture is also what a report
+ * over a declaration that declined an optional list looks like.
+ */
 const LIVE = {
   specLocus: ["spec/**"],
   fence: { build: ["src/**"] },
@@ -115,24 +120,35 @@ const LIVE = {
   },
 };
 
-/** The tracked paths both fixtures commit — what the live globs name. */
+/**
+ * The tracked paths both fixtures commit — what the live globs name, the
+ * channel's own page included, which only {@link DEAD} declares a list over.
+ */
 const TRACKED = {
   "spec/loop.md": "# Loop\n",
   "src/engine.ts": "export const engine = 1;\n",
   "rules/live.md": "# Live\n",
+  "notes/TAG.md": "# A note\n",
 };
 
 /**
- * Every field a report over {@link DEAD} or {@link LIVE} names, since each
- * declares the same four lists — the set a case pins before reading any one
- * of them.
+ * Every field a report over {@link DEAD} names — the roster a case pins
+ * before reading any one list off it.
  */
-const DECLARED_FIELDS = [
+const DEAD_FIELDS = [
+  "channelPaths",
   "fence.build",
   "slices.sweep.domain",
   "slices.sweep.posturePages",
   "specLocus",
 ];
+
+/**
+ * Every field a report over {@link LIVE} names: the same roster less the
+ * optional list that fixture declines, which is no list at all rather than an
+ * empty one.
+ */
+const LIVE_FIELDS = DEAD_FIELDS.filter((field) => field !== "channelPaths");
 
 /** One real `flume-harness check` run, as the operator sees it. */
 interface CheckRun {
@@ -201,6 +217,23 @@ const fieldsIn = (out: string): string[] =>
   out.split("\n").flatMap((line) => /^ {2}(\S+) — /.exec(line)?.[1] ?? []);
 
 /**
+ * Pin a run to the roster of lists its fixture's declaration carries.
+ *
+ * The count the failure states is read off the roster rather than written out,
+ * so a list the declaration grows cannot leave the message claiming a smaller
+ * one (`.claude/rules/engineering.md`, *Derived state is computed, never
+ * restated beside its source*).
+ */
+function expectRoster(run: CheckRun, roster: readonly string[]): void {
+  const named = fieldsIn(run.out);
+  expect(
+    [...named].sort(),
+    `\`check\` named ${named.length} declared list(s) over a declaration ` +
+      `carrying ${roster.length}:\n${run.out}`,
+  ).toEqual([...roster].sort());
+}
+
+/**
  * The run over {@link DEAD}, pinned to be a completed report of every list
  * that declaration carries before any case reads one list off it.
  *
@@ -214,10 +247,7 @@ const fieldsIn = (out: string): string[] =>
  */
 async function deadReport(): Promise<CheckRun> {
   const run = await runOf("flume-harness-check-dead-", DEAD);
-  expect(
-    fieldsIn(run.out).sort(),
-    `\`check\` reported no declared list over a declaration carrying four:\n${run.out}`,
-  ).toEqual(DECLARED_FIELDS);
+  expectRoster(run, DEAD_FIELDS);
   return run;
 }
 
@@ -248,7 +278,8 @@ it("`flume-harness check` names a spec-locus glob matching no tracked path", asy
   const dead = await deadReport();
   expect(deadGlobsUnder(dead.out, "specLocus")).toEqual(["contract/**"]);
   // Reported, never refused: the verb's whole position is that a dead glob is
-  // a fact about the tree, so the run that found four of them still exits 0.
+  // a fact about the tree, so a run that found one in every declared list
+  // still exits 0.
   expect(dead.code).toBe(0);
 });
 
@@ -267,14 +298,40 @@ it("`flume-harness check` names a fence glob matching no tracked path", async ()
   expect(deadGlobsUnder(dead.out, "fence.build")).toEqual(["packages/**"]);
 });
 
+it("`flume-harness check` names a channel-paths glob matching no tracked path", async () => {
+  const dead = await deadReport();
+  expect(deadGlobsUnder(dead.out, "channelPaths")).toEqual(["channel/**"]);
+  // Counted into the page's own totals and not only named under its row,
+  // which the fixture can state because it carries exactly one dead glob per
+  // declared list: a row the closing sum skipped would report a tree with
+  // fewer dead globs than the page above it just listed.
+  expect(dead.out).toContain(
+    `${DEAD_FIELDS.length} declared glob(s) across ${DEAD_FIELDS.length} list(s)`,
+  );
+});
+
+it("`flume-harness check` reports no channel-paths row over a declaration that omits the list", async () => {
+  // The absence is read against a verb that reports the list when it is
+  // declared: on a page carrying no such row for anybody the claim is
+  // vacuous, and what makes an omitted list a decision rather than a list the
+  // verb never reads is the declaring report beside it
+  // (`.claude/rules/engineering.md`, *A green verdict is proven
+  // non-vacuous*).
+  const dead = await deadReport();
+  expect(fieldsIn(dead.out)).toContain("channelPaths");
+  const live = await runOf("flume-harness-check-live-", LIVE);
+  // The whole roster rather than the one absence: a page that named no list
+  // at all — a declaration the schema refused, a verb that never ran — would
+  // satisfy "no channelPaths row" by reporting nothing.
+  expectRoster(live, LIVE_FIELDS);
+  expect(fieldsIn(live.out)).not.toContain("channelPaths");
+});
+
 it("`flume-harness check` exits 0 over a declaration whose every glob drew something", async () => {
   const live = await runOf("flume-harness-check-live-", LIVE);
-  // The same four lists, every one of them read: a page naming fewer would
-  // pass the no-dead-globs assertion by having checked less.
-  expect(
-    fieldsIn(live.out).sort(),
-    `\`check\` reported no declared list over a declaration carrying four:\n${live.out}`,
-  ).toEqual(DECLARED_FIELDS);
+  // Every list that declaration carries, each one read: a page naming fewer
+  // would pass the no-dead-globs assertion by having checked less.
+  expectRoster(live, LIVE_FIELDS);
   for (const field of fieldsIn(live.out)) {
     expect(deadGlobsUnder(live.out, field)).toEqual([]);
   }

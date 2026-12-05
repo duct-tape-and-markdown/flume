@@ -3,12 +3,12 @@
  * tracked paths its own tip holds (`spec/harness.md`, *Adoption and upgrade*).
  *
  * **The one report nothing else gives.** Every glob list the declaration
- * carries draws a frontier, a locus or a fence, and a glob the tree holds no
- * tracked path for subtracts from one of those without subtracting anything a
- * reader can see. A plan window names such a glob whenever it renders
- * (`unmatchedGlobBlock`, `sliceWindow.ts`), so the window is the report for
- * every slice that wakes — and a slice whose every glob is dead never wakes,
- * which leaves exactly one silence for this verb to break
+ * carries draws a frontier, a locus, a fence or a channel, and a glob the tree
+ * holds no tracked path for subtracts from one of those without subtracting
+ * anything a reader can see. A plan window names such a glob whenever it
+ * renders (`unmatchedGlobBlock`, `sliceWindow.ts`), so the window is the
+ * report for every slice that wakes — and a slice whose every glob is dead
+ * never wakes, which leaves exactly one silence for this verb to break
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
  * **It refuses nothing and wakes nothing.** A glob matching no tracked path
@@ -110,6 +110,9 @@ const declaredGlobLists = (
     const globs = declaration.fence[slice];
     return globs === undefined ? [] : [{ field: `fence.${slice}`, globs }];
   }),
+  ...(declaration.channelPaths === undefined
+    ? []
+    : [{ field: "channelPaths", globs: declaration.channelPaths }]),
   ...(declaration.slices.sweep === undefined
     ? []
     : [
@@ -231,8 +234,8 @@ export function checkReport(result: HarnessCheckResult): string {
           `${dead} declared glob(s) across ${lists} list(s) matched no tracked path at`,
           `this tip — each a fact about the tree and not a malformed declaration: a`,
           `glob over paths still to come is sound, and a glob over paths that have`,
-          `gone names what no frontier, locus or fence reaches any more. Nothing was`,
-          `refused and no phase was woken.`,
+          `gone names what no frontier, locus, fence or channel reaches any more.`,
+          `Nothing was refused and no phase was woken.`,
         ]),
     "",
   ].join("\n");
