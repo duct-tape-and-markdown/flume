@@ -639,21 +639,27 @@ it("the returned build phase is fanout and carries the declaration's fence", () 
 });
 
 /**
- * The leg the inbox drain no longer has: plan state is one file per writer, so
- * the derive cursor is derive's alone and a drain that routed a spec commit's
- * derivation says so in its commit body rather than stamping
- * (`spec/harness.md`, *Plan state as declared state*).
+ * **The drain reads the derive cursor and writes none of it.** Plan state is
+ * one file per writer, so `derivedThrough` is derive's alone; the value is the
+ * drain's to read, because the one record it may not file an entry for is one
+ * whose work is deriving a section changed past it (`spec/harness.md`, *Plan
+ * state as declared state*).
  *
- * Asserted at both layers the old leg lived at — the fence the phase carries
+ * Asserted at both layers the property lives at — the fence the phase carries
  * and the arguments its prompt is rendered with — because either alone leaves
- * the property half held: a block the prompt no longer names is still a cursor
- * a drain could write, and a fence that admitted derive's file is still a tick
- * the gates would let ship.
+ * it half held: a block that hands over the sha is still a cursor a drain
+ * could write, and a fence that admitted derive's file is still a tick the
+ * gates would let ship.
  *
- * Read off key sets and one arg's value rather than out of the rendered text:
- * a negative over a whole rendered prompt turns on whatever else that prompt
- * happens to quote (`.claude/rules/posture-sweep.md`, *Standing lenses*), and
- * this drain's prose names the cursor it is told not to touch.
+ * **The block hands over the value and no file to put it in.** Derive's state
+ * file is the one path a drain's commit is reverted for writing, so a block
+ * naming it would send the tick to repair a cursor it may not touch — the one
+ * plan state path the drain is handed stays its own.
+ *
+ * Read off key sets and the arg's own value rather than out of the rendered
+ * text: a negative over a whole rendered prompt turns on whatever else that
+ * prompt happens to quote (`.claude/rules/posture-sweep.md`, *Standing
+ * lenses*), and this drain's prose names the cursor it is told not to move.
  */
 it("the inbox drain leaves the derive cursor untouched", async () => {
   const inbox = phaseNamed(chainFor(), INBOX_PHASE);
@@ -676,11 +682,13 @@ it("the inbox drain leaves the derive cursor untouched", async () => {
   // writer wrote*).
   const args = inbox.promptArgs?.(tickContext(inbox)) ?? {};
   // Vacuity pin: the drain really is handed material, so the absences below
-  // are this leg's removal and not an empty arg map.
+  // are this slice's own fence and not an empty arg map.
   expect(Object.keys(args).length).toBeGreaterThan(0);
   expect(args["RECORDS"]).toBeDefined();
-  expect(Object.keys(args)).not.toContain("DERIVE_CURSOR");
-  expect(inbox.promptDataKeys).not.toContain("DERIVE_CURSOR");
+  // The cursor's value is handed over — as data, like every other block this
+  // window substitutes (`SLICE_DATA_KEYS`, `harness/sliceWindow.ts`).
+  expect(inbox.promptDataKeys).toContain("DERIVE_CURSOR");
+  expect(args["DERIVE_CURSOR"]).toContain("derivedThrough");
 
   // The one plan state path it is handed is its own file, so the block that
   // sends the drain to a state artifact cannot send it to derive's. Read over
@@ -697,12 +705,13 @@ it("the inbox drain leaves the derive cursor untouched", async () => {
     }).toEqual({ slice, handed: false });
   }
 
-  // And the shipped prompt names no placeholder for the removed leg — a key
-  // set, not a text scan, so prose that mentions the cursor cannot answer it.
+  // And the shipped prompt names the one placeholder the window substitutes
+  // for it — a key set, not a text scan, so prose that mentions the cursor
+  // cannot answer for the block.
   const raw = await readFile(promptPath(INBOX_PHASE as PromptName), "utf8");
   const named = [...raw.matchAll(PLACEHOLDER)].map((m) => m[1]);
   expect(named.length).toBeGreaterThan(0);
-  expect(named).not.toContain("DERIVE_CURSOR");
+  expect(named).toContain("DERIVE_CURSOR");
 
   // The render still resolves, which is what says the prompt and the args
   // agree after the key left both.
@@ -1675,6 +1684,8 @@ it("the package's judge runs after a consumer's declared gates at the same when"
   // placed, a rank moves and a `blockedBy` edge is written only where an entry
   // file can be written, so the `per`, goal-rank and new-blocker gates are the
   // producers' and build's lead carries no row for any of them — then the
+  // `one deriver` gate narrower still, the drain's alone, over the spec
+  // sections the entries that commit added derive — then the
   // `slice-state` gate that trails on its spawn, which reads a touched slice's
   // whole state file at two refs against that slice's own rules rather than
   // every cursor the queue holds, and the `rails` gate behind it, which
@@ -1682,9 +1693,11 @@ it("the package's judge runs after a consumer's declared gates at the same when"
   // (`harness/gates.ts`).
   const SHARED = ["records", "clean-tree", "pending-gate"];
   const PRODUCER_ONLY = ["per cites resolve", "goal rank", "new blocker resolves"];
+  const DRAIN_ONLY = ["one deriver"];
   const disciplineOf = (name: string): string[] => [
     ...SHARED,
     ...(PLAN_SLICES.some((slice) => slice === name) ? PRODUCER_ONLY : []),
+    ...(name === INBOX_PHASE ? DRAIN_ONLY : []),
     "slice-state",
     "rails",
   ];
@@ -1699,6 +1712,15 @@ it("the package's judge runs after a consumer's declared gates at the same when"
       ),
     ),
   ).toEqual(new Set([true, false]));
+  // And the drain's own member is claimed over exactly one phase, which is
+  // what makes the rows below a reading of the wiring rather than of a roster
+  // every phase shares.
+  expect(DRAIN_ONLY.length).toBeGreaterThan(0);
+  expect(
+    chain.phases.filter((phase) =>
+      disciplineOf(phase.name).includes(DRAIN_ONLY[0]!),
+    ).length,
+  ).toBe(1);
   for (const phase of chain.phases) {
     const discipline = disciplineOf(phase.name);
     expect([

@@ -1301,6 +1301,243 @@ it("build's gate set carries no new-blocker row", () => {
   expect(gates().map((g) => g.name)).not.toContain("new blocker resolves");
 });
 
+/**
+ * **A spec commit has one deriver** (`spec/harness.md`, *Plan state as
+ * declared state*), driven over real spec commits and a real derive cursor:
+ * the drain's commit may not add an entry whose `per` names a section that
+ * moved past the cursor, because derive files that entry itself.
+ *
+ * Every case commits the page, stamps derive's own state file through the
+ * package's writer, and then moves the page — so the two ends the gate
+ * compares are two real trees and the cursor is the value a derive tick wrote
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*).
+ */
+const oneDeriverGateOf = (slice: PlanSlice): Gate =>
+  sliceNamed(slice, "one deriver");
+
+/** The section an entry's default `per` names, and the one beside it. */
+const CITED = "The gates the discipline needs";
+const BESIDE = "Records as one file each";
+
+/**
+ * The cited page with each section's body spelled out, so a case can move one
+ * section and leave the other byte-identical.
+ *
+ * The headings are the ones the beforeEach page already carries, since every
+ * `per` in this file resolves against them.
+ */
+const specPage = (cited: string, beside: string): string =>
+  [
+    "# The harness package",
+    "",
+    `## ${CITED}`,
+    "",
+    cited,
+    "",
+    `## ${BESIDE}`,
+    "",
+    beside,
+    "",
+  ].join("\n");
+
+/** An entry whose `per` names one section of that page. */
+const citing = (tag: string, section: string): PendingEntry =>
+  queueEntry(tag, { per: { path: "spec/harness.md", section } });
+
+/**
+ * The tree the drain's commit lands on: the page as derive last walked it,
+ * derive's cursor stamped at that commit, and then `moved` landed on top as a
+ * spec commit nobody has derived. Answers the sha the cursor stands at.
+ *
+ * The stamp is its own commit ahead of the spec change, which is what makes
+ * the move a move: a cursor written in the same commit as the page would read
+ * as a section derive had already walked.
+ */
+async function cursorAt(walkedPage: string, moved: string): Promise<string> {
+  await write("spec/harness.md", walkedPage);
+  const walked = commitBase("spec: the page as derive walked it");
+  writeState(walked);
+  commitBase("plan: derive stamps its cursor");
+  await write("spec/harness.md", moved);
+  commitBase("spec: a ruling past the cursor");
+  return walked;
+}
+
+/** The inbox slice's own verdict over the commit a case just made. */
+const drained = (message: string): Promise<GateResult> =>
+  oneDeriverGateOf(INBOX_PHASE).run(
+    ctxFor(commitAll(message), { phaseName: INBOX_PHASE }),
+  );
+
+it("an inbox commit adding an entry whose per cite names a section changed past the derive cursor is refused", async () => {
+  const walked = await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "one file per record"),
+  );
+
+  await writeQueue([citing("DERIVED", CITED)]);
+  const refused = await drained("plan: the drain files derive's work");
+
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain("DERIVED");
+  expect(refused.message).toContain(short(walked));
+});
+
+it("an inbox commit adding an entry whose per cite names a section unchanged since the derive cursor is not refused", async () => {
+  await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "one file per record"),
+  );
+
+  // The refusal first, on the same tree: without it the green below could be a
+  // gate that passes every added entry (`.claude/rules/engineering.md`, *A
+  // green verdict is proven non-vacuous*).
+  await writeQueue([citing("DERIVED", CITED)]);
+  const refused = await drained("plan: the drain files derive's work");
+  expect(refused.ok).toBe(false);
+
+  await writeQueue([citing("UNTOUCHED", BESIDE)]);
+  const verdict = await drained("plan: the drain files its own finding");
+
+  expect(verdict.ok).toBe(true);
+  expect(verdict.skipped).toBeUndefined();
+  expect(verdict.message).toContain("1 citing the spec locus");
+});
+
+it("an inbox commit amending an entry whose per cite names a section changed past the derive cursor is not refused", async () => {
+  await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "one file per record"),
+  );
+  await writeQueue([citing("STANDING", CITED)]);
+  commitBase("plan: the entry as it already stood");
+
+  // The same cite filed under a tag the base does not carry, first: the
+  // amendment below is exempt because it is no addition, not because the gate
+  // passes this cite.
+  await writeQueue([citing("STANDING", CITED), citing("SIBLING", CITED)]);
+  const refused = await drained("plan: the drain files a sibling beside it");
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain("SIBLING");
+
+  await writeQueue([
+    { ...citing("STANDING", CITED), summary: "the finding folded in" },
+    citing("SIBLING", CITED),
+  ]);
+  const verdict = await drained("plan: the drain folds the finding into it");
+
+  expect(verdict.ok).toBe(true);
+  expect(verdict.skipped).toBe("the commit adds no entry to the queue");
+});
+
+it("the one-deriver refusal names every added entry's tag and the section it cites", async () => {
+  await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "a second ruling"),
+  );
+
+  await writeQueue([citing("FIRST", CITED), citing("SECOND", BESIDE)]);
+  const refused = await drained("plan: the drain files both derivations");
+
+  expect(refused.ok).toBe(false);
+  const lines = (refused.details ?? "").split("\n");
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toContain("FIRST");
+  expect(lines[0]).toContain(`"${CITED}" in spec/harness.md`);
+  expect(lines[1]).toContain("SECOND");
+  expect(lines[1]).toContain(`"${BESIDE}" in spec/harness.md`);
+});
+
+it("a derive commit adding an entry whose per cite names a section changed past the derive cursor is not refused", async () => {
+  await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "one file per record"),
+  );
+  await writeQueue([citing("DERIVED", CITED)]);
+  const span = commitAll("plan: derive files the ruling it just walked");
+
+  // The drain's own verdict over the very same commit: the entry really is one
+  // this gate refuses, so derive's set passing it below is the wiring and not
+  // a span nothing would have refused.
+  const asDrain = await oneDeriverGateOf(INBOX_PHASE).run(
+    ctxFor(span, { phaseName: INBOX_PHASE }),
+  );
+  expect(asDrain.ok).toBe(false);
+
+  const set = sliceGates("plan-derive").filter((g) => g.when === "afterCommit");
+  // Vacuity pin: there are gates at that point to run at all, and none of
+  // them is this one — derive's whole job is filing these entries.
+  expect(set.length).toBeGreaterThan(0);
+  expect(set.map((g) => g.name)).not.toContain("one deriver");
+
+  // A throw counts against the claim exactly as a refusal does: the title
+  // asserts the commit is not refused, and a gate that cannot run over it has
+  // refused it in every way a plan tick can tell.
+  const refused = (
+    await Promise.all(
+      set.map(async (gate) => {
+        try {
+          const verdict = await gate.run(ctxFor(span, { phaseName: "plan-derive" }));
+          return verdict.ok ? [] : [`${gate.name}: ${verdict.message}`];
+        } catch (error) {
+          return [`${gate.name} threw: ${(error as Error).message}`];
+        }
+      }),
+    )
+  ).flat();
+  expect(
+    refused.map((line) => line.split(":")[0]),
+    refused.join("\n"),
+  ).toEqual([]);
+});
+
+it("an inbox commit that adds no entry reports the one-deriver gate judged no added entry", async () => {
+  await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "one file per record"),
+  );
+  await writeQueue([citing("STANDING", CITED)]);
+  commitBase("plan: the entry as it already stood");
+
+  await write(`${STATE_ROOT}/plan/questions/a-gap.md`, "# A gap\n\nAsked.\n");
+  const verdict = await drained("plan: the drain routes a record to a question");
+
+  expect(verdict.ok).toBe(true);
+  expect(verdict.skipped).toBe("the commit adds no entry to the queue");
+  // The queue it judged over was not empty: "adds none" is a claim about the
+  // span, not about a drained queue (`.claude/rules/engineering.md`, *A green
+  // verdict is proven non-vacuous*).
+  expect(verdict.message).toContain("1 entry in");
+  expect(verdict.message).toContain("this commit adds none");
+});
+
+it("a derive cursor the one-deriver gate cannot read leaves every added entry unjudged and says so", async () => {
+  const walked = await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "one file per record"),
+  );
+
+  // The refusal first, over a cursor that does read: the green below is the
+  // unreadable cursor and not a gate that passes this entry.
+  await writeQueue([citing("DERIVED", CITED)]);
+  const refused = await drained("plan: the drain files derive's work");
+  expect(refused.ok).toBe(false);
+  expect(refused.message).toContain(short(walked));
+
+  // A hand edit left on trunk — the one state only a human clears, and the one
+  // this gate may not wall the drain over.
+  await write(STATE_PATH, "{ not json\n");
+  commitBase("chore: derive's state file as a hand edit left it");
+  await writeQueue([citing("DERIVED", CITED), citing("SECOND", CITED)]);
+  const verdict = await drained("plan: the drain files the same derivation");
+
+  expect(verdict.ok).toBe(true);
+  expect(verdict.skipped).toContain("the derive cursor could not be read");
+  expect(verdict.message).toContain(STATE_PATH);
+  expect(verdict.message).toContain("none of them judged");
+});
+
 it("the records gate refuses a record written outside the tick's own tag", async () => {
   const entry = assigned("MINE");
 
@@ -3328,7 +3565,7 @@ async function rosteredGateNames(): Promise<string[]> {
   return rostered;
 }
 
-it("docs/CHAIN-AUTHORING.md's gate roster names every gate the package's discipline set holds", async () => {
+it("docs/CHAIN-AUTHORING.md names every discipline gate harnessGates wires", async () => {
   const names = disciplineGateNames();
   const rostered = new Set(await rosteredGateNames());
 

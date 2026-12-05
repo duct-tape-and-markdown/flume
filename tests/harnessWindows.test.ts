@@ -4492,6 +4492,56 @@ it("the inbox window spells the empty CI lane case when the declaration names no
 });
 
 /**
+ * **The drain is handed the derive cursor** (`spec/harness.md`, *Plan state as
+ * declared state*): the one record it may not route to an entry is one whose
+ * work is deriving a section changed past that sha, and it cannot tell that
+ * work apart without the value.
+ *
+ * Read off the slice's own state file through the package's own writer, with
+ * the cursor standing behind the tip — so the block carries a sha that is
+ * derive's answer and not whatever `HEAD` happens to be.
+ */
+it("the inbox window hands the drain the derive cursor", () => {
+  const walked = commit({ "spec/loop.md": "# Loop\n" }, "spec: a ruling");
+  writeState({ derivedThrough: walked });
+  const tip = commit({ "spec/loop.md": "# Loop\n\nAnd one more.\n" }, "spec: past it");
+  const inbox = windows()[INBOX_PHASE];
+
+  const args = inbox.args({ cwd: repo, flumeDir: stateRoot() });
+
+  // Non-vacuity: the cursor really is behind the tip, so a block naming the
+  // cursor cannot be one that named the tree it was rendered in.
+  expect(walked).not.toBe(tip);
+  expect(readPlanState(stateRoot(), "plan-derive")?.derivedThrough).toBe(walked);
+  expect(inbox.dataKeys).toContain("DERIVE_CURSOR");
+  expect(Object.keys(args).sort()).toEqual([...inbox.dataKeys].sort());
+  expect(args["DERIVE_CURSOR"]).toContain(walked);
+});
+
+/**
+ * And the cursor is a bound on what the drain files, never a reason to run:
+ * nothing about it makes the slice live, so a cursor behind a spec commit
+ * wakes derive and leaves the drain alone.
+ */
+it("the inbox window goes live on no state of the derive cursor", () => {
+  commit({ "spec/loop.md": "# Loop\n" }, "spec: a ruling");
+  writeState();
+  const idle = windows()[INBOX_PHASE];
+  // The control: the slice is quiet over this tree at all.
+  expect(idle.live({ flumeDir: stateRoot(), pickable: true })).toBe(false);
+
+  const walked = commit({ "spec/loop.md": "# Loop\n" }, "spec: another ruling");
+  writeState({ derivedThrough: walked });
+  commit({ "spec/loop.md": "# Loop\n\nPast it.\n" }, "spec: past the cursor");
+  const windowSet = windows();
+
+  // Derive is what that commit woke, which is what makes the inbox's silence
+  // a reading of the cursor rather than a quiet tree.
+  expect(windowSet["plan-derive"].live({ flumeDir: stateRoot(), pickable: true })).toBe(true);
+  expect(windowSet[INBOX_PHASE].live({ flumeDir: stateRoot(), pickable: true })).toBe(false);
+});
+
+/**
  * The queue's own parse failure, the one window leg that is not a findings
  * source (`spec/harness.md`, *The gates the discipline needs*: no state of the
  * queue needs a hand edit).

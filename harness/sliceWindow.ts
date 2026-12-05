@@ -79,6 +79,7 @@ export const SLICE_DATA_KEYS = {
     "BUILD_RECORDS",
     "CI_LANES",
     "GOALS",
+    "DERIVE_CURSOR",
   ],
   "plan-derive": ["SPEC_WINDOW"],
   "plan-sweep": ["SWEEP_WINDOW"],

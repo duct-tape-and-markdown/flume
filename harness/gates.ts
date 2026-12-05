@@ -3,7 +3,8 @@
  * discipline needs*) — the `per` gate, the records gate, the clean-tree gate,
  * the engine's pending gate wired to the consumer's fence, the goal-rank gate
  * over the ranks a plan commit places and moves, the new-blocker gate over
- * the `blockedBy` edges a plan commit adds, the `slice-state` gate,
+ * the `blockedBy` edges a plan commit adds, the one-deriver gate over the
+ * spec sections the drain's own entries derive, the `slice-state` gate,
  * which reads a touched slice's whole state file at two refs and judges the
  * move against that slice's own rules rather than every cursor the queue
  * holds, and the `rails` gate, which holds a commit that rewrote the
@@ -34,15 +35,19 @@
  * between that commit and its cherry-pick — a pre-merge read answers about a
  * tree the collision is not in.
  *
- * The **`per` gate**, the **goal-rank** gate and the **new-blocker** gate are
- * the producers' alone for the converse of that reasoning: a cite is placed, a
+ * The **`per` gate**, the **goal-rank** gate, the **new-blocker** gate and the
+ * **one-deriver** gate are the producers' alone for the converse of that
+ * reasoning: a cite is placed, a
  * rank moves and a `blockedBy` edge is written only where an entry file can be
  * written, so build's commit strands no cite, carries no rank for one to place,
  * no rank it could have moved, and no edge for the other to resolve. Refusing
  * build over any of them would revert delivered work for a queue defect the
  * build never touched and could not repair — and the next build tick would
  * meet the same wall, because a cite the queue stranded is the next plan
- * tick's to repair (`spec/harness.md`, *The gates the discipline needs*).
+ * tick's to repair (`spec/harness.md`, *The gates the discipline needs*). The
+ * one-deriver gate narrows further, to the drain alone, and the reasoning is
+ * the same read once more: the rule is about the slice that routes records,
+ * and filing the entries it holds back is derive's own job.
  *
  * The order they run in is dependency order, not the spec's listing
  * order: the dispatcher stops at the first refusal, so the pending gate —
@@ -113,7 +118,12 @@ import {
   planStatePath,
   recordOrNoteGlobs,
 } from "./layout.js";
-import { JUDGED_SLICES, judgeSliceState } from "./planState.js";
+import {
+  JUDGED_SLICES,
+  cursorSlice,
+  judgeSliceState,
+  type CursorField,
+} from "./planState.js";
 import { namedSteps, type PutDownPredicate } from "./putDown.js";
 
 /**
@@ -272,19 +282,28 @@ export interface HarnessGatesOptions {
 const short = (sha: string): string => sha.slice(0, 7);
 
 /**
- * An at-ref reader bound to the gated commit, one read per distinct path.
+ * An at-ref reader bound to one ref, one read per distinct path.
  *
  * The memo is the caller's job by the cite resolver's contract, and this is
  * where a caller lives: a queue cites a handful of files many times over, and
- * the commit this is bound to does not move under it.
+ * the ref this is bound to does not move under it.
+ *
+ * The ref is a parameter rather than the gated commit, because a gate that
+ * compares one cited section across two refs binds two of these and the
+ * resolution either side must be the same one (`.claude/rules/engineering.md`,
+ * *The fix lands at the mechanism*).
  */
-function atCommit(ctx: GateContext, engine: GateEngine): AtRefReader {
+function atRef(
+  ctx: GateContext,
+  engine: GateEngine,
+  ref: string,
+): AtRefReader {
   const reads = new Map<string, Promise<string | null>>();
   return (path) => {
     const seen = reads.get(path);
     if (seen !== undefined) return seen;
     const read = Promise.resolve(
-      engine.git.readFileAtRef(ctx.repoRoot, ctx.commitSha, path),
+      engine.git.readFileAtRef(ctx.repoRoot, ref, path),
     );
     reads.set(path, read);
     return read;
@@ -382,7 +401,7 @@ function perGate(declaration: Declaration, engine: GateEngine): Gate {
           skipped: "the queue is empty",
         };
       }
-      const read = atCommit(ctx, engine);
+      const read = atRef(ctx, engine, ctx.commitSha);
       const verdicts = await Promise.all(
         queued.map(async (entry) => ({
           tag: entry.tag,
@@ -819,6 +838,293 @@ function newBlockerGate(phaseName: string, engine: GateEngine): Gate {
             : `${stated}; ${added.length} added by this commit resolve: ${added.map((edge) => `${edge.tag} -> ${edge.blocker}`).join("; ")}`) +
           baseUnread,
         ...(baseUnread === "" ? {} : { verdict: BASE_UNREADABLE }),
+      };
+    },
+  };
+}
+
+/**
+ * The cursor this gate reads the spec against, named once: the derive slice's
+ * own, which is the only cursor that says what has already been derived.
+ *
+ * The field is named and nothing else about it is: which file holds it comes
+ * off the cursor table ({@link cursorSlice}, `planState.ts`), and the value
+ * inside that file comes off the same table through {@link judgeSliceState} —
+ * so a cursor the schemas rename moves this gate with it rather than leaving
+ * it reading a field nothing writes (`.claude/rules/engineering.md`, *Derived
+ * state is computed, never restated beside its source*).
+ */
+const DERIVE_CURSOR: CursorField = "derivedThrough";
+
+/**
+ * The derive cursor as the gated commit's own tree holds it, or the words the
+ * read failed with.
+ *
+ * Read at the commit rather than off a disk this gate could name: the state
+ * root a gate holds is the primary checkout's, and the tree an `afterCommit`
+ * gate judges is a worktree of its own (`GateSite.flumeDir`, `src/Gate.ts`).
+ * The drain writes no sibling's state file, so the value at the commit is the
+ * value the tick read.
+ *
+ * **Every way it can fail is a value, never a throw.** The slice that owns it
+ * may have written no file yet, the bytes may not decode, and the artifact may
+ * not be that slice's shape — the last of which is a throw out of the judge
+ * ({@link judgeSliceState}). All three are a cursor on trunk that this commit
+ * neither wrote nor can repair, so a refusal would wall every drain off a file
+ * no tick could fix (`spec/harness.md`, *The gates the discipline needs*).
+ */
+async function deriveCursorAt(
+  ctx: GateContext,
+  engine: GateEngine,
+  stateRootRel: string,
+): Promise<{ readonly sha: string } | { readonly why: string }> {
+  const slice = cursorSlice(DERIVE_CURSOR);
+  const path = planStatePath(stateRootRel, slice);
+  const raw = await engine.git.readFileAtRef(ctx.repoRoot, ctx.commitSha, path);
+  if (raw === null) {
+    return { why: `${path} is absent from ${short(ctx.commitSha)}` };
+  }
+  const decoded = decode(raw);
+  if (!decoded.ok) {
+    return {
+      why: `${path} does not decode as JSON at ${short(ctx.commitSha)}: ${decoded.why}`,
+    };
+  }
+  try {
+    const judged = judgeSliceState(
+      slice,
+      { parsed: decoded.value, locus: `${path} at ${short(ctx.commitSha)}` },
+      undefined,
+    );
+    const cursor = judged.cursors.find(
+      (step) => step.field === DERIVE_CURSOR,
+    );
+    return cursor === undefined
+      ? { why: `${path} at ${short(ctx.commitSha)} carries no \`${DERIVE_CURSOR}\`` }
+      : { sha: cursor.value };
+  } catch (err) {
+    return { why: `${path} is not the ${slice} slice's shape: ${thrownMessage(err)}` };
+  }
+}
+
+/** One queued entry as this gate reads it: its tag, and the `per` it cites. */
+interface CitingEntry {
+  readonly tag: string;
+  readonly per: unknown;
+}
+
+/**
+ * The tags a listing carries and, for each, the `per` it states.
+ *
+ * Read raw for the reason the `per` gate's and the new-blocker gate's listings
+ * are: the pending gate ahead of all three proves the commit's queue parses,
+ * and neither value this leg wants carries a default the engine's parse would
+ * fold in. A file whose bytes do not decode is reported rather than thrown
+ * out of ({@link decode}), because the two ends answer for it differently —
+ * at the commit it is this commit's own defect, and at the base it leaves the
+ * standing set empty, which judges every entry rather than excusing one on a
+ * listing this read could not name the tags of.
+ */
+function citingEntries(files: readonly QueueFile[]): {
+  readonly entries: CitingEntry[];
+  /** One line per file whose bytes did not decode — its name, and why. */
+  readonly unreadable: string[];
+} {
+  const entries: CitingEntry[] = [];
+  const unreadable: string[] = [];
+  for (const file of files) {
+    const decoded = decode(file.raw);
+    if (!decoded.ok) {
+      unreadable.push(`${file.file}: ${decoded.why}`);
+      continue;
+    }
+    const entry = decoded.value as { tag?: unknown; per?: unknown };
+    entries.push({ tag: String(entry.tag), per: entry.per });
+  }
+  return { entries, unreadable };
+}
+
+/**
+ * **A spec commit has one deriver** (`spec/harness.md`, *Plan state as
+ * declared state*): the drain files no entry whose work is deriving a spec
+ * section changed past the derive cursor, because derive files that entry
+ * itself and in a wave the two run side by side without seeing each other's
+ * output. Two producers deriving one ruling file under one tag, and the second
+ * merge conflicts and loses its whole tick.
+ *
+ * **Nothing else on the tree can say this.** The folding rule the drain's own
+ * prompt carries folds only what is already on the tip, and a sibling slice's
+ * output is not — the two commits exist at once and neither listing holds the
+ * other. By the time the collision is visible it is a merge conflict, which is
+ * a tick spent rather than a message anyone reads.
+ *
+ * The work is told apart from **the cursor and git's history of the section**,
+ * never from the record's wording: an entry whose cited section reads
+ * differently at the cursor than in the tree the tick worked from is a section
+ * derive has not walked yet, and so derive's to file
+ * (`.claude/rules/engine-boundary.md`, *Told, not inferred*). The compare is
+ * the cite resolver's own, so the section this gate reads is exactly the
+ * section the `per` gate resolved and the build prompt will render
+ * ({@link resolveCite}).
+ *
+ * **An entry the drain amends is not added**, and stays the drain's to fold:
+ * the whole of the base read is telling a tag this commit filed from one
+ * already standing, exactly as the new-blocker gate tells a new edge from a
+ * standing one.
+ *
+ * **Only a cite inside the declared spec locus is judged.** The cursor is
+ * drawn past the locus and nothing else (`deriveWindow.ts`), so a section on
+ * a declared posture page is one derive never files — and refusing an entry
+ * for it would wall the drain over a page it is the only slice reading.
+ *
+ * Wired to the drain alone. The rule is about the slice that routes records:
+ * derive's whole job is filing these entries, and the sweep's own reads are
+ * not the drain's.
+ */
+function oneDeriverGate(declaration: Declaration, engine: GateEngine): Gate {
+  const locus = citeLocus(declaration);
+  return {
+    name: "one deriver",
+    when: "afterCommit",
+    async run(ctx) {
+      const queue = await engine.readGatedQueue(ctx);
+      if (queue.files === null) {
+        return {
+          ok: false,
+          message: `${queue.rel} missing at ${short(ctx.commitSha)}`,
+        };
+      }
+      const stateRootRel = ctx.stateRootRel;
+      if (queue.dirRel === undefined || stateRootRel === undefined) {
+        // Unjudgeable here, in both directions at once: the engine reads a
+        // relocated root's queue off the disk at both ends of the span, so no
+        // entry can read as added, and a state root outside the repository
+        // carries the derive cursor in no commit's tree
+        // (`readGatedQueue`, `src/pendingLedger.ts`). This gate judges one
+        // thing and would judge none of it, so the fact is `skipped` — a
+        // green without it claims the judge ran (`GateResult.skipped`,
+        // `src/Gate.ts`).
+        return {
+          ok: true,
+          message:
+            "no entry can read as added and no cursor as committed under a relocated state root, where both ends of the span are one disk listing",
+          skipped: "the state root is outside the commit's own tree",
+        };
+      }
+
+      const { entries, unreadable } = citingEntries(queue.files);
+      if (unreadable.length > 0) {
+        // Normally the pending gate ahead of this one answers first, and the
+        // arm is still the refusal rather than a pass-through: a file that did
+        // not decode states a cite this gate did not read, and the green below
+        // would report a commit that added none
+        // (`.claude/rules/engineering.md`, *A green verdict is proven
+        // non-vacuous*).
+        return refuse(
+          `${unreadable.length} entry file(s) in ${queue.rel} do not decode at ${short(ctx.commitSha)}, so the cites this commit added cannot be read`,
+          unreadable,
+        );
+      }
+
+      // The base's own listing, through the same engine read. A base holding
+      // no readable queue held no tag, which is what the first commit to
+      // create the queue meets — and an entry file there that did not decode
+      // excuses nothing, in the direction that cannot pass silently: what the
+      // readable files held says nothing about the tag the unreadable one
+      // carried, and a tag missing from a half-read listing reads exactly
+      // like one this commit filed. The exemption is the whole of what the
+      // base is read for, so losing it refuses nothing the commit's own queue
+      // has not earned — the entry this gate then names is repairable in the
+      // tree the commit holds, which is where plan writes.
+      const before = await engine.readGatedQueue({
+        ...ctx,
+        commitSha: ctx.baseSha,
+      });
+      const base = citingEntries(before.files ?? []);
+      const baseUnread =
+        base.unreadable.length === 0
+          ? ""
+          : `; ${base.unreadable.length} entry file(s) in ${before.rel} do not decode at ${short(ctx.baseSha)}, so no entry reads as already standing: ${base.unreadable.join("; ")}`;
+      const standing = new Set<string>(
+        base.unreadable.length > 0 ? [] : base.entries.map((e) => e.tag),
+      );
+      const added = entries.filter((entry) => !standing.has(entry.tag));
+      if (added.length === 0) {
+        // Spelled, never inherited: a drain that routed every record to a
+        // question, to a debt line or to an amendment adds no entry, and
+        // reporting that as a judged green is the false pass that hides
+        // longest (`.claude/rules/engineering.md`, *A green verdict is proven
+        // non-vacuous*).
+        return {
+          ok: true,
+          message: `${entries.length} entr${entries.length === 1 ? "y" : "ies"} in ${queue.rel}; this commit adds none, so no added entry has a section to judge${baseUnread}`,
+          skipped: "the commit adds no entry to the queue",
+          ...(baseUnread === "" ? {} : { verdict: BASE_UNREADABLE }),
+        };
+      }
+      const states = `${added.length} entr${added.length === 1 ? "y" : "ies"} added to ${queue.rel} by this commit`;
+
+      const cursor = await deriveCursorAt(ctx, engine, stateRootRel);
+      if (!("sha" in cursor)) {
+        return {
+          ok: true,
+          message: `${states}, none of them judged: ${cursor.why}${baseUnread}`,
+          skipped: `the derive cursor could not be read: ${cursor.why}`,
+        };
+      }
+
+      const walked = atRef(ctx, engine, cursor.sha);
+      const read = atRef(ctx, engine, ctx.baseSha);
+      /** One line per added entry whose section derive has not walked. */
+      const derivers: string[] = [];
+      /** One line per added entry this gate could not place either side. */
+      const unjudged: string[] = [];
+      let judged = 0;
+      for (const entry of added) {
+        const cite = PerSchema.parse(entry.per);
+        if (!matchesAny(cite.path, [...locus.specLocus])) continue;
+        const now = await resolveCite(cite, locus, read);
+        if (!now.ok) {
+          // The `per` gate ahead of this one resolves every cite at the
+          // commit, and the drain's fence admits no spec path — so a cite
+          // that will not resolve in the tree the tick worked from is a
+          // section this gate has nothing to compare against, rather than a
+          // second refusal over the one that gate already owns.
+          unjudged.push(`${entry.tag}: ${now.message} at ${short(ctx.baseSha)}`);
+          continue;
+        }
+        judged += 1;
+        const then = await resolveCite(cite, locus, walked);
+        if (!then.ok) {
+          derivers.push(
+            `${entry.tag}: "${cite.section}" in ${cite.path} does not resolve at ${short(cursor.sha)} (${then.message}), so the section arrived past the cursor`,
+          );
+          continue;
+        }
+        if (then.text !== now.text) {
+          derivers.push(
+            `${entry.tag}: "${cite.section}" in ${cite.path} reads differently at ${short(cursor.sha)} than at ${short(ctx.baseSha)}`,
+          );
+        }
+      }
+      const aside =
+        (unjudged.length === 0
+          ? ""
+          : `; ${unjudged.length} added entr${unjudged.length === 1 ? "y" : "ies"} whose cite does not resolve in the tree this tick worked from: ${unjudged.join("; ")}`) +
+        baseUnread;
+
+      if (derivers.length > 0) {
+        return refuse(
+          `${ctx.phaseName}'s commit files ${derivers.length} entr${derivers.length === 1 ? "y" : "ies"} deriving a spec section changed past \`${DERIVE_CURSOR}\` ${short(cursor.sha)}; derive files that entry itself and the two slices run in one wave without seeing each other's output, so both file under one tag and the second merge conflicts and loses its whole tick — drain the record into the commit body as derive's, and file a question for a point the section does not rule${aside}`,
+          derivers,
+        );
+      }
+      return {
+        ok: true,
+        message: `${states}, ${judged} citing the spec locus and none of them deriving a section changed past \`${DERIVE_CURSOR}\` ${short(cursor.sha)}${aside}`,
+        ...(unjudged.length === 0 && baseUnread === ""
+          ? {}
+          : { verdict: BASE_UNREADABLE }),
       };
     },
   };
@@ -1444,8 +1750,9 @@ function isQueueProducer(name: string): boolean {
  * refusal, so that order is what decides which message a tick is handed
  * back.
  *
- * The merged-tree pending gate, the `per` gate, the goal-rank gate and the
- * new-blocker gate are the members the set does not carry for every phase,
+ * The merged-tree pending gate, the `per` gate, the goal-rank gate, the
+ * new-blocker gate and the one-deriver gate are the members the set does not
+ * carry for every phase,
  * and the module doc above says why: the queue a commit rewrote is each one's
  * subject, and build's fence admits no entry file.
  */
@@ -1503,6 +1810,9 @@ export function harnessGates(options: HarnessGatesOptions): Gate[] {
           perGate(declaration, engine),
           goalRankGate(phase.name, engine, parse),
           newBlockerGate(phase.name, engine),
+          ...(phase.name === INBOX_PHASE
+            ? [oneDeriverGate(declaration, engine)]
+            : []),
         ]
       : []),
     sliceStateGate(engine),

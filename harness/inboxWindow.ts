@@ -24,14 +24,24 @@
  * fourth source, the only one whose evidence sits off this disk
  * (`ciLane.ts`).
  *
- * **The derive cursor is not among them, and not this slice's to move.** One
- * file per writer means no cursor has two hands on it, so a spec commit whose
+ * **The derive cursor is read here and never moved here.** One file per
+ * writer means no cursor has two hands on it, so a spec commit whose
  * derivation a drained record routed is still derive's to walk: the tick that
  * finds its sections already queued judges them done in its commit body and
  * moves the cursor itself — one cheap tick, paid for the property
  * (`spec/harness.md`, *Plan state as declared state*). This slice writes its
  * own state file and nothing else, which its fence holds
  * (`layout.ts`, `planArtifacts`).
+ *
+ * What it does need is the cursor's *value*, because the one record it may not
+ * route to an entry is one whose work is deriving a section changed past it —
+ * derive files that entry itself, and in a wave the two file under one tag and
+ * the second merge conflicts. The drain cannot tell that work apart without
+ * the sha, so the window hands it over ({@link renderDeriveCursor}) and the
+ * package's own gate holds the ruling behind the prompt's paragraph
+ * (`gates.ts`, *A spec commit has one deriver*). It is a bound on what this
+ * slice files, not a fifth findings source: nothing about the cursor makes the
+ * slice live.
  *
  * **One derivation per leg, two readers — and, for the record queues, two
  * trees.** The wake set asks "is this slice live"; the prompt asks "what is
@@ -92,6 +102,7 @@ import { INBOX_PHASE } from "./declaration.js";
 import { detailOf } from "./exec.js";
 import { frictionFiles, frictionPending } from "./friction.js";
 import { goalsBlock } from "./goals.js";
+import { readCursorBounded } from "./planState.js";
 import {
   RECORD_MAX_BYTES,
   checkoutRecords,
@@ -180,9 +191,56 @@ export function inboxWindow(options: PlanSliceWindowsOptions): PlanSliceWindow {
       // operator ranked (`goals.ts`). Absent only on a hand-built context,
       // where an empty queue reads as no goal standing.
       GOALS: goalsBlock(ctx.pending ?? []),
+      DERIVE_CURSOR: renderDeriveCursor(ctx),
     }),
     dataKeys: SLICE_DATA_KEYS[INBOX_PHASE],
   };
+}
+
+/**
+ * The derive cursor as this tick's state root holds it: the sha derive has
+ * walked the spec locus through, or the one spelled reason this tick does not
+ * know it.
+ *
+ * **The read is bounded, and the failure is material rather than a throw**
+ * ({@link readCursorBounded}, `planState.ts`). This leg makes nothing live, so
+ * a throw here would take down a tick woken by a record it can route — and
+ * routing the records is the job. Nor does either failure stand the slice
+ * down, as an unreadable cursor stands derive's own window down
+ * (`cursorWindow.ts`): the cursor bounds what this slice files and is not what
+ * it reads.
+ *
+ * **The value alone, and no file to put it in.** Derive's state file is a file
+ * this slice's fence reverts a commit for writing, so a block that named it
+ * would be sending the drain to repair a cursor it may not touch; the one plan
+ * state path the drain is handed is its own (`prompts.ts`, `planStateBlock`).
+ * A cursor the slice cannot read is derive's own tick to repair, because
+ * derive is what the same unreadable file stands down.
+ *
+ * **The block states the fact and rules on nothing.** What a drain does when
+ * no cursor came back — no state file yet, or a read that failed — is one
+ * ruling, and the prompt's paragraph beside the cursor is where it is written
+ * once (`.claude/rules/engineering.md`, *Narration is the ladder's bottom
+ * rung*).
+ */
+function renderDeriveCursor(ctx: WindowContext): string {
+  const cursor = readCursorBounded(ctx.flumeDir, "derivedThrough");
+  if (cursor.failure !== undefined) {
+    return (
+      `(\`derivedThrough\` could not be read: ${cursor.failure} — this tick ` +
+      `knows no section's derivation state.)`
+    );
+  }
+  if (cursor.read === undefined) {
+    return (
+      `(no \`derivedThrough\` yet: derive has walked nothing, so every spec ` +
+      `section is still ahead of its cursor.)`
+    );
+  }
+  return (
+    `\`derivedThrough\` is ${cursor.read}: derive has walked the spec locus ` +
+    `through that commit, and a section changed since it is derive's.`
+  );
 }
 
 /**

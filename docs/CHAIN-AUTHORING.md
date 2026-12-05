@@ -65,7 +65,8 @@ the first of them is what this page documents:
   and reports a `laneTests[]` line owed to the CI lane that runs it,
   the discipline gates that run ahead of whatever a consumer declared
   (`records`, `clean-tree`, `pending-gate`, `per cites resolve`,
-  `goal rank`, `new blocker resolves`, `slice-state`, `rails`), the records
+  `goal rank`, `new blocker resolves`, `one deriver`, `slice-state`,
+  `rails`), the records
   conventions, and the plan state
   as typed state rather than prose a cursor is regexed out of.
 
