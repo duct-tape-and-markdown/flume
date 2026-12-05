@@ -378,22 +378,21 @@ export const DEFAULT_GUARD_POLL_MS = 250;
  * them — and both acquires, because an exclusive create of a guard file is
  * one primitive and the host refuses it the same way whichever loop took it.
  *
- * win32 answers an open of a name whose unlink has not finished landing with
- * `EPERM`, where posix answers `EEXIST` to the create and reads the file
- * fine (measured on the `windows` lane: run 47425319445 walled a merge stage
- * with `EPERM: operation not permitted, open '…\flume\ship.lock'`; libuv's
- * mapping is nodejs/node#22208). That wall names an open of the lock file,
- * which is what both the create and the probe's read are
- * (`.claude/rules/platform-facts.md`, *A read that fails after the open
- * names no path*), so neither is ruled out as its source. On that host
- * `EPERM` is the second spelling of "somebody got here first", and an
- * acquire that threw on it — from either open, under either loop —
- * abandoned a name it had every right to take.
+ * The answer this bound counts is the host's ambiguous one: on win32 `EPERM`
+ * is the second spelling of "somebody got here first", over the create and
+ * over a read of the file alike (`.claude/rules/platform-facts.md`, *An
+ * exclusive create that lost a race answers `EEXIST` on posix and can answer
+ * `EPERM` on win32*, whose topic file
+ * `.claude/skills/platform-facts/win32-exclusive-create-eperm.md` holds the
+ * measurement and the mapping behind it). An acquire that threw on it — from
+ * either open, under either loop — abandoned a name it had every right to
+ * take a poll later.
  *
- * The errno carries no second reading of its own — a directory this process
- * may not write at all answers exactly the same way — so the retry is the
- * only thing that tells the two apart: contention clears within a poll or
- * two, a wall never does. Hence a bound, where the `EEXIST` legs have none:
+ * How many is the engine's to decide, and the errno is why there is a number
+ * at all: it carries no second reading of its own — a directory this process
+ * may not write answers exactly the same way — so the retry is the only
+ * thing that tells the two apart: contention clears within a poll or two, a
+ * wall never does. Hence a bound, where the `EEXIST` legs have none:
  * an `EEXIST` over a file the acquire could read names a live holder to
  * answer for or a stale one to reclaim, and this answer has no readable
  * holder at all when the refusal is the directory's rather than a sibling's.
