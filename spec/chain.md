@@ -229,7 +229,11 @@ state is what a stateless tick excludes: a wedged inherited server has stalled
 a wave, and the operator's own instructions, rules, hooks and settings are
 input the repository cannot see. `project` alone drops the gitignored local
 settings file too, which the repository cannot see either. A settings file the adapter passes itself
-applies either way.
+applies either way. Unless `inheritUserSettings` is set, the adapter passes
+its own settings inline on the argv, carrying exclusions for the operator's
+memory files, which source selection alone does not drop. That one argv word
+carries quotes and spaces, and on win32 it costs the default tick the shell
+retry (`spec/cli.md`, *win32 is a supported host*).
 
 A tick loads only the plugins the chain names. `ClaudeCodeOptions.plugins` is
 an allowlist of plugin ids (`<name>@<marketplace>`), and its default is empty.
