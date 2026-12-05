@@ -1909,44 +1909,101 @@ function expectNamed(
   expect(read).toEqual(Object.fromEntries(globs.map((glob) => [glob, named])));
 }
 
-it("build's prompt bars editing a declared posture page the spec locus does not cover", async () => {
-  const sweeping = sweepingDeclaration();
-  const pages = sweeping.slices.sweep?.posturePages ?? [];
 
-  // Non-vacuity, in the engine's own glob dialect: the declaration carries
-  // posture pages, and the spec locus covers none of them — so a bar reading
-  // `specLocus` alone names a narrower set than the gate admits.
+/**
+ * That declaration with the two halves of its cite locus read off it and the
+ * divergence asserted — the pages non-empty, and the spec locus covering
+ * none of them (`.claude/rules/engineering.md`, *A green verdict is proven
+ * non-vacuous*).
+ */
+function divergentLocus(): {
+  declaration: Declaration;
+  pages: readonly string[];
+  admitted: readonly string[];
+} {
+  const declaration = sweepingDeclaration();
+  const pages = declaration.slices.sweep?.posturePages ?? [];
   expect(pages.length).toBeGreaterThan(0);
   expect(
-    pages.filter((page) => matchesAny(page, sweeping.specLocus)),
+    pages.filter((page) => matchesAny(page, declaration.specLocus)),
   ).toEqual([]);
+  return { declaration, pages, admitted: [...declaration.specLocus, ...pages] };
+}
 
-  const bar = renderedLine(
-    await render("build", stateRoot, [], {}, sweeping),
-    "Do NOT edit anything",
-    "build's editing bar",
-  );
+/**
+ * The one line in each phase's prompt whose subject is the set a `per` cite
+ * may name. The `per` gate judges the queue's producers — every plan slice —
+ * and build's editing bar is that same set read from the other side: what a
+ * build tick may not touch is exactly what a cite may point at.
+ *
+ * Keyed by phase and asserted below to cover `PLAN_SLICES` whole, so a
+ * fourth slice joining the package's roster reds this file rather than
+ * shipping a producer held to a set it is never shown.
+ */
+const CITE_LOCUS_LINE: Record<HarnessPhase, { phrase: string; label: string }> =
+  {
+    build: { phrase: "Do NOT edit anything", label: "build's editing bar" },
+    [INBOX_PHASE]: {
+      phrase: "a **pending entry**",
+      label: "plan-inbox's entry route",
+    },
+    "plan-derive": {
+      phrase: "cites the section verbatim",
+      label: "plan-derive's entry shape",
+    },
+    "plan-sweep": {
+      phrase: "cites the section the finding violates",
+      label: "plan-sweep's routing bar",
+    },
+  };
 
-  // Both halves of the cite locus, since the bar covers everything a `per`
-  // may point at.
-  expectNamed(bar, [...sweeping.specLocus, ...pages], true);
+/**
+ * That `phase`'s render names every admitted path on the one line whose
+ * subject is that set.
+ */
+async function expectAdmittedSetOn(phase: HarnessPhase): Promise<void> {
+  const { declaration, admitted } = divergentLocus();
+  const { phrase, label } = CITE_LOCUS_LINE[phase];
+  const rendered = await render(phase, stateRoot, [], {}, declaration);
+  expectNamed(renderedLine(rendered, phrase, label), admitted, true);
+}
+
+it("every phase the `per` gate judges has a line naming the admitted set", () => {
+  // The gate is wired to the producers alone (`harness/gates.ts`), so the
+  // roster it reads is the bound on this file's table.
+  expect(PLAN_SLICES.length).toBeGreaterThan(0);
+  expect(
+    PLAN_SLICES.filter((slice) => !(slice in CITE_LOCUS_LINE)),
+  ).toEqual([]);
+});
+
+it("the build and inbox prompts render the admitted set a `per` cite may name", async () => {
+  await expectAdmittedSetOn("build");
+  await expectAdmittedSetOn(INBOX_PHASE);
 }, SPAWN_BUDGET_MS);
 
-it("plan-inbox's prompt names the declared posture pages among the paths a per may cite", async () => {
-  const sweeping = sweepingDeclaration();
-  const pages = sweeping.slices.sweep?.posturePages ?? [];
-  expect(pages.length).toBeGreaterThan(0);
-  expect(
-    pages.filter((page) => matchesAny(page, sweeping.specLocus)),
-  ).toEqual([]);
+it("the derive prompt renders the admitted set a `per` cite may name", async () => {
+  await expectAdmittedSetOn("plan-derive");
+}, SPAWN_BUDGET_MS);
 
-  const route = renderedLine(
-    await render(INBOX_PHASE, stateRoot, [], {}, sweeping),
-    "a **pending entry**",
-    "plan-inbox's entry route",
+it("the sweep prompt renders the admitted set a `per` cite may name", async () => {
+  await expectAdmittedSetOn("plan-sweep");
+}, SPAWN_BUDGET_MS);
+
+/**
+ * The pages themselves, beside the admitted set: the sweep is told to read
+ * them in full, and `<sweep-window>` names only the ones the range touched
+ * (`harness/sweepWindow.ts`), so the declared set reaches the tick nowhere
+ * else.
+ */
+it("the sweep prompt renders the declared posture pages it must read", async () => {
+  const { declaration, pages } = divergentLocus();
+  const apply = renderedLine(
+    await render("plan-sweep", stateRoot, [], {}, declaration),
+    "Apply the declared posture pages",
+    "plan-sweep's apply line",
   );
-
-  expectNamed(route, [...sweeping.specLocus, ...pages], true);
+  expectNamed(apply, pages, true);
 }, SPAWN_BUDGET_MS);
 
 /**
@@ -1954,17 +2011,14 @@ it("plan-inbox's prompt names the declared posture pages among the paths a per m
  * drawn from the spec locus (`harness/deriveWindow.ts`), so the line that
  * calls that locus the source of truth names it and nothing beside it.
  */
-it("plan-derive's prompt names the declared spec locus alone as what it derives against", async () => {
-  const sweeping = sweepingDeclaration();
-  const pages = sweeping.slices.sweep?.posturePages ?? [];
-  expect(pages.length).toBeGreaterThan(0);
-
+it("the derive prompt still renders the spec locus its window is drawn over", async () => {
+  const { declaration, pages } = divergentLocus();
   const source = renderedLine(
-    await render("plan-derive", stateRoot, [], {}, sweeping),
+    await render("plan-derive", stateRoot, [], {}, declaration),
     "is the source of truth",
     "plan-derive's source-of-truth line",
   );
 
-  expectNamed(source, sweeping.specLocus, true);
+  expectNamed(source, declaration.specLocus, true);
   expectNamed(source, pages, false);
 }, SPAWN_BUDGET_MS);

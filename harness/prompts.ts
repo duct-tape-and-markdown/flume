@@ -221,6 +221,7 @@ export const SHARED_PROMPT_DATA_KEYS = [
   "LANE_TESTS_HINT",
   "SPEC_LOCUS",
   "CITE_LOCUS",
+  "POSTURE_PAGES",
   "QUESTIONS_INDEX",
   "DOMAIN",
   "AUTONOMY",
@@ -262,6 +263,11 @@ export function sharedPromptArgs(
   input: SharedPromptArgsInput,
 ): Record<SharedPromptArg, string> {
   const { declaration, extension, phase, stateRoot } = input;
+  // One reading of the declaration's cite surface for both args below, the
+  // same one the `per` gate takes (`citeLocus`, `harness/citeResolver.ts`):
+  // the set a tick is held to and the pages it is told to read come off one
+  // value, so neither can name a surface the other does not.
+  const locus = citeLocus(declaration);
   return {
     /** The invocation boundary every phase runs inside. */
     TURN_BOUNDARY,
@@ -322,7 +328,20 @@ export function sharedPromptArgs(
      * prompt composing the set itself would hold a tick to a narrower set
      * than the gate does.
      */
-    CITE_LOCUS: backticked(admittedPaths(citeLocus(declaration))),
+    CITE_LOCUS: backticked(admittedPaths(locus)),
+    /**
+     * The sweep's declared posture pages — the standard that slice applies,
+     * named so a tick told to read them in full can see which pages those
+     * are. Off the same locus as the arg above, because a page admitted as a
+     * cite target and a page the sweep is held to apply are one declared
+     * value, and a prompt reaching for the slice's field on its own would be
+     * a second path to it.
+     *
+     * Empty for a consumer that declares no sweep — which is a consumer
+     * whose sweep prompt is never rendered, since the declaration refuses
+     * the slice without its pages (`harness/declaration.ts`).
+     */
+    POSTURE_PAGES: backticked(locus.posturePages ?? []),
     /**
      * Which questions are open, read off the directory that holds them
      * (`questions.ts`) rather than grepped out of a page by a span in each
