@@ -363,10 +363,11 @@ its uncommitted work dies with the worktree as it always has. What makes the
 declaration reachable is the budget line the adapter hands the agent
 mid-session (`spec/chain.md`, *The agent seam*): every phase's prompt names a threshold for each fact the line can carry
 — a fraction of a declared window, an elapsed clock — and the act that
-phase takes at it: build lands what is green and writes the note, derive
-advances its cursor only through the commits it finished, the inbox leaves
-unrouted records on disk, the sweep records what it covered and leaves the
-rotation open. An agent reads the thresholds its line printed; a chain declares the window when it wants the
+phase takes at it. The acts are the harness package's, held once in its
+prompts; the rule they satisfy is that an act puts down what the tick
+finished and leaves the rest on disk for the next tick, and that no act moves
+a cursor or a stamp anywhere *Plan state as declared state* does not allow.
+An agent reads the thresholds its line printed; a chain declares the window when it wants the
 percentage arm live, and leaves it undeclared when the clock is the dial.
 
 **Why:** a bound the planner chose is right by accident. Measured over the
