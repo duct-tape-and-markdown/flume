@@ -1,0 +1,35 @@
+{
+  "tag": "THE-RELEASE-LANE-JUDGES-THE-TAGGED-TREE-BEFORE-IT-PUBLISHES",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": ".github/workflows/release.yml",
+        "description": "the lane: the judging step the irreversible publish must stand behind"
+      },
+      {
+        "path": "tests/bin.test.ts",
+        "description": "the structural readers over the committed release yaml"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "the release lane publishes a tagged tree nothing has judged, so a red cut reaches the registry irreversibly and the smoke after it can only report what already shipped",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "home": "the package",
+  "acceptance": "the release lane applies the default lane's own judgment — typecheck and the default suite — over the tagged tree ahead of `Publish`, a red tree refuses before anything reaches the registry, and the structural reader over the committed yaml holds the suite ahead of the publish command",
+  "tests": [
+    "the release workflow judges the tagged tree before its publish step"
+  ],
+  "pins": [],
+  "laneTests": [],
+  "notes": "Verified on this tree: release.yml runs tag/manifest agreement, a registry probe, publish, a registry poll and the install smoke — no step judges the tree, so the only check in front of the one irreversible step is the operator's discipline in CLAUDE.md. The judgment to apply is ci.yml job `ci`'s own (`pnpm typecheck`, `pnpm test`), not a second spelling. `runCommands` in tests/bin.test.ts already reads that yaml in file order, so the ordering claim is expressible beside the two cases there."
+}
