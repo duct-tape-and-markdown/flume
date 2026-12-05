@@ -631,9 +631,9 @@ describe("acquireWaitLock — a contended create is a turn, not a wall", () => {
  * The same ambiguity one syscall later: the acquire's holder probe.
  *
  * The create is not the only open an acquire makes of the lock file — the
- * probe behind it reads the same name (`probeHolder`, `src/waitLock.ts`), and
- * on win32 a name whose unlink has not finished landing answers `EPERM` to
- * both. The lane's wall names an open of the lock path and nothing further
+ * probe behind it reads the same name (`readRefusedCreate`,
+ * `src/pidClaim.ts`), and on win32 a name whose unlink has not finished
+ * landing answers `EPERM` to both. The lane's wall names an open of the lock path and nothing further
  * (`.claude/rules/platform-facts.md`, *A read that fails after the open names
  * no path*), so it cannot say which of the two opens gave it, and a fold that
  * stopped at the create left the same wall standing one call deeper.

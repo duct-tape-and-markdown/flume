@@ -26,19 +26,23 @@
  * The stake's half of the same statement — which file a release removes, how
  * many times, and on whose log it says it could not — is the stake's suite
  * below, held here rather than at either guard because both build on the one
- * stake (`stakePidClaim`, `src/pidClaim.ts`).
+ * stake (`stakePidClaim`, `src/pidClaim.ts`). So is what the stake makes of a
+ * create the host refused, over the one reading of a refusal both of flume's
+ * acquires take (`readRefusedCreate`, `src/pidClaim.ts`); the wait lock's own
+ * arms over that reading are `tests/waitLock.test.ts`.
  */
 
 import { existsSync, rmSync, unlinkSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Logger } from "../src/log.ts";
-import { loopLockPath } from "../src/paths.ts";
+import { loopLockPath, namespacedJoin } from "../src/paths.ts";
 import {
   atMostOnceDrop,
+  CONTENDED_OPEN_ATTEMPTS,
   liveLoopClaim,
   liveLoopPid,
   livePidClaimAt,
@@ -46,8 +50,81 @@ import {
   renderPidClaim,
   stakePidClaim,
 } from "../src/pidClaim.ts";
+import { deadPid } from "./helpers/deadPid.ts";
 import { denyFile } from "./helpers/denial.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
+
+/**
+ * The exclusive creates this file has the host refuse: the create target —
+ * `namespacedJoin`'s spelling of a claim path, which is the argument
+ * `stakePidClaim` hands `writeFile` — mapped to the rejection the next
+ * `remaining` creates of it answer with.
+ *
+ * Counted rather than standing, because the retry is the subject: a stake
+ * that answers one refusal and takes the name has to meet a create that
+ * eventually succeeds, and a stake that spends the bound has to meet one that
+ * never does.
+ *
+ * Injected, because no posix host produces this input: win32 answers a
+ * `CREATE_NEW` over a name whose unlink has not landed with `EPERM`, which is
+ * what walled a merge stage on the `windows` lane (run 47425319445). The lane
+ * is the fact's source; the suite carries the input it reported rather than
+ * skipping the behavior on this host (`.claude/rules/engineering.md`, *A fix
+ * ships the test that would have caught it*).
+ */
+const refusedCreates = new Map<
+  string,
+  { readonly err: NodeJS.ErrnoException; remaining: number }
+>();
+
+/** Every refused create the map above answered, in the order they came. */
+const refusedCreateCalls: string[] = [];
+
+/**
+ * The rejection libuv raises for an open the host refused, down to the
+ * message, so a case asserting on what the acquirer was handed is asserting
+ * on the shape the lane handed it. An open-phase failure is what carries the
+ * path the lane's wall named (`.claude/rules/platform-facts.md`, *A read that
+ * fails after the open names no path*).
+ */
+function refusedOpen(
+  code: string,
+  said: string,
+  path: string,
+): NodeJS.ErrnoException {
+  return Object.assign(new Error(`${code}: ${said}, open '${path}'`), {
+    code,
+    syscall: "open",
+    path,
+  });
+}
+
+// Partial mock: every call passes through to the real function except a
+// create of a path the map above names. Only `writeFile` is wrapped — the
+// reads behind it are the real ones, so a probe between two refused creates
+// reads what is really on disk. The factory itself reads neither collection
+// — only the wrapper does, at call time — because the factory runs while this
+// file's own imports are still resolving, before a `const` here is
+// initialized.
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("node:fs/promises")>();
+  const realWrite = actual.writeFile as (...args: unknown[]) => Promise<void>;
+  const refusingWrite = async (...args: unknown[]): Promise<void> => {
+    const target = args[0];
+    if (typeof target !== "string") return realWrite(...args);
+    const refusal = refusedCreates.get(target);
+    if (refusal === undefined || refusal.remaining <= 0) {
+      return realWrite(...args);
+    }
+    refusal.remaining -= 1;
+    refusedCreateCalls.push(target);
+    throw refusal.err;
+  };
+  return {
+    ...actual,
+    writeFile: refusingWrite as unknown as typeof actual.writeFile,
+  };
+});
 
 describe("liveLoopClaim / liveLoopPid — the loop lock's two-line statement", () => {
   it("a two-line loop lock still reports its holder live", async () => {
@@ -448,3 +525,143 @@ describe.runIf(process.platform === "win32")(
     });
   },
 );
+
+/**
+ * What the stake makes of an exclusive create the host refused with something
+ * other than `EEXIST`.
+ *
+ * `EEXIST` is the only answer posix gives a lost create race, so the arm that
+ * folded every other errno into a throw was right on this host and wrong on
+ * the other one: win32 answers `EPERM` while the last holder's unlink is
+ * still landing, and the tip claim or the entry claim that threw there
+ * refused a name it had every right to take (spec/cli.md, *win32 is a
+ * supported host*). The sibling wait-lock acquire reads that same answer as a
+ * lost race, over the same guard files, and the reading is one home for both
+ * (`readRefusedCreate`, `src/pidClaim.ts`).
+ *
+ * The errno is ambiguous on that host — a directory this process may not
+ * write answers the same way forever — so the three cases below read the
+ * three answers apart: a contention that clears is retried and taken, a
+ * contention that never clears is bounded and then refused, and an errno
+ * outside the set is still the throw it always was.
+ */
+describe("stakePidClaim — a contended create is a lost race, not a wall", () => {
+  afterEach(() => {
+    refusedCreates.clear();
+    refusedCreateCalls.length = 0;
+  });
+
+  it("a pid-claim stake whose exclusive create answers EPERM reclaims and retries instead of throwing", async () => {
+    const base = await mkTempDir("flume-stake-eperm-retry-");
+    const path = join(base, "guards", "tip-claims", "heads", "main");
+    const target = namespacedJoin(path);
+    try {
+      // The stale holder behind the refusal: a pid no process holds, so the
+      // probe between the two creates reads a claim this stake may reclaim
+      // (`deadPid`, `tests/helpers/deadPid.ts`). Planted before the fault is
+      // armed, because the plant writes through the same `writeFile` the
+      // fault refuses.
+      await mkdir(dirname(path), { recursive: true });
+      const stale = deadPid();
+      await writeFile(path, renderPidClaim(stale, new Date()), "utf8");
+      expect(parsePidClaim(await readFile(path, "utf8"))?.pid).toBe(stale);
+
+      // One refusal, then the window the host was in the middle of closes.
+      refusedCreates.set(target, {
+        err: refusedOpen("EPERM", "operation not permitted", target),
+        remaining: 1,
+      });
+
+      const stake = await stakePidClaim(path, { pollMs: 1 });
+
+      // The EPERM was really answered — absent this the case is the ordinary
+      // EEXIST reclaim wearing a different title.
+      expect(refusedCreateCalls).toEqual([target]);
+      // Retried, and the retry took the name: the stale claim is gone and
+      // this process's statement stands where it was.
+      expect(stake.kind).toBe("staked");
+      if (stake.kind !== "staked") return;
+      expect((await livePidClaimAt(path))?.pid).toBe(process.pid);
+
+      stake.claim.release();
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it("a pid-claim stake refuses by name once the bound is spent on EPERMs from its exclusive create", async () => {
+    const base = await mkTempDir("flume-stake-eperm-bound-");
+    const path = join(base, "guards", "tip-claims", "heads", "main");
+    const target = namespacedJoin(path);
+    try {
+      // No file on disk, so every probe between retries says the claim is
+      // free and the EPERM has nothing behind it — the one reading the host
+      // leaves ambiguous, and the only one the bound is spent on.
+      refusedCreates.set(target, {
+        err: refusedOpen("EPERM", "operation not permitted", target),
+        remaining: Number.POSITIVE_INFINITY,
+      });
+
+      const refusal: unknown = await stakePidClaim(path, { pollMs: 1 }).then(
+        (stake) => {
+          if (stake.kind === "staked") stake.claim.release();
+          return null;
+        },
+        (err: unknown) => err,
+      );
+
+      // Retried, and bounded: the retry is what tells a delete still landing
+      // from a directory this process cannot write, so a stake that threw on
+      // the first answer told them apart with nothing — and one that retried
+      // forever would never arrive at the refusal below.
+      expect(refusedCreateCalls.length).toBe(CONTENDED_OPEN_ATTEMPTS);
+      expect(refusal).toBeInstanceOf(Error);
+      // Loud, and loud about the file: every other reading of a standing
+      // EPERM — a directory mode, a foreign handle, a read-only mount — is
+      // read off that path by whoever gets the line.
+      expect((refusal as Error).message).toContain(path);
+      expect((refusal as Error).message).toContain("in a row");
+      // And the host's own answer rides along rather than being retyped.
+      expect(
+        ((refusal as Error).cause as NodeJS.ErrnoException | undefined)?.code,
+      ).toBe("EPERM");
+      // Refused, not taken: no claim file stands behind the refusal.
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it("a pid-claim stake whose exclusive create answers an errno outside the contention set throws at once", async () => {
+    const base = await mkTempDir("flume-stake-eacces-");
+    const path = join(base, "guards", "tip-claims", "heads", "main");
+    const target = namespacedJoin(path);
+    try {
+      const denied = refusedOpen("EACCES", "permission denied", target);
+      refusedCreates.set(target, {
+        err: denied,
+        remaining: Number.POSITIVE_INFINITY,
+      });
+
+      await expect(stakePidClaim(path, { pollMs: 1 })).rejects.toBe(denied);
+      // At once: the answer reached the caller on the first create, unretried
+      // and unwrapped.
+      expect(refusedCreateCalls.length).toBe(1);
+
+      // "Outside the set" is a claim about a set, so the case reads both
+      // sides of it. An arm asserting only the throw above is just as green
+      // over a stake with no contention set at all — which is the tree this
+      // one is here to keep from coming back.
+      refusedCreateCalls.length = 0;
+      refusedCreates.set(target, {
+        err: refusedOpen("EPERM", "operation not permitted", target),
+        remaining: Number.POSITIVE_INFINITY,
+      });
+      await expect(stakePidClaim(path, { pollMs: 1 })).rejects.toThrow(/EPERM/);
+      expect(refusedCreateCalls.length).toBeGreaterThan(1);
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+});

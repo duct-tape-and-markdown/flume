@@ -37,16 +37,19 @@
  *
  * The refuse-and-reclaim *stake* the two exclusive guards take sits here too
  * ({@link stakePidClaim}), for the reason the read does: one `wx` create, one
- * `EEXIST` probe, one dead-holder reclaim and one drop, so the tip claim and
+ * refusal read, one dead-holder reclaim and one drop, so the tip claim and
  * the entry claim cannot come to disagree about what a stale file is or about
  * whose file a release removes. The wait locks keep their own loop, which
  * parts from it at exactly one decision (`acquireWaitLock`,
- * `src/waitLock.ts`) — but not their own drop: giving a guard file up is
- * {@link atMostOnceDrop} here, taken by the stake and by the wait locks
- * alike, because "whose file does this release remove" is one answer for
- * every guard flume has and the loop they differ in does not reach it.
+ * `src/waitLock.ts`) — but neither their own drop nor their own reading of a
+ * create the host refused: giving a guard file up is {@link atMostOnceDrop}
+ * here, and making sense of a lost create race is {@link readRefusedCreate}
+ * here, each taken by the stake and by the wait locks alike. "Whose file does
+ * this release remove" and "what did the host just say about this name" are
+ * one answer for every guard flume has, and the decision the two loops differ
+ * in reaches neither.
  *
- * Nothing beyond the statement, that read and that stake here: what to do
+ * Nothing beyond the statement, those reads and that stake here: what to do
  * about a live claim — refuse, wait, leave the entry to its holder — belongs
  * to the guard that read it.
  */
@@ -54,6 +57,7 @@
 import { unlinkSync } from "node:fs";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { consoleLogger, type Logger } from "./log.js";
 import { loopLockPath, namespacedJoin } from "./paths.js";
@@ -343,6 +347,216 @@ export function atMostOnceDrop(
   };
 }
 
+/**
+ * How long a guard acquire sleeps before it tries a name the host just refused
+ * again — the wait-and-reclaim guard's poll of a live holder
+ * (`acquireWaitLock`, `src/waitLock.ts`) and either acquire's retry of a
+ * contended create ({@link readRefusedCreate}) alike.
+ *
+ * Engine-internal and deliberately not a chain knob, for a reason per
+ * acquire. The wait locks: `flume status` prints nothing about either, no
+ * verb drops one, and the one verb that takes one takes it on an operator's
+ * behalf (`exclusiveVerb`, `src/cliExclusive.ts`) rather than on a chain's
+ * (spec/loop.md, *The ship lock and the worktree lock — sibling ticks take
+ * turns at git*). The stake: its poll is spent only on a name the host
+ * refused ambiguously, and how long that answer takes to clear is the host's
+ * fact rather than a policy a chain could hold an opinion about. The value
+ * trades a wait's tail latency against the probe's cost, and at one merge
+ * span per tick the lock is uncontended anyway. It is not what decides who goes next — the wait lock's
+ * standing claims are (`waitLockTurnsDir`, `src/waitLock.ts`) — so a slow
+ * poll costs a turn latency and never a turn.
+ */
+export const DEFAULT_GUARD_POLL_MS = 250;
+
+/**
+ * How many `EPERM`s in a row a guard acquire may answer before it refuses
+ * instead of retrying — counted over every open of the guard file the acquire
+ * makes: the exclusive create, and the holder probe behind it
+ * ({@link readRefusedCreate}). The host answers the two the same way and the
+ * answer means the same thing, so one bound covers both — and both acquires,
+ * because an exclusive create of a guard file is one primitive and the host
+ * refuses it the same way whichever loop took it.
+ *
+ * win32 answers an open of a name whose unlink has not finished landing with
+ * `EPERM`, where posix answers `EEXIST` to the create and reads the file
+ * fine (measured on the `windows` lane: run 47425319445 walled a merge stage
+ * with `EPERM: operation not permitted, open '…\flume\ship.lock'`; libuv's
+ * mapping is nodejs/node#22208). That wall names an open of the lock file,
+ * which is what both the create and the probe's read are
+ * (`.claude/rules/platform-facts.md`, *A read that fails after the open
+ * names no path*), so neither is ruled out as its source. On that host
+ * `EPERM` is the second spelling of "somebody got here first", and an
+ * acquire that threw on it — from either open, under either loop —
+ * abandoned a name it had every right to take.
+ *
+ * The errno carries no second reading of its own — a directory this process
+ * may not write at all answers exactly the same way — so the retry is the
+ * only thing that tells the two apart: contention clears within a poll or
+ * two, a wall never does. Hence a bound, where the `EEXIST` legs have none:
+ * an `EEXIST` over a file the acquire could read names a live holder to
+ * answer for or a stale one to reclaim, and this answer has no readable
+ * holder at all when the refusal is the directory's rather than a sibling's.
+ *
+ * Engine-internal for the reason {@link DEFAULT_GUARD_POLL_MS} is: no chain
+ * has anything to key a policy off here.
+ */
+export const CONTENDED_OPEN_ATTEMPTS = 20;
+
+/**
+ * What one acquire's probe of the guard file's recorded holder saw.
+ *
+ * Three readings where {@link livePidClaimAt} answers two, because the
+ * probe's own open is refused the way the create beside it is: on win32 a
+ * guard file whose unlink has not finished landing answers `EPERM` to every
+ * open of it, the probe's read included ({@link CONTENDED_OPEN_ATTEMPTS}).
+ */
+type ProbedHolder =
+  /** The live holder the file states. */
+  | { readonly kind: "held"; readonly by: PidClaim }
+  /**
+   * No live holder: no file, a file naming no usable pid, or a dead one.
+   * This is the reading a reclaim is taken on.
+   */
+  | { readonly kind: "free" }
+  /**
+   * The host answered the probe's own open `EPERM`, so what the file states
+   * is unread. Neither of the above, and never reclaimed over: a claim this
+   * acquire could not read is not a dead one, and unlinking it would take a
+   * live sibling's guard out from under it.
+   */
+  | { readonly kind: "contended"; readonly err: unknown };
+
+/**
+ * Read the holder the guard file at `path` states, folding the one read
+ * failure that is contention rather than a wall.
+ *
+ * The fold lands here and not in the shared read ({@link readPidClaimAt}),
+ * whose contract is that an unreadable guard file never reports as an absent
+ * one: every reclaim flume takes rides that `null`, so folding there would
+ * reclaim over a live holder. Only an acquire that has just lost a create has
+ * a third answer to give the reading — the bounded retry
+ * ({@link CONTENDED_OPEN_ATTEMPTS}).
+ */
+async function probeHolder(path: string): Promise<ProbedHolder> {
+  try {
+    const holder = await livePidClaimAt(path);
+    return holder === null ? { kind: "free" } : { kind: "held", by: holder };
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "EPERM") throw err;
+    return { kind: "contended", err };
+  }
+}
+
+/**
+ * What a guard acquire's lost exclusive create meant —
+ * {@link readRefusedCreate}'s answer, and the whole of what the host's
+ * refusal says to either of flume's two acquires.
+ *
+ * Module-private: both acquires branch on the arms and neither names the
+ * union, so exporting it would be surface with no consumer
+ * (`.claude/rules/engineering.md`, *An export earns its consumer*).
+ */
+type RefusedCreate =
+  /**
+   * The live holder the file states: contention by definition, whichever
+   * errno reported it. What that means is the acquire's — the stake answers
+   * its caller ({@link stakePidClaim}), the wait locks wait the holder out
+   * (`acquireWaitLock`, `src/waitLock.ts`).
+   */
+  | { readonly kind: "held"; readonly by: PidClaim }
+  /**
+   * The file named no live holder, and this acquire has removed it. The
+   * create has something new to answer now — a name this acquirer just
+   * reclaimed — so the retry goes straight back to it.
+   */
+  | { readonly kind: "reclaimed" }
+  /**
+   * An `EPERM` with nothing readable behind it, from the create or from the
+   * probe one syscall later. A name whose unlink has not landed and a path
+   * this process cannot write answer identically, and nothing in the answer
+   * tells them apart, so this is the reading the bound is spent on: the
+   * acquire spreads its retries over {@link DEFAULT_GUARD_POLL_MS} and
+   * refuses once {@link CONTENDED_OPEN_ATTEMPTS} of them stand in a row
+   * ({@link contendedCreateRefusal}). `err` is the host's own answer, from
+   * whichever of the two opens gave it.
+   */
+  | { readonly kind: "unexplained"; readonly err: unknown };
+
+/**
+ * What the refusal of an exclusive create of the guard file at `path` says:
+ * the live holder that won the race, the stale file this acquire reclaimed on
+ * the way, or an answer the host left ambiguous.
+ *
+ * One home, because both of flume's guard acquires lose this same race over
+ * this same file, and a second reading of the host's answer beside it is how
+ * they come to disagree about what it said
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ *
+ * Exclusive-create is the whole arbitration: the loser of a race is told so
+ * by the host — `EEXIST` on every host, and `EPERM` on win32 while the last
+ * holder's unlink is still landing ({@link CONTENDED_OPEN_ATTEMPTS}) — and
+ * reads the winner's statement rather than deciding anything from timing.
+ * Every other errno is rethrown exactly as it arrived, unretried and
+ * unwrapped: a path this process cannot write is not a lost race, and
+ * retrying one is a stall with nothing to wait for
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * A file naming no live holder is reclaimed here, and loudly: only `ENOENT`
+ * on that unlink — a concurrent reclaimer won the race — passes in silence,
+ * so an `EACCES` throws rather than spinning the caller's loop forever. A
+ * `contended` probe reaches no reclaim at all ({@link ProbedHolder}).
+ */
+export async function readRefusedCreate(
+  path: string,
+  err: unknown,
+): Promise<RefusedCreate> {
+  const code = (err as NodeJS.ErrnoException).code;
+  if (code !== "EEXIST" && code !== "EPERM") throw err;
+  const probe = await probeHolder(path);
+  if (probe.kind === "held") return { kind: "held", by: probe.by };
+  // The probe's `EPERM` is the create's ambiguous answer arriving one syscall
+  // later, so it takes the same retry — and never the reclaim below.
+  if (probe.kind === "contended") {
+    return { kind: "unexplained", err: probe.err };
+  }
+  try {
+    await unlink(namespacedJoin(path));
+  } catch (unlinkErr) {
+    if ((unlinkErr as NodeJS.ErrnoException).code !== "ENOENT") throw unlinkErr;
+  }
+  // An `EPERM` the reclaim had nothing of this acquirer's to remove for is
+  // still unexplained: the name may be mid-unlink, and the retry is the only
+  // thing that will say.
+  return code === "EEXIST"
+    ? { kind: "reclaimed" }
+    : { kind: "unexplained", err };
+}
+
+/**
+ * The refusal a guard acquire raises once {@link CONTENDED_OPEN_ATTEMPTS}
+ * opens of its guard file in a row have answered `EPERM` with nothing
+ * readable behind them — so this is a wall and not a turn. `what` names the
+ * guard being taken, as the acquirer calls it, and `path` is the file the host
+ * refused.
+ *
+ * Named loudly, with that file, because every other reading of a standing
+ * `EPERM` — a directory mode, a foreign handle, a mount gone read-only — is
+ * outside this process and read off that path. The host's own answer rides
+ * along as the cause rather than being retyped, from whichever open gave it.
+ */
+export function contendedCreateRefusal(
+  what: string,
+  path: string,
+  err: unknown,
+): Error {
+  return new Error(
+    `[flume] could not take ${what} (${path}): the host answered EPERM to ` +
+      `${CONTENDED_OPEN_ATTEMPTS} opens of it in a row, so this is a path ` +
+      `this process cannot write rather than a sibling tick's turn`,
+    { cause: err },
+  );
+}
+
 /** A guard file this process created, and the one way to give it up. */
 export interface StakedPidClaim {
   /** The file on disk this holder created. */
@@ -374,30 +588,35 @@ export type PidClaimStake =
  * process's statement ({@link renderPidClaim}), reclaiming over a holder that
  * is no longer alive.
  *
- * The two values past the path are the acquirer's to state, as the sibling
+ * The values past the path are the acquirer's to state, as the sibling
  * wait-and-reclaim acquire states its own (`acquireWaitLock`,
- * `src/waitLock.ts`): the root the claim records, and the log the release
- * narrates a failed drop on.
+ * `src/waitLock.ts`): the root the claim records, the log the release
+ * narrates a failed drop on, and the poll a contended retry is spread over.
  *
- * Exclusive-create is the whole arbitration: the loser of a race gets
- * `EEXIST` and reads the winner's statement rather than deciding anything
- * from timing. On `EEXIST` the recorded holder is probed with
- * {@link livePidClaimAt}:
+ * What a refused create means is {@link readRefusedCreate}'s, which is the
+ * one reading both of flume's acquires take — the holder that won the race,
+ * the stale file reclaimed on the way, or an `EPERM` the host left ambiguous.
+ * This loop answers the three:
  *
- * - **live** — `held`, naming the holder. What that means is the caller's.
- * - **dead, or a statement naming no usable pid** — reclaim: unlink and retry
- *   the create. A concurrent reclaimer may win the unlink race, so the
- *   retry's own `EEXIST` re-probes rather than assuming this call won.
+ * - **a live holder** — `held`, naming it. What that means is the caller's.
+ * - **reclaimed** — retry the create at once. A concurrent reclaimer may win
+ *   the unlink race, so the retry's own refusal is read again rather than
+ *   assuming this call won.
+ * - **unexplained** — win32's second spelling of a lost race, or a path this
+ *   process cannot write ({@link CONTENDED_OPEN_ATTEMPTS}). Spend one of the
+ *   bound, sleep `pollMs` and try the name again; refuse by name once the
+ *   bound is spent ({@link contendedCreateRefusal}). Spread rather than spun,
+ *   because a bound of tight retries is spent inside a millisecond and
+ *   refuses over a contention that was never given a poll to clear.
  *
- * Loud or nothing (`.claude/rules/engineering.md`, *Loud or nothing*): only
- * `ENOENT` on the reclaim unlink — another reclaimer won the race — is
- * swallowed, so an `EACCES` throws here instead of spinning this loop
- * forever, and a claim file that is present but unreadable throws out of the
- * probe rather than reading as an unclaimed guard.
+ * Every other errno throws at once, unretried and unwrapped, and so does a
+ * reclaim unlink that failed for anything but `ENOENT`: the reading is the
+ * shared one's and so is the loudness
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
  *
- * The wait-and-reclaim guards do not build on this: their `EEXIST` leg sleeps
- * and re-probes rather than answering, which is a different loop over the
- * same two primitives (`acquireWaitLock`, `src/waitLock.ts`).
+ * The wait-and-reclaim guards do not build on this loop: a live holder is
+ * waited out there rather than answered, which is a different loop over the
+ * same primitives (`acquireWaitLock`, `src/waitLock.ts`).
  */
 export async function stakePidClaim(
   path: string,
@@ -422,9 +641,23 @@ export async function stakePidClaim(
      * nothing.
      */
     readonly log?: Logger | undefined;
+    /**
+     * Override for {@link DEFAULT_GUARD_POLL_MS} — how long this stake waits
+     * before it tries a name the host refused ambiguously again. The suites'
+     * short poll; no caller in the runtime states one.
+     */
+    readonly pollMs?: number | undefined;
   } = {},
 ): Promise<PidClaimStake> {
   const target = namespacedJoin(path);
+  const pollMs = opts.pollMs ?? DEFAULT_GUARD_POLL_MS;
+  /**
+   * Opens of the claim file this stake has had answered with an unexplained
+   * `EPERM` in a row. Consecutive, not cumulative: every holder that releases
+   * reopens win32's unlink window, so a stake that retried over several of
+   * them in one call would be refused for having been patient.
+   */
+  let contendedOpens = 0;
   await mkdir(namespacedJoin(dirname(path)), { recursive: true });
   for (;;) {
     try {
@@ -442,16 +675,18 @@ export async function stakePidClaim(
         claim: { path, release: atMostOnceDrop(target, opts.log) },
       };
     } catch (err) {
-      if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
-      const holder = await livePidClaimAt(path);
-      if (holder !== null) return { kind: "held", by: holder };
-      try {
-        await unlink(target);
-      } catch (unlinkErr) {
-        if ((unlinkErr as NodeJS.ErrnoException).code !== "ENOENT") {
-          throw unlinkErr;
-        }
+      const refused = await readRefusedCreate(path, err);
+      if (refused.kind === "held") return { kind: "held", by: refused.by };
+      if (refused.kind === "reclaimed") {
+        // A name this stake just removed: the create has a new answer to
+        // give, so the count of unexplained ones starts over.
+        contendedOpens = 0;
+        continue;
       }
+      if (++contendedOpens >= CONTENDED_OPEN_ATTEMPTS) {
+        throw contendedCreateRefusal("the guard file", path, refused.err);
+      }
+      await sleep(pollMs);
     }
   }
 }
