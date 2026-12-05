@@ -16,7 +16,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { Baton } from "../src/Baton.ts";
 import { currentRefPath, gitCommonDir, tipClaimPath } from "../src/git.ts";
@@ -26,8 +26,19 @@ import { deadPid } from "./helpers/deadPid.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
 import { minimalChainSrc, writeRepoConfig } from "./helpers/repoChain.ts";
-import { CLI, TSX_CLI, exec, runCli } from "./helpers/subprocess.ts";
+import {
+  CLI,
+  SPAWN_BUDGET_MS,
+  TSX_CLI,
+  exec,
+  runCli,
+} from "./helpers/subprocess.ts";
 import { fileWithContent, pidClaimIn, waitFor } from "./helpers/waitFor.ts";
+
+// This file starts processes, so it declares the lane's one budget — cases
+// and hooks alike — once here rather than inheriting the runner's default
+// (`SPAWN_BUDGET_MS`, `tests/helpers/subprocess.ts`).
+vi.setConfig({ testTimeout: SPAWN_BUDGET_MS, hookTimeout: SPAWN_BUDGET_MS });
 
 /**
  * Scratch git repo on a chosen branch. The engine has no opinion on branch
@@ -136,7 +147,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -172,7 +182,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -208,7 +217,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -262,7 +270,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -289,7 +296,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -367,7 +373,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -398,7 +403,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -421,7 +425,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -442,7 +445,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await rm(dir, { recursive: true, force: true });
       }
     },
-    30_000,
   );
 
   it(
@@ -488,7 +490,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -524,7 +525,6 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it(
@@ -544,6 +544,5 @@ describe("flume loop/tick — tip claim wiring", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 });

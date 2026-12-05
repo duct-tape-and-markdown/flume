@@ -21,7 +21,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { Agent } from "../src/Agent.ts";
 import type { GateContext } from "../src/Gate.ts";
@@ -32,7 +32,12 @@ import { buildFlumeApi, type FlumePaths } from "../src/flumeApi.ts";
 import backlogGroomerFactory from "../examples/backlog-groomer-chain.ts";
 
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
-import { exec } from "./helpers/subprocess.ts";
+import { SPAWN_BUDGET_MS, exec } from "./helpers/subprocess.ts";
+
+// This file starts processes, so it declares the lane's one budget — cases
+// and hooks alike — once here rather than inheriting the runner's default
+// (`SPAWN_BUDGET_MS`, `tests/helpers/subprocess.ts`).
+vi.setConfig({ testTimeout: SPAWN_BUDGET_MS, hookTimeout: SPAWN_BUDGET_MS });
 
 /**
  * `examples/`, resolved from this test file's own URL — `configDir` for the
@@ -189,7 +194,6 @@ describe("second reference chain (backlog-groomer-chain.ts)", () => {
         await repo.cleanup();
       }
     },
-    30_000,
   );
 
   it("leaves the backlog untouched and reports no commit when nothing is pickable", async () => {
@@ -242,7 +246,7 @@ describe("second reference chain (backlog-groomer-chain.ts)", () => {
     } finally {
       await repo.cleanup();
     }
-  }, 30_000);
+  });
 
   it("surfaces a non-ENOENT BACKLOG.json read failure instead of reporting 'nothing to groom'", async () => {
     const repo = await makeRepo();
@@ -282,7 +286,7 @@ describe("second reference chain (backlog-groomer-chain.ts)", () => {
     } finally {
       await repo.cleanup();
     }
-  }, 30_000);
+  });
 
   it("backlogParseGate rejects a non-ENOENT BACKLOG.json read failure instead of reporting it absent", async () => {
     // The gate runs `afterCommit` (Dispatcher.ts) and the agent test above
@@ -317,5 +321,5 @@ describe("second reference chain (backlog-groomer-chain.ts)", () => {
     } finally {
       await repo.cleanup();
     }
-  }, 30_000);
+  });
 });

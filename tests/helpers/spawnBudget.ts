@@ -1,6 +1,10 @@
 /**
- * Either lane's spawn scan: which of its cases and hooks start a process,
- * which of the files holding them declare the shared budget
+ * Either lane's per-case ceilings: which of its registrars need one, which
+ * declare one, and which number each one ends up running under.
+ *
+ * Two reads of that one subject. The **spawn scan**: which of a lane's cases
+ * and hooks start a process, which of the files holding them declare the
+ * shared budget
  * (`SPAWN_BUDGET_MS`, `tests/helpers/subprocess.ts`), which registrars under
  * such a declaration override it with a ceiling of their own, and which of the
  * spawning sites await a wall-clock timer between the spawn and the assertion
@@ -9,7 +13,10 @@
  * reaching sits on: the scan has no scopes, so a spelling shared with an
  * unrelated helper is a collision a reader would otherwise re-derive by hand
  * (`.claude/rules/engineering.md`, *A fact the engine holds is reported, never
- * rediscovered*).
+ * rediscovered*). And the **wait scan**: which of them run the lane's
+ * sync-point wait at that wait's own ceiling, and which number each of those
+ * runs under — the bound the wait's ceiling has to clear for a blown wait to
+ * red by name rather than as the runner's timeout.
  *
  * A source scan rather than a runtime probe, because both properties are what
  * a site *declares*: a budget observable only once a case has already run long
@@ -173,10 +180,21 @@ const PROCESS_STARTS: readonly string[] = [
  */
 const TIMERS: readonly string[] = ["setTimeout", "setInterval"];
 
-export interface SpawnSite extends ScanSite {
+/**
+ * One registrar — a case or a hook — as a failure message cites it: where it
+ * sits, what kind it is, and the title a reader greps the lane for.
+ *
+ * The base both of this module's scans report sites on, because both judge
+ * the same unit from different angles: the spawn verdicts take the registrars
+ * that start a process, and the ceiling relation takes the ones that wait.
+ */
+export interface Registrar extends ScanSite {
   /** The case's title, or a `<module>:<line>` stand-in for a hook. */
   readonly title: string;
   readonly kind: "case" | "hook";
+}
+
+export interface SpawnSite extends Registrar {
   /**
    * The name this site awaits that reaches a wall-clock timer — the local
    * wrapper's name where there is one, `setTimeout` where the sleep is
@@ -691,19 +709,26 @@ function helperImports(src: ts.SourceFile): Map<string, Set<string>> {
   return out;
 }
 
-/** One answer per helper, for the same reason {@link helperIndex} is kept. */
-const spawnExportCache = new Map<string, readonly string[]>();
+/**
+ * One answer per seed and helper, for the same reason {@link helperIndex} is
+ * kept. Keyed by both halves because the seed decides the answer: the same
+ * module's exports that reach a process startup and the ones that reach the
+ * lane's wait are different sets.
+ */
+const helperReachCache = new Map<string, readonly string[]>();
 
 /**
- * The exports of one helper module that reach a process startup — its own
- * spellings of a startup, plus every spawning export it imports from a helper
- * of its own, to whatever depth the helpers are layered.
+ * The exports of one helper module that reach `seed` — its own spellings of
+ * the seed, plus every reaching export it imports from a helper of its own,
+ * to whatever depth the helpers are layered.
  *
  * The depth is the point. A lane file that starts no process of its own and
  * calls `makeFixture` (`tests/helpers/dispatcherFixture.ts`, which seeds a temp
  * repository through `exec("git", …)`) pays every one of those startups, and
  * while the seed stopped at the one wrapper module, that file read as spawning
- * nothing and kept vitest's 5s default.
+ * nothing and kept vitest's 5s default. The lane's wait is read the same way
+ * for the same reason: a wait behind a helper is a ceiling the relation below
+ * would otherwise never see.
  *
  * A cycle between helpers is a refusal rather than a truncated answer, on the
  * scan's standing direction: the truncation would be an under-approximation,
@@ -711,45 +736,59 @@ const spawnExportCache = new Map<string, readonly string[]>();
  * *Loud or nothing*). `visiting` is the chain a refusal names, and a caller
  * starting a fresh read omits it.
  */
-export function helperSpawnExports(
+function helperExportsReaching(
   name: string,
-  visiting: readonly string[] = [],
+  seed: readonly string[],
+  visiting: readonly string[],
 ): readonly string[] {
-  const memo = spawnExportCache.get(name);
+  const key = `${seed.join("\u0000")}\n${name}`;
+  const memo = helperReachCache.get(key);
   if (memo) return memo;
   if (visiting.includes(name))
     throw new Error(
-      `helper import cycle ${[...visiting, name].join(" -> ")}; the spawn ` +
-        `scan reads a helper's reach once and would under-approximate it`,
+      `helper import cycle ${[...visiting, name].join(" -> ")}; the scan ` +
+        `reads a helper's reach once and would under-approximate it`,
     );
   const path = helperModules().get(name);
   if (!path)
     throw new Error(
-      `tests/ holds no module named '${name}'; the spawn scan reads its ` +
-        `spawning exports`,
+      `tests/ holds no module named '${name}'; the scan reads its reaching ` +
+        `exports`,
     );
   const src = parseScopeless(path);
   const exported = exportedNames(src);
   const reaching = reachingNames(src, [
-    ...PROCESS_STARTS,
-    ...importedSpawnNames(src, [...visiting, name]),
+    ...seed,
+    ...importedNamesReaching(src, seed, [...visiting, name]),
   ]);
   const names = [...reaching.keys()].filter((n) => exported.has(n));
-  spawnExportCache.set(name, names);
+  helperReachCache.set(key, names);
   return names;
 }
 
 /**
- * The names `src` imports that start a process — every helper export it takes
- * that reaches a startup, which is the seed its own propagation runs from.
+ * The exports of one helper module that start a process, which is the seed
+ * every spawn verdict runs from.
  */
-function importedSpawnNames(
+export function helperSpawnExports(
+  name: string,
+  visiting: readonly string[] = [],
+): readonly string[] {
+  return helperExportsReaching(name, PROCESS_STARTS, visiting);
+}
+
+/**
+ * The names `src` imports that reach `seed` — every helper export it takes
+ * that reaches one, which is the seed its own propagation runs from.
+ */
+function importedNamesReaching(
   src: ts.SourceFile,
+  seed: readonly string[],
   visiting: readonly string[],
 ): string[] {
   const out: string[] = [];
   for (const [name, imported] of helperImports(src))
-    for (const exp of helperSpawnExports(name, visiting))
+    for (const exp of helperExportsReaching(name, seed, visiting))
       if (imported.has(exp)) out.push(exp);
   return out;
 }
@@ -767,8 +806,20 @@ export function harnessSpawnExports(): string[] {
  * site is allowed to name, and the only place the lane's number lives.
  */
 export function harnessBudgets(): Map<string, number> {
+  return exportedNumbers(SPAWN_WRAPPERS);
+}
+
+/**
+ * One module's exported numeric constants, by name. Both numbers this module
+ * reasons about — the lane's per-case budget and the wait's own ceiling —
+ * live as one of these in the module that owns them, so each is read off that
+ * module rather than spelled a second time here
+ * (`.claude/rules/engineering.md`, *Derived state is computed, never restated
+ * beside its source*).
+ */
+function exportedNumbers(path: string): Map<string, number> {
   const out = new Map<string, number>();
-  const src = parseScopeless(SPAWN_WRAPPERS);
+  const src = parseScopeless(path);
   const exported = exportedNames(src);
   const walk = (n: ts.Node): void => {
     if (
@@ -783,6 +834,85 @@ export function harnessBudgets(): Map<string, number> {
   };
   walk(src);
   return out;
+}
+
+/**
+ * One registrar call as both scans read it: the {@link Registrar} a finding
+ * cites, plus the two pieces of the call each scan goes on to judge.
+ *
+ * One walk with two callers rather than a copy per scan: the shapes vitest
+ * registers a case through — `it`, `test`, `it.each(table)(…)`, a hook — are
+ * one vocabulary, and a second spelling of it is a scan that silently stops
+ * reading whichever shape the other one learned
+ * (`.claude/rules/engineering.md`, *A module is one job*).
+ */
+interface RegistrarCall extends Registrar {
+  /** The call itself, which is where a timeout of its own sits. */
+  readonly call: ts.CallExpression;
+  /**
+   * Everything but the title: a case's body, a hook's body, and a bare
+   * function identifier standing in for either.
+   */
+  readonly body: readonly ts.Expression[];
+}
+
+/** Every case and hook `src` registers, in source order. */
+function registrarsIn(src: ts.SourceFile, module: string): RegistrarCall[] {
+  const out: RegistrarCall[] = [];
+  const visit = (node: ts.Node): void => {
+    // The registrar call is the outer one: `it.each(table)(title, fn)` is a
+    // call whose callee is itself a call, and only the outer half carries a
+    // body and a timeout.
+    if (
+      ts.isCallExpression(node) &&
+      !(ts.isCallExpression(node.parent) && node.parent.expression === node)
+    ) {
+      const root = calleeRoot(node.expression);
+      const kind =
+        root && CASE.test(root)
+          ? ("case" as const)
+          : root && HOOK.test(root)
+            ? ("hook" as const)
+            : null;
+      if (kind) {
+        const line =
+          src.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+        const first = node.arguments[0];
+        out.push({
+          module,
+          line,
+          title:
+            first && ts.isStringLiteralLike(first)
+              ? first.text
+              : `${root} at ${module}:${line}`,
+          kind,
+          call: node,
+          body: node.arguments.filter((a) => !ts.isStringLiteralLike(a)),
+        });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(src);
+  return out;
+}
+
+/**
+ * Which of the harness budgets a file may name, priced — the ones it actually
+ * imports from the module that holds them.
+ *
+ * The budget's names are the wrapper module's alone: it is where the lane's
+ * one number lives, so a same-named constant taken from elsewhere is not the
+ * budget a file may name.
+ */
+function budgetsNamedIn(
+  imports: ReadonlyMap<string, Set<string>>,
+  budgets: ReadonlyMap<string, number>,
+): Map<string, number> {
+  const taken = imports.get(SPAWN_WRAPPERS_NAME);
+  return new Map(
+    [...budgets].filter(([name]) => taken?.has(name) === true),
+  );
 }
 
 /** The options-object key a registrar spells its own timeout under. */
@@ -809,10 +939,42 @@ const SITE_TIMEOUT_KEY = "timeout";
  */
 function ownCeiling(
   call: ts.CallExpression,
-  budgets: ReadonlySet<string>,
+  budgets: ReadonlyMap<string, number>,
 ): string | null {
+  const own = ownTimeout(call, budgets);
+  return own === null || own.kind === "budget" ? null : own.text;
+}
+
+/**
+ * The same read, undivided: which of the three things a registrar's own
+ * timeout argument is, rather than the one bit {@link ownCeiling} folds them
+ * to. The budget arm carries its number, because the map that prices it is in
+ * hand here and nowhere downstream
+ * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
+ * never rediscovered*).
+ *
+ * A **literal** is a ceiling the ceiling relation can read; a **budget** is
+ * the lane's one number named where it lives; anything else under the
+ * `timeout` key is a ceiling the registrar verdict reports and the relation
+ * refuses on, because no number this scan holds prices it.
+ */
+type OwnTimeout =
+  | { readonly kind: "literal"; readonly text: string; readonly ms: number }
+  | { readonly kind: "budget"; readonly name: string; readonly ms: number }
+  | { readonly kind: "other"; readonly text: string }
+  | null;
+
+function ownTimeout(
+  call: ts.CallExpression,
+  budgets: ReadonlyMap<string, number>,
+): OwnTimeout {
+  const literal = (node: ts.NumericLiteral): OwnTimeout => ({
+    kind: "literal",
+    text: node.getText(),
+    ms: Number(node.text.replace(/_/g, "")),
+  });
   for (const arg of call.arguments) {
-    if (ts.isNumericLiteral(arg)) return arg.getText();
+    if (ts.isNumericLiteral(arg)) return literal(arg);
     if (!ts.isObjectLiteralExpression(arg)) continue;
     for (const prop of arg.properties) {
       if (
@@ -821,9 +983,11 @@ function ownCeiling(
       )
         continue;
       const value = prop.initializer;
-      return ts.isIdentifier(value) && budgets.has(value.text)
-        ? null
-        : value.getText();
+      if (ts.isNumericLiteral(value)) return literal(value);
+      const named = ts.isIdentifier(value) ? budgets.get(value.text) : undefined;
+      return named === undefined
+        ? { kind: "other", text: value.getText() }
+        : { kind: "budget", name: value.getText(), ms: named };
     }
   }
   return null;
@@ -869,7 +1033,7 @@ const CONFIG_CALL = "setConfig";
  */
 function declaredFileBudget(
   src: ts.SourceFile,
-  budgets: ReadonlySet<string>,
+  budgets: ReadonlyMap<string, number>,
 ): {
   readonly arms: Record<BudgetArm, string | null>;
   readonly line: number;
@@ -1026,16 +1190,20 @@ export interface SleepingSite extends SpawningSite {
  * (`.claude/rules/platform-facts.md`, *chai truncates an inspected value in
  * an assertion message at 40 characters*).
  */
-export const formatSpawnSite = (site: SpawnSite): string =>
+export const formatSpawnSite = (site: Registrar): string =>
   `${site.module}:${site.line} ${site.kind} "${site.title}"`;
 
 /**
- * A registrar flagged for a ceiling of its own, with the declaration that
- * armed its reaching name where it spawns. A registrar that starts nothing
- * has no reaching name to name and is cited on its number alone.
+ * A registrar flagged for a ceiling of its own, under the lane that holds it,
+ * with the declaration that armed its reaching name where it spawns. A
+ * registrar that starts nothing has no reaching name to name and is cited on
+ * its number alone.
+ *
+ * The lane is the caller's to pass, as it is for a sleeping site: the scan
+ * runs per lane, so a site only ever knew one.
  */
-export const formatRegistrarCeiling = (site: SpawnSite): string =>
-  `${formatSpawnSite(site)} — ${site.ownCeiling}` +
+export const formatRegistrarCeiling = (lane: Lane, site: SpawnSite): string =>
+  `${lane} lane — ${formatSpawnSite(site)} — ${site.ownCeiling}` +
   (site.spawnedVia ? `; spawns via ${formatReaching(site, site.spawnedVia)}` : "");
 
 /**
@@ -1067,7 +1235,7 @@ export const formatSpawnFile = (file: SpawnFile): string =>
  */
 export async function scanSpawns(request: SpawnScanRequest): Promise<SpawnScan> {
   const rule = await laneRule(request.lane);
-  const budgets = new Set(harnessBudgets().keys());
+  const budgets = harnessBudgets();
   const sites: SpawningSite[] = [];
   const files: SpawnFile[] = [];
   const registrars: SpawnSite[] = [];
@@ -1078,60 +1246,24 @@ export async function scanSpawns(request: SpawnScanRequest): Promise<SpawnScan> 
     const imports = helperImports(src);
     const spawns = reachingNames(src, [
       ...PROCESS_STARTS,
-      ...importedSpawnNames(src, []),
+      ...importedNamesReaching(src, PROCESS_STARTS, []),
     ]);
     const timers = reachingNames(src, TIMERS);
-    // The budget's names are the wrapper module's alone: it is where the
-    // lane's one number lives, so a same-named constant taken from elsewhere
-    // is not the budget a file may name.
-    const named = new Set(
-      [...budgets].filter((n) => imports.get(SPAWN_WRAPPERS_NAME)?.has(n)),
-    );
+    const named = budgetsNamedIn(imports, budgets);
 
-    const own: SpawnSite[] = [];
-    const visit = (node: ts.Node): void => {
-      // The registrar call is the outer one: `it.each(table)(title, fn)` is a
-      // call whose callee is itself a call, and only the outer half carries a
-      // body and a timeout.
-      if (
-        ts.isCallExpression(node) &&
-        !(
-          ts.isCallExpression(node.parent) && node.parent.expression === node
-        )
-      ) {
-        const root = calleeRoot(node.expression);
-        const kind =
-          root && CASE.test(root)
-            ? ("case" as const)
-            : root && HOOK.test(root)
-              ? ("hook" as const)
-              : null;
-        if (kind) {
-          // Everything but the title: a case's body, a hook's body, and a
-          // bare function identifier standing in for either.
-          const body = node.arguments.filter((a) => !ts.isStringLiteralLike(a));
-          const refs = new Set(body.flatMap((a) => [...referenced(a)]));
-          const line =
-            src.getLineAndCharacterOfPosition(node.getStart()).line + 1;
-          const first = node.arguments[0];
-          const awaited = new Set(body.flatMap((a) => [...awaitedNames(a)]));
-          own.push({
-            module,
-            line,
-            title:
-              first && ts.isStringLiteralLike(first)
-                ? first.text
-                : `${root} at ${module}:${line}`,
-            kind,
-            awaitedTimer: reachingIn(timers, awaited),
-            spawnedVia: reachingIn(spawns, refs),
-            ownCeiling: ownCeiling(node, named),
-          });
-        }
-      }
-      ts.forEachChild(node, visit);
-    };
-    visit(src);
+    const own: SpawnSite[] = registrarsIn(src, module).map((reg) => {
+      const refs = new Set(reg.body.flatMap((a) => [...referenced(a)]));
+      const awaited = new Set(reg.body.flatMap((a) => [...awaitedNames(a)]));
+      return {
+        module: reg.module,
+        line: reg.line,
+        title: reg.title,
+        kind: reg.kind,
+        awaitedTimer: reachingIn(timers, awaited),
+        spawnedVia: reachingIn(spawns, refs),
+        ownCeiling: ownCeiling(reg.call, named),
+      };
+    });
     const declared = declaredFileBudget(src, named);
 
     const spawning = own.filter(
@@ -1170,4 +1302,307 @@ export async function scanSpawns(request: SpawnScanRequest): Promise<SpawnScan> 
       findings: registrars.filter((site) => site.ownCeiling !== null),
     },
   };
+}
+
+/**
+ * The module holding either lane's sync-point wait — the one place its
+ * ceiling lives, read here rather than spelled a second time
+ * (`.claude/rules/engineering.md`, *Derived state is computed, never restated
+ * beside its source*).
+ */
+export const WAIT_HELPER = join(TESTS_DIR, "helpers", "waitFor.ts");
+
+/** The option key a caller hands the wait a ceiling of its own under. */
+const WAIT_CEILING_KEY = "timeoutMs";
+
+/**
+ * The wait's own ceiling: the exported wait it belongs to, the constant that
+ * holds it, and the number.
+ *
+ * All three derived, none of them named here. The wait is the exported
+ * function that defaults a `timeoutMs` to one of its module's exported
+ * numbers, that number is the ceiling, and the defaulting expression is where
+ * both are stated — so a rename moves with the module, and a second wait
+ * growing its own default is a refusal rather than a figure this scan picked
+ * between (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+export interface WaitCeiling {
+  /** The exported wait whose default this is. */
+  readonly entry: string;
+  /** The constant holding it, as its module names it. */
+  readonly named: string;
+  /** Its value, in ms. */
+  readonly ms: number;
+}
+
+/** One answer, for the same reason {@link helperIndex} is kept. */
+let waitCeilingHeld: WaitCeiling | null = null;
+
+/** {@link WaitCeiling}, read off the module that owns it. */
+export function waitCeiling(): WaitCeiling {
+  if (waitCeilingHeld) return waitCeilingHeld;
+  const module = relPath(REPO_ROOT, WAIT_HELPER);
+  const src = parseScopeless(WAIT_HELPER);
+  const numbers = exportedNumbers(WAIT_HELPER);
+  const exported = exportedNames(src);
+  const found: WaitCeiling[] = [];
+  const walk = (node: ts.Node): void => {
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken &&
+      ts.isIdentifier(node.right) &&
+      optionKeyOf(node.left) === WAIT_CEILING_KEY
+    ) {
+      const ms = numbers.get(node.right.text);
+      const entry = enclosingFunctionName(node);
+      if (ms !== undefined && entry !== null && exported.has(entry))
+        found.push({ entry, named: node.right.text, ms });
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(src);
+  const [only] = found;
+  if (!only || found.length > 1)
+    throw new Error(
+      `${module} states ${found.length} exported waits defaulting a ` +
+        `\`${WAIT_CEILING_KEY}\` to one of its exported numbers ` +
+        `(${found.map((f) => `${f.entry} -> ${f.named}`).join(", ") || "none"}); ` +
+        `the ceiling relation reads exactly one`,
+    );
+  waitCeilingHeld = only;
+  return only;
+}
+
+/** The key an expression reads an option under — `opts.timeoutMs`, `timeoutMs`. */
+function optionKeyOf(expr: ts.Expression): string | null {
+  if (ts.isPropertyAccessExpression(expr)) return expr.name.text;
+  return ts.isIdentifier(expr) ? expr.text : null;
+}
+
+/**
+ * The nearest named *function* a node sits inside, in the two shapes
+ * {@link namedFunctions} reads — never the local a defaulting expression
+ * happens to initialize, which is the name of the value rather than of the
+ * wait that computes it.
+ */
+function enclosingFunctionName(node: ts.Node): string | null {
+  for (let n: ts.Node | undefined = node; n; n = n.parent) {
+    if (ts.isFunctionDeclaration(n) && n.name) return n.name.text;
+    if (
+      (ts.isArrowFunction(n) || ts.isFunctionExpression(n)) &&
+      ts.isVariableDeclaration(n.parent) &&
+      ts.isIdentifier(n.parent.name)
+    )
+      return n.parent.name.text;
+  }
+  return null;
+}
+
+/** Which layer decided a registrar's ceiling. */
+export type CeilingSource = "registrar" | "file";
+
+/**
+ * The ceiling vitest resolves for one registrar, and the layer that decided
+ * it: the registrar's own timeout argument, which vitest resolves last, or
+ * the arm of its file's declaration that reaches its kind.
+ */
+export interface Ceiling {
+  readonly ms: number;
+  readonly from: CeilingSource;
+  /** The text that layer spells — a literal, or the budget it names. */
+  readonly spelled: string;
+}
+
+/**
+ * One registrar that runs the lane's wait at the wait's *own* ceiling, with
+ * the ceiling the registrar itself runs under.
+ *
+ * The two are the relation: a wait that outlives its case's ceiling reds as
+ * the runner's timeout, which names no awaited thing, instead of as the
+ * wait's own refusal. Neither constant's file can see the other's, so the
+ * sites are collected here and the relation is read off them.
+ */
+export interface WaitingSite extends Registrar {
+  /**
+   * The name this site references that reaches the wait, with the declaration
+   * that armed it — the local wrapper's name where there is one, the wait's
+   * own where the call is direct.
+   */
+  readonly waitedVia: Reaching;
+  /**
+   * The ceiling it runs under, or `null` when neither layer declares one —
+   * which is the runner's own default, a number this scan does not hold. An
+   * arm that restates a literal instead of naming a budget reads as the same
+   * `null`, and the budget verdict is where that reds ({@link budgetDefect}).
+   */
+  readonly ceiling: Ceiling | null;
+}
+
+/** A waiting site the scan could price, which is every site it does not find. */
+export interface BoundedWait extends WaitingSite {
+  readonly ceiling: Ceiling;
+}
+
+/**
+ * The smallest ceiling the scanned sites run under, as the site that runs
+ * under it — the bound the wait's own ceiling has to clear.
+ *
+ * Read over the **priced** sites alone, so it is sound only beside the scan's
+ * findings: an unpriced site runs under the runner's default, which is
+ * smaller than anything a file declares, and reading the minimum over the
+ * rest would hand back a bound no case respects. The findings are empty
+ * before this number means what it says.
+ */
+export function tightestWait(
+  sites: readonly WaitingSite[],
+): BoundedWait | null {
+  let held: BoundedWait | null = null;
+  for (const site of sites)
+    if (site.ceiling !== null && (!held || site.ceiling.ms < held.ceiling.ms))
+      held = { ...site, ceiling: site.ceiling };
+  return held;
+}
+
+/**
+ * A waiting site as a finding and the relation's own failure cite it: where
+ * it is, what reached the wait from it, and the ceiling it runs under.
+ */
+export const formatWaitingSite = (lane: Lane, site: WaitingSite): string =>
+  `${lane} lane — ${formatSpawnSite(site)} waits via ` +
+  `${formatReaching(site, site.waitedVia)} under ` +
+  (site.ceiling === null
+    ? "no ceiling this scan can read"
+    : `${site.ceiling.spelled} (${site.ceiling.ms}ms, from the ${site.ceiling.from})`);
+
+/**
+ * Every case and hook of the request's lane that runs the wait at the wait's
+ * own ceiling, with the ceiling each one runs under.
+ *
+ * A **finding** is a site the scan cannot price: neither the registrar nor
+ * its file declares a ceiling, so it runs on the runner's default and no
+ * relation read over the rest bounds it (`.claude/rules/engineering.md`,
+ * *Loud or nothing*). The ceiling verdict itself is the relation over
+ * {@link tightestWait}, not a second finding list beside this one.
+ */
+export async function scanWaits(
+  request: SpawnScanRequest,
+): Promise<Scan<WaitingSite>> {
+  const rule = await laneRule(request.lane);
+  const budgets = harnessBudgets();
+  const seed = [waitCeiling().entry];
+  const sites: WaitingSite[] = [];
+
+  for (const path of filesUnder(rule, request.dir)) {
+    const src = parseScopeless(path);
+    const imported = importedNamesReaching(src, seed, []);
+    if (imported.length === 0) continue;
+    const module = relPath(REPO_ROOT, path);
+    const waits = reachingNames(src, imported);
+    const named = budgetsNamedIn(helperImports(src), budgets);
+    const declared = declaredFileBudget(src, named);
+
+    for (const reg of registrarsIn(src, module)) {
+      const refs = new Set(reg.body.flatMap((a) => [...referenced(a)]));
+      const waitedVia = reachingIn(waits, refs);
+      if (!waitedVia || !waitsAtDefaultCeiling(reg, waits)) continue;
+      sites.push({
+        module: reg.module,
+        line: reg.line,
+        title: reg.title,
+        kind: reg.kind,
+        waitedVia,
+        ceiling: resolvedCeiling(reg, named, declared),
+      });
+    }
+  }
+
+  return {
+    scanned: sites,
+    findings: sites.filter((site) => site.ceiling === null),
+  };
+}
+
+/**
+ * Whether this registrar runs the wait at the wait's *own* ceiling, which is
+ * what the relation is about: a call that hands the wait a ceiling of its own
+ * is sized by its caller and bounded by nothing here, and a site whose every
+ * wait call does so is not this scan's subject. The wait's own cover
+ * (`tests/waitForHelper.test.ts`) is written that way on purpose: its cases
+ * drive the wait at ceilings they choose, under virtual time, and judging
+ * them against a ceiling they never take would red on a number neither side
+ * uses.
+ *
+ * Over-approximating the other way on the scan's standing direction: a wait
+ * behind a local wrapper, a wait handed an options *variable*, and a wait
+ * named as a value rather than called all read as running at the default,
+ * because the call this scan can see spells no ceiling. A missed site is a
+ * bound the relation never checked.
+ */
+function waitsAtDefaultCeiling(
+  reg: RegistrarCall,
+  waits: ReadonlyMap<string, number | null>,
+): boolean {
+  let calls = 0;
+  let sized = 0;
+  const walk = (node: ts.Node): void => {
+    // The *direct* callee, not {@link calleeRoot}: `waitFor(…).then(cb)` is a
+    // call on the wait's result, and reading it as a second wait call with no
+    // ceiling of its own would make every `.then` on a sized wait read as
+    // unsized.
+    if (ts.isCallExpression(node)) {
+      if (ts.isIdentifier(node.expression) && waits.has(node.expression.text)) {
+        calls += 1;
+        if (
+          node.arguments.some(
+            (arg) =>
+              ts.isObjectLiteralExpression(arg) &&
+              arg.properties.some(
+                (prop) => prop.name?.getText() === WAIT_CEILING_KEY,
+              ),
+          )
+        )
+          sized += 1;
+      }
+    }
+    ts.forEachChild(node, walk);
+  };
+  for (const arg of reg.body) walk(arg);
+  return calls === 0 || sized < calls;
+}
+
+/**
+ * The ceiling vitest resolves for one registrar: its own timeout argument
+ * first, because vitest resolves that last, then the arm of its file's
+ * declaration that reaches its kind — `testTimeout` for a case,
+ * `hookTimeout` for a hook, which is why a spawning file declares both.
+ *
+ * A timeout argument the scan cannot price is a refusal rather than a site
+ * quietly dropped: the registrar verdict already reports it
+ * ({@link formatRegistrarCeiling}), and a relation that skipped it would
+ * read its bound off the cases that happened to be legible.
+ */
+function resolvedCeiling(
+  reg: RegistrarCall,
+  named: ReadonlyMap<string, number>,
+  declared: ReturnType<typeof declaredFileBudget>,
+): Ceiling | null {
+  const own = ownTimeout(reg.call, named);
+  if (own?.kind === "other")
+    throw new Error(
+      `${reg.module}:${reg.line} ${reg.kind} "${reg.title}" carries the ` +
+        `ceiling \`${own.text}\`, which is no number the wait-ceiling ` +
+        `relation can read`,
+    );
+  if (own !== null)
+    return {
+      ms: own.ms,
+      from: "registrar",
+      spelled: own.kind === "literal" ? own.text : own.name,
+    };
+  const arm: BudgetArm = reg.kind === "case" ? "testTimeout" : "hookTimeout";
+  const budget = declared?.arms[arm] ?? null;
+  const ms = budget === null ? undefined : named.get(budget);
+  return budget === null || ms === undefined
+    ? null
+    : { ms, from: "file", spelled: budget };
 }

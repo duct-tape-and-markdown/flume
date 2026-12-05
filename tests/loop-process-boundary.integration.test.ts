@@ -16,14 +16,26 @@ import { existsSync, readdirSync } from "node:fs";
 import { rm, writeFile, mkdir, readFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Baton } from "../src/Baton.ts";
 import { EX_MOUNT_DEAD, EX_TERMINAL_MISCONFIG } from "../src/exitCodes.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
-import { CLI, TSX_CLI, exec, gitOut, runCli } from "./helpers/subprocess.ts";
+import {
+  CLI,
+  SPAWN_BUDGET_MS,
+  TSX_CLI,
+  exec,
+  gitOut,
+  runCli,
+} from "./helpers/subprocess.ts";
 import { pidClaimIn, waitFor } from "./helpers/waitFor.ts";
+
+// This file starts processes, so it declares the lane's one budget — cases
+// and hooks alike — once here rather than inheriting the runner's default
+// (`SPAWN_BUDGET_MS`, `tests/helpers/subprocess.ts`).
+vi.setConfig({ testTimeout: SPAWN_BUDGET_MS, hookTimeout: SPAWN_BUDGET_MS });
 
 /**
  * A chain.ts that declares one singleton phase `<name>` and exports a no-op
@@ -259,7 +271,6 @@ describe("process-boundary chain reload — real `flume tick` ×2", () => {
       expect(t2.out).toMatch(/tick → beta \(singleton\)/);
       expect(t2.out).not.toMatch(/unknown phases/);
     },
-    30_000,
   );
 });
 
@@ -295,7 +306,6 @@ describe("FLUME_DIR leak — hermeticEnv keeps an outer state root from leaking 
         else process.env.FLUME_DIR = prior;
       }
     },
-    30_000,
   );
 });
 
@@ -346,7 +356,6 @@ describe("process-boundary env inheritance — supervisor → child tick", () =>
       await rm(stateDir, { recursive: true, force: true });
       await rm(configDir, { recursive: true, force: true });
     },
-    30_000,
   );
 });
 
@@ -380,7 +389,6 @@ describe("Axis-C fail-fast — real `flume loop` over an orphaned awake flag", (
       // inspects, then `flume sleep beta` or fixes the chain.
       expect(baton.isAwake("beta")).toBe(true);
     },
-    30_000,
   );
 });
 
@@ -414,7 +422,6 @@ describe("mount-dead fail-fast — real `flume loop` over an unloadable chain.ts
       expect(loop.out).not.toMatch(/reached --max/);
       expect(loop.out).not.toMatch(/hibernating after/);
     },
-    30_000,
   );
 });
 
@@ -463,7 +470,6 @@ describe("Graceful stop — real `flume loop` over a stop flag written mid-run (
       expect(second.out).not.toContain("already runs");
       expect(second.out).not.toContain("claimed by pid");
     },
-    30_000,
   );
 });
 
@@ -535,7 +541,6 @@ describe(
         // never have been written and this run would have exited non-zero.
         expect(observed.FLUME_TIP_CLAIM_HELD).toBe(String(recorded.pid));
       },
-      30_000,
     );
   },
 );

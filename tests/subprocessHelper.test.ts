@@ -37,6 +37,7 @@ import {
   filesUnder,
   parseScopeless,
   relPath,
+  type Scan,
 } from "./helpers/repoProgram.ts";
 import { WAIT_TIMEOUT_MS } from "./helpers/waitFor.ts";
 import {
@@ -47,8 +48,10 @@ import {
 } from "./helpers/spawnCaps.ts";
 import {
   LANES,
+  WAIT_HELPER,
   type Lane,
   type SpawnScan,
+  type WaitingSite,
   declaredLaneGlobs,
   harnessBudgets,
   harnessSpawnExports,
@@ -61,8 +64,12 @@ import {
   formatSleepingSite,
   formatSpawnFile,
   formatSpawnSite,
+  formatWaitingSite,
   reduceLaneGlobs,
   scanSpawns,
+  scanWaits,
+  tightestWait,
+  waitCeiling,
 } from "./helpers/spawnBudget.ts";
 
 // This file starts processes, so it declares the lane's one budget — cases
@@ -515,7 +522,10 @@ describe("tests/ reads a child's exit status through one mechanism (TESTS-EXIT-S
 // (spec/worktrees.md, "The default test lane must stay fast") ----------
 
 /**
- * The lane's spawning files against the budget they are supposed to declare.
+ * One lane's spawning files against the budget they are supposed to declare —
+ * the verdict both lanes are read through, which is why it is a function with
+ * a lane rather than a body spelled twice
+ * (`.claude/rules/engineering.md`, *A module is one job*).
  *
  * The flake this pins is asymmetric: a spawning site that inherits vitest's
  * 5s default passes alone and reds under the afterMerge gate's full-suite
@@ -535,7 +545,7 @@ describe("tests/ reads a child's exit status through one mechanism (TESTS-EXIT-S
  * number has one home to move (`.claude/rules/engineering.md`, *Derived
  * state is computed, never restated beside its source*).
  */
-it("every default-lane file that spawns a process declares the shared spawn budget at file scope", async () => {
+async function expectLaneDeclaresBudget(lane: Lane): Promise<void> {
   // One home. `harnessBudgets` reads the harness module's exported numbers
   // off the module itself, so this is the parse and the import agreeing on
   // the same constant rather than the test restating either.
@@ -547,9 +557,15 @@ it("every default-lane file that spawns a process declares the shared spawn budg
   // found no spawn wrapper, or no suite, would clear every assertion below
   // without judging anything.
   expect(harnessSpawnExports().length).toBeGreaterThan(0);
-  const { files, sites } = await scanSpawns({ lane: "default" });
-  expect(sites.scanned.length).toBeGreaterThan(0);
-  expect(files.scanned.length).toBeGreaterThan(1);
+  const { files, sites } = await scanSpawns({ lane });
+  expect(
+    sites.scanned.length,
+    `${lane} lane: no spawning site found`,
+  ).toBeGreaterThan(0);
+  expect(
+    files.scanned.length,
+    `${lane} lane: fewer than two spawning files`,
+  ).toBeGreaterThan(1);
 
   // A finding here holds a site that starts a process — `process.execPath`, a
   // command name like `node`/`npm`/`git`, or `renderPrompt`, whose inline-exec
@@ -564,9 +580,27 @@ it("every default-lane file that spawns a process declares the shared spawn budg
   // Every declaring file names the one constant, rather than each naming a
   // budget of its own: the scan reports the arm's identifier, so this reads
   // the names the files actually wrote.
-  expect(
-    new Set(files.scanned.flatMap((f) => Object.values(f.arms))),
-  ).toEqual(new Set([...budgets.keys()]));
+  expect(new Set(files.scanned.flatMap((f) => Object.values(f.arms)))).toEqual(
+    new Set([...budgets.keys()]),
+  );
+}
+
+/** The lane the afterMerge gate runs, where a blown budget reverts a tick. */
+it("every default-lane file that spawns a process declares the shared spawn budget at file scope", async () => {
+  await expectLaneDeclaresBudget("default");
+});
+
+/**
+ * And the lane that spawns the most, where the verdict used to stop.
+ *
+ * The scan took a lane all along and only the default one was ever read
+ * through it, so every integration-lane file sat on a bare per-case literal
+ * a quarter of the budget's size with nothing red — and a wait sized against
+ * the budget those files never declared had no bound at all
+ * (the relation below).
+ */
+it("every integration-lane file that spawns a process declares the shared spawn budget at file scope", async () => {
+  await expectLaneDeclaresBudget("integration");
 });
 
 /**
@@ -597,26 +631,41 @@ it("every default-lane file that spawns a process declares the shared spawn budg
  * that *names* the harness budget is not a restatement and passes; what
  * cannot ship is a registrar quietly choosing its own.
  */
-it("a file declaring the spawn budget carries no numeric timeout on any registrar it holds", async () => {
-  const { registrars, sites } = await scanSpawns({ lane: "default" });
+it("a file declaring the spawn budget carries no numeric timeout on any registrar it holds, in either lane", async () => {
+  const byLane = new Map<Lane, SpawnScan>();
+  for (const lane of LANES) byLane.set(lane, await scanSpawns({ lane }));
 
-  // Vacuity, on this verdict's own subject: the declaring files were walked
-  // and the registrars under them collected, so the empty verdict below is a
-  // scan that judged them rather than one that read nothing. Wider than the
-  // spawning half by construction — every spawning site in a declaring file is
-  // one of these — so the comparison pins the widening rather than restating
-  // the count. That the arm fires at all is pinned over a fixture written to
-  // be caught, below.
-  expect(sites.scanned.length).toBeGreaterThan(0);
-  expect(registrars.scanned.length).toBeGreaterThan(sites.scanned.length);
+  // Vacuity, on this verdict's own subject: both lanes were reached, their
+  // declaring files were walked and the registrars under them collected, so
+  // the empty verdict below is a scan that judged them rather than one that
+  // read nothing. Wider than the spawning half by construction — every
+  // spawning site in a declaring file is one of these — so the comparison
+  // pins the widening rather than restating the count. That the arm fires at
+  // all is pinned over a fixture written to be caught, below.
+  expect([...byLane.keys()]).toEqual([...LANES]);
+  for (const [lane, scan] of byLane) {
+    expect(
+      scan.sites.scanned.length,
+      `${lane} lane: no spawning site found`,
+    ).toBeGreaterThan(0);
+    expect(
+      scan.registrars.scanned.length,
+      `${lane} lane: the declaring files hold no registrar beyond the spawning ones`,
+    ).toBeGreaterThan(scan.sites.scanned.length);
+  }
 
   // A finding here carries a timeout of its own, which vitest resolves over
   // the file-scope `vi.setConfig` budget its file declares; the remedy is to
   // drop the argument so the registrar inherits `SPAWN_BUDGET_MS`
   // (tests/helpers/subprocess.ts), which is the lane's one number. Where the
   // registrar spawns, the declaration that armed its reaching name rides the
-  // rendering too.
-  expectNoFindings(registrars.findings.map(formatRegistrarCeiling));
+  // rendering too. Both lanes render into one list, so a red names every
+  // restating registrar rather than whichever lane was read first.
+  expectNoFindings(
+    [...byLane].flatMap(([lane, scan]) =>
+      scan.registrars.findings.map((s) => formatRegistrarCeiling(lane, s)),
+    ),
+  );
 });
 
 /**
@@ -1196,18 +1245,20 @@ it("the spawn scan reports a numeric timeout literal on a registrar under a file
     // non-spawning case with no argument are both pinned by their absence —
     // and the hook is pinned as reported, which no case-only arm would have
     // covered.
-    expect(registrars.findings.map(formatRegistrarCeiling)).toEqual([
+    expect(
+      registrars.findings.map((s) => formatRegistrarCeiling("default", s)),
+    ).toEqual([
       expect.stringMatching(
-        /^.*fixture\.test\.ts:5 hook "beforeEach at .*fixture\.test\.ts:5" — 30_000; spawns via .+$/,
+        /^default lane — .*fixture\.test\.ts:5 hook "beforeEach at .*fixture\.test\.ts:5" — 30_000; spawns via .+$/,
       ),
       expect.stringMatching(
-        /^.*fixture\.test\.ts:9 case "restates the number positionally" — 20_000; spawns via .+$/,
+        /^default lane — .*fixture\.test\.ts:9 case "restates the number positionally" — 20_000; spawns via .+$/,
       ),
       expect.stringMatching(
-        /^.*fixture\.test\.ts:13 case "restates it under the options key" — 20_000; spawns via .+$/,
+        /^default lane — .*fixture\.test\.ts:13 case "restates it under the options key" — 20_000; spawns via .+$/,
       ),
       expect.stringMatching(
-        /^.*fixture\.test\.ts:21 case "restates the number while spawning nothing" — 20_000$/,
+        /^default lane — .*fixture\.test\.ts:21 case "restates the number while spawning nothing" — 20_000$/,
       ),
     ]);
 
@@ -1259,7 +1310,9 @@ it("the spawn scan judges no registrar in a file that declares no file-scope bud
     expect(sites.scanned.map((site) => site.ownCeiling)).toEqual(["20_000"]);
 
     expectNoFindings(registrars.scanned.map(formatSpawnSite));
-    expectNoFindings(registrars.findings.map(formatRegistrarCeiling));
+    expectNoFindings(
+      registrars.findings.map((s) => formatRegistrarCeiling("default", s)),
+    );
 
     // What does judge it: the declaration it never made.
     expect(files.findings.map((f) => budgetDefect(f))).toEqual([
@@ -1598,9 +1651,6 @@ it("the timer scan reports an awaited timer in a spawning fixture case", async (
 // (`.claude/rules/engineering.md`, *Derived state is computed, never restated
 // beside its source*) ----------
 
-/** The sync-point helper the scans below read, as a path on disk. */
-const WAIT_HELPER = join(REPO_ROOT, "tests", "helpers", "waitFor.ts");
-
 /** Any run of digits, as prose spells a figure — `30s`, `10_000`, `120`. */
 const FIGURE = /\d[\d_]*/g;
 
@@ -1729,20 +1779,207 @@ it("the wait ceiling's warrant restates no per-case budget literal", () => {
 });
 
 /**
- * That ceiling against that budget, as a relation rather than a sentence.
+ * That ceiling against the ceilings its callers actually run under, as a
+ * relation rather than a sentence.
  *
  * "Inside the budget" is what the warrant claims and what the callers lean
  * on: a wait that outlives its case's ceiling reds as the runner's timeout,
  * which names no awaited thing, instead of as the wait's own refusal. One
  * number moving is all it takes, and neither constant's file can see the
  * other's — so the claim is checked here, where both are in scope.
+ *
+ * Against the **smallest** ceiling a waiting site runs under, in either lane,
+ * rather than against a constant named by hand. The number named here was
+ * `SPAWN_BUDGET_MS`, which no waiting case in the integration lane ran under:
+ * those cases carried bare per-case literals a quarter its size, so the
+ * relation held to 119_999 while a ceiling raised past 30_000 would have
+ * reddened as the runner's timeout in the lane that runs them.
+ *
+ * Cases and hooks alike, which the title's "case" is the common half of:
+ * vitest resolves a hook's ceiling from its own arm, and a wait in a
+ * `beforeEach` blows exactly the same way.
  */
-it("the wait ceiling refuses before the spawn budget its callers declare", () => {
-  // The budget as the scan reads it and as this file imports it are the same
-  // number, so the relation below is over the constant the lane declares.
-  expect(harnessBudgets().get("SPAWN_BUDGET_MS")).toBe(SPAWN_BUDGET_MS);
-  expect(WAIT_TIMEOUT_MS).toBeGreaterThan(0);
-  expect(WAIT_TIMEOUT_MS).toBeLessThan(SPAWN_BUDGET_MS);
+it("the wait ceiling refuses before the smallest per-case ceiling any waiting case runs under", async () => {
+  // The ceiling as the scan derives it off the wait's own module and as this
+  // file imports it are the same number, so the relation below is over the
+  // constant the callers run — and the derivation resolved an exported wait
+  // at all, rather than reporting a module it failed to read.
+  const ceiling = waitCeiling();
+  expect(ceiling.ms).toBe(WAIT_TIMEOUT_MS);
+  expect(ceiling.entry.length).toBeGreaterThan(0);
+
+  const byLane = new Map<Lane, Scan<WaitingSite>>();
+  for (const lane of LANES) byLane.set(lane, await scanWaits({ lane }));
+
+  // Vacuity: both lanes were reached and both hold waiting sites, so the
+  // relation below is read over cases rather than over an empty set
+  // (`.claude/rules/engineering.md`, *A green verdict is proven
+  // non-vacuous*).
+  expect([...byLane.keys()]).toEqual([...LANES]);
+  for (const [lane, scan] of byLane) {
+    expect(
+      scan.scanned.length,
+      `${lane} lane: no site runs the wait at its own ceiling`,
+    ).toBeGreaterThan(0);
+  }
+
+  // A finding here runs the wait under a ceiling nothing declared — the
+  // runner's own default, which this scan does not hold — so the minimum
+  // below would be read over whichever cases happened to declare one. The
+  // remedy is the file-scope declaration the budget verdicts above ask for.
+  expectNoFindings(
+    [...byLane].flatMap(([lane, scan]) =>
+      scan.findings.map((s) => formatWaitingSite(lane, s)),
+    ),
+  );
+
+  // And the relation, over the tightest ceiling either lane runs a wait
+  // under: a null here is a scan that priced nothing, which reds on the same
+  // assertion rather than passing it by.
+  const tightest = tightestWait(
+    [...byLane.values()].flatMap((scan) => [...scan.scanned]),
+  );
+  expect(
+    tightest === null ? 0 : tightest.ceiling.ms,
+    tightest === null
+      ? "no waiting site carries a ceiling this scan could price"
+      : `the tightest is ${formatSpawnSite(tightest)} under ${tightest.ceiling.spelled}`,
+  ).toBeGreaterThan(ceiling.ms);
+});
+
+/**
+ * That relation's own subject, over a fixture written to be caught: the pin
+ * above reads one number off the live tree, so a scan that stopped finding
+ * waiting sites, mispriced them, or lost the tightest would read exactly like
+ * two lanes in order.
+ *
+ * The fixture prices the resolution order and both edges of the subject — a
+ * registrar's own literal over its file's declaration, a hook resolved from
+ * the hook arm, a wait behind a local wrapper, a wait handed a ceiling of its
+ * own (not this relation's business), a case that touches the wait module
+ * without waiting (not a site), and a file that declares nothing (a finding,
+ * because the runner's default is a number this scan does not hold).
+ */
+it("the spawn-budget scan reports the smallest per-case ceiling a waiting case runs under", async () => {
+  const DECLARES = [
+    `import { SPAWN_BUDGET_MS } from "../helpers/subprocess.ts";`,
+    `import { fileWithContent, waitFor } from "../helpers/waitFor.ts";`,
+    ``,
+    `vi.setConfig({ testTimeout: SPAWN_BUDGET_MS, hookTimeout: SPAWN_BUDGET_MS });`,
+    ``,
+    `const hold = (path: string) =>`,
+    `  waitFor("a claim, behind a wrapper", () => fileWithContent(path));`,
+    ``,
+    `beforeEach(async () => {`,
+    `  await waitFor("the fixture's claim", () => fileWithContent("/tmp/claim"));`,
+    `});`,
+    ``,
+    `it("waits under the budget its file declares", async () => {`,
+    `  await waitFor("the claim", () => fileWithContent("/tmp/claim"));`,
+    `});`,
+    ``,
+    `it("waits under a ceiling of its own", async () => {`,
+    `  await waitFor("the claim", () => fileWithContent("/tmp/claim"));`,
+    `}, 9_000);`,
+    ``,
+    `it("hands the wait a ceiling of its own", async () => {`,
+    `  await waitFor("the claim", () => fileWithContent("/tmp/claim"), {`,
+    `    timeoutMs: 100,`,
+    `  });`,
+    `}, 1_000);`,
+    ``,
+    `it("waits through a local wrapper", async () => {`,
+    `  await hold("/tmp/claim");`,
+    `}, 7_000);`,
+    ``,
+    `it("reads the wait module without waiting", () => {`,
+    `  expect(fileWithContent("/tmp/claim")).toBe(undefined);`,
+    `}, 1_000);`,
+    ``,
+  ].join("\n");
+
+  const INHERITS = [
+    `import { fileWithContent, waitFor } from "../helpers/waitFor.ts";`,
+    ``,
+    `it("waits under whatever the runner defaults to", async () => {`,
+    `  await waitFor("the claim", () => fileWithContent("/tmp/claim"));`,
+    `});`,
+    ``,
+  ].join("\n");
+
+  const dir = await mkTempDir("flume-wait-ceiling-");
+  try {
+    await writeFile(join(dir, "declares.test.ts"), DECLARES, "utf8");
+    await writeFile(join(dir, "inherits.test.ts"), INHERITS, "utf8");
+    const scan = await scanWaits({ lane: "default", dir });
+
+    // The whole judged set, so the two shapes that must *not* be sites — the
+    // wait handed its own ceiling, and the case that only reads the module —
+    // are pinned by their absence from a list rather than by a filter that
+    // could match nothing.
+    expect(
+      scan.scanned.map((s) => [
+        s.kind,
+        s.title,
+        s.waitedVia.name,
+        s.ceiling === null
+          ? null
+          : [s.ceiling.spelled, s.ceiling.ms, s.ceiling.from],
+      ]),
+    ).toEqual([
+      // The hook, resolved from the `hookTimeout` arm rather than the case
+      // one, and titled by where a reader finds it.
+      [
+        "hook",
+        expect.stringMatching(/^beforeEach at .*declares\.test\.ts:9$/),
+        "waitFor",
+        ["SPAWN_BUDGET_MS", SPAWN_BUDGET_MS, "file"],
+      ],
+      [
+        "case",
+        "waits under the budget its file declares",
+        "waitFor",
+        ["SPAWN_BUDGET_MS", SPAWN_BUDGET_MS, "file"],
+      ],
+      // The registrar's own literal, which vitest resolves over the file's
+      // declaration however correct that declaration is.
+      [
+        "case",
+        "waits under a ceiling of its own",
+        "waitFor",
+        ["9_000", 9_000, "registrar"],
+      ],
+      [
+        "case",
+        "waits through a local wrapper",
+        "hold",
+        ["7_000", 7_000, "registrar"],
+      ],
+      [
+        "case",
+        "waits under whatever the runner defaults to",
+        "waitFor",
+        null,
+      ],
+    ]);
+
+    // The finding, through the formatter the live verdict renders through:
+    // that verdict is green over an empty set by design, so up to this point
+    // the formatter has named no waiting site at all.
+    expect(scan.findings.map((s) => formatWaitingSite("default", s))).toEqual([
+      expect.stringMatching(
+        /^default lane — .*inherits\.test\.ts:3 case "waits under whatever the runner defaults to" waits via `waitFor` declared at .*inherits\.test\.ts:1 under no ceiling this scan can read$/,
+      ),
+    ]);
+
+    // And the number the relation is read at: the smallest of the priced
+    // ceilings, which is neither the first site walked nor the file's budget.
+    const tightest = tightestWait(scan.scanned);
+    expect(tightest?.title).toBe("waits through a local wrapper");
+    expect(tightest?.ceiling.ms).toBe(7_000);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 /**
