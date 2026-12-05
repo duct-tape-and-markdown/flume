@@ -98,11 +98,16 @@ export const declaration: DeclarationInput = {
   // The window is the provider's fact (platform docs, *Context window sizes
   // by model*): claude-opus-5 holds 1M by default. The budget line reports
   // context against it; today's heaviest tick peaked at 225k.
+  // Every phase keeps the TypeScript language server, the one plugin
+  // .claude/settings.json enables: code-navigation.md makes LSP the first
+  // instrument, and an absence verdict needs its references
+  // (posture-sweep.md). A tick loads no plugin this list leaves out
+  // (spec/chain.md, *Per-phase agent assignment*).
   agents: {
-    "plan-inbox": { model: "claude-opus-5", contextWindow: 1_000_000, extraArgs: ["--exclude-dynamic-system-prompt-sections"] },
-    "plan-derive": { model: "claude-opus-5", contextWindow: 1_000_000, extraArgs: ["--exclude-dynamic-system-prompt-sections"] },
-    "plan-sweep": { model: "claude-opus-5", contextWindow: 1_000_000, extraArgs: ["--exclude-dynamic-system-prompt-sections"] },
-    build: { model: "claude-opus-5", contextWindow: 1_000_000, extraArgs: ["--exclude-dynamic-system-prompt-sections"] },
+    "plan-inbox": { model: "claude-opus-5", contextWindow: 1_000_000, extraArgs: ["--exclude-dynamic-system-prompt-sections"], plugins: ["typescript-lsp@claude-plugins-official"] },
+    "plan-derive": { model: "claude-opus-5", contextWindow: 1_000_000, extraArgs: ["--exclude-dynamic-system-prompt-sections"], plugins: ["typescript-lsp@claude-plugins-official"] },
+    "plan-sweep": { model: "claude-opus-5", contextWindow: 1_000_000, extraArgs: ["--exclude-dynamic-system-prompt-sections"], plugins: ["typescript-lsp@claude-plugins-official"] },
+    build: { model: "claude-opus-5", contextWindow: 1_000_000, extraArgs: ["--exclude-dynamic-system-prompt-sections"], plugins: ["typescript-lsp@claude-plugins-official"] },
   },
 
   // Two entries per wave and two phase ticks at once: three agents at most,
