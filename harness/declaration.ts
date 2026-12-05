@@ -31,6 +31,7 @@ import type { Chain } from "../src/Phase.js";
 import type { CiTitleReader } from "./ci.js";
 import type { SectionResolver } from "./citeResolver.js";
 import type { Handoff } from "./handoff.js";
+import { statedConfiguration } from "./railStatement.js";
 import { parseOrThrow, strict } from "./refusal.js";
 import type { RunnerFactory } from "./runner.js";
 
@@ -811,9 +812,25 @@ type Rail = (typeof RAILS)[number];
  * and dropping them would pass a reader rewritten to answer green. The source
  * text is what both sides were authored as, and both sides reach this through
  * one loader, so the transform is the same on each.
+ *
+ * **Source alone is the reading of a function that states nothing.** That is
+ * the whole of what a consumer typed out by hand, and it is *not* the whole
+ * of what a factory was called with: the closure a factory hands back is one
+ * expression in the factory's own module, so two calls differing in which
+ * lane the judge runs, or in what the suite is narrowed to, read the same
+ * text. A function that closed over configuration states it
+ * (`statesConfiguration`, `harness/railStatement.ts`), and the statement is
+ * folded here by this same transform — so a stating function is compared as
+ * the behavior it is *and* the options behind it, while one that states
+ * nothing keeps the bound above.
  */
 const canonicalRail = (value: unknown): unknown => {
-  if (typeof value === "function") return `function ${value.toString()}`;
+  if (typeof value === "function") {
+    const stated = statedConfiguration(value);
+    return stated === undefined
+      ? `function ${value.toString()}`
+      : { function: value.toString(), stating: canonicalRail(stated) };
+  }
   if (value instanceof RegExp) return `pattern /${value.source}/${value.flags}`;
   if (Array.isArray(value)) return value.map(canonicalRail);
   if (value !== null && typeof value === "object") {
@@ -874,7 +891,10 @@ const railReading = (value: unknown): string =>
  * as the source it was authored as, for {@link canonicalRail}'s reason, and
  * reported the same way: a reader of the refusal reads the text the two
  * sides differ in, because the identity a function would otherwise be named
- * by says nothing two loads can share.
+ * by says nothing two loads can share. A function a factory built carries
+ * the configuration that factory resolved beside its source, so the reading
+ * covers what the closure closed over as well as the expression it is
+ * (`statesConfiguration`, `harness/railStatement.ts`).
  */
 export function movedRails(
   before: Declaration,

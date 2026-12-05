@@ -12,6 +12,13 @@
  * The refusal cases hand-author their input, which is the sanctioned shape:
  * no real writer produces the malformed declaration a refusal exists to
  * catch.
+ *
+ * The second describe is the other thing a parsed declaration answers for:
+ * which of its rails a candidate moved (`movedRails`). Its runners are the
+ * package's own factories, called twice over configurations that differ, so
+ * what the comparison reads is what a consumer's declaration really hands it
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*).
  */
 
 import { readFile } from "node:fs/promises";
@@ -19,15 +26,18 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { DEFAULT_SHELL, PHASES } from "../harness/declaration.ts";
+import { DEFAULT_SHELL, movedRails, PHASES } from "../harness/declaration.ts";
 import {
   DeclarationSchema,
   parseDeclaration,
+  scriptRunner,
+  vitestRunner,
   type Declaration,
 } from "../harness/index.ts";
 import type {
   CiTitleReader,
   Handoff,
+  Lane,
   RunnerFactory,
   SectionResolver,
 } from "../harness/index.ts";
@@ -973,5 +983,137 @@ describe("the harness declaration schema", () => {
       page: "docs/LAYERS.md",
       undeclared: named.filter((name) => !fields.includes(name)),
     }).toEqual({ page: "docs/LAYERS.md", undeclared: [] });
+  });
+});
+
+describe("the rails a declaration states", () => {
+  /**
+   * A declaration whose runner is the one the case varies and whose every
+   * other field is the full declaration's, parsed — so the comparison reads
+   * the shape a chain load produces rather than a literal this file built.
+   */
+  const declaredWith = (runner: RunnerFactory): Declaration =>
+    parseDeclaration({ ...fullDeclaration(), runner });
+
+  /** A split suite's lanes, the shape a consumer declaring two modes types. */
+  const SPLIT: readonly Lane[] = [
+    { name: "default", runs: true },
+    { name: "integration", runs: false },
+  ];
+
+  /**
+   * That the two sides of a case were handed the same closure text, asserted
+   * before the move is read off them.
+   *
+   * It is the non-vacuity of every factory case here and the defect they
+   * cover at once: a comparison reading source alone sees nothing between two
+   * configurations of one factory, so a case whose sides differed in text
+   * would be judging the fallback rather than the statement
+   * (`.claude/rules/engineering.md`, *A green verdict is proven
+   * non-vacuous*).
+   */
+  const sameClosure = (before: Declaration, after: Declaration): void => {
+    expect(after.runner.toString()).toBe(before.runner.toString());
+  };
+
+  it("a change to the declared runner's running lane moves the runner rail", () => {
+    const before = declaredWith(vitestRunner({ lanes: SPLIT }));
+    const after = declaredWith(
+      vitestRunner({
+        lanes: [
+          { name: "default", runs: false },
+          { name: "integration", runs: true },
+        ],
+      }),
+    );
+    sameClosure(before, after);
+
+    const moved = movedRails(before, after);
+
+    expect(moved.map((move) => move.rail)).toEqual(["runner"]);
+    expect(moved[0]?.before).toContain('{"name":"integration","runs":false}');
+    expect(moved[0]?.after).toContain('{"name":"integration","runs":true}');
+  });
+
+  it("a change to the scope the declared runner narrows its suite to moves the runner rail", () => {
+    const before = declaredWith(vitestRunner({ lanes: SPLIT }));
+    const after = declaredWith(
+      vitestRunner({ lanes: SPLIT, scope: ["--project", "unit"] }),
+    );
+    sameClosure(before, after);
+
+    const moved = movedRails(before, after);
+
+    expect(moved.map((move) => move.rail)).toEqual(["runner"]);
+    expect(moved[0]?.before).toContain('"scope":[]');
+    expect(moved[0]?.after).toContain('"scope":["--project","unit"]');
+  });
+
+  it("a change to the invocation the declared runner spawns moves the runner rail", () => {
+    const before = declaredWith(vitestRunner({ lanes: SPLIT }));
+    const after = declaredWith(
+      vitestRunner({
+        lanes: SPLIT,
+        // A launcher of the consumer's own, rather than a command name:
+        // `"node"` in a default-lane file reads as a spawn to the budget scan
+        // (`tests/helpers/spawnBudget.ts`), and nothing here starts a
+        // process — the factory's product is never called.
+        invoke: () => ({ command: "./vendored/vitest.mjs", args: [] }),
+      }),
+    );
+    sameClosure(before, after);
+
+    const moved = movedRails(before, after);
+
+    expect(moved.map((move) => move.rail)).toEqual(["runner"]);
+    expect(moved[0]?.after).toContain("./vendored/vitest.mjs");
+    // The resolved default is as declared as a stated one: the side that
+    // declined to name an invocation reads as the one it would have spawned,
+    // not as nothing.
+    expect(moved[0]?.before).toContain("resolveVitest");
+  });
+
+  it("a change to the command the declared script runner spawns moves the runner rail", () => {
+    const before = declaredWith(scriptRunner({ command: "./scripts/check.mjs" }));
+    const after = declaredWith(
+      scriptRunner({ command: "./scripts/check-fast.mjs" }),
+    );
+    sameClosure(before, after);
+
+    const moved = movedRails(before, after);
+
+    expect(moved.map((move) => move.rail)).toEqual(["runner"]);
+    expect(moved[0]?.before).toContain("./scripts/check.mjs");
+    expect(moved[0]?.after).toContain("./scripts/check-fast.mjs");
+  });
+
+  it("a runner rail spelled as a function stating no configuration moves on a change to its own source", () => {
+    const typedOut: RunnerFactory = () => stubRunner;
+    const rewritten: RunnerFactory = () => ({
+      ...stubRunner,
+      lanes: [{ name: "invented-by-the-tick", runs: true }],
+    });
+
+    const moved = movedRails(declaredWith(typedOut), declaredWith(rewritten));
+
+    expect(moved.map((move) => move.rail)).toEqual(["runner"]);
+    // Source alone, to the character: a function carrying no statement reads
+    // as the text it was authored as and nothing beside it.
+    expect(moved[0]?.before).toBe(JSON.stringify(`function ${typedOut.toString()}`));
+    expect(moved[0]?.after).toBe(JSON.stringify(`function ${rewritten.toString()}`));
+  });
+
+  it("two equal configurations of the declared runner move no rail", () => {
+    // The empty verdict, spelled rather than inherited: a statement folded
+    // through anything an evaluation does not share — a closure's identity, a
+    // key order — would report every tick's own declaration as a move
+    // (`.claude/rules/engineering.md`, *A green verdict is proven
+    // non-vacuous*).
+    const moved = movedRails(
+      declaredWith(vitestRunner({ lanes: SPLIT })),
+      declaredWith(vitestRunner({ lanes: [...SPLIT] })),
+    );
+
+    expect(moved).toEqual([]);
   });
 });

@@ -111,6 +111,7 @@ import { isAbsolute, resolve, sep } from "node:path";
 
 import { escapesRoot, gitPath } from "../src/paths.js";
 
+import { statesConfiguration } from "./railStatement.js";
 import { resolveLanes } from "./runner.js";
 import type {
   Lane,
@@ -526,6 +527,12 @@ const NO_COVERAGE: LaneCoverage = {
  * declared as one (`runner.ts`, {@link RunnerFactory}): a base run needs the
  * tree at a sha and the consumer's own provisioning, and only the chain load
  * holds either.
+ *
+ * The factory states what it resolved (`statesConfiguration`,
+ * `harness/railStatement.ts`), for the reason the vitest runner does: the
+ * closure below is one expression in this module, so without the statement a
+ * tick that swapped the command answering for the suite would read as the
+ * same declared runner.
  */
 export function scriptRunner(options: ScriptRunnerOptions): RunnerFactory {
   const lanes = resolveLanes("scriptRunner", options.lanes);
@@ -545,19 +552,28 @@ export function scriptRunner(options: ScriptRunnerOptions): RunnerFactory {
     return reportOf(answers, verdicts.failures);
   };
 
-  return ({ api, provision }: RunnerContext): Runner => ({
-    lanes,
+  return statesConfiguration(
+    ({ api, provision }: RunnerContext): Runner => ({
+      lanes,
 
-    coverage: () => NO_COVERAGE,
+      coverage: () => NO_COVERAGE,
 
-    run: (names, cwd) => runIn(cwd, names),
+      run: (names, cwd) => runIn(cwd, names),
 
-    async runAtBase(names, files, baseSha, cwd) {
-      const worktree = await baseTree(
-        { api, provision },
-        { label: "scriptRunner.runAtBase", files, baseSha, cwd },
-      );
-      return runIn(worktree, names);
-    },
-  });
+      async runAtBase(names, files, baseSha, cwd) {
+        const worktree = await baseTree(
+          { api, provision },
+          { label: "scriptRunner.runAtBase", files, baseSha, cwd },
+        );
+        return runIn(worktree, names);
+      },
+    }),
+    // Every option this factory resolved, under the names the consumer
+    // typed: the command it spawns in the tree under judgment, the arguments
+    // ahead of the named lines, the reader that turns the report into
+    // answers, and the lanes it runs — the defaults included, since a
+    // consumer that declined to state one still declared the validator that
+    // answers for its suite.
+    { command: options.command, args, read, lanes },
+  );
 }

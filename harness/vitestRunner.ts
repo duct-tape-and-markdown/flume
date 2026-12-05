@@ -33,6 +33,7 @@ import { existsLoud, readFileLoudUnder } from "../src/fsProbe.js";
 import { gitPath, namespacedJoin, plainPath } from "../src/paths.js";
 
 import { captureSync, detailOf } from "./exec.js";
+import { statesConfiguration } from "./railStatement.js";
 import { resolveLanes } from "./runner.js";
 import type {
   Lane,
@@ -607,6 +608,12 @@ function coverageFor(
  * (`runner.ts`, {@link RunnerFactory}). The lane refusal is raised here,
  * where a consumer's declaration module can red before a chain ever loads,
  * rather than deferred into the factory call.
+ *
+ * The factory states what it resolved (`statesConfiguration`,
+ * `harness/railStatement.ts`): the closure below is one expression in this
+ * module, so without the statement every configuration of this runner reads
+ * as the same declared value, and the rails gate passes a tick that moved
+ * which lane the judge runs.
  */
 export function vitestRunner(options: VitestRunnerOptions = {}): RunnerFactory {
   const lanes = resolveLanes("vitestRunner", options.lanes);
@@ -638,33 +645,41 @@ export function vitestRunner(options: VitestRunnerOptions = {}): RunnerFactory {
     ...scope,
   ];
 
-  return ({ api, provision }: RunnerContext): Runner => {
-    return {
-      lanes,
+  return statesConfiguration(
+    ({ api, provision }: RunnerContext): Runner => {
+      return {
+        lanes,
 
-      coverage: (cwd) => coverageFor(invoke, scope, lanes, cwd),
+        coverage: (cwd) => coverageFor(invoke, scope, lanes, cwd),
 
-      async run(names, cwd) {
-        return withReportFile(async (reportFile) => {
-          const run = await capture(invoke(cwd), readingAndScope(reportFile), cwd);
-          return readRun(run, reportFile, names, cwd);
-        });
-      },
+        async run(names, cwd) {
+          return withReportFile(async (reportFile) => {
+            const run = await capture(invoke(cwd), readingAndScope(reportFile), cwd);
+            return readRun(run, reportFile, names, cwd);
+          });
+        },
 
-      async runAtBase(names, files, baseSha, cwd) {
-        const worktree = await baseTree(
-          { api, provision },
-          { label: "vitestRunner.runAtBase", files, baseSha, cwd },
-        );
-        return withReportFile(async (reportFile) => {
-          const run = await capture(
-            invoke(worktree),
-            [...readingAndScope(reportFile), ...files],
-            worktree,
+        async runAtBase(names, files, baseSha, cwd) {
+          const worktree = await baseTree(
+            { api, provision },
+            { label: "vitestRunner.runAtBase", files, baseSha, cwd },
           );
-          return readRun(run, reportFile, names, worktree, { files, scope });
-        });
-      },
-    };
-  };
+          return withReportFile(async (reportFile) => {
+            const run = await capture(
+              invoke(worktree),
+              [...readingAndScope(reportFile), ...files],
+              worktree,
+            );
+            return readRun(run, reportFile, names, worktree, { files, scope });
+          });
+        },
+      };
+    },
+    // Every option this factory resolved, under the names the consumer
+    // typed: the lanes it runs, the scope it narrows every spawn by, and how
+    // it reaches vitest — the default included, since a consumer that
+    // declined to state one still declared the invocation that answers for
+    // its suite.
+    { lanes, scope, invoke },
+  );
 }
