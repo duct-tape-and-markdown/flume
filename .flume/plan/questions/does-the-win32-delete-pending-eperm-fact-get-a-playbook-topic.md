@@ -40,7 +40,12 @@ for it.
   acquirers — and a reader who needs it is already in that file. Cost: the
   next agent writing an exclusive create anywhere else rediscovers it, which is
   the cost the playbook exists to stop, and the queue already carries a second
-  site (AN-EPERM-FROM-THE-LOCKS-HOLDER-PROBE-IS-CONTENTION-NOT-A-WALL).
+  site (AN-EPERM-FROM-THE-LOCKS-HOLDER-PROBE-IS-CONTENTION-NOT-A-WALL) and now
+  a third, outside the wait locks entirely: the stake the tip and entry claims
+  take runs the same `wx` create over the same guard files and throws on that
+  errno (BOTH-GUARD-ACQUIRES-READ-AN-EXCLUSIVE-CREATES-EPERM-AS-A-LOST-RACE).
+  So the premise of (b) — one consumer, already in that file — no longer
+  holds on this tree.
 
 **Recommendation: (a)**, titled so the pair reads off the name — the topic's
 consequence is "an exclusive create's lost-race answer is `EEXIST` *or*

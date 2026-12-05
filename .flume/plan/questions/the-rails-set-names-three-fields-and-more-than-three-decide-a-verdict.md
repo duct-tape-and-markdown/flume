@@ -41,8 +41,9 @@ this tick ran under` (`harness/gates.ts:1385`). The tick that lands the edit is
 still judged under the declaration it loaded at start; the next one is not.
 
 Reachability is the ordinary path, not a contrived one: `.flume/declaration.ts`
-is inside build's fence precisely so a schema cut lands with the consumer's
-edit in one commit.
+is inside build's fence precisely so build can edit what the declaration
+states, under the schema the run already holds (`spec/harness.md`, the `fence`
+row).
 
 Nothing says this has happened. The question is whether the fence the spec
 sentence draws is the fence it meant to draw.
