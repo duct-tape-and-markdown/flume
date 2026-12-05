@@ -1346,6 +1346,17 @@ const citing = (tag: string, section: string): PendingEntry =>
   queueEntry(tag, { per: { path: "spec/harness.md", section } });
 
 /**
+ * A page the sweep's declaration carries and `specLocus` does not, and the
+ * section an entry's `per` names on it.
+ */
+const POSTURE_PAGE = "rules/posture.md";
+const POSTURE_SECTION = "A module is one job";
+
+/** That page with its one section's body spelled out, so a case can move it. */
+const posturePage = (lens: string): string =>
+  ["# Posture", "", `## ${POSTURE_SECTION}`, "", lens, ""].join("\n");
+
+/**
  * The tree the drain's commit lands on: the page as derive last walked it,
  * derive's cursor stamped at that commit, and then `moved` landed on top as a
  * spec commit nobody has derived. Answers the sha the cursor stands at.
@@ -1403,6 +1414,75 @@ it("an inbox commit adding an entry whose per cite names a section unchanged sin
   expect(verdict.ok).toBe(true);
   expect(verdict.skipped).toBeUndefined();
   expect(verdict.message).toContain("1 citing the spec locus");
+});
+
+/**
+ * **Only a cite inside the declared spec locus is judged.** The derive
+ * cursor is drawn past `specLocus` and nothing else
+ * (`harness/deriveWindow.ts`), so a section on a page the sweep declares is
+ * one derive never files — and refusing the drain for it would wall every
+ * finding filed `per` a posture page that moved, over a page the sweep is the
+ * only slice reading.
+ *
+ * The narrowing is one `continue` the gate's own doc comment states, which is
+ * the bottom rung: dropping it reds nothing while walling that drain
+ * (`.claude/rules/engineering.md`, *Narration is the ladder's bottom rung*).
+ */
+it("the one-deriver gate admits an added entry whose per cite names a declared posture page changed past the derive cursor", async () => {
+  // A consumer keeping posture beside the spec: the page is the sweep's
+  // declared reading, and `specLocus` covers the spec alone.
+  const sweeping = parseDeclaration({
+    ...DECLARED,
+    fence: { ...DECLARED.fence, "plan-sweep": [`${STATE_ROOT}/plan/**`] },
+    slices: {
+      enabled: ["plan-derive", "plan-sweep"],
+      sweep: { domain: ["src/**"], posturePages: [POSTURE_PAGE] },
+    },
+  });
+  const gate = harnessGates({
+    phase: { name: INBOX_PHASE, writablePaths: [...BUILD_FENCE] },
+    declaration: sweeping,
+    engine,
+    putDown,
+  }).find((g) => g.name === "one deriver");
+  if (!gate) throw new Error(`${INBOX_PHASE}'s set has no gate named "one deriver"`);
+  /** The drain's verdict under that declaration, over the commit just made. */
+  const drain = (message: string): Promise<GateResult> =>
+    gate.run(ctxFor(commitAll(message), { phaseName: INBOX_PHASE }));
+
+  // Both pages as derive last walked them, then both moved past the stamp in
+  // commits nobody has derived: the two arms below differ by the page their
+  // `per` names and by nothing else about the tree they are judged on.
+  await write(POSTURE_PAGE, posturePage("the lens as it stood"));
+  const walked = await cursorAt(
+    specPage("the gates as they stood", "one file per record"),
+    specPage("the gates, and one more ruling beside them", "one file per record"),
+  );
+  await write(POSTURE_PAGE, posturePage("the lens, and one more reading beside it"));
+  commitBase("chore: the posture page moves past the cursor");
+
+  // The spec-locus cite first, on that tree and through that same gate:
+  // without it the green below could be a gate judging nothing here at all —
+  // a cursor it could not read, a page it found unmoved
+  // (`.claude/rules/engineering.md`, *A green verdict is proven
+  // non-vacuous*).
+  await writeQueue([citing("DERIVED", CITED)]);
+  const refused = await drain("plan: the drain files derive's work");
+  expect(refused.ok).toBe(false);
+  expect(refused.details).toContain("DERIVED");
+  expect(refused.message).toContain(short(walked));
+
+  await writeQueue([
+    queueEntry("SWEPT", { per: { path: POSTURE_PAGE, section: POSTURE_SECTION } }),
+  ]);
+  const verdict = await drain("plan: the drain files the sweep's finding");
+
+  expect(verdict.ok).toBe(true);
+  expect(verdict.skipped).toBeUndefined();
+  // An entry added and no section judged: the added set is what this gate
+  // reports over, and the posture cite is outside the set it rules on.
+  expect(verdict.message).toContain("1 entry added");
+  expect(verdict.message).toContain("0 citing the spec locus");
 });
 
 it("an inbox commit amending an entry whose per cite names a section changed past the derive cursor is not refused", async () => {
