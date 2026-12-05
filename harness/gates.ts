@@ -848,7 +848,21 @@ function newBlockerGate(phaseName: string, engine: GateEngine): Gate {
             ? `${stated}; this commit adds none`
             : `${stated}; ${added.length} added by this commit resolve: ${added.map((edge) => `${edge.tag} -> ${edge.blocker}`).join("; ")}`) +
           baseUnread,
-        ...(baseUnread === "" ? {} : { verdict: BASE_UNREADABLE }),
+        // Both listings were read and the added set they name is empty — a
+        // queue whose every stated edge was already standing — so the zero is
+        // the judge's own and says so, exactly as the edgeless arm's green
+        // does ({@link JUDGED_SET_EMPTY}, `spec/chain.md`, *What a gate
+        // returns*). Only a base read whole can empty this set: a half-read
+        // one excuses no standing edge, so it widens the set to every edge
+        // the queue states, and a green over those is what
+        // {@link BASE_UNREADABLE} reports
+        // (`.claude/rules/engineering.md`, *A green verdict is proven
+        // non-vacuous*).
+        ...(added.length === 0
+          ? { verdict: JUDGED_SET_EMPTY }
+          : baseUnread === ""
+            ? {}
+            : { verdict: BASE_UNREADABLE }),
       };
     },
   };

@@ -1285,6 +1285,61 @@ it("a new blocker green over a queue stating no edge states the zero in verdict 
   expect(zero.message).toContain("2 entries");
 });
 
+/**
+ * And the zero is the span's narrowing as much as the queue's: a commit that
+ * files work beside an edge the base already held adds none of the set this
+ * gate rules on, and a green over what is left of that set is still a judge
+ * that ran (`spec/chain.md`, *What a gate returns*).
+ */
+it("a new-blocker green over a queue whose every edge already stood states the zero in verdict", async () => {
+  const gate = newBlockerGateOf("plan-sweep");
+
+  // A new edge through the same gate on the same repo first: it reads the
+  // edge and names it, so the zero below is this span's verdict and not a
+  // gate that judges nothing here at all.
+  await baseQueue([queueEntry("THE-BLOCKER")]);
+  await writeQueue([
+    queueEntry("THE-BLOCKER"),
+    waitsOn("THE-WAITER", "THE-BLOCKER"),
+  ]);
+  const judged = await gate.run(
+    ctxFor(commitAll("plan: sweep files work behind its blocker"), {
+      phaseName: "plan-sweep",
+    }),
+  );
+  expect(judged, judged.details ?? judged.message).toMatchObject({ ok: true });
+  expect(judged.message).toContain("THE-WAITER -> THE-BLOCKER");
+  // And no zero on it: the field below is the standing span's statement
+  // rather than one every green this gate returns carries.
+  expect(judged.verdict).toBeUndefined();
+
+  // The same edge, now standing at the base, with this commit filing open
+  // work beside it and leaving the edge exactly as it was.
+  await writeQueue([
+    queueEntry("THE-BLOCKER"),
+    waitsOn("THE-WAITER", "THE-BLOCKER"),
+    queueEntry("FRESH-WORK"),
+  ]);
+  const span = commitAll("plan: sweep files work beside a standing wait");
+  expect(span.touchedPaths).toEqual([
+    `${STATE_ROOT}/plan/pending/${entryFileName("FRESH-WORK")}`,
+  ]);
+
+  const zeroAdded = await gate.run(ctxFor(span, { phaseName: "plan-sweep" }));
+
+  expect(zeroAdded, zeroAdded.details ?? zeroAdded.message).toMatchObject({
+    ok: true,
+  });
+  // Vacuous-by-design spelled over a populated set: the queue stated an edge,
+  // the gate read it at both ends of the span, and the added set those two
+  // listings name is empty — so the zero takes the verdict and `skipped`,
+  // which would claim the gate read no queue at all, stays off it.
+  expect(zeroAdded.verdict).toBe("judged-set-empty");
+  expect(zeroAdded.skipped).toBeUndefined();
+  expect(zeroAdded.message).toContain("1 `blockedBy` edge");
+  expect(zeroAdded.message).toContain("this commit adds none");
+});
+
 it("a new-blocker verdict under a relocated state root is reported skipped, not as a judged green", async () => {
   const gate = newBlockerGateOf("plan-derive");
 
@@ -1792,7 +1847,7 @@ it("the refusal over an unread derive cursor names why the cursor could not be r
   expect(undecodable.message).toContain(`${STATE_PATH} does not decode as JSON at`);
 });
 
-it("an added entry citing outside the spec locus still files when the derive cursor cannot be read", async () => {
+it("a one deriver green over an unread cursor and every added cite off the spec locus states the zero in verdict", async () => {
   await noCursorYet();
   await write(STATE_PATH, "{ not json\n");
   commitBase("chore: derive's state file as a hand edit left it");
@@ -1806,6 +1861,11 @@ it("an added entry citing outside the spec locus still files when the derive cur
   const verdict = await drained("plan: the drain files a finding off the locus");
 
   expect(verdict.ok).toBe(true);
+  // Read and narrowed to nothing: the cursor told no section apart and no
+  // added cite reached the locus, so the zero is the judge's own rather than
+  // a `skipped` claiming none ran (`spec/chain.md`, *What a gate returns*).
+  expect(verdict.verdict).toBe("judged-set-empty");
+  expect(verdict.skipped).toBeUndefined();
   // Non-vacuity: an entry really was added over that unreadable cursor.
   expect(verdict.message).toContain("1 entry added");
   expect(verdict.message).toContain(STATE_PATH);
