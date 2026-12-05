@@ -1,0 +1,39 @@
+{
+  "tag": "A-FAKE-AGENT-BODYS-ABSORBED-THROW-LEAVES-THE-CASE-A-WRONG-VALUE-AND-NO-CAUSE",
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
+  "files": {
+    "new": [],
+    "edit": [
+      {
+        "path": "tests/helpers/dispatcherFixture.ts",
+        "description": "the body wrapper that records a blown wait alone, and the home the tolerant queue probe takes"
+      },
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the local queue probe that polls through the ledger rewrite, and the ledger case that reds as a wrong value"
+      }
+    ],
+    "retire": []
+  },
+  "summary": "a fake agent body's throw the engine absorbs reaches no case, so a probe racing the ledger rewrite reds an innocent span as a wrong value with its cause nowhere",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "home": "the test",
+  "acceptance": "a throw a fake agent body makes reaches the case that held it whichever class it is, so the case reds naming the throw rather than a wrong value, while a body that throws as its own subject stays absorbed as that case's subject; and the queue probe a body polls with reads a queue caught mid-rewrite as not-yet rather than refusing, with the settled read still refusing a queue that does not parse",
+  "tests": [
+    "a fake agent body's throw that is not a blown wait reaches the case that held it",
+    "a queue probe polling through the ledger rewrite reads a vanished entry file as not yet"
+  ],
+  "pins": [
+    "a fake agent body that throws as its own subject stays absorbed",
+    "a settled queue read over an entry file that does not parse refuses"
+  ],
+  "laneTests": [],
+  "notes": "From the gate-revert at 94b3eb04c: afterMerge red in tests/Dispatcher.test.ts, `queueWhileSlowRan` undefined, no blown wait, over a span touching harness/gates.ts alone. The probe (Dispatcher.test.ts:512) polls the live queue dir every 25ms while the rewrite unlinks the shipped entry's file; `readQueueOnDisk` lists then reads, so the read throws and `runAgentBody` records BlownWait alone. Case and file both green on this tip. Reach the new reader by namespace import, so the base collects."
+}
