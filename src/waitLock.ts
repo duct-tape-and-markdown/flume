@@ -59,6 +59,30 @@ import {
 const DEFAULT_POLL_MS = 250;
 
 /**
+ * How many `EPERM`s in a row an exclusive create may answer before the
+ * acquire refuses instead of waiting.
+ *
+ * win32 answers a `CREATE_NEW` over a name whose unlink has not finished
+ * landing with `EPERM`, where posix answers `EEXIST` (measured on the
+ * `windows` lane: run 47425319445 walled a merge stage with `EPERM:
+ * operation not permitted, open '…\flume\ship.lock'`; libuv's mapping is
+ * nodejs/node#22208). So on that host `EPERM` is the second spelling of
+ * "somebody got here first", and an acquire that threw on it abandoned a
+ * turn it was entitled to wait for.
+ *
+ * The errno carries no second reading of its own — a directory this process
+ * may not write at all answers exactly the same way — so the retry is the
+ * only thing that tells the two apart: contention clears within a poll or
+ * two, a wall never does. Hence a bound, where the `EEXIST` wait has none:
+ * that wait is bounded by a holder's liveness, and this one has no holder to
+ * probe when the refusal is the directory's rather than a sibling's.
+ *
+ * Engine-internal for the reason {@link DEFAULT_POLL_MS} is: no chain has
+ * anything to key a policy off here.
+ */
+const CONTENDED_CREATE_ATTEMPTS = 20;
+
+/**
  * Where the acquirers waiting for the lock file at `path` state their turns:
  * one file per waiting acquirer, each the same pid-and-instant statement the
  * lock file itself carries (`renderPidClaim`, `src/pidClaim.ts`), so a
@@ -169,10 +193,12 @@ export interface WaitLock {
  * it — and once every acquirer that arrived before it has had its turn.
  *
  * Exclusive-create (`wx`) is the whole arbitration *for the lock file*: the
- * loser of a race gets `EEXIST` and reads the winner's statement rather than
- * deciding anything from timing. On `EEXIST` the recorded holder is probed
- * with the same signal-0 liveness check every other guard in the engine uses
- * (`livePidClaimAt`, `src/pidClaim.ts`):
+ * loser of a race is told so by the host — `EEXIST` everywhere, and `EPERM`
+ * on win32 while the last holder's unlink is still landing
+ * ({@link CONTENDED_CREATE_ATTEMPTS}) — and reads the winner's statement
+ * rather than deciding anything from timing. On either, the recorded holder
+ * is probed with the same signal-0 liveness check every other guard in the
+ * engine uses (`livePidClaimAt`, `src/pidClaim.ts`):
  *
  * - **live** — wait. Plant this acquirer's turn ({@link waitLockTurnsDir}) if
  *   it has none yet, sleep `pollMs` and try again, re-probing each round so a
@@ -181,6 +207,15 @@ export interface WaitLock {
  * - **dead, or a statement naming no usable pid** — reclaim: unlink and
  *   retry the create. A concurrent reclaimer may win the unlink race, so the
  *   retry's own `EEXIST` re-probes rather than assuming this call won.
+ *
+ * Every other errno throws at once: a path this process cannot write is not a
+ * sibling's turn, and waiting on one is a stall with nothing to wait for
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). `EPERM` is the one
+ * answer the host gives both meanings, so it is the one answer the retry has
+ * to tell apart: an `EPERM` with a live holder behind it is read as the wait
+ * above, and an `EPERM` with nothing behind it at all spends the bound —
+ * {@link CONTENDED_CREATE_ATTEMPTS} of those in a row and the acquire
+ * refuses, naming the lock file.
  *
  * The create is only reached when no earlier live turn stands, so the queue
  * — not the poll — is what decides who goes next, and a holder releasing and
@@ -215,6 +250,14 @@ export async function acquireWaitLock(opts: {
   await mkdir(namespacedJoin(dirname(path)), { recursive: true });
   let mine: StandingTurn | undefined;
   let announced: string | undefined;
+  /**
+   * Creates this acquire has had answered with an unexplained `EPERM` in a
+   * row. Consecutive, not cumulative: every holder that releases reopens
+   * win32's unlink window, so a long honest wait can collect one per turn
+   * ahead of it, and a cumulative count would refuse a contended acquire for
+   * having been patient.
+   */
+  let contendedCreates = 0;
   /** Say what this acquirer is waiting on, once per distinct answer. */
   const announce = (what: string, line: string): void => {
     if (announced === what) return;
@@ -238,8 +281,32 @@ export async function acquireWaitLock(opts: {
           flag: "wx",
         });
       } catch (err) {
-        if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+        const code = (err as NodeJS.ErrnoException).code;
+        if (code !== "EEXIST" && code !== "EPERM") throw err;
         const holder = await livePidClaimAt(path);
+        // The bound is spent by one answer only — an `EPERM` with nothing
+        // live behind it, which is the single reading the host leaves
+        // ambiguous. An `EEXIST` is contention by definition, and a named
+        // live holder is contention whichever errno reported it: either says
+        // there is a sibling at the other end of this wait, so the count
+        // starts over and a patient acquirer is never refused for waiting.
+        if (code === "EPERM" && holder === null) {
+          if (++contendedCreates >= CONTENDED_CREATE_ATTEMPTS) {
+            // The bound is spent, so this is a wall and not a turn. Named
+            // loudly, with the file the host refused, because every other
+            // reading — a directory mode, a foreign handle, a mount gone
+            // read-only — is outside this process and read off that path.
+            throw new Error(
+              `[flume] could not take ${label} (${path}): the host answered ` +
+                `EPERM to ${CONTENDED_CREATE_ATTEMPTS} exclusive creates in ` +
+                `a row, so this is a path this process cannot write rather ` +
+                `than a sibling tick's turn`,
+              { cause: err },
+            );
+          }
+        } else {
+          contendedCreates = 0;
+        }
         if (holder !== null) {
           mine ??= await plantStandingTurn(turns);
           announce(
@@ -258,6 +325,24 @@ export async function acquireWaitLock(opts: {
           if ((unlinkErr as NodeJS.ErrnoException).code !== "ENOENT") {
             throw unlinkErr;
           }
+        }
+        if (code === "EPERM") {
+          // The one place the `EPERM` arm diverges from the `EEXIST` one, and
+          // the divergence is what makes its bound mean anything. After an
+          // `EEXIST` reclaim the retry has something new to answer — a name
+          // this acquirer just removed — so it goes straight back to the
+          // create. After an `EPERM` the name may be mid-unlink with nothing
+          // of this acquirer's to remove, and a bound of tight retries would
+          // be spent inside a millisecond, refusing over a contention that
+          // was never given a poll to clear. So the retries are spread the
+          // way a wait is. Announced on the same once-per-answer dedupe as a
+          // wait, because an operator watching the stall has no holder pid to
+          // look for here — only the errno.
+          announce(
+            "contended create",
+            `[flume] waiting to create ${label} (${path}): the host answered EPERM`,
+          );
+          await sleep(pollMs);
         }
         continue;
       }
