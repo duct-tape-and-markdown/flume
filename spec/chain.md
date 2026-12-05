@@ -619,7 +619,10 @@ skipped?, verdict?, blamesSpan? }`.
   copies it onto the tick verdict's gate result verbatim and interprets it no
   further. A gate that returns `ok: true` without `skipped` claims it ran
   (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*:
-  vacuous-by-design is spelled, never inherited).
+  vacuous-by-design is spelled, never inherited). A judge that ran and found
+  its judged set empty did run: its green carries no `skipped`, and the zero
+  is spelled in `verdict`, the field a reader keys on, never only in
+  `message`.
 
 - **`failingFiles?: string[]`** — repo-relative paths the gate attributes the
   failure to, when the gate's runner can name them (a test reporter's JSON, a
