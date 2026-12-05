@@ -15,6 +15,16 @@
  * what the explicit `null`s below are for: an undefined field drops out of
  * `JSON.stringify` and takes the distinction with it.
  *
+ * **And every reading the rows report in words is named.** A row that says a
+ * figure was withheld, or which fact stood in place of one, is reporting a
+ * degrade rather than a silence; folding it into the `null` a measurable
+ * reading never takes would hand a program a confident wrong answer — a
+ * fallback order read as the served one, a failed read as a queue nothing was
+ * filed into (`.claude/rules/engineering.md`, *Loud or nothing*). Each such
+ * reading is a sentinel string in the key's own union, as `"unparsable"`
+ * already is for `pending` (spec/cli.md, *`flume status --json` carries the
+ * same facts*), or a key of its own where the row is a line of its own.
+ *
  * The keys are the contract and the rows are not: the listing's prose is free
  * to change wording, while renaming a key here, removing one, or changing what
  * a value means is a breaking change to the CLI surface (spec/cli.md,
@@ -22,6 +32,7 @@
  */
 
 import type { PhaseAgentUsage } from "./agentSpend.js";
+import type { GoalListing } from "./queueGoals.js";
 import type { RunEndRecord } from "./runEnd.js";
 import type { BlockedEntry, ClaimRead, StatusReport } from "./statusReport.js";
 
@@ -38,6 +49,16 @@ interface TipClaimJson extends ClaimJson {
   readonly stateRoot: string | null;
 }
 
+/** How the goals listing reads one goal's standing, as it hands it over. */
+type GoalStandingRead = GoalListing["standings"][number]["standing"];
+
+/**
+ * What `GoalJson.stoodMs` reads where no span was measured — the read's own
+ * kind, derived rather than respelled here, so the readings the rows spell
+ * apart cannot collapse into one on this side of the seam.
+ */
+type StandingSentinel = Exclude<GoalStandingRead["kind"], "stood">;
+
 /** One goal line's facts, carrying its remaining work entire. */
 interface GoalJson {
   readonly tag: string;
@@ -45,14 +66,44 @@ interface GoalJson {
   readonly work: readonly string[];
   /** `false` is the row's `nothing ready`. */
   readonly ready: boolean;
-  /** How long the goal has stood, `null` where the row names no span. */
-  readonly stoodMs: number | null;
+  /**
+   * How long the goal has stood, or the sentinel naming which reading the row
+   * gave in place of a span: `"withheld"` for a filing read that failed,
+   * `"not-filed"` for a tag no commit has filed yet, `"unmeasurable"` for a
+   * pair that would not measure. Never `null`: the row states one of this
+   * union's readings on every goal it prints, and a single `null` over the
+   * ones that are not a span would report a failed read as a fact about the
+   * queue.
+   */
+  readonly stoodMs: number | StandingSentinel;
 }
 
-/** The three flow figures, each `null` where the row says not yet measurable. */
+/**
+ * Whether the goal rows are in the order the queue serves them, and the
+ * reason where they are not.
+ *
+ * Its own key because its own row: a set printed in the queue's fallback order
+ * and one printed in the served order carry the same `goals` array, and the
+ * first is the one a program must not act on as the second.
+ */
+type GoalOrderJson =
+  | { readonly served: true }
+  | { readonly served: false; readonly reason: string };
+
+/**
+ * The three flow figures: a span or a rate where one was measured, the
+ * `"withheld"` sentinel where the filing read could not feed the figure at
+ * all, and `null` for the population the row calls not yet measurable — which
+ * are opposite facts behind the same missing number.
+ */
 interface FlowJson {
-  readonly medianFilingToShipMs: number | null;
-  readonly longestReadyWaitMs: number | null;
+  readonly medianFilingToShipMs: number | "withheld" | null;
+  readonly longestReadyWaitMs: number | "withheld" | null;
+  /**
+   * Failed merges per entry shipped, `null` with no ship to divide by. No
+   * sentinel: the filing read does not feed this figure, so the row prints it
+   * whether or not that read answered.
+   */
   readonly failedMergesPerShip: number | null;
 }
 
@@ -94,6 +145,8 @@ export interface StatusJson {
   /** The count the row prints, `"unreadable"` where it says so, `null` where it is silent. */
   readonly friction: number | "unreadable" | null;
   readonly spend: SpendJson | null;
+  /** Whether `goals` below is in the served order, and why not where it is not. */
+  readonly goalOrder: GoalOrderJson;
   readonly goals: readonly GoalJson[];
   readonly flow: FlowJson;
 }
@@ -114,6 +167,26 @@ function frictionJson(
   if (count === null) return "unreadable";
   if (count === undefined || count === 0) return null;
   return count;
+}
+
+/**
+ * One goal's `stoodMs`: the span where it was measured, and otherwise the
+ * read's own kind, which is the sentinel.
+ */
+function standingJson(standing: GoalStandingRead): number | StandingSentinel {
+  return standing.kind === "stood" ? standing.ms : standing.kind;
+}
+
+/**
+ * One of the two flow figures the filing read feeds: the span where that read
+ * answered, and `"withheld"` where it did not — never the `null` a population
+ * of none reads as, which the row spells apart from it.
+ */
+function filingFedFigure(
+  ms: number | null,
+  filingTimesRead: boolean,
+): number | "withheld" | null {
+  return filingTimesRead ? ms : "withheld";
 }
 
 /** The `lastRunEnd` key, in whichever of the report's four readings it took. */
@@ -152,15 +225,25 @@ export function statusObject(report: StatusReport): StatusJson {
       report.spend === null
         ? null
         : { byPhase: report.spend.byPhase, inFlight: report.spend.inFlight },
+    goalOrder:
+      report.goals.orderWithheld === undefined
+        ? { served: true }
+        : { served: false, reason: report.goals.orderWithheld },
     goals: report.goals.standings.map((standing) => ({
       tag: standing.tag,
       work: standing.work,
       ready: standing.ready,
-      stoodMs: standing.standing.kind === "stood" ? standing.standing.ms : null,
+      stoodMs: standingJson(standing.standing),
     })),
     flow: {
-      medianFilingToShipMs: report.flow.medianFilingToShipMs,
-      longestReadyWaitMs: report.flow.longestReadyWaitMs,
+      medianFilingToShipMs: filingFedFigure(
+        report.flow.medianFilingToShipMs,
+        report.flow.filingTimesRead,
+      ),
+      longestReadyWaitMs: filingFedFigure(
+        report.flow.longestReadyWaitMs,
+        report.flow.filingTimesRead,
+      ),
       failedMergesPerShip: report.flow.failedMergesPerShip,
     },
   };

@@ -9165,6 +9165,7 @@ describe('flume status --json (spec/cli.md "flume status --json carries the same
     "blocked",
     "friction",
     "spend",
+    "goalOrder",
     "goals",
     "flow",
   ] as const;
@@ -9233,6 +9234,7 @@ describe('flume status --json (spec/cli.md "flume status --json carries the same
         blocked: doc.blocked,
         friction: doc.friction,
         spend: doc.spend,
+        goalOrder: doc.goalOrder,
         goals: doc.goals,
         flow: doc.flow,
       }).toEqual({
@@ -9247,6 +9249,7 @@ describe('flume status --json (spec/cli.md "flume status --json carries the same
         blocked: [],
         friction: null,
         spend: null,
+        goalOrder: { served: true },
         goals: [],
         flow: {
           medianFilingToShipMs: null,
@@ -9447,6 +9450,129 @@ describe('flume status --json (spec/cli.md "flume status --json carries the same
       expect(doc.flow.medianFilingToShipMs).toBeNull();
       expect(doc.flow.failedMergesPerShip).toBeNull();
       expect(typeof doc.flow.longestReadyWaitMs).toBe("number");
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json names the served order as withheld with the reason the goal rows state", async () => {
+    const repo = await makeScratchRepo("flume-status-json-order-", "main");
+    try {
+      const flumeDir = join(repo.dir, ".flume");
+      // A chain whose own policy refuses the ready set: the filing read still
+      // answers, so the standing spans below are real and the only thing this
+      // listing lost is the sequence its rows are ranked by.
+      await writeRepoConfig(
+        repo.dir,
+        minimalChainSrc({
+          orderSrc: `() => { throw new Error("this policy refuses"); }`,
+        }),
+      );
+      await seedQueue(resolvePendingDir(flumeDir), [
+        {
+          tag: "G-ONE",
+          gate: { kind: "open" },
+          kind: "group",
+          files: { new: [], edit: [], retire: [] },
+        },
+        workEntry("W-ONE", { kind: "work", parent: "G-ONE" }),
+      ]);
+      await exec("git", ["add", "-A"], { cwd: repo.dir });
+      await exec("git", ["commit", "-q", "-m", "file the goal"], {
+        cwd: repo.dir,
+      });
+
+      const rows = await statusTextRows(repo.dir);
+      const { doc } = await statusJson(repo.dir);
+
+      // Non-vacuity, and the premise: the rows really report the withholding,
+      // and really print the goal behind it — a listing that withheld the
+      // goals too would pass an object naming an order over nothing.
+      const lead = rowStarting(rows, "goals: served order withheld");
+      expect(lead, rows.join("\n")).toBeDefined();
+      expect(rowStarting(rows, "goal G-ONE: ")).toBeDefined();
+      expect(doc.goals.map((goal) => goal.tag)).toEqual(["G-ONE"]);
+
+      // The reason read off the row rather than respelled here: the object and
+      // the rows are two renderings of one read, so the same words stand in
+      // both or they disagree about what they saw.
+      const reason = lead!.slice(lead!.indexOf(" — ") + " — ".length).split(";")[0]!;
+      expect(reason).toBe("the chain's order hook refused this queue");
+      expect(doc.goalOrder).toEqual({ served: false, reason });
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json tells a flow figure the filing read could not feed from one with no population to fold", async () => {
+    // A queue under a root no repository holds: `git log` answers nothing, so
+    // the two figures it feeds are withheld while the rate — which it never
+    // fed — reads as the population of none it is.
+    const dir = await mkFixtureRoot("flume-status-json-flow-withheld-");
+    try {
+      await seedQueue(resolvePendingDir(join(dir, ".flume")), [
+        workEntry("ALPHA"),
+      ]);
+
+      const rows = await statusTextRows(dir);
+      const { doc } = await statusJson(dir);
+
+      // Non-vacuity on both arms: the row really words the two apart, saying
+      // the filing read failed for one pair and "not yet measurable" for the
+      // figure that simply has nothing to divide by.
+      const row = rowStarting(rows, "flow: ");
+      expect(row, rows.join("\n")).toBeDefined();
+      expect(row).toContain(
+        "filing times unreadable, so median filing→ship and longest ready " +
+          "wait are withheld",
+      );
+      expect(row).toContain("failed merges per ship not yet measurable");
+
+      // And the object spells them apart too, rather than one `null` over the
+      // two opposite facts.
+      expect(doc.flow).toEqual({
+        medianFilingToShipMs: "withheld",
+        longestReadyWaitMs: "withheld",
+        failedMergesPerShip: null,
+      });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }, SPAWN_BUDGET_MS);
+
+  it("flume status --json names the reading a goal row gives in place of a standing span", async () => {
+    const repo = await makeScratchRepo("flume-status-json-standing-", "main");
+    try {
+      const flumeDir = join(repo.dir, ".flume");
+      await writeRepoConfig(repo.dir, minimalChainSrc({}));
+      // Seeded and left uncommitted: the filing read answers — the repository
+      // has a commit — and answers nothing for this tag, which is a fact about
+      // the queue rather than a read that failed.
+      await seedQueue(resolvePendingDir(flumeDir), [
+        {
+          tag: "G-ONE",
+          gate: { kind: "open" },
+          kind: "group",
+          files: { new: [], edit: [], retire: [] },
+        },
+        workEntry("W-ONE", { kind: "work", parent: "G-ONE" }),
+      ]);
+
+      const rows = await statusTextRows(repo.dir);
+      const { doc } = await statusJson(repo.dir);
+
+      // Non-vacuity: the row is over a goal this listing really read, it gives
+      // a standing reading in place of a span, and the read that feeds it did
+      // not fail — so the reading is this one of the three and not another.
+      const row = rowStarting(rows, "goal G-ONE: ");
+      expect(row, rows.join("\n")).toBeDefined();
+      expect(row).toContain("not yet filed in git");
+      expect(row).not.toContain("stood ");
+      expect(rowStarting(rows, "goals: served order withheld")).toBeUndefined();
+
+      expect(doc.goals).toHaveLength(1);
+      expect(doc.goals[0]!.stoodMs).toBe("not-filed");
+      expect(doc.goalOrder).toEqual({ served: true });
     } finally {
       await repo.cleanup();
     }

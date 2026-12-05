@@ -759,10 +759,20 @@ Options:
   --json  Print that same observation as one JSON object on stdout, then a
           newline, for a supervising agent or an editor pane. One key per
           row above, present on every call — null, or an empty array, where
-          the row prints nothing, so a reader tells "nothing to report"
-          from an older flume that never reported it. Times are ISO-8601
-          and durations are milliseconds; the goals key carries each goal's
-          remaining work entries entire where its row names the first few.
+          the row prints nothing at all, so a reader tells "nothing to
+          report" from an older flume that never reported it. A row that
+          reports a reading in words instead of omitting one is named
+          rather than folded into that null: a flow figure the filing read
+          could not feed reads the string "withheld" where one with no
+          population to fold reads null, a goal's standing reads
+          "withheld", "not-filed" or "unmeasurable" for whichever of the
+          three its row gave in place of a span, and the row saying the
+          served order was withheld is the goalOrder key, which says
+          whether the goals key is in the order the queue serves and names
+          the reason where it is not — so a fallback order is never read
+          as the served one. Times are ISO-8601 and durations are
+          milliseconds; the goals key carries each goal's remaining work
+          entries entire where its row names the first few.
           The rows and the object are two renderings of one read, never two
           observations, so the two forms cannot disagree about what they
           saw: the rows' wording is free to change and the object's keys
