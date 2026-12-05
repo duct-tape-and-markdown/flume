@@ -486,7 +486,12 @@ unrelated package.
   `.npmignore` — the allowlist is the single source of truth, and CI asserts
   the packed file set matches it in **both** directions: a packed path no entry
   covers (over-inclusion) and an entry that packs nothing (under-inclusion) are
-  each a failure.
+  each a failure. That comparison is the pack guard's whole job. Whether a
+  published entry point — `main`, a `bin` path, an `exports` target, `types` —
+  resolves from the tarball is proven by installing it and using it, in the
+  install legs below, never by the guard reading the manifest and predicting
+  what a consumer would resolve. An entry point a leg does not reach is a gap
+  in that leg, closed by widening it.
 - **Bin.** `bin.flume` points at `bin/flume.js`, and `bin.flume-harness` at
   `bin/flume-harness.js` (`spec/harness.md`, *Adoption and upgrade*) — each a Node script with a
   `#!/usr/bin/env node` shebang, so npm generates working shims on every
