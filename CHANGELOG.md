@@ -11,6 +11,16 @@ Pre-1.0: minor versions may introduce breaking changes to the public API surface
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-05
+
+The closed-inputs release. A tick now loads only the plugins its chain names
+and none of the operator's own memory, the harness rails cover every
+declaration field a later verdict rests on, and a gate that judged an empty
+set says so in `verdict` instead of claiming it never ran. `flume status`
+gains a `--json` form, `flume log` prints what each agent cost, and the
+Windows lock and teardown paths stop walling or hanging on races they used to
+lose.
+
 ### Breaking
 
 - **A script reader returns `ScriptVerdicts`.** A declared `ScriptReader` now
@@ -21,6 +31,172 @@ Pre-1.0: minor versions may introduce breaking changes to the public API surface
   states whether its file reached its cases, and the judge partitions a base
   run on it. A consumer's own `Runner` or `ScriptReader` sets it; a tool that
   cannot tell a collection error from a nameless red says `true`. (f6c88ea4)
+- **A tick loads only the plugins its chain names.** `ClaudeCodeOptions.plugins`
+  is an allowlist of plugin ids (`<name>@<marketplace>`), default empty: every
+  plugin `.claude/settings.json` enables that the list leaves out is disabled
+  by id for the invocation. If your ticks rely on a plugin your repository
+  enables (a language server, say), name it in `agents.<phase>.plugins` in the
+  harness declaration, or `plugins` on the adapter. A settings file that is
+  present but unreadable, or whose `enabledPlugins` is not a map of booleans,
+  now fails the invocation naming the path. (5c6c31b7)
+- **Harness gates that judged an empty set now return `verdict`, not
+  `skipped`.** The `per`, goal-rank, new-blocker, one-deriver and judge gates
+  used to return green with `skipped` set when the queue was drained, declared
+  no blocker, or the commit added no entry. They now return green with
+  `verdict: "judged-set-empty"` (`JUDGED_SET_EMPTY`) and no `skipped`, which
+  is kept for a gate whose subject really was absent. If your retry or wake
+  policy keyed on those `skipped` reasons, read `verdict` instead.
+  (0e306f47, 2b336ada)
+- **`runner`, `shell` and `resolver` are rails.** They join `fence`, `gates`
+  and `agents`, so a build commit that changes any of them in your declaration
+  is refused by the `rails` gate; land those changes by hand. The declared
+  `shell` must also prove it runs the line it is given: it has to echo back a
+  token passed through `-c`, so a name that exits 0 for any argv is refused at
+  chain load. (d925ca19)
+- **Every harness queue entry must carry `home`.** `home` is a string naming
+  the layer whose mechanism does the work. It was added as optional and is now
+  required: an entry without it is refused at parse. Before upgrading, add a
+  `home` to every entry standing in your queue, or the pending gate refuses
+  each tick's ledger. (ba1c6f01, 3cc5f709)
+- **`gateTimeoutMs` bounds the whole gate invocation, not each child.** Every
+  child the engine runs for a gate (the command, a runner's tool, base-run
+  provisioning, `api.git`) arms the same deadline, and the gate loses at the
+  first one to fire, whether or not the signalled child has exited yet. A gate
+  that runs several children in sequence and used to fit under the deadline
+  per child may now time out, so size the deadline for the whole gate.
+  (dba0a809, f1a4e9fa)
+- **On Windows, a default tick cannot run through an npm `.cmd` shim.** The
+  default invocation now passes an inline `--settings` JSON word (see
+  *Changed*), and the shell fallback a `.cmd` shim needs refuses it, loudly and
+  naming the remedy. Install the native `claude.exe`, or set
+  `inheritUserSettings: true` on an agent that declares no `budget` and whose
+  repository enables no plugin its `plugins` list leaves out. (cd58bf67)
+
+### Added
+
+- **`flume status --json`** prints the same observation as one JSON object,
+  read once with the rows, so the two forms cannot disagree. Every key is
+  present on every call (`null` or empty where the row is silent). Readings
+  the rows give in words get their own sentinel strings (`unreadable`,
+  `died-unrecorded`, `withheld`, `not-filed`, `unmeasurable`), and `goalOrder`
+  says whether the goals are in served order. Key names are the contract; see
+  `docs/CLI.md`. A read that fails now refuses before any row prints.
+  (ff0ed3aa, 9dbaa67c)
+- **`flume log` shows what each agent invocation cost.** The human form
+  carries an `agents=[...]` group with each invocation's entry tag, duration
+  and cost, read straight off the verdict record. (6715105b)
+- **`shellWord`, `inlineExecSpan` and `UncarryableSpanError` are exported**,
+  and the first two also ride `FlumeApi`. A chain composing an inline-exec span
+  in a `promptArgs` value fences each embedded path with the engine's own rule
+  instead of hand quoting; a command the span grammar cannot carry (a
+  backtick) throws `UncarryableSpanError` and the tick ends `render-refused`.
+  (0eaebf62, 6e5ab44f)
+- **The script runner's line encoding gains `red` and `loose`.** `red` reports
+  a check that ran under a requested name and failed, as a failure of the
+  run. `loose` reports a failure that answers no requested name. A validator
+  that checks its whole tree no longer needs its own reader to report either.
+  (bbb85d3f, 43672d80)
+- **Harness `one deriver` plan gate.** An inbox-drain commit that files an
+  entry for a spec section changed past the derive cursor is refused, since
+  that entry is derive's to file; the drain's window now shows the cursor.
+  (0b3d00bf)
+- **Harness windows report a declared glob that matches no tracked path.** The
+  sweep and derive windows name each spec-locus, posture or domain glob that
+  drew nothing, instead of silently rendering a narrower window. A report,
+  never a refusal. (4fc1ff89, 3ce3dacb)
+- **`RenderOptions.killGraceMs`** lets a render's inline-exec teardown wait
+  for the chain's declared `supervisorPolicy.killGraceMs` instead of the 5s
+  default; `flume render` now reports and uses the chain's grace. (47f7b97c)
+- **Prior-attempt records name the tick that wrote them.** The record and the
+  `<prior-attempt>` block carry the tick id (`DispatcherOptions.tickId`), so
+  a retry can tell its own run's refusals from an earlier run's. (9fae1cba)
+
+### Changed
+
+- **A default tick no longer reads the operator's own memory.** Claude Code
+  loads `~/.claude/CLAUDE.md` and `rules/` as project memory for any worktree
+  under the home directory, whatever `--setting-sources` says. The default
+  invocation now excludes the operator's configuration directory
+  (`$CLAUDE_CONFIG_DIR` too) through `claudeMdExcludes`.
+  `inheritUserSettings: true` turns the exclusion off along with the source
+  selection. (cd58bf67)
+- **The `tests[]` judge rules proven only on a base red under the line's own
+  name.** A base that skipped the line or never collected its file used to
+  rule it proven. Those now refuse as `base-silent` or `base-uncollected`,
+  carry the base run's unanswered failures and collection errors in
+  `JudgeVerdict.baseFailures`, and render them on the gate's detail block.
+  (a58cc757, 3bbac85a, d463a94d, c9951c6a)
+- **A declared validator that exits non-zero having reported nothing is
+  refused**, quoting both streams, instead of reading as a green run over the
+  files it was given. (a5b397f7)
+- **More bad declarations are refused at load rather than hours in.** A fence
+  glob carrying a line break or edge whitespace; a `setup` naming
+  `directories` and no `restore` over a directory holding no lockfile the
+  installer reads; on Windows, a `budget` whose node or flume path carries
+  `%`, `!`, `^` or a quote, which `cmd.exe` would rewrite. (6eb6b9ac,
+  6bc14def, a522ebaa)
+- **The queue read refuses a declared path carrying a line break or edge
+  whitespace** in `files.new`, `files.edit` or `files.retire`, naming the
+  entry file, since such a path renders as a fence line the guard does not
+  enforce. (b9294e0d, 25ced282)
+- **A state root carrying a line break or edge whitespace exits 2** where the
+  roots resolve, naming the root and the byte, before any verb does work.
+  (dd185d15)
+- **Lock waits are served in arrival order.** The ship lock and worktree lock
+  keep a queue of waiting turns, so `flume exclusive` gets the lock at the
+  merge in flight instead of waiting out a whole run, and a waiter says on
+  stderr whose turn it is behind. (1695a240)
+- **The vitest runner adds the `dot` reporter beside `json`**, so a green
+  report over a non-zero exit is refused naming vitest's unhandled error, and
+  every runner refusal quotes both ends of the output instead of the last
+  2000 characters. (f0bcdb00)
+- **The harness's contract-touching stop is written at the merge** that lands
+  the marked span, before the wave's next refill, instead of at the handoff
+  after the wave drains. A declared `handoff` is no longer wrapped. (1c44bab9)
+- **The sweep compares posture pages by sentence and cancels verbatim
+  moves.** A rewrap, or a sentence moved word for word between declared
+  pages, no longer arms the whole sweep domain. The sweep's deltas render
+  whole instead of being cut at the line budget. A rotation closed without
+  moving its stamp is refused. (67ba4da5, 501350cf, ae41ff48, 05d6cb12,
+  bf63f296, 020b3616)
+- **Every plan and build prompt names the set a `per` may cite**: the spec
+  locus plus the sweep's posture pages (`CITE_LOCUS`), the same set the `per`
+  gate admits. The sweep also gets its posture pages (`POSTURE_PAGES`).
+  (00593749, 2544193e)
+
+### Fixed
+
+- **Windows lock races no longer wall a merge.** An `EPERM` from an exclusive
+  create, from the holder probe, or from reading a waiting turn is read as
+  contention and retried up to a named bound, for the wait locks and for the
+  tip and entry claims alike, instead of abandoning a span's finished work.
+  (4d26ddae, 59865566, 02966b07, 828259d8)
+- **Teardowns that reach nothing no longer hang the tick.** An inline-exec
+  span past its output cap tears down its whole process tree, and both it and
+  an aborted agent settle even when the child was already reaped. An orphaned
+  agent's later output is no longer forwarded. (17002d35, 454accf8, 47f78268,
+  bb4a7ed4)
+- **Data prompt args can no longer run or shadow an inline-exec span.** No
+  span that reads a byte of a declared `promptDataKeys` value runs, and the
+  value reaches the agent byte for byte. (2ff811cb, e925ec24)
+- **A worktree stamp under a state root ending in whitespace reads back
+  exactly**, so the startup sweep no longer removes a live neighbouring root's
+  worktree as residue. (4cbb35a5)
+- **A malformed base artifact no longer walls every commit.** The goal-rank
+  and slice-state gates land the commit and report `base-unreadable`, and the
+  new-blocker gate judges every edge at the commit that wrote it, instead of
+  throwing. (caf579e1)
+- **Plan cursors survive merges and rewrites.** The derive window names an
+  advance on the cursor's own line, a sweep cursor the tip has abandoned is
+  refused instead of stamped, and the slice-state gate admits the one repair
+  (the merge-base) an abandoned cursor has. (80c9ef5e, 54ac16e2, 0880b845)
+- **A reported path carrying a line break or edge whitespace is quoted on one
+  line** in the `<prior-attempt>` block and the writable-paths refusal,
+  instead of naming files the span never touched. (638c37db, 92737c17)
+- **`flume check` names the queue as `plan/pending` on Windows**, the same
+  spelling as its help page and the pending gate. (60d140df)
+- **The examples import `@dtmd/flume`**, the published name, not `flume`.
+  (b22d016d)
 
 ## [0.24.0] - 2026-11-27
 
