@@ -45,6 +45,14 @@ export { consumerIgnores } from "./ignores.js";
 
 
 export {
+  checkReport,
+  harnessCheck,
+  type CheckedGlobList,
+  type HarnessCheckOptions,
+  type HarnessCheckResult,
+} from "./check.js";
+
+export {
   DEFAULT_STATE_ROOT,
   harnessInit,
   protocolTemplatePath,

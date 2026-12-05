@@ -247,6 +247,12 @@ export type RenderedWindow = string | { readonly refusal: string };
  * sound, for a fact no tick acts on — the reason the sweep's armed-domain
  * block renders only when a delta armed it (`sweepWindow.ts`).
  *
+ * **This block reaches only the slices that wake.** A render is the report,
+ * so a slice whose every declared glob is dead reports nothing at all: it
+ * never goes live (`answeredPast`, `gitRange.ts`), and no window of it is
+ * ever drawn. That one case is the harness bin's to report, on an operator's
+ * own `flume-harness check` (`check.ts`), and no block here can cover it.
+ *
  * Composed here, beside the refusal, as the other block a window renders about
  * its own declaration rather than about its range — appended by every leg of
  * the window drawn past a cursor, from one place, so the legs cannot spell it

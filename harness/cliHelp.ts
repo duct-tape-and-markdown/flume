@@ -14,7 +14,7 @@
 import { CHAIN_MODULE_NAME } from "../src/paths.js";
 
 import { DEFAULT_STATE_ROOT } from "./init.js";
-import { protocolPath } from "./layout.js";
+import { DECLARATION_REL, protocolPath } from "./layout.js";
 
 /**
  * The whole page `flume-harness --help` prints, and the trailer both of the
@@ -28,7 +28,7 @@ import { protocolPath } from "./layout.js";
  * everything it lists is written into. A page advertising a path `init`
  * stopped writing is a pointer that reads as current.
  */
-export const HARNESS_HELP = `flume-harness — adopt flume's harness package in this repository.
+export const HARNESS_HELP = `flume-harness — adopt flume's harness package in this repository, and read what the declaration it leaves draws.
 
 Usage: flume-harness <command>
 
@@ -40,6 +40,14 @@ Commands:
                       the current directory, and declare the package in its
                       package.json.
                       Refuses if ${DEFAULT_STATE_ROOT}/ is already there.
+  check               Read ${DEFAULT_STATE_ROOT}/${DECLARATION_REL} against the tracked paths
+                      at this repository's tip and report every declared
+                      glob list that drew nothing — the spec locus, the
+                      fence, and the sweep's domain and posture pages.
+                      Refuses nothing and wakes nothing: a glob matching no
+                      tracked path is a fact about the tree, and a slice
+                      whose every glob is dead is the one case no plan
+                      window reports.
 
 Options:
   -h, --help          Print this message.

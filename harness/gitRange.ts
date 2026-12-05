@@ -4,7 +4,9 @@
  * commits of that range the cursor's own line to the tip carries, the last
  * commit a cursor the tip abandoned still shares with it, the lines the range
  * deleted, the sentences it reworded on a page, and the corpus listing a
- * window with no cursor yet opens over — all under one pathspec dialect.
+ * window with no cursor yet opens over — plus the one read no window makes,
+ * a declaration's glob lists judged against the tip whole (`check.ts`) — all
+ * under one pathspec dialect.
  *
  * **This module knows nothing about slices.** It is handed a working tree, a
  * revision and a list of path globs, and it answers in commits, paths and
@@ -201,10 +203,10 @@ export interface DeclaredGlobs {
  * reads like an untouched tree.
  *
  * Every half comes off one listing, so no two of them can disagree about what
- * the tree holds, and each glob is judged by the same `matchesAny` the union
- * is filtered with — one dialect for the declaration, here as everywhere in
- * this module. Which is why the diffed globs are resolved here rather than by
- * a second read beside the caller ({@link DeclaredGlobs}).
+ * the tree holds, and the shortfall is read by the one judgement of a
+ * declared list this module makes ({@link unmatchedIn}). Which is why the
+ * diffed globs are resolved here rather than by a second read beside the
+ * caller ({@link DeclaredGlobs}).
  *
  * **Reported, never refused.** A glob matching nothing is a fact about the
  * tree at this tip, not a malformed declaration: a consumer may legitimately
@@ -222,13 +224,92 @@ export function filesMatching(
   const tracked = nameOnlyPaths(git(cwd, ["ls-files", "-z"]));
   return {
     paths: tracked.filter((path) => matchesAny(path, globs.listed)),
-    // Deduplicated, because one glob declared twice — a domain and a posture
-    // list that overlap, or a locus a window both lists and diffs — is one
-    // fact about the tree, named once.
-    unmatched: [...new Set([...globs.listed, ...(globs.diffed ?? [])])].filter(
-      (glob) => !tracked.some((path) => matchesAny(path, [glob])),
-    ),
+    unmatched: unmatchedIn(tracked, [
+      ...globs.listed,
+      ...(globs.diffed ?? []),
+    ]),
   };
+}
+
+/**
+ * The globs of `declared` that no path in `tracked` matches — the one
+ * judgement of a declared list against a listing, whether the listing is the
+ * index a window was filtered from ({@link filesMatching}) or the tip a verb
+ * read whole ({@link unmatchedAtTip}).
+ *
+ * Deduplicated, because one glob declared twice — a domain and a posture list
+ * that overlap, or a locus a window both lists and diffs — is one fact about
+ * the tree, named once.
+ *
+ * Each glob is judged by the same `matchesAny` the union beside it is
+ * filtered with: one dialect for the declaration, here as everywhere in this
+ * module, and never a second reading a caller spelled for itself.
+ */
+const unmatchedIn = (
+  tracked: readonly string[],
+  declared: readonly string[],
+): string[] =>
+  [...new Set(declared)].filter(
+    (glob) => !tracked.some((path) => matchesAny(path, [glob])),
+  );
+
+/** One declared glob list, named as the declaration spells the field. */
+export interface NamedGlobs {
+  /** The field this list came off, for a report to name. */
+  readonly field: string;
+  /** The globs that field declares. */
+  readonly globs: readonly string[];
+}
+
+/**
+ * One declared list's globs the tip holds no tracked path for.
+ *
+ * Named for the reader's own sake and not exported: what the package answers
+ * a caller in is the verb's own shape (`CheckedGlobList`, `check.ts`), which
+ * carries the globs the field declared beside the verdict
+ * (`.claude/rules/engineering.md`, *An export earns its consumer*).
+ */
+interface UnmatchedGlobs {
+  /** The field, as {@link NamedGlobs} named it. */
+  readonly field: string;
+  /** Its globs that matched nothing, in the order the field declares them. */
+  readonly unmatched: readonly string[];
+}
+
+/**
+ * Every declared list judged against the tip's own tracked paths, one answer
+ * per list in the order they were handed in.
+ *
+ * **One listing for all of them**, so no two answers can disagree about what
+ * the tip holds, and a declaration carrying a dozen lists costs one git call
+ * rather than a dozen.
+ *
+ * `ls-tree -r` at `HEAD` rather than the index {@link filesMatching} reads: a
+ * window is drawn inside a tick's own worktree, where the two agree, while
+ * this answers an operator standing in a checkout they may have edited —
+ * where a glob the tip holds nothing for and a glob a staged file has just
+ * started matching are different facts, and the committed one is the fact a
+ * declaration is read against. A tip is required, never worked around: a
+ * repository standing at no commit is the caller's to refuse, since every
+ * glob matching nothing there is a fact about the history and not about the
+ * declaration (`.claude/rules/engineering.md`, *Loud or nothing*).
+ *
+ * `-z`, decoded by the engine's own {@link nameOnlyPaths}, for the reason
+ * {@link commitsPast} reads its listing that way. No pathspec: the whole tree
+ * is wanted and the filtering is this module's, so git is handed nothing to
+ * reinterpret.
+ */
+export function unmatchedAtTip(
+  cwd: string,
+  lists: readonly NamedGlobs[],
+): UnmatchedGlobs[] {
+  const tracked = nameOnlyPaths(
+    git(cwd, ["ls-tree", "-r", "--name-only", "-z", "HEAD"]),
+  );
+  return lists.map((list) => ({
+    field: list.field,
+    unmatched: unmatchedIn(tracked, list.globs),
+  }));
 }
 
 /**
@@ -308,6 +389,15 @@ export const touches = (commit: RangeCommit, globs: string[]): boolean =>
  * scan it was asked over, rather than throwing out of the wake set beside a
  * sibling leg that was bounded (`.claude/rules/engineering.md`, *The fix
  * lands at the mechanism*).
+ *
+ * **A dead glob closes the question, and the silence is deliberate.** A
+ * declared glob the tree holds no tracked path for arms nothing asked here:
+ * no commit's paths can match it, so a slice whose every glob is dead answers
+ * `false` on every range forever. Waking it instead would spend a tick with
+ * nothing to route, which *The phases* refuses (`spec/harness.md`). What the
+ * silence costs is a report, not a wake: a slice that does wake names the
+ * glob in its own window (`unmatchedGlobBlock`, `sliceWindow.ts`), and the
+ * one that never does is `flume-harness check`'s to report (`check.ts`).
  */
 export function answeredPast(
   cwd: string,

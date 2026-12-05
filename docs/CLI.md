@@ -484,3 +484,32 @@ pnpm exec flume-harness init          # a repository that already adopted
 # flume-harness init: /home/you/repo/.flume already exists — refusing to
 # overwrite it. ...                                              (exit 1)
 ```
+
+## `flume-harness check`
+
+The other verb on the harness bin, and the one that writes nothing. It reads `.flume/declaration.ts` — through the engine's own module loader and the package's own schema, so what it reports is what a tick would run under — and judges every glob list the declaration carries against the paths tracked at this repository's tip: `specLocus`, `fence.build` and each plan slice's own fence, and the sweep's `domain` and `posturePages`. Each list is named with how many of its globs matched, and under any list that came up short, the globs that matched no tracked path. The repository is the current working directory and the state root is `.flume`; the verb takes no arguments and no flags, and reading a declaration under a different root is the exported `harnessCheck({ repoRoot, stateRoot })`, a library call rather than a command line.
+
+**It refuses nothing and wakes nothing.** A glob matching no tracked path is a fact about the tree at this tip, not a malformed declaration: a consumer may legitimately declare one over paths still to come, and the glob spellings the engine's matcher cannot honour are already refused when the chain loads. So a report naming a dozen dead globs exits `0` exactly as a clean one does, and what a dead glob means — a page that retired, a module that was renamed, a fence over a file nobody has written yet — stays the operator's to read.
+
+**Why the verb exists at all.** Every plan window names the declared globs it drew nothing from, whenever it renders, so for a slice that wakes the window is already the report. A slice whose *every* declared glob is dead never wakes — nothing a commit touches can match it — so no window of it is ever drawn, and the fully dead list is reported nowhere. That one silence is what this verb breaks, which is why it is an operator's command rather than a tick's: the wake is deliberately silent, because a slice woken on a dead glob would have nothing to route (`spec/harness.md`, *Adoption and upgrade*).
+
+Exit codes: `0` on a completed read, whatever it found, and on the help text; `64` (`EX_USAGE`) on a command line the bin cannot act on — an unknown verb, or `check` handed arguments it has none of; `1` on a refusal over what is on disk — no declaration at `.flume/declaration.ts` (this repository has not adopted the package, or its state root is elsewhere), a declaration the schema refuses by field, or a repository standing at no commit, where there is no tip to read a declaration against and every glob would report as matching nothing for a reason that is about the history.
+
+```sh
+pnpm exec flume-harness check
+# flume-harness check — /home/you/repo
+#
+#   read      .flume/declaration.ts
+#   tip       3b71d4e9f2c1ab…
+#
+#   specLocus — 3 declared glob(s), every one matched a tracked path
+#   fence.build — 2 of 14 declared glob(s) matching no tracked path:
+#       CODE_OF_CONDUCT.md
+#       SECURITY.md
+#   slices.sweep.domain — 5 declared glob(s), every one matched a tracked path
+#   slices.sweep.posturePages — 1 of 2 declared glob(s) matching no tracked path:
+#       rules/retired.md
+#
+# 3 declared glob(s) across 2 list(s) matched no tracked path at
+# this tip — each a fact about the tree and not a malformed declaration: ...
+```
