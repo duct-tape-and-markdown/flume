@@ -494,6 +494,10 @@ follows enough usage signal to commit under semver.
   who owns what, how each is extended from outside, where a finding goes.
 - [`docs/INTENT.md`](docs/INTENT.md) — design rationale: the spine, what
   stays prose, what becomes JSON, non-goals.
+- [`docs/MIGRATING-0.25.md`](docs/MIGRATING-0.25.md) — upgrade note for a
+  chain on `0.24.x`: the runner verdict shapes, the harness gates' empty-set
+  `verdict`, three new rails, a required `home`, the tick's plugin allowlist,
+  the whole-gate deadline, and the Windows shim refusal.
 - [`docs/MIGRATING-0.23.md`](docs/MIGRATING-0.23.md) — upgrade note for a
   chain on `0.22.x`: trunk moving only by fast-forward to a judged
   candidate, the consumer owning its test scope (`Lane.excludes` gone),
