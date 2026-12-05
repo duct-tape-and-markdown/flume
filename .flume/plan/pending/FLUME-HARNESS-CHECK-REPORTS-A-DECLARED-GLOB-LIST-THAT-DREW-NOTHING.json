@@ -1,6 +1,10 @@
 {
   "tag": "FLUME-HARNESS-CHECK-REPORTS-A-DECLARED-GLOB-LIST-THAT-DREW-NOTHING",
-  "gate": { "kind": "open" },
+  "gate": {
+    "kind": "open"
+  },
+  "dependsOnForks": [],
+  "kind": "work",
   "files": {
     "new": [
       {
@@ -37,10 +41,14 @@
         "path": "tests/cliHelp.test.ts",
         "description": "the shipped help page against the verb set"
       }
-    ]
+    ],
+    "retire": []
   },
   "summary": "a slice whose every declared glob is dead never wakes, so no window names it and the fully dead declaration is reported nowhere",
-  "per": { "path": "spec/harness.md", "section": "Adoption and upgrade" },
+  "per": {
+    "path": "spec/harness.md",
+    "section": "Adoption and upgrade"
+  },
   "home": "the harness package",
   "acceptance": "`flume-harness check` reports every declared glob list that drew nothing against the tip — the spec locus, the sweep's domain and posture pages, and the fence — refusing nothing and waking nothing, and the liveness check says at its own site why the wake stays silent",
   "tests": [
@@ -50,5 +58,19 @@
     "`flume-harness check` exits 0 over a declaration whose every glob drew something",
     "the harness help page lists `check` beside `init`"
   ],
-  "notes": "`unmatchedGlobBlock` already computes the per-window report; the verb wants that read over every declared list at once. Reach the verb in the test through a namespace import of `harness/index.js`, which the base resolves, or no case under a line collects at the pre-fix tree. `harness/cli.ts` is imported by nothing, so the argv arm is proved through the verb and the help page."
+  "pins": [],
+  "laneTests": [],
+  "notes": "`unmatchedGlobBlock` already computes the per-window report; the verb wants that read over every declared list at once. Reach the verb in the test through a namespace import of `harness/index.js`, which the base resolves, or no case under a line collects at the pre-fix tree. `harness/cli.ts` is imported by nothing, so the argv arm is proved through the verb and the help page.",
+  "observedFiles": [
+    ".flume/plan/notes/FLUME-HARNESS-CHECK-REPORTS-A-DECLARED-GLOB-LIST-THAT-DREW-NOTHING.md",
+    "README.md",
+    "docs/CLI.md",
+    "harness/check.ts",
+    "harness/cli.ts",
+    "harness/cliHelp.ts",
+    "harness/gitRange.ts",
+    "harness/index.ts",
+    "harness/sliceWindow.ts",
+    "tests/harnessCheck.test.ts"
+  ]
 }
