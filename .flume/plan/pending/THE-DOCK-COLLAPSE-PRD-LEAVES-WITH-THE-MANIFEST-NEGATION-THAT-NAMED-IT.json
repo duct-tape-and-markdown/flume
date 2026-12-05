@@ -1,0 +1,22 @@
+{
+  "tag": "THE-DOCK-COLLAPSE-PRD-LEAVES-WITH-THE-MANIFEST-NEGATION-THAT-NAMED-IT",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "package.json",
+        "description": "the `files` allowlist, whose `!docs/PRD-*.md` entry goes with the page"
+      },
+      {
+        "path": ".github/workflows/ci.yml",
+        "description": "the pack guard's comment, whose example negation the manifest stops stating"
+      }
+    ],
+    "retire": ["docs/PRD-dock-collapse.md"]
+  },
+  "summary": "the dock-collapse PRD leaves the repository, and the manifest negation that named it leaves in the same commit",
+  "per": { "path": "spec/cli.md", "section": "Distribution" },
+  "home": "the package",
+  "acceptance": "the page is gone, `package.json` `files` states no `!docs/PRD-*.md`, the pack guard's comment names a negation the manifest still states or a generic form, and the guard's both-directions check passes over the result",
+  "notes": "Verified on this tree: `package.json:39`, `.github/workflows/ci.yml:262`, and no other site names the page. One commit, because the guard's vacuous-negation arm reds a `!` entry matching nothing — the page cannot leave alone. No `tests[]`/`pins[]`: a retirement pins nothing, and a no-vacuous-negation pin would judge an empty set once the last negation drops. CHANGELOG 0.10.0's glob is history. The retirement itself is the operator's ruling, drained from the inbox at this entry's commit."
+}
