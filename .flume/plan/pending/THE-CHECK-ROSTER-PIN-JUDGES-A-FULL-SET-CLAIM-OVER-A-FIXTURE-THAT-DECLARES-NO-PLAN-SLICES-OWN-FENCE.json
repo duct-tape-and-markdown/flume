@@ -1,0 +1,25 @@
+{
+  "tag": "THE-CHECK-ROSTER-PIN-JUDGES-A-FULL-SET-CLAIM-OVER-A-FIXTURE-THAT-DECLARES-NO-PLAN-SLICES-OWN-FENCE",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "tests/harnessCheck.test.ts",
+        "description": "the two fixture declarations, their field rosters and the full-set pin"
+      }
+    ]
+  },
+  "summary": "the check roster pin claims every list a declaration carries over a fixture that declares no plan slice's own fence, so the verb's per-slice fence rows are judged by no case",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A seam gate reads what the real writer wrote"
+  },
+  "home": "the test",
+  "acceptance": "the fixture the roster pin judges declares a plan slice's own fence, so that row is in the set the pin compares and a dead glob under it is named under that slice's field rather than build's; the live fixture's roster moves with it, and the per-slice leg of the verb's roster can no longer be dropped on a green suite",
+  "tests": [],
+  "pins": [
+    "`flume-harness check` names a plan-slice fence glob matching no tracked path"
+  ],
+  "notes": "Verified: DEAD (tests/harnessCheck.test.ts:96) and LIVE (:114) both declare `fence: { build }` alone while enabling all three slices, so the `fence.${slice}` leg (harness/check.ts:109) renders in no case and `expectRoster` (:227) compares a full-set claim the input cannot produce — deleting that leg keeps every case green. The entry's whole diff is the file carrying its own cases, so the property rides `pins[]` rather than `tests[]`."
+}
