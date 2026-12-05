@@ -1,0 +1,29 @@
+{
+  "tag": "THE-FILING-BAR-HAS-ONE-HOME-THE-PLAN-SLICES-SHARE",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "harness/prompts/plan-discipline.md",
+        "description": "the one home: the filing bar as a bullet beside the three-notes rule the slices already share"
+      },
+      {
+        "path": "harness/prompts/plan-sweep.md",
+        "description": "line 35's paragraph, which shrinks to a pointer at that bullet, keeping the changed-phrase and question arms"
+      },
+      {
+        "path": "harness/prompts/plan-inbox.md",
+        "description": "line 57's paragraph, which shrinks to the same pointer, keeping the observation/park/lane distinction"
+      }
+    ]
+  },
+  "summary": "the correctness-adjacency filing bar is stated in full in both plan prompts rather than once in the discipline page both slices open",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "home": "the package",
+  "acceptance": "the bar — the triple it turns on, the accepted-debt fallback and the shape-family naming — is stated once in the discipline page, and each slice's prompt points at it while keeping only its own routes: the sweep's changed-phrase and open-question arms, the inbox's observation/park/lane distinction",
+  "notes": "Verified: plan-sweep.md:35 and plan-inbox.md:57 each state the triple, the debt fallback and the family naming whole; plan-discipline.md states none of it. Already asymmetric — only the sweep's copy enumerates what falls below the bar. spec/harness.md names it as one bar the drain files by. Fourth body of family *a shared discipline directive restated per slice prompt* (efae4dfa0, 3ff110bf5, filed at b0f5b4a0f for the three-notes rule alone). No property claimed: prose against prose."
+}
