@@ -491,7 +491,11 @@ a spec gap, and becomes a question rather than an entry. A gate holds it, not
 the prompt alone: the harness package's plan gate refuses an inbox commit that
 adds an entry whose `per` names a section whose text differs between the
 derive cursor and the tick's base, read through the cite resolver as `per cites
-resolve` reads it. An entry the drain amends is not added, and stays the
+resolve` reads it. A cursor the gate cannot read, absent because derive has
+walked nothing yet or present and undecodable, leaves no section told apart,
+so the gate refuses an added entry whose `per` names any path in the spec
+locus, naming the cursor's failure as the reason; every other entry still
+files. An entry the drain amends is not added, and stays the
 drain's to fold. A record the refusal holds back stays in the inbox and drains
 once derive's cursor has passed its section, which happens in the same window,
 since that spec commit is what keeps derive live. Neither a lock
