@@ -237,9 +237,17 @@ tells "nothing to report" from "an older flume that never reported it":
   row yet, `null` without a live supervisor.
 - `goals` — one object per goal line, in the row's order, carrying each goal's
   remaining entries in serving order rather than the first three, empty when no
-  goal stands.
+  goal stands. Each goal's standing is a duration, or the string `"withheld"`
+  where the read of its filing failed, `"not-filed"` for a tag no commit has
+  filed yet, or `"unmeasurable"` for a pair that would not measure; never
+  `null`, since the row states one of these on every goal it prints.
+- `goalOrder` — `{ served: true }` when the goals are in the order the queue
+  serves them, or `{ served: false, reason }` where the row reports that order
+  could not be taken and the goals stand in the queue's default order.
 - `flow` — the three flow measures, each `null` where the row says not yet
-  measurable.
+  measurable. The median filing-to-ship time and the longest ready wait read
+  the string `"withheld"` where the filing read failed and could not feed them;
+  failed merges per ship takes no sentinel, because that read does not feed it.
 
 A string where a value is otherwise a number or an object is a sentinel naming
 a reading the row reports in words. Each sentinel is part of the key's
