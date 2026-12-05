@@ -678,7 +678,10 @@ run; a validator that
 emits one document declares a reader over that document, a function in the
 declaration since the runner is a value with behavior, so the consumer's
 wrapper is the package's reader and never a script beside the script. Exit
-status is not the verdict; the report is. Every consumer outside the JS test ecosystem was
+status is not the verdict; the report is. The status bounds one case only: a
+command that exits non-zero having stated nothing, no answer and no failure,
+is refused naming both of its streams, since a report that says nothing
+cannot overrule the status that says something went wrong. Every consumer outside the JS test ecosystem was
 writing that same script, so it lives beside the vitest one and the runner
 row prices honestly. A consumer with cargo, dotnet, or a script declares its own against the
 same three operations.
