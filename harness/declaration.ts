@@ -763,12 +763,15 @@ export function parseDeclaration(value: unknown): Declaration {
  * write, the gates its commit is judged by, and the agent it runs as
  * (`spec/harness.md`, *What a consumer declares*, the `fence` row).
  *
- * Build's fence may name the declaration itself, so a schema change lands
- * with the consumer's own edit in one commit — which is the whole reason this
- * set exists. The environment the declaration states is build's to edit; the
- * rails it is judged by are a human's to land, because a tick that can widen
- * its own fence, drop its own gate or pick its own model is a tick whose
- * every later verdict was taken under rails it chose.
+ * Build's fence may name the declaration itself, so a build tick can edit
+ * what the declaration states under the schema the run already holds — which
+ * is the whole reason this set exists. A change to the schema that the
+ * consumer must adopt lands in two steps, never one commit: build ships the
+ * schema, the supervisor restarts on it, and the adoption lands after. The
+ * environment the declaration states is build's to edit; the rails it is
+ * judged by are a human's to land, because a tick that can widen its own
+ * fence, drop its own gate or pick its own model is a tick whose every later
+ * verdict was taken under rails it chose.
  *
  * Three names rather than a predicate over the schema: every other field is
  * environment by default, so a field added to the schema joins the editable

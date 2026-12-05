@@ -60,8 +60,10 @@ export const declaration: DeclarationInput = {
 
       ".github/**",
 
-      // The declaration itself, so a schema cut lands with this consumer's
-      // own edit in one commit (spec/harness.md, the `fence` row).
+      // The declaration itself, so build can edit what it states under the
+      // schema the run already holds; a schema change this chain must adopt
+      // lands in two steps — the ship, then the adoption after the
+      // supervisor restarts on it (spec/harness.md, the `fence` row).
       ".flume/declaration.ts",
     ],
   },

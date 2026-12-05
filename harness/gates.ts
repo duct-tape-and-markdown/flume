@@ -1682,11 +1682,11 @@ function sliceStateGate(engine: GateEngine): Gate {
  * and the agent it runs as (`spec/harness.md`, *What a consumer declares*,
  * the `fence` row).
  *
- * Build's fence may name the declaration file, so that a schema change lands
- * with the consumer's own edit in one commit — and the moment it does, a tick
- * can reach the rails it is about to be judged by. Everything else in the
- * file is environment and stays build's to edit; the three rails are a
- * human's to land ({@link RAILS}).
+ * Build's fence may name the declaration file, so that a tick can edit what
+ * the declaration states — and the moment it can, it can reach the rails it
+ * is about to be judged by. Everything else in the file is environment and
+ * stays build's to edit; the three rails are a human's to land
+ * ({@link RAILS}).
  *
  * **The commit is read by being evaluated, at a path this process has not
  * loaded.** A declaration is a TypeScript module whose fields include values
@@ -1707,6 +1707,14 @@ function sliceStateGate(engine: GateEngine): Gate {
  * ran under came out of it. Reading the base commit's file instead would
  * compare a tree against a tree and leave the rails the tick was actually
  * judged by unread.
+ *
+ * **The candidate is read under the running schema.** `parseDeclaration`
+ * here is this process's, so a declaration stating a field the running
+ * schema does not carry refuses as an unknown field, and a schema change the
+ * consumer must adopt lands in two steps rather than one commit: build ships
+ * the schema, the supervisor restarts on it, and the adoption lands after.
+ * Reading the candidate's own schema instead would hand a build tick the
+ * schema its rails are judged by, which the rails exist to withhold.
  *
  * **Skipped on the path, loud on everything else.** A commit that did not
  * touch the declaration moved no rail, which is the overwhelming majority of
