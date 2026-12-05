@@ -1,0 +1,31 @@
+{
+  "tag": "THE-PACK-GUARDS-VACUOUS-NEGATION-ARM-WALKS-TREES-NO-FILES-ENTRY-PACKS-SO-A-NEGATION-THAT-SUBTRACTS-NOTHING-READS-AS-VERIFIED",
+  "gate": {
+    "kind": "open"
+  },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "scripts/check-pack.mjs",
+        "description": "the vacuous-negation arm and the walk it draws candidates from"
+      },
+      {
+        "path": "tests/packGuard.test.ts",
+        "description": "the negation arms and the fixture tree they are judged against"
+      }
+    ]
+  },
+  "summary": "the pack guard's vacuous-negation arm walks every tree under the root, so a negation matching only node_modules reads as a verified subtraction",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A green verdict is proven non-vacuous"
+  },
+  "home": "the package",
+  "acceptance": "a negation reads as non-vacuous only where it subtracts a path some positive entry contributes, so the candidate walk descends the trees the files list names and never node_modules or .git, and the four standing arms stay green",
+  "tests": [
+    "the pack file-set guard reports a negation matching only a path no positive files entry packs as vacuous"
+  ],
+  "pins": [],
+  "notes": "Probed this tick: judgePack over files [\"dist\",\"!**/*.map\"] and a fixture root holding node_modules/dep/x.js.map answered vacuous: [] — that match is read as the subtraction, and packReport prints \"1 negation(s) verified non-vacuous\". globlessPrefix(\"**/*.map\") is \"\", so listUnderRoot walks the whole root. tests/helpers/packedPages.ts refuses that spelling citing *Loud or nothing*; this site declares nothing. The live manifest states no ! entry, so no verdict is wrong on this tip."
+}
