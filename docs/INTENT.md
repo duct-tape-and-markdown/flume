@@ -1,7 +1,41 @@
 # Flume — Intent
 
-> **Current reference.** Describes flume as it ships now; every spec cite
-> names a live `spec/*.md` section.
+> **Current reference.** *Purpose* states what flume is for; the rest
+> describes flume as it ships now. Every spec cite names a live `spec/*.md`
+> section.
+
+## Purpose
+
+Flume exists so its operator can build real projects with AI agents doing most of the labor, without babysitting each session. Its job is to turn a spec into shipped, gated commits with little operator attention.
+
+Flume is also public work that represents its author. Time spent on it is well spent when it serves a real use or makes flume a better piece of work. It is not well spent when flume is only reacting to itself.
+
+### Who it serves, in order
+
+1. **The operator, running a loop on a real project,** public or private.
+2. **Projects that pin a version of flume.**
+3. **A reader of the public repo.** There are no known outside users.
+4. **Flume's own repo, last.**
+
+### What success looks like
+
+- **Flume raises the quality of shipped work.** This is its reason to exist.
+- **It does so efficiently:** in tokens, in time to delivery, and in ease of use.
+- **A spec change in a project that pins flume ships without the operator touching flume.**
+- **Breaking changes are fine when they are worth it.** Each one says why and what to do by hand. Nothing is kept only because it is already there.
+- **Run cost is predictable.** A dollar cap exists only as a simple safety fuse that the operator sets. Flume does not estimate cost or derive caps.
+- **Every shipped item traces to a spec change the operator made, or to iterating on one.**
+
+### When to stop
+
+Think of a tick as a black box. The spec, the harness and the code are its inputs, and a build's result is a measurement.
+
+1. **Work comes only from the spec.** The harness shapes *how* work is done: a rule change takes effect in every build from then on. Bringing old code in line with a rule is an **alignment run** that the operator starts on purpose. There is no automatic sweep. *Why:* a sweep has flume judging rule compliance in place of the agent that already applies the rules, and running it automatically turns the loop on itself.
+2. **A finding's boundary is the item's cited spec section.** If the section doesn't hold yet, the same item iterates. A finding outside the section raises a flag for the operator if the spec is silent or contradictory; otherwise it is only noted. An item that iterates a few times without holding stops and raises a flag. *Why:* a build's result is a measurement of one intent. It can refine that intent or reveal a gap in it, but it does not create new work on its own.
+3. **Done means every spec change has been processed and the queue is empty.** *Why:* this follows from 1 and 2, so no other stopping rule is needed.
+4. **Speed is earned by measurement.** Concurrency or new state is added when a measured wait justifies it, and removed when it costs more in fixes than it saves. *Why:* added concurrency has produced fix chains that cost more than the time it saved.
+
+Where the spec or a consumer's declaration still says otherwise, this section governs every new ruling. Bringing the spec and code in line with it is itself an alignment run the operator starts; no tick reshapes either on this page's word alone.
 
 ## What Flume is
 
@@ -122,25 +156,6 @@ applies the factory to it, the state root with an empty queue, the ignore
 lines and `PROTOCOL.md`, and declares the dependency. Upgrading is a version
 bump plus the release's migration note. The survey's 0.15.0 column is the last
 migration done by hand.
-
-## Decided, not yet executed — quality lenses in the loop
-
-Encode the /simplify review's four angles (reuse, simplification,
-efficiency, altitude) into the loop (ruling, 2026-07-31). The socket
-already exists: the posture sweep administers the posture pages, so the
-missing angles — **reuse** (re-implementation of an existing helper) and
-**efficiency** (wasted work per tick/wave) — enter as new sections of
-`.claude/rules/engineering.md`; altitude and simplification are already
-covered by engine-boundary and complexity-is-a-signal. A phrase delta
-then arms a full-domain rotation and the loop gains the behavior with
-zero engine or chain change.
-
-The filing-bar half is ruled (2026-11-27, flume#29): a violation of a
-phrase a posture page changed inside the sweep window files as an entry at
-first noting, whatever its shape, and ambient shape keeps the three-notings
-debt bar (`spec/harness.md`, *The sweep procedure*). What remains is the
-decided half: the reuse and efficiency sections, which arm the rotation
-the commit adding them lands in.
 
 ## Beyond v0.1 — dependency-aware fanout
 
