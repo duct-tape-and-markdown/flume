@@ -21,6 +21,10 @@
  *
  * The attribution cases are the other half: what npm packs over a `files`
  * list rather than from it, so a correct manifest is not reported as drift.
+ * Beside them the entry-point cases, which are the manifest's other reading
+ * — what an install *resolves through*, which `main` and `bin` publish and
+ * npm also packs, and which an `exports` target and a `types` path publish
+ * and npm packs from nothing.
  * Each states which npm produced the behavior it drives, because that is the
  * one claim here no fixture can hold — the version cite lives beside the set
  * itself in `scripts/check-pack.mjs`, and these cases pin that the guard
@@ -153,7 +157,12 @@ it("the pack file-set guard reports a negation matching only a path no positive 
   );
   expect(
     reaches(
-      { glob: "**/*.map", negated: true, stated: true },
+      {
+        glob: "**/*.map",
+        negated: true,
+        packed: true,
+        publishedBy: undefined,
+      },
       "node_modules/dep/x.js.map",
     ),
   ).toBe(true);
@@ -262,7 +271,7 @@ it("the pack file-set guard states its negation count over an allowlist that dec
   // a `files` value, there is no `main` and no `bin` to imply a path from, so
   // the green line says it selected over nothing rather than reading as
   // having answered for an entry point.
-  expect(rules.filter((rule) => !rule.stated)).toEqual([]);
+  expect(rules.filter((rule) => rule.publishedBy !== undefined)).toEqual([]);
   expect(report.lines.join("\n")).toContain(
     "0 published entry point(s) packed",
   );
@@ -373,9 +382,12 @@ it("the pack file-set guard attributes the manifest's own main and bin files", (
   // the list did not state, and the tarball carries both of them — npm packs
   // the `main` file and every `bin` file on top of the list (probed, npm
   // 10.9.9 / node v22.23.5), so neither is over-inclusion.
-  expect(rules.filter((rule) => !rule.stated).map((rule) => rule.glob)).toEqual(
-    ["lib/main.js", "lib/cli.js"],
-  );
+  expect(
+    rules
+      .filter((rule) => rule.publishedBy !== undefined)
+      .map((rule) => `${rule.glob} (${rule.publishedBy})`),
+  ).toEqual(['lib/main.js (main)', 'lib/cli.js (bin["c"])']);
+  expect(rules.every((rule) => rule.packed)).toBe(true);
   expect(packed.filter((path) => path.startsWith("lib/"))).toHaveLength(2);
 
   expect(drift.stray).toEqual([]);
@@ -390,7 +402,10 @@ it("the pack file-set guard attributes the manifest's own main and bin files", (
     "dist/index.js",
   ]).drift;
   expect(unanswered.empty).toEqual([]);
-  expect(unanswered.absent).toEqual(["lib/main.js", "lib/cli.js"]);
+  expect(unanswered.absent).toEqual([
+    "lib/main.js (main)",
+    'lib/cli.js (bin["c"])',
+  ]);
 
   // And a `!` entry behind one subtracts it, which is what npm does with
   // `main` and does not do with the readme: in the same probe, a list
@@ -416,9 +431,11 @@ it("the pack file-set guard refuses a main the manifest publishes and the tarbal
   // list did not state, and the tarball carries paths the allowlist answers
   // — a report naming nothing is the packed-set refusal, not this arm, so
   // the arm is selecting over a real tarball.
-  expect(rules.filter((rule) => !rule.stated).map((rule) => rule.glob)).toEqual(
-    ["lib/main.js"],
-  );
+  expect(
+    rules
+      .filter((rule) => rule.publishedBy !== undefined)
+      .map((rule) => `${rule.glob} (${rule.publishedBy})`),
+  ).toEqual(["lib/main.js (main)"]);
   expect(packed.length).toBeGreaterThan(0);
   expect(drift.empty).toEqual([]);
   expect(drift.stray).toEqual([]);
@@ -426,7 +443,7 @@ it("the pack file-set guard refuses a main the manifest publishes and the tarbal
   // The `main` the manifest publishes is in no tarball, so the install it
   // produces resolves to nothing. The list asked for none of it, which is
   // why no other arm has a verdict here.
-  expect(drift.absent).toEqual(["lib/main.js"]);
+  expect(drift.absent).toEqual(["lib/main.js (main)"]);
   expect(report.ok).toBe(false);
   expect(report.lines.join("\n")).toContain("missing entry point");
 });
@@ -443,18 +460,180 @@ it("the pack file-set guard refuses a bin path a later negation subtracted", () 
   // negation for the negation arms to judge, and the file it names is on
   // disk and contributed — so npm honored a real subtraction, both negation
   // arms rule the list sound, and the drift is the entry point alone.
-  expect(rules.filter((rule) => !rule.stated).map((rule) => rule.glob)).toEqual(
-    ["lib/cli.js"],
-  );
+  expect(
+    rules
+      .filter((rule) => rule.publishedBy !== undefined)
+      .map((rule) => `${rule.glob} (${rule.publishedBy})`),
+  ).toEqual(['lib/cli.js (bin["c"])']);
   expect(rules.filter((rule) => rule.negated)).toHaveLength(1);
   expect(listUnderRoot(fixture)("lib/cli.js")).toEqual(["lib/cli.js"]);
   expect(drift.vacuous).toEqual([]);
   expect(drift.leaked).toEqual([]);
   expect(drift.empty).toEqual([]);
 
-  expect(drift.absent).toEqual(["lib/cli.js"]);
+  expect(drift.absent).toEqual(['lib/cli.js (bin["c"])']);
   expect(report.ok).toBe(false);
   expect(report.lines.join("\n")).toContain("missing entry point");
+});
+
+it("the pack file-set guard refuses a types path the manifest publishes and the tarball does not carry", () => {
+  const packed = ["package.json", "dist/index.js"];
+  const { rules, drift, report } = judgeManifest(
+    { types: "./lib/main.js", files: ["dist"] },
+    packed,
+  );
+
+  // Non-vacuity: `types` reached the rules as a published entry point npm
+  // packs nothing from, and the tarball carries paths the list answers — so
+  // the arm is selecting over a real tarball, and every other arm is clean
+  // because a published path the list never asked for is in no other set.
+  expect(
+    rules
+      .filter((rule) => rule.publishedBy !== undefined)
+      .map((rule) => `${rule.glob} (${rule.publishedBy}, packed ${rule.packed})`),
+  ).toEqual(["lib/main.js (types, packed false)"]);
+  expect(packed.length).toBeGreaterThan(0);
+  expect(drift.empty).toEqual([]);
+  expect(drift.stray).toEqual([]);
+  expect(drift.vacuous).toEqual([]);
+
+  // The declarations every typed consumer resolves through are in no
+  // tarball: the install type-checks against nothing.
+  expect(drift.absent).toEqual(["lib/main.js (types)"]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("missing entry point");
+});
+
+it("the pack file-set guard refuses an exports subpath target no packed path answers", () => {
+  const packed = ["package.json", "dist/index.js"];
+  const { rules, drift, report } = judgeManifest(
+    {
+      exports: { ".": "./dist/index.js", "./sub": "./lib/sub.js" },
+      files: ["dist"],
+    },
+    packed,
+  );
+
+  // Non-vacuity, and the shape that makes the verdict below one subpath and
+  // not both: two targets reached the rules as published entry points, the
+  // tarball answers the root one, and the list answers neither.
+  expect(
+    rules
+      .filter((rule) => rule.publishedBy !== undefined)
+      .map((rule) => `${rule.glob} (${rule.publishedBy})`),
+  ).toEqual(['dist/index.js (exports["."])', 'lib/sub.js (exports["./sub"])']);
+  expect(packed).toContain("dist/index.js");
+  expect(drift.empty).toEqual([]);
+  expect(drift.stray).toEqual([]);
+
+  // `import "pkg/sub"` resolves to a path the tarball does not hold.
+  expect(drift.absent).toEqual(['lib/sub.js (exports["./sub"])']);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("missing entry point");
+});
+
+it("a packed path answering only an exports target is reported as over-inclusion", () => {
+  const packed = ["package.json", "dist/index.js", "lib/main.js"];
+  const { rules, drift, report } = judgeManifest(
+    { exports: { ".": "./lib/main.js" }, files: ["dist"] },
+    packed,
+  );
+
+  // Non-vacuity: the map published the path, the tarball carries it — so the
+  // entry-point arm is clean and the verdict below is the attribution read
+  // alone.
+  expect(
+    rules
+      .filter((rule) => rule.publishedBy !== undefined)
+      .map((rule) => rule.glob),
+  ).toEqual(["lib/main.js"]);
+  expect(packed).toContain("lib/main.js");
+  expect(drift.absent).toEqual([]);
+
+  // Publishing a path packs nothing: npm packs from `main` and `bin` and from
+  // no further field (probed, npm 10.9.9 / node v22.23.5), so a tarball
+  // carrying an `exports` target the `files` list never asked for is carrying
+  // a path no positive entry attributes.
+  expect(drift.stray).toEqual(["lib/main.js"]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("over-inclusion");
+});
+
+it("a negation reaching only a types path subtracts nothing and is reported vacuous", () => {
+  const packed = ["package.json", "dist/index.js", "dist/debug.js"];
+  const { rules, drift, report } = judgeManifest(
+    { types: "./lib/main.js", files: ["dist", "!lib/main.js"] },
+    packed,
+  );
+
+  // Non-vacuity, three sets deep: the manifest published the path the
+  // negation names, the allowlist declares that negation for the arm to
+  // judge, and the file is on disk — so the verdict below is not a walk that
+  // found nothing.
+  expect(
+    rules
+      .filter((rule) => rule.publishedBy !== undefined)
+      .map((rule) => rule.glob),
+  ).toEqual(["lib/main.js"]);
+  expect(rules.filter((rule) => rule.negated)).toHaveLength(1);
+  expect(listUnderRoot(fixture)("lib/main.js")).toEqual(["lib/main.js"]);
+
+  // Publishing a path contributes no candidate to subtract from: `types`
+  // puts nothing in the tarball, so the `!` entry claims a subtraction npm
+  // never performs — the same verdict the arm reaches over a root name npm
+  // always packs, and the opposite of the one it reaches over `main`.
+  expect(drift.vacuous).toEqual(["lib/main.js"]);
+  expect(drift.leaked).toEqual([]);
+  expect(report.ok).toBe(false);
+  expect(report.lines.join("\n")).toContain("vacuous negation");
+});
+
+it("the pack file-set guard reads an exports target in every spelling the map admits", () => {
+  const { rules } = judgeManifest(
+    {
+      exports: {
+        ".": "./lib/main.js",
+        "./cond": {
+          types: "./lib/decl.d.ts",
+          import: "./lib/esm.mjs",
+          default: "./lib/cli.js",
+        },
+        "./fallback": ["./lib/first.js", "./lib/second.js"],
+        "./pattern/*": "./lib/pattern/*.js",
+        "./blocked": null,
+      },
+      types: "./lib/decl.d.ts",
+      files: ["dist"],
+    },
+    ["package.json", "dist/index.js"],
+  );
+  const published = rules.filter((rule) => rule.publishedBy !== undefined);
+
+  // Every spelling: the bare target, each condition of a nested map, each
+  // branch of a fallback array, a subpath pattern, and `types` beside the
+  // map. A `null` target blocks its subpath and publishes nothing, so it is
+  // the one key here with no row.
+  expect(published.length).toBeGreaterThan(0);
+  expect(
+    published.map((rule) => `${rule.glob} (${rule.publishedBy})`),
+  ).toEqual([
+    'lib/main.js (exports["."])',
+    'lib/decl.d.ts (exports["./cond"]["types"])',
+    'lib/esm.mjs (exports["./cond"]["import"])',
+    'lib/cli.js (exports["./cond"]["default"])',
+    'lib/first.js (exports["./fallback"][0])',
+    'lib/second.js (exports["./fallback"][1])',
+    'lib/pattern/**.js (exports["./pattern/*"])',
+    "lib/decl.d.ts (types)",
+  ]);
+  expect(published.some((rule) => rule.packed)).toBe(false);
+
+  // The pattern's `*` is a string replacement a subpath fills, and the fill
+  // may carry `/` (probed, node v22.23.5), so it reads as the matcher's wide
+  // wildcard: a nested fill answers the target.
+  const pattern = published.find((rule) => rule.glob.includes("**"));
+  expect(pattern).toBeDefined();
+  expect(reaches(pattern!, "lib/pattern/deep/a.js")).toBe(true);
 });
 
 it("the pack file-set guard refuses a files entry in a glob form npm reads as an operator", () => {

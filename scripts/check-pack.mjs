@@ -9,12 +9,18 @@
  * entry attributes is over-inclusion, and an entry that packs nothing is
  * under-inclusion. A `!` entry is held to the opposite bar, because it
  * subtracts rather than contributes: it must exclude a path some positive
- * entry contributes, and npm must honor it in the tarball. A path npm
- * implies from `main` or `bin` is held to the bar the list cannot state on
- * its behalf: the manifest *publishes* that entry point, so a tarball that
- * does not carry it installs a package resolving to nothing — however the
- * path went missing, whether the build never emitted it or a later `!` entry
- * subtracted it.
+ * entry contributes, and npm must honor it in the tarball. An entry point
+ * the manifest publishes — through `main`, `bin`, an `exports` target or
+ * `types` — is held to the bar the list cannot state on its behalf: the
+ * tarball carries it, because an install resolving through a path the
+ * tarball lacks resolves to nothing — however the path went missing, whether
+ * the build never emitted it or a later `!` entry subtracted it.
+ *
+ * Published and packed are two facts about one manifest, kept apart here:
+ * npm packs from the list, from `main` and from `bin`, and from no other
+ * field, so an `exports` target and a `types` path are published by a
+ * manifest that packs them from nothing. They answer the bar above and
+ * attribute no packed path.
  *
  * The judge used to be a heredoc the publish-acceptance step in
  * `.github/workflows/ci.yml` wrote to a temp file and ran — a judge no suite
@@ -27,8 +33,9 @@
  * typecheck and no suite read is the one that drifts.
  *
  * This module is also the one home for the `files` semantics themselves — the
- * parse into rules, the set npm packs whatever the list says, the paths npm
- * implies from `main` and `bin`, and the last-match-wins verdict. The suite's
+ * parse into rules, the set npm packs whatever the list says, the entry
+ * points a manifest publishes and which of them npm packs, and the
+ * last-match-wins verdict. The suite's
  * own reader of that list, `tests/helpers/packedPages.ts`, answers a
  * different question off the same semantics and reads them from here rather
  * than spelling them a second time. Every claim this module makes about what
@@ -57,22 +64,30 @@ import { matchesAny } from "../src/paths.ts";
 import { isDirectInvocation } from "./directInvocation.mjs";
 
 /**
- * One rule in a manifest's published file set: the glob it states, whether it
- * subtracts, and whether the manifest's `files` list is where it came from.
+ * One rule in what a manifest asks of a tarball: the glob, whether it
+ * subtracts, whether npm packs the path from it, and the manifest field that
+ * published it as an entry point — `undefined` for a rule the `files` list
+ * stated, which publishes nothing.
  *
- * `stated` is false for the rules npm implies from `main` and `bin`
- * ({@link manifestPackRules}). Those are *prepended* positives rather than
- * unconditional packs — a later `!` entry subtracts them — so they attribute
- * a packed path without being able to carry an under-inclusion verdict,
- * which is a claim about what the list asked for. The claim they do carry is
- * the stronger one, and it is their own arm: the manifest publishes the path
- * as an entry point, so the tarball answers it (`absent`,
- * {@link judgePack}).
+ * The two latter facts are two readings of one manifest, and they are read
+ * apart. `packed` is what npm puts in the tarball — the `files` list, `main`
+ * and `bin`, and no other field ({@link manifestEntryPoints}) — so it is
+ * what attributes a packed path and what a `!` entry can subtract. The
+ * `main` and `bin` rules are *prepended* positives rather than unconditional
+ * packs, so a later `!` entry subtracts them, and they carry no
+ * under-inclusion verdict, which is a claim about what the list asked for
+ * (`empty`, {@link judgePack}). `publishedBy` carries the stronger claim
+ * instead: the manifest resolves through the path, so the tarball answers it
+ * whatever emptied it (`absent`). A published entry point npm packs from
+ * nothing — an `exports` target, a `types` path — therefore attributes no
+ * packed path and contributes no candidate to subtract from: those two
+ * readings are not the same set.
  *
  * @typedef {{
  *   readonly glob: string,
  *   readonly negated: boolean,
- *   readonly stated: boolean,
+ *   readonly packed: boolean,
+ *   readonly publishedBy: string | undefined,
  * }} PackRule
  */
 
@@ -105,8 +120,8 @@ import { isDirectInvocation } from "./directInvocation.mjs";
  * `AUTHORS`, no shrinkwrap, and neither the `types` nor the `module` file.
  * Adding a `!` entry for each name it does pack changes nothing — npm packs
  * every one regardless, unlike the `main` and `bin` paths
- * {@link impliedPaths} answers, which the same probe shows a `!` entry
- * subtracting.
+ * {@link manifestEntryPoints} marks packed, which the same probe shows a `!`
+ * entry subtracting.
  *
  * @param {string} path a repo-relative, posix-separated path
  * @returns {boolean}
@@ -127,33 +142,116 @@ const normalizeGlob = (value) =>
     .replace(/\/+$/, "");
 
 /**
- * The paths npm packs because the manifest names them as the package's entry
- * points — the `main` file, and every `bin` file in either the string or the
- * map spelling.
+ * One entry point a manifest publishes: the path an install resolves to, the
+ * manifest field that published it, and whether npm packs that path from the
+ * field.
+ *
+ * `field` is the manifest's own spelling down to the key —
+ * `exports["./harness"]["types"]` — because it is what a refusal names: one
+ * path is reachable from several fields, and the one to fix is the one that
+ * published it.
+ *
+ * @typedef {{
+ *   readonly path: string,
+ *   readonly field: string,
+ *   readonly packed: boolean,
+ * }} EntryPoint
+ */
+
+/**
+ * The targets one `exports` value names, in every spelling the map admits:
+ * the bare target string, the subpath map, the condition map nested to any
+ * depth, and the fallback array. A `null` target blocks a subpath and
+ * publishes nothing, which is the arm every other value shape takes too.
+ *
+ * A fallback array's branches are each collected. A resolver takes the first
+ * branch it can, so a later one is unreachable today — but a published
+ * fallback the tarball does not carry is a branch that can never be reached,
+ * which is the same broken install one step out.
+ *
+ * A subpath pattern's `*` is folded to this dialect's `**`: in the map it is
+ * a string replacement rather than a glob, and the subpath it substitutes may
+ * carry `/` (probed, node v22.23.5 — an `"./f/*": "./d/*.js"` map resolved
+ * `p/f/nested/a` to `d/nested/a.js`), where a lone `*` here stands for one
+ * segment (`matchesAny`, `src/paths.ts`). The question put to the fold is
+ * whether *some* packed path answers the pattern, so the wider wildcard is
+ * the honest one: the narrow spelling reds over a map whose fills are all
+ * nested.
+ *
+ * @param {unknown} value
+ * @param {string} field the manifest field this value sits at
+ * @returns {EntryPoint[]}
+ */
+function exportTargets(value, field) {
+  if (typeof value === "string")
+    return value === ""
+      ? []
+      : [
+          {
+            path: normalizeGlob(value).replace(/\*/g, "**"),
+            field,
+            packed: false,
+          },
+        ];
+  if (Array.isArray(value))
+    return value.flatMap((item, index) =>
+      exportTargets(item, `${field}[${index}]`),
+    );
+  if (value !== null && typeof value === "object")
+    return Object.entries(value).flatMap(([key, item]) =>
+      exportTargets(item, `${field}[${JSON.stringify(key)}]`),
+    );
+  return [];
+}
+
+/**
+ * The entry points a manifest publishes — `main`, every `bin` file in either
+ * the string or the map spelling, every `exports` target, and `types` — each
+ * carrying npm's answer to the narrower question about it: whether npm packs
+ * that path from the field that published it.
  *
  * Probed on npm 10.9.9 / node v22.23.5: over a list naming one emitted file,
  * a `main` naming a second file beside it packs that second file too, and a
  * `bin` naming a file in an unlisted directory packs it — in the string
- * spelling, and for every value of the map spelling. An absent `main`
- * implies nothing: npm's index default reaches the resolver, not the
- * tarball, and the same probe with that name on disk and no `main` packed it
- * nowhere. So this reads only what the manifest says outright
- * (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+ * spelling, and for every value of the map spelling. The same probe with
+ * four further files outside the listed directory, reached by an `exports`
+ * map, a `types` and a `module`, packed none of the four: npm packs from
+ * `main` and `bin` and from no further field, however many a resolver reads.
+ * An absent `main` implies nothing either — npm's index default reaches the
+ * resolver, not the tarball, and the same probe with that name on disk and no
+ * `main` packed it nowhere. So this reads only what the manifest says
+ * outright (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+ *
+ * `module` is read by no resolver node or npm ships — it is a bundler
+ * convention, and the probe above shows the packer ignoring it too — so a
+ * path it names is published by nothing this guard can hold a tarball to, and
+ * it is not here.
  *
  * @param {Record<string, unknown> | undefined} manifest
- * @returns {string[]}
+ * @returns {EntryPoint[]}
  */
-function impliedPaths(manifest) {
+function manifestEntryPoints(manifest) {
+  /** @type {EntryPoint[]} */
+  const points = [];
+  /**
+   * @param {string} field
+   * @param {unknown} value
+   * @param {boolean} packed
+   */
+  const add = (field, value, packed) => {
+    if (typeof value === "string" && value !== "")
+      points.push({ path: normalizeGlob(value), field, packed });
+  };
+
+  add("main", manifest?.main, true);
   const bin = manifest?.bin;
-  const binPaths =
-    typeof bin === "string"
-      ? [bin]
-      : bin !== null && typeof bin === "object"
-        ? Object.values(bin)
-        : [];
-  return [manifest?.main, ...binPaths]
-    .filter((value) => typeof value === "string" && value !== "")
-    .map(normalizeGlob);
+  if (typeof bin === "string") add("bin", bin, true);
+  else if (bin !== null && typeof bin === "object")
+    for (const [name, value] of Object.entries(bin))
+      add(`bin[${JSON.stringify(name)}]`, value, true);
+  points.push(...exportTargets(manifest?.exports, "exports"));
+  add("types", manifest?.types, false);
+  return points;
 }
 
 /**
@@ -264,21 +362,23 @@ export function packRules(listed, source) {
     return {
       glob: normalizeGlob(negated ? text.slice(1) : text),
       negated,
-      stated: true,
+      packed: true,
+      publishedBy: undefined,
     };
   });
 }
 
 /**
- * A whole manifest's published file set as rules: the paths npm implies from
- * `main` and `bin` first, then the `files` list {@link packRules} reads. The
- * implied paths lead so that a `!` entry can subtract one, which is what the
- * probe in {@link impliedPaths} shows npm doing.
+ * A whole manifest's claim on a tarball as rules: the entry points it
+ * publishes first ({@link manifestEntryPoints}), then the `files` list
+ * {@link packRules} reads. The entry points lead so that a `!` entry can
+ * subtract one it packs, which is what the probe beside that set shows npm
+ * doing.
  *
  * Separate from the list parse rather than folded into it, because the list
  * and the manifest are two different questions: a caller holding only a
  * `files` value asks the first, and nothing it can say about `main` would be
- * a fact about the published set.
+ * a fact about what the manifest publishes.
  *
  * @param {Record<string, unknown> | undefined} manifest the parsed manifest
  * @param {string} source what to name in a refusal
@@ -286,10 +386,11 @@ export function packRules(listed, source) {
  */
 export function manifestPackRules(manifest, source) {
   return [
-    ...impliedPaths(manifest).map((path) => ({
-      glob: path,
+    ...manifestEntryPoints(manifest).map((point) => ({
+      glob: point.path,
       negated: false,
-      stated: false,
+      packed: point.packed,
+      publishedBy: point.field,
     })),
     ...packRules(manifest?.files, source),
   ];
@@ -325,8 +426,10 @@ export const reaches = (rule, path) =>
 
 /**
  * Whether a `files` list packs a path: npm's always-packed names first, then
- * the rules in order, last match winning — which is what makes a `!` entry
- * behind a directory subtract from it.
+ * the rules npm packs from, in order, last match winning — which is what
+ * makes a `!` entry behind a directory subtract from it. A rule npm packs
+ * nothing from is skipped, because the question here is what the tarball
+ * holds and an `exports` target puts nothing in it.
  *
  * @param {readonly PackRule[]} rules
  * @param {string} path
@@ -335,7 +438,8 @@ export const reaches = (rule, path) =>
 export function packs(rules, path) {
   if (alwaysPacked(path)) return true;
   let verdict = false;
-  for (const rule of rules) if (reaches(rule, path)) verdict = !rule.negated;
+  for (const rule of rules)
+    if (rule.packed && reaches(rule, path)) verdict = !rule.negated;
   return verdict;
 }
 
@@ -458,19 +562,26 @@ export function packedPaths(report, source) {
  * - `leaked`: packed, attributed, and subtracted by a later `!` npm did not
  *   honor.
  * - `empty`: a positive entry the `files` list *states* that nothing packed
- *   answers. A path npm implies from `main` or `bin` is attributed but never
+ *   answers. A path npm packs from `main` or `bin` is attributed but never
  *   reported here: under-inclusion is a claim about what the list asked for,
  *   and the list did not ask for it.
- * - `absent`: a path npm implies from `main` or `bin` that nothing packed
- *   answers — the published entry point the tarball does not carry. The
- *   same predicate as `empty` over the other half of the positives, because
- *   the two verdicts differ only in which side made the claim: a stated
- *   entry asked for paths, and an implied one *is* a path the manifest
- *   publishes. Reported whatever emptied it, a `!` entry honored over it
- *   included — npm subtracts an implied path (probed, {@link impliedPaths}),
- *   and a subtraction that lands on an entry point is a real subtraction
- *   with a broken install behind it, so the negation arms rule it sound and
- *   this one still reds.
+ * - `absent`: an entry point the manifest publishes that nothing packed
+ *   answers, named by the field that published it — the path an install
+ *   resolves through and finds nothing at. The same predicate as `empty`
+ *   over the other set that makes a claim, because the two verdicts differ
+ *   only in which side made it: a stated entry asked for paths, and a
+ *   published entry point *is* a path the manifest resolves through. Every
+ *   field that publishes one is read, not only the two npm packs from
+ *   ({@link manifestEntryPoints}): an `exports` target or a `types` path the
+ *   tarball lacks is an install that resolves to nothing just as a `main`
+ *   is, and it is the arm no other verdict covers — a path published by a
+ *   field npm packs nothing from attributes nothing and contributes nothing,
+ *   so over- and under-inclusion both stay silent about it. Reported
+ *   whatever emptied it, a `!` entry honored over it included — npm
+ *   subtracts a packed entry point (probed,
+ *   {@link manifestEntryPoints}), and a subtraction that lands on one is a
+ *   real subtraction with a broken install behind it, so the negation arms
+ *   rule it sound and this one still reds.
  * - `vacuous`: a `!` entry that subtracts no path a positive entry
  *   contributes, so the subtraction it claims to perform is no subtraction
  *   at all.
@@ -483,14 +594,20 @@ export function packedPaths(report, source) {
  * @returns {PackDrift}
  */
 export function judgePack({ rules, packed, listUnder }) {
-  const positive = rules.filter((rule) => !rule.negated);
+  // The rules that put a path in the tarball, the rules that subtract one,
+  // and the entry points the manifest resolves through — the packing read and
+  // the publishing read of one rule list, which overlap in `main` and `bin`
+  // and nowhere else.
+  const positive = rules.filter((rule) => rule.packed && !rule.negated);
   const negated = rules.filter((rule) => rule.negated);
+  const published = rules.filter((rule) => rule.publishedBy !== undefined);
   const attributed = (path) =>
     alwaysPacked(path) || positive.some((rule) => reaches(rule, path));
 
-  // A positive rule no packed path answers — the one predicate behind both
-  // under-inclusion arms, which select the two halves of the positives by
-  // which side stated them.
+  // A rule no packed path answers — the one predicate behind both
+  // under-inclusion arms, which ask it of the two sets that make a claim on
+  // the tarball: the entries the list stated, and the entry points the
+  // manifest published.
   const unanswered = (rule) => !packed.some((path) => reaches(rule, path));
 
   // The paths on disk the positive entries contribute — the only set a `!`
@@ -524,11 +641,11 @@ export function judgePack({ rules, packed, listUnder }) {
       (path) => attributed(path) && !packs(rules, path),
     ),
     empty: positive
-      .filter((rule) => rule.stated && unanswered(rule))
+      .filter((rule) => rule.publishedBy === undefined && unanswered(rule))
       .map((rule) => rule.glob),
-    absent: positive
-      .filter((rule) => !rule.stated && unanswered(rule))
-      .map((rule) => rule.glob),
+    absent: published
+      .filter(unanswered)
+      .map((rule) => `${rule.glob} (${rule.publishedBy})`),
     vacuous: negated
       .filter((rule) => !contributed.some((path) => reaches(rule, path)))
       .map((rule) => rule.glob),
@@ -538,10 +655,9 @@ export function judgePack({ rules, packed, listUnder }) {
 /**
  * What the guard prints, and whether it passed. The green line states the
  * size of every set it judged, the negation and entry-point counts included:
- * this manifest declares no `!` entry today, and a manifest naming neither
- * `main` nor `bin` publishes no entry point at all, so a guard whose arms
- * select over nothing says so rather than reading as having checked
- * something.
+ * this manifest declares no `!` entry today, and a manifest naming no
+ * entry-point field publishes nothing, so a guard whose arms select over
+ * nothing says so rather than reading as having checked something.
  *
  * @param {object} input
  * @param {readonly PackRule[]} input.rules
@@ -556,7 +672,7 @@ export function packReport({ rules, packed, drift }) {
     [drift.empty, 'under-inclusion — in "files" but nothing packed:', "  - "],
     [
       drift.absent,
-      'missing entry point — published by "main" or "bin" but nothing packed:',
+      "missing entry point — published by the manifest but nothing packed:",
       "  - ",
     ],
     [drift.leaked, 'negation not honored — packed despite a "!" entry:', "  + "],
@@ -583,7 +699,9 @@ export function packReport({ rules, packed, drift }) {
   }
 
   const negations = rules.filter((rule) => rule.negated).length;
-  const entryPoints = rules.filter((rule) => !rule.stated).length;
+  const entryPoints = rules.filter(
+    (rule) => rule.publishedBy !== undefined,
+  ).length;
   return {
     ok: true,
     lines: [
