@@ -319,6 +319,16 @@ questions file never carries a ruling of its own — so nothing is lost when a
 question is re-filed, because the answer lives in the commit that closed it
 and in the page it changed, never in the question.
 
+A build note that records a choice its entry and the spec left open — one
+the tick made to keep building, and that reverting its commit would not undo
+— names three things: the choice and where it landed, the rule that would
+have decided it, and the spec section or posture page that rule belongs in.
+The drain routes it by that last name: a rule a section lacks is a decision,
+an open question proposing the rule, never a debt line, because the choice
+already stands in the tree and a debt line records it as settled. A note
+that says only what was chosen leaves the drain to guess whether anything
+governed it.
+
 **Presence is state, location is kind, content is for the reader.** A slice
 never derives a state from a word: not a status read out of a heading, not a
 park read out of a commit's path list, not a kind read out of a note's
