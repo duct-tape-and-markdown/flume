@@ -47,16 +47,14 @@ because the tick's worktree is cut from the tip: a file on the shared disk the
 tip does not hold is work the woken tick cannot route, and it would wake the
 slice again after every tick that could not. A
 tick that runs and files nothing is the shape this sentence exists to refuse.
-The drain files by the sweep's bar (*The sweep procedure*, *Routing*). An observation a build note carries becomes an entry when the
-defect can change behavior, hide a failure, or leave a vacuous verdict over
-load-bearing machinery; anything else is an accepted-debt line in the plan
-commit body, and a family noted three times files once — counted over
-every plan commit body, unbounded, because the count self-terminates: a
-filed family stops being re-noted, and a bounded window is how a family
-re-noted twice per window never files. A blocker or a park is not an
-observation and routes as it always has. Without the bar every
-shipped entry spawned the next through its own note, and the queue filled
-with work nothing asked for.
+The drain files by the sweep's bar (*The sweep procedure*, *Routing*): an
+observation a build note carries routes as a sweep finding does, and a family
+noted three times files once — counted over every plan commit body, unbounded,
+because the count self-terminates: a filed family stops being re-noted, and a
+bounded window is how a family re-noted twice per window never files. A
+blocker or a park is not an observation and routes as it always has. Without
+the bar every shipped entry spawned the next through its own note, and the
+queue filled with work nothing asked for.
 
 **The package orders the queue** (`Chain.order`, `spec/chain.md`): work under
 an operator's goal first, in the goals' order, together with everything that
@@ -132,7 +130,10 @@ the package's.
   commit body, and a family noted in three plan commit bodies files once,
   counted over every plan commit body. A fix that needs a design decision is an open question, and so
   is a defect no posture-page section covers, proposing the section that would
-  have named it.
+  have named it. A finding that the spec, or a design it rests on, permits what
+  the project's intent forbids is an open question naming both texts, whatever
+  its shape: a derived layer never rules between its own sources, and a debt
+  line there accepts the breach the intent forbids.
 
 
 ### The prompts and their discipline
