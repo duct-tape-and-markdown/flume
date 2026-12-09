@@ -2416,7 +2416,7 @@ it("a comment in bin/, examples/ or scripts/ naming this package as an import sp
   const citing = new Set(scan.scanned.map((site) => site.module));
   for (const module of [
     "examples/minimal-chain.ts",
-    "examples/cascade-chain.ts",
+    "examples/plan-build-chain.ts",
     "examples/backlog-groomer-chain.ts",
   ]) {
     expect(`${module} -> ${citing.has(module)}`).toBe(`${module} -> true`);

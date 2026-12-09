@@ -1,41 +1,81 @@
 # Flume
 
-A disciplined harness for AI-derivation pipelines. One tick = one phase × one
-agent invocation = one commit (or zero). The harness enforces output shape,
-capability scoping, validation gates, and baton mechanics; prompts say what the
-agent produces, not what discipline to remember.
+Flume runs AI coding agents in a loop that turns a spec into gated commits,
+so the person who wrote the spec does not have to watch each session.
 
-## What it is
+An agent left alone on a long task drifts. It loses instructions as its
+context fills, edits files outside its task, reports work as done that does
+not pass, and loses its place when the session ends. Flume does not ask the
+agent to try harder. It moves each of those concerns out of the prompt and
+into a harness that checks the result: a prompt says what the agent produces,
+and the harness enforces everything a prompt can drift on.
 
-Flume turns a prose multi-stage AI pipeline into a typed declarative chain.
-Each `Phase` is a typed declaration — prompt template, writable paths,
-concurrency mode, gates, handoff rules. The dispatcher runs one tick at a
-time, validates the resulting commit, and signals the next phase to wake.
+## How it works
 
-Each tick is stateless. The agent invocation reads committed artifacts from
-disk; there is no in-memory continuity. If a commit fails a gate, the harness
-reverts and the phase re-runs against the same input plus the validation
-error.
+Work moves through a chain of phases. In the chain flume ships, plan phases
+read your spec and file queue entries, and a build phase ships them. The unit
+of work is a **tick**: one phase, one fresh agent process, one commit or
+none.
 
-## Posture
+- **Disk is the only memory.** Every tick starts a new agent that reads
+  committed files. The queue, the plan state and the record of what failed
+  last time are files, so a crash, a restart or a week's pause loses nothing,
+  and there is no session to keep alive.
+- **Each tick works in its own git worktree, on its own branch.** Its commits
+  are cherry-picked onto a candidate tree, the merge gates run there, and
+  your branch only ever fast-forwards to a tree that passed. Flume never
+  pushes; publishing stays yours.
+- **A phase may write only the paths it declares.** A commit that reaches
+  outside them is refused, whatever the agent says about it.
+- **Gates decide what ships, not the agent's report.** Typecheck, tests,
+  lint, or a function of your own: each gate is declared to run against the
+  tick's own commit or against the merged tree.
+- **A refusal feeds the retry.** A refused attempt is recorded on disk, and
+  the next tick for that work is handed what failed and why.
+- **A fix proves itself.** In the shipped chain, each queue entry names the
+  tests that show it worked. The judge requires them to pass on the merged
+  tree and to fail on the tree before the change, so a test that would have
+  passed anyway does not count.
+- **Independent work runs in parallel.** Queue entries that touch disjoint
+  files build at the same time, each in its own worktree.
+- **The loop stops itself.** It ends when no phase has work left, or at the
+  tick cap you set. A failure that repeats byte for byte quarantines its
+  entry, and a run that keeps failing the same way ends, so the same attempt
+  is not paid for again and again.
 
-- **Disk is truth.** Every tick is a fresh agent invocation reading committed
-  artifacts. No sessions, no in-memory continuity.
-- **Stateless ticks.** One tick = one phase × one agent invocation = one
-  commit (or zero).
-- **Harness enforces, prompts state.** Validation gates, capability scoping,
-  output shape, and baton mechanics live in the harness. Prompts say what the
-  agent produces, not what discipline to remember.
-- **Conservative derivation.** A derived layer never invents intent absent
-  from its source.
-- **Structured handoff.** Inter-phase contracts are JSON schemas, not prose
-  conventions. Markdown is reserved for documentation and prose surfaces.
+Handoff between phases is structured. The queue is one JSON file per entry,
+checked against a schema. In the shipped chain an entry carries the files it
+expects to touch, a cite naming the spec section it implements, its
+acceptance, and the test titles the judge holds it to. Markdown is for the
+pages people read.
+
+## Three layers
+
+One npm package ships two of them.
+
+| Layer | What it is | Who writes it |
+| --- | --- | --- |
+| Engine (`@dtmd/flume`) | Mechanism: ticks, worktrees, gates, verdicts, the queue | flume |
+| Harness package (`@dtmd/flume/harness`) | Flume's own opinion of how to run the engine: plan and build phases, their prompts, the judges | flume |
+| Your declaration (`.flume/declaration.ts`) | The facts of one repository: where the spec lives, what each phase may write, the test runner | you |
+
+The engine holds no opinion about workflow. A project that wants different
+phases writes its own chain against the engine and skips the harness package.
+[`docs/LAYERS.md`](docs/LAYERS.md) draws the borders.
+
+This repository is built by the loop it ships: its `.flume/` is the harness
+package applied to one declaration file, and the `plan:` and `build:` commits
+in its history were made by ticks.
 
 ## Quickstart
 
 **Prerequisites:** Node 22 or newer, and git 2.36 or newer — the engine reads
 `git worktree list --porcelain -z`, which git grew in 2.36; on an older git,
 worktree reclamation degrades loudly and nothing else does.
+
+Each tick runs an agent through the [Claude Code](https://code.claude.com/docs)
+CLI (`claude -p`), so `claude` must be installed and signed in on the machine
+that runs the loop. It is the only agent adapter flume ships.
 
 One npm package ships two things. The **engine** (`@dtmd/flume`) is
 mechanism: ticks, worktrees, gates, verdicts, pickability. The **harness
@@ -147,7 +187,7 @@ drive it.
 For a readable single-phase starter with each field on its own line, see
 [`examples/minimal-chain.ts`](examples/minimal-chain.ts). For multi-phase
 pipelines (plan-inbox → plan-derive → build), copy
-[`examples/cascade-chain.ts`](examples/cascade-chain.ts) instead.
+[`examples/plan-build-chain.ts`](examples/plan-build-chain.ts) instead.
 
 ## The chain
 
@@ -489,80 +529,38 @@ does. Full per-command contracts — steps, refusals, exit codes — in
 
 ## Status
 
-**v0.x** — stable enough to depend on for a project that lives ≥3 months
-without rework. The four core types (`Phase`, `Chain`, `Gate`, and the
-pending entry schema) carry the compatibility line; the current version is
-the one `package.json` and the top of [`CHANGELOG.md`](CHANGELOG.md) name.
+**v0.x, pre-1.0.** Flume builds this repository and other projects its
+author maintains. It has no known outside users.
 
-Pre-1.0 ships minor-version breaking changes when the public API surface
-needs to shift; patch versions never break. Each break lands with a
-`### Breaking` entry in [`CHANGELOG.md`](CHANGELOG.md). Stabilization at 1.0
-follows enough usage signal to commit under semver.
+The surface is still moving. Minor versions break when the public API needs
+to shift, and have done so often: `0.10` through `0.25` shipped between
+August and December 2026. Patch versions never break. Each break lands with a
+`### Breaking` entry in [`CHANGELOG.md`](CHANGELOG.md) and a migration note
+under `docs/`, so pin a version and upgrade on purpose. The current version
+is the one `package.json` and the top of the changelog name.
 
 ## Pointers
 
 - [`docs/LAYERS.md`](docs/LAYERS.md) — the three layers and their borders:
   who owns what, how each is extended from outside, where a finding goes.
-- [`docs/INTENT.md`](docs/INTENT.md) — design rationale: the spine, what
-  stays prose, what becomes JSON, non-goals.
-- [`docs/MIGRATING-0.25.md`](docs/MIGRATING-0.25.md) — upgrade note for a
-  chain on `0.24.x`: the runner verdict shapes, the harness gates' empty-set
-  `verdict`, three new rails, a required `home`, the tick's plugin allowlist,
-  the whole-gate deadline, and the Windows shim refusal.
-- [`docs/MIGRATING-0.23.md`](docs/MIGRATING-0.23.md) — upgrade note for a
-  chain on `0.22.x`: trunk moving only by fast-forward to a judged
-  candidate, the consumer owning its test scope (`Lane.excludes` gone),
-  `GateContext.assignment`, every tree provisioned, gate-child deadlines,
-  and five smaller breaks.
-- [`docs/MIGRATING-0.22.md`](docs/MIGRATING-0.22.md) — upgrade note for a
-  chain on `0.21.x`: `priority` off the entry core (strip it before
-  upgrading), the queue as a forest with a computed order, ticks loading
-  only the repository's Claude Code settings, and six smaller breaks.
-- [`docs/MIGRATING-0.21.md`](docs/MIGRATING-0.21.md) — upgrade note for a
-  chain on `0.20.x`: three breaks at the render and loader seams —
-  `renderPrompt` off the root's value surface, taking a template's bytes,
-  and `chainLoader` returning `LoadedChain` — and the behavior changes a
-  long-running wave brings.
-- [`docs/MIGRATING-0.20.md`](docs/MIGRATING-0.20.md) — upgrade note for a
-  chain on `0.19.x`: one break, the legacy queue and plan state pages off the
-  plan fence, and two behavior changes, an inbox record counting once
-  committed and a CI lane reading only the tip's own run.
-- [`docs/MIGRATING-0.19.md`](docs/MIGRATING-0.19.md) — upgrade note for a
-  chain on `0.18.x`: two shared files become two
-  directories. The pending queue becomes one JSON file per entry, which moves
-  a chain field, a gate-context field, three parse exports, every fence glob
-  and prompt span naming the queue, and the queue you already have on disk;
-  the harness package's plan state becomes one file per plan slice, which
-  moves the accessors, the fence helper, one prompt arg, and the page you
-  already have on disk.
-- [`docs/MIGRATING-0.18.md`](docs/MIGRATING-0.18.md) — upgrade note for a
-  chain on `0.17.x`: one API break, the suspect-flake marker off the
-  gate-revert record, with the gate's own `blamesSpan: false` in its place.
-- [`docs/MIGRATING-0.17.md`](docs/MIGRATING-0.17.md) — upgrade note for a
-  chain on `0.16.x`: no API change, one on-disk one. The loop lock and the
-  tip claim each state the holder's pid on the first line and the instant it
-  took the guard on the second, so a mixed-version fleet against one state
-  root is the step to plan for.
-- [`docs/MIGRATING-0.16.md`](docs/MIGRATING-0.16.md) — upgrade note for a
-  chain on `0.15.0`: five renames and engine-taken defaults, plus the opt-in
-  port onto the harness package. Each section opens with the `grep` that
-  says whether it applies to your chain.
-- [`docs/MIGRATING-0.15.md`](docs/MIGRATING-0.15.md) — the note behind it,
-  for a chain on `0.14.0`: four breaks, led by the `voluntary-bail` →
-  `clean-exit` rename a typecheck does not catch, plus the engine facts
-  `0.15.0` now reports so your chain can stop rebuilding them.
-- [`docs/MIGRATING-0.14.md`](docs/MIGRATING-0.14.md) — and the note behind
-  *that*, for a chain on `0.13.0`: one break (the queue path moves onto the
-  chain) and the hand-carried blocks `0.14.0` lets you delete. Earlier notes
-  — `0.11`, `0.12`, `0.13` — are linked from the release they cut in
-  [`CHANGELOG.md`](CHANGELOG.md).
-- [`docs/MIGRATING-0.10.md`](docs/MIGRATING-0.10.md) — upgrade checklist for
-  any chain on `0.2.x`, `0.6.x`, or `0.9.0` moving onto
-  `@dtmd/flume@0.10.0`. Routing table up front; work only the sections your
-  starting version needs.
+- [`docs/INTENT.md`](docs/INTENT.md) — what flume is for, who it serves, and
+  the design rationale: the spine, what stays prose, what becomes JSON,
+  non-goals.
+- [`docs/CLI.md`](docs/CLI.md) — every verb: steps, refusals, exit codes.
+- [`docs/CHAIN-AUTHORING.md`](docs/CHAIN-AUTHORING.md) — writing a chain
+  against the engine.
+- [`docs/MIGRATING-0.25.md`](docs/MIGRATING-0.25.md) — the latest upgrade
+  note, for a chain on `0.24.x`. Earlier notes, one per minor that shipped a
+  break: [0.23](docs/MIGRATING-0.23.md), [0.22](docs/MIGRATING-0.22.md),
+  [0.21](docs/MIGRATING-0.21.md), [0.20](docs/MIGRATING-0.20.md),
+  [0.19](docs/MIGRATING-0.19.md), [0.18](docs/MIGRATING-0.18.md),
+  [0.17](docs/MIGRATING-0.17.md), [0.16](docs/MIGRATING-0.16.md),
+  [0.15](docs/MIGRATING-0.15.md), [0.14](docs/MIGRATING-0.14.md),
+  [0.13](docs/MIGRATING-0.13.md), [0.12](docs/MIGRATING-0.12.md),
+  [0.11](docs/MIGRATING-0.11.md), [0.10](docs/MIGRATING-0.10.md).
 - [`examples/minimal-chain.ts`](examples/minimal-chain.ts) — single-phase
   starter.
-- [`examples/cascade-chain.ts`](examples/cascade-chain.ts) — multi-phase
+- [`examples/plan-build-chain.ts`](examples/plan-build-chain.ts) — multi-phase
   plan-inbox → plan-derive → build pipeline.
 
 ## License

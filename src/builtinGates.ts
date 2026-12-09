@@ -1,6 +1,6 @@
 /**
  * builtinGates — the gates everyone reaches for. Lifted from
- * `examples/cascade-chain.ts` once their shape stabilized.
+ * `examples/plan-build-chain.ts` once their shape stabilized.
  *
  * The set is intentionally small. `shellGate` is the escape hatch for any
  * project-specific check; promote new gates here only when ≥2 chains want them.

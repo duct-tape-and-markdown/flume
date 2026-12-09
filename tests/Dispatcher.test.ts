@@ -28921,7 +28921,7 @@ describe("Dispatcher fanout — one wave through both verdict producers", () => 
       // The claim, read off the verdict the real wave wrote: one record,
       // blamed on the entry whose consult threw and on no other. A shipped
       // handoff keys its refusal read off exactly this tag
-      // (`examples/cascade-chain.ts`), so a one-sided change to the blame the
+      // (`examples/plan-build-chain.ts`), so a one-sided change to the blame the
       // engine stamps reds here instead of handing that reader a set it cannot
       // key on.
       const failures = leg.verdict.shipFailures ?? [];

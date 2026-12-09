@@ -7,7 +7,7 @@ The long-form walkthrough for writing your own `.flume/chain.ts`; assumes
 you've read the README. Most repositories should adopt the harness package
 instead of writing one — see *First: do you need to write one?* below before
 you start. The running example,
-[`examples/cascade-chain.ts`](../examples/cascade-chain.ts), is a
+[`examples/plan-build-chain.ts`](../examples/plan-build-chain.ts), is a
 plan → build derivation pipeline modelled on the one this repo runs on
 itself — every section quotes a slice, so open it in a second pane. For the
 bare-minimum shape (no fanout, no plan/build split), see
@@ -32,7 +32,7 @@ prescription*).
 [living-declaration]: https://github.com/duct-tape-and-markdown/flume/blob/main/.flume/declaration.ts
 [living-harness]: https://github.com/duct-tape-and-markdown/flume/tree/main/harness
 
-**Two example chains, one engine.** Cascade is the flagship: multi-phase,
+**Two example chains, one engine.** Plan-build is the flagship: multi-phase,
 fanout, a pending queue, the full derivation pipeline — but it is *an*
 example, not the engine's assumption. The engine ships mechanism, never
 convention (`.claude/rules/engine-boundary.md`), and the second example
@@ -40,9 +40,9 @@ chain is the proof:
 [`examples/backlog-groomer-chain.ts`](../examples/backlog-groomer-chain.ts)
 is single-phase, has no plan/build split, and reads a plain
 `BACKLOG.json` instead of the pending queue — yet it composes the same
-entry-schema, tag-refinement, and capability-gating machinery cascade uses
+entry-schema, tag-refinement, and capability-gating machinery plan-build uses
 (§§10-11 below), declared as its own small extension and its own tag
-convention. Where a section below quotes cascade, skim the groomer file
+convention. Where a section below quotes plan-build, skim the groomer file
 too; the two disagree on shape everywhere the engine lets them, and agree
 on nothing the engine doesn't enforce.
 
@@ -723,7 +723,7 @@ work touches, the flag buys parks; where the paths entries share are a known,
 enumerable set, they belong on `entryChannelPaths` and the narrowing costs the
 wave nothing the partition was not already losing to that shared path.
 
-The `slicePhase` declaration from `examples/cascade-chain.ts` — that chain's
+The `slicePhase` declaration from `examples/plan-build-chain.ts` — that chain's
 plan is a ladder of singleton slices sharing one prompt, and this is the one
 `Phase` all of them are built from, parameterized by the slice it serves:
 
@@ -812,7 +812,7 @@ Things to notice:
   fanout wave reverted at merge — lets a handoff distinguish merge-thrash
   from a clean wave). Return `[]` to leave nobody awake — the system
   hibernates when no flag files are present.
-- **A `Phase` is data, so a ladder of them is a `map`.** Cascade's plan is two
+- **A `Phase` is data, so a ladder of them is a `map`.** Plan-build's plan is two
   slices — `plan-inbox` then `plan-derive` — built from the one declaration
   above and listed in `phases` in dependency order. Each `handoff` returns the
   first slice whose window is non-empty rather than a fixed sibling name, so
@@ -862,7 +862,7 @@ measured 50-tick run, 14 plan ticks (28%) did exactly that. `shouldRun` lets
 the chain answer the question before the invocation, from the same
 `TickContext` `promptArgs` sees — every field but `cwd`, below.
 
-`examples/cascade-chain.ts` ships that predicate on every plan slice, and §1
+`examples/plan-build-chain.ts` ships that predicate on every plan slice, and §1
 above quotes the declaration whole. It reads two facts the dispatcher already
 computed: `ctx.pickable` — the entries build would select right now, so a
 non-empty list means the queue needs no re-derive — and `ctx.priorAttempts`,
@@ -2214,7 +2214,7 @@ at chain load because that is when a fence is declared. Do not rebuild it:
 `relative(repoRoot, flumeDir)` answers in the host's separator, so the glob
 you compose from it matches nothing on win32. It is `undefined` when the
 state root is relocated outside the repository; a chain whose artifacts are
-committed refuses at load (`examples/cascade-chain.ts` is the worked case),
+committed refuses at load (`examples/plan-build-chain.ts` is the worked case),
 and a chain that commits nothing under the root ignores it.
 
 **For a path that arrived in the host's alphabet, use `api.gitPath`.** Git
@@ -2241,7 +2241,7 @@ no single component anywhere near it
 calls with no long component*). Handing it one path is a legitimate use — the
 join is a no-op and the namespacing is the point, which is the shape a listing
 takes after `api.isDirectoryOrAbsentUnder` has proven the descent
-(`examples/cascade-chain.ts`'s inbox probe). What it will not do is announce
+(`examples/plan-build-chain.ts`'s inbox probe). What it will not do is announce
 itself: the fold is identity off win32, so an unfolded path is green on your
 host and an `ENOENT` on a path that is there on someone else's. Both reference
 chains under `examples/` compose every fs path through it.
@@ -3326,7 +3326,7 @@ const per = entryExtension.per.schema.parse(ctx.assignedEntry.per);
 A chain that declares no `entryExtension` gets the bare core — entries
 carry only the mechanical fields, and anything extra is rejected.
 
-The extension isn't cascade-specific machinery — `backlog-groomer-chain.ts`
+The extension isn't plan-build-specific machinery — `backlog-groomer-chain.ts`
 declares its own, one field (`reason`), and validates a completely
 different queue (`BACKLOG.json`, not the pending directory) against the same
 composition. It calls `composePendingEntry(entryExtension)` and applies the
@@ -3367,7 +3367,7 @@ your refinement's `hint` when one is — so the plan prompt and the parser
 never disagree about what a valid tag looks like.
 
 `backlog-groomer-chain.ts` refines `tag` the opposite direction from
-cascade's ALL-CAPS convention above — lowercase-kebab
+plan-build's ALL-CAPS convention above — lowercase-kebab
 (`/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/`). Both refinements compose against the
 identical mechanical floor; the engine has no opinion on case.
 
@@ -3588,11 +3588,11 @@ const factory: ChainFactory = (flume) => {
 
   // ... phases defined here, composing with the destructured values ...
 
-  const cascadeChain: Chain = {
+  const planBuildChain: Chain = {
     phases: [build, ...planSlices],
     humanOnly: [],
   };
-  return { chain: cascadeChain };
+  return { chain: planBuildChain };
 };
 
 export default factory;
@@ -3600,7 +3600,7 @@ export default factory;
 
 Everything that needs an engine value lives inside the factory; anything
 that does not — a `zod` entry extension, plain constants — can stay at
-module scope. `examples/cascade-chain.ts` is this shape end to end.
+module scope. `examples/plan-build-chain.ts` is this shape end to end.
 
 `phases` is the ordered list, and the order is the priority, by position
 rather than by name (machinery never hardcodes a phase name). A bare `flume
@@ -3608,9 +3608,9 @@ tick` runs the first phase down the list whose flag is awake, and `flume
 loop`'s supervisor starts one child per awake phase in declared order until
 `supervisorPolicy.maxTicks` of them are running. At the default budget of one
 that makes this list the whole schedule, so the phase that ships the product
-goes first and the rest fill whatever room is left: cascade leads with
+goes first and the rest fill whatever room is left: plan-build leads with
 `build`, its planners behind it. Which phase runs *after* which is a
-different question, answered by each phase's `handoff` — cascade's plan
+different question, answered by each phase's `handoff` — plan-build's plan
 ladder lives in one `nextPhase` helper, and reordering this list does not
 move it.
 
@@ -3618,13 +3618,13 @@ move it.
 cannot wake via another phase's `handoff` — humans wake them by touching
 `.flume/awake/<name>` (or `flume wake <name>`). Reach for it when a phase
 consumes something a human authors between runs, so waking it from a
-sibling's handoff would only burn a tick. Cascade declares it empty: each of
+sibling's handoff would only burn a tick. Plan-build declares it empty: each of
 its three phases — `build` and the two plan slices — derives from disk, so
 any of them is safe to wake autonomously.
 
 ## Where to look next
 
-- [`examples/cascade-chain.ts`](../examples/cascade-chain.ts) — the
+- [`examples/plan-build-chain.ts`](../examples/plan-build-chain.ts) — the
   flagship plan → build derivation chain this walkthrough quotes from.
 - [`examples/backlog-groomer-chain.ts`](../examples/backlog-groomer-chain.ts) —
   the peer example chain: single-phase, no plan/build split, its own
