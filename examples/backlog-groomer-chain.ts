@@ -4,11 +4,11 @@
  * the first pickable item in the file's own order, ships it, and commits —
  * all in one tick.
  *
- * Where `cascade-chain.ts` is the flagship spec→plan→build derivation
+ * Where `plan-build-chain.ts` is the flagship spec→plan→build derivation
  * pipeline, this is the peer that proves the engine isn't shaped around
  * that pipeline. It has no fanout, no pending queue, no multi-phase
  * handoff — just one `Phase` — but it wires into the same PendingSchema
- * mechanics cascade uses, declared as its own small extension and its own
+ * mechanics plan-build uses, declared as its own small extension and its own
  * tag convention, applied to a completely different queue.
  *
  * The `groom` phase runs on a deterministic (non-LLM) agent: reading a
@@ -25,7 +25,7 @@
  * Imports come from `../src/index.ts` — the same public surface a consumer
  * sees as `import type { ... } from "@dtmd/flume"`. Type-only: every engine
  * value this chain composes with arrives on the factory's `api`. See
- * cascade-chain.ts's trailing block for the host-repo swap; it applies here
+ * plan-build-chain.ts's trailing block for the host-repo swap; it applies here
  * unchanged.
  */
 
@@ -68,7 +68,7 @@ const GIT_OUTPUT_CAP_BYTES = 8 << 20;
 /**
  * This chain's pending-entry fields beyond the engine core
  * (tag/gate/dependsOnForks/files): one field, `reason` — a one-line "why
- * this ships next". Small on purpose, to contrast with cascade's five-field
+ * this ships next". Small on purpose, to contrast with plan-build's five-field
  * extension: the engine composes either shape identically.
  *
  * "One line" is a bound the schema holds, not a convention the writer
@@ -80,7 +80,7 @@ const GIT_OUTPUT_CAP_BYTES = 8 << 20;
  * writer and every reader of that file cannot disagree.
  *
  * `tag` is refined to a lowercase-kebab convention — the opposite of
- * cascade's ALL-CAPS grammar — proving the refinement is this chain's
+ * plan-build's ALL-CAPS grammar — proving the refinement is this chain's
  * choice, not the engine's: both compose against the same mechanical floor
  * (`TAG_PATTERN`, src/PendingSchema.ts) and neither can widen past it.
  */
@@ -291,7 +291,7 @@ const factory: ChainFactory = (api) => {
   /**
    * Re-validates `BACKLOG.json` post-commit against core + `entryExtension`
    * — the agent's own `parseBacklog`, so the gate and the leg it judges read
-   * one parse, the way cascade's `pendingGate` and its dispatcher do. Absence is fine
+   * one parse, the way plan-build's `pendingGate` and its dispatcher do. Absence is fine
    * (a tick with nothing pickable makes no changes at all).
    */
   const backlogParseGate: Gate = {
@@ -323,7 +323,7 @@ const factory: ChainFactory = (api) => {
   // ---------- phase ----------
 
   /**
-   * Singleton: one groom tick at a time, same reasoning as cascade's plan
+   * Singleton: one groom tick at a time, same reasoning as plan-build's plan
    * phase — `BACKLOG.json` is a single shared artifact. No fanout, no
    * `assignedEntry`, no pending queue — the backlog this phase reads and
    * writes is `BACKLOG.json`, entirely of this chain's own naming.
@@ -400,6 +400,6 @@ export default factory;
  *      in `claudeCode()` there to let an LLM pick instead.
  *
  * See `docs/CHAIN-AUTHORING.md` for the full walkthrough, and
- * `examples/cascade-chain.ts` for the multi-phase, fanout, pending-queue
+ * `examples/plan-build-chain.ts` for the multi-phase, fanout, pending-queue
  * shape this chain deliberately does without.
  * -------------------------------------------------------------------------- */

@@ -9,7 +9,7 @@
  * This is the same shape as the README Quickstart inline snippet, expanded
  * across lines so each `Phase` field is visible. For multi-phase pipelines,
  * fanout, gates, structured handoff, and the pending-schema surface, read
- * `cascade-chain.ts` instead.
+ * `plan-build-chain.ts` instead.
  *
  * The default export is a **factory** the engine calls with its own API.
  * This chain needs no engine values, so it ignores the parameter — but the
@@ -71,6 +71,6 @@ export default factory;
  * `shellGate`, ...) to enforce checks post-commit, switch a phase to
  * `concurrency: "fanout"` once pending entries are partitioned by file
  * overlap, or layer in `parsePendingQueue` / `renderSchemaForPrompt` for
- * plan↔build coordination. See `examples/cascade-chain.ts` for the loaded
+ * plan↔build coordination. See `examples/plan-build-chain.ts` for the loaded
  * shape.
  * -------------------------------------------------------------------------- */

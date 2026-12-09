@@ -1,5 +1,5 @@
 /**
- * Cascade chain — the canonical spec → plan → build pipeline, expressed as
+ * Plan-build chain — the canonical spec → plan → build pipeline, expressed as
  * Flume Phases. The spec corpus is a human maintenance surface, so the chain
  * itself is the machine phases that derive from it:
  *
@@ -446,7 +446,7 @@ const factory: ChainFactory = (api) => {
     const rel = api.paths.stateRootRel;
     if (rel === undefined) {
       throw new Error(
-        `the cascade chain's state root ${api.paths.flumeDir} resolves outside ` +
+        `the plan-build chain's state root ${api.paths.flumeDir} resolves outside ` +
           `the repository at ${api.paths.repoRoot}, so the plan artifacts its ` +
           `slices commit are paths no commit can hold`,
       );
@@ -799,7 +799,7 @@ const factory: ChainFactory = (api) => {
 
   // ---------- chain ----------
 
-  const cascadeChain: Chain = {
+  const planBuildChain: Chain = {
     // Build first, the plan slices behind it in ladder order. This list is
     // the budget's priority, not the dependency ladder: the supervisor starts
     // one child per awake phase in declared order until
@@ -815,7 +815,7 @@ const factory: ChainFactory = (api) => {
     humanOnly: [], // every phase above is machine-woken; the spec corpus a human edits is not a phase
   };
 
-  return { chain: cascadeChain };
+  return { chain: planBuildChain };
 };
 
 export default factory;

@@ -187,7 +187,7 @@ drive it.
 For a readable single-phase starter with each field on its own line, see
 [`examples/minimal-chain.ts`](examples/minimal-chain.ts). For multi-phase
 pipelines (plan-inbox → plan-derive → build), copy
-[`examples/cascade-chain.ts`](examples/cascade-chain.ts) instead.
+[`examples/plan-build-chain.ts`](examples/plan-build-chain.ts) instead.
 
 ## The chain
 
@@ -560,7 +560,7 @@ is the one `package.json` and the top of the changelog name.
   [0.11](docs/MIGRATING-0.11.md), [0.10](docs/MIGRATING-0.10.md).
 - [`examples/minimal-chain.ts`](examples/minimal-chain.ts) — single-phase
   starter.
-- [`examples/cascade-chain.ts`](examples/cascade-chain.ts) — multi-phase
+- [`examples/plan-build-chain.ts`](examples/plan-build-chain.ts) — multi-phase
   plan-inbox → plan-derive → build pipeline.
 
 ## License

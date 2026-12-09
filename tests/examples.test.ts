@@ -71,9 +71,9 @@ import { mkTempDirSync } from "./helpers/fixtureRoot.ts";
 import { expectNoFindings } from "./helpers/repoProgram.ts";
 import { SPAWN_BUDGET_MS, exec } from "./helpers/subprocess.ts";
 import backlogGroomerFactory from "../examples/backlog-groomer-chain.ts";
-import cascadeFactory, {
+import planBuildFactory, {
   declaredFilesGate,
-} from "../examples/cascade-chain.ts";
+} from "../examples/plan-build-chain.ts";
 import minimalFactory from "../examples/minimal-chain.ts";
 
 // This file starts processes, so it declares the lane's one budget — cases
@@ -94,7 +94,7 @@ const EXAMPLE_PATHS: FlumePaths = {
   flumeDir: fileURLToPath(new URL("../.flume", import.meta.url)),
 };
 
-const { chain: cascadeChain } = cascadeFactory(buildFlumeApi(EXAMPLE_PATHS));
+const { chain: planBuildChain } = planBuildFactory(buildFlumeApi(EXAMPLE_PATHS));
 const { chain: backlogGroomerChain } = backlogGroomerFactory(
   buildFlumeApi(EXAMPLE_PATHS),
 );
@@ -107,9 +107,9 @@ const { chain: minimalChain } = minimalFactory(buildFlumeApi(EXAMPLE_PATHS));
  * all-`afterCommit` gate list there teaches the staleness window that section
  * argues against.
  */
-describe("cascade-chain.ts — build gates split by cost", () => {
-  it("the cascade example places its vitest gate at afterMerge and its type gate at afterCommit", () => {
-    const buildPhase = cascadeChain.phases.find((p) => p.name === "build");
+describe("plan-build-chain.ts — build gates split by cost", () => {
+  it("the plan-build example places its vitest gate at afterMerge and its type gate at afterCommit", () => {
+    const buildPhase = planBuildChain.phases.find((p) => p.name === "build");
     expect(buildPhase).toBeDefined();
     const gates = buildPhase!.gates;
     // Vacuity pin (.claude/rules/engineering.md, "A green verdict is proven
@@ -135,34 +135,34 @@ describe("cascade-chain.ts — build gates split by cost", () => {
 /**
  * `.claude/rules/engineering.md`, "An export earns its consumer" — a shipped
  * example is public surface, and a phase no consumer runs is residue a chain
- * author reads as the recommended shape. Cascade carried a `spec` phase over
+ * author reads as the recommended shape. Plan-build carried a `spec` phase over
  * a `specs/active` / `specs/_aligned` / `workshop/_archive` partition that no
  * current chain runs; what the flagship teaches is now the plan+build shape
  * flume's own `.flume/chain.ts` dogfoods.
  */
-describe("cascade-chain.ts — the shipped phase list", () => {
-  it("the cascade example declares plan and build and no spec phase", () => {
+describe("plan-build-chain.ts — the shipped phase list", () => {
+  it("the plan-build example declares plan and build and no spec phase", () => {
     // Vacuity pin (.claude/rules/engineering.md, "A green verdict is proven
     // non-vacuous"): an empty phase list would satisfy every absence assertion
     // below.
     // Which phases, not in which order — the order is its own claim, pinned
     // by the case below.
-    expect(cascadeChain.phases.length).toBeGreaterThan(0);
-    expect(cascadeChain.phases).toHaveLength(3);
-    expect(new Set(cascadeChain.phases.map((p) => p.name))).toEqual(
+    expect(planBuildChain.phases.length).toBeGreaterThan(0);
+    expect(planBuildChain.phases).toHaveLength(3);
+    expect(new Set(planBuildChain.phases.map((p) => p.name))).toEqual(
       new Set(["build", "plan-inbox", "plan-derive"]),
     );
 
     // The retired phase's fence partition goes with it — a `specs/**` or
     // `workshop/**` glob surviving on a sibling phase would keep teaching the
     // corpus layout the cut removed.
-    const fence = cascadeChain.phases.flatMap((p) => p.writablePaths);
+    const fence = planBuildChain.phases.flatMap((p) => p.writablePaths);
     expect(fence.length).toBeGreaterThan(0);
     expect(fence.filter((g) => /^(?:specs|workshop)\//.test(g))).toEqual([]);
 
     // `humanOnly` named the cut phase; nothing else in this chain is
     // human-woken, so the list is empty rather than stale.
-    expect(cascadeChain.humanOnly).toEqual([]);
+    expect(planBuildChain.humanOnly).toEqual([]);
   });
 
   /**
@@ -174,8 +174,8 @@ describe("cascade-chain.ts — the shipped phase list", () => {
    * ahead of `build` in the shipped file inverts the loop's economics for
    * every one of them — insurance scheduled ahead of the product.
    */
-  it("the cascade example declares build first and its plan slices after it", () => {
-    const names = cascadeChain.phases.map((p) => p.name);
+  it("the plan-build example declares build first and its plan slices after it", () => {
+    const names = planBuildChain.phases.map((p) => p.name);
     // Vacuity pin (.claude/rules/engineering.md, "A green verdict is proven
     // non-vacuous"): a chain of one phase, or one that lost its planners,
     // satisfies a "build is first" claim over nothing.
@@ -199,10 +199,10 @@ describe("cascade-chain.ts — the shipped phase list", () => {
  * actually uses (.claude/rules/engineering.md, *A seam gate reads what the real
  * writer wrote*).
  */
-describe("cascade-chain.ts — the plan fence roots at the reported state root", () => {
-  /** Every plan slice's fence, for a cascade built from these roots. */
+describe("plan-build-chain.ts — the plan fence roots at the reported state root", () => {
+  /** Every plan slice's fence, for a plan-build chain built from these roots. */
   function planFence(flumeDir: string): string[] {
-    const { chain } = cascadeFactory(
+    const { chain } = planBuildFactory(
       buildFlumeApi({ ...EXAMPLE_PATHS, flumeDir }),
     );
     return chain.phases
@@ -210,7 +210,7 @@ describe("cascade-chain.ts — the plan fence roots at the reported state root",
       .flatMap((p) => p.writablePaths);
   }
 
-  it("the cascade chain's plan fence follows a relocated state root", () => {
+  it("the plan-build chain's plan fence follows a relocated state root", () => {
     // The default root first: the offset the fence is built from is a real
     // value, not an empty string that would make every claim below vacuous.
     const at = planFence(join(EXAMPLE_PATHS.repoRoot, ".flume"));
@@ -239,14 +239,14 @@ describe("cascade-chain.ts — the plan fence roots at the reported state root",
    * covers — its commit reverts for writing outside the glob, and nothing in
    * its prompt ever named the directory it was fenced for.
    */
-  it("the cascade chain's plan slice prompt material follows a relocated state root", () => {
+  it("the plan-build chain's plan slice prompt material follows a relocated state root", () => {
     /**
-     * Every string a plan slice states a state-root path in, for a cascade
+     * Every string a plan slice states a state-root path in, for a plan-build chain
      * built from this root: the phase `description`, and the slice job its
      * real `promptArgs` renders into the shared prompt.
      */
     function planMaterial(flumeDir: string): string[] {
-      const { chain } = cascadeFactory(
+      const { chain } = planBuildFactory(
         buildFlumeApi({ ...EXAMPLE_PATHS, flumeDir }),
       );
       return chain.phases
@@ -286,7 +286,7 @@ describe("cascade-chain.ts — the plan fence roots at the reported state root",
     );
   });
 
-  it("cascade refuses at chain load when its state root resolves outside the repository", () => {
+  it("plan-build refuses at chain load when its state root resolves outside the repository", () => {
     expect(() =>
       planFence(join(EXAMPLE_PATHS.repoRoot, "..", "flume-state-elsewhere")),
     ).toThrow(/resolves outside the repository/);
@@ -306,7 +306,7 @@ describe("cascade-chain.ts — the plan fence roots at the reported state root",
  * which its trailing block tells the copying consumer to author.
  */
 describe("examples/prompts — every shipped prompt has a phase that names it", () => {
-  const chains: Chain[] = [cascadeChain, backlogGroomerChain, minimalChain];
+  const chains: Chain[] = [planBuildChain, backlogGroomerChain, minimalChain];
 
   it("no prompt file under examples/prompts/ is unreferenced by an example phase", () => {
     const shipped = readdirSync(
@@ -359,7 +359,7 @@ describe("examples/prompts — the spans read the injected state root", () => {
     .sort()
     .map((file) => ({
       file,
-      phase: [cascadeChain, backlogGroomerChain, minimalChain]
+      phase: [planBuildChain, backlogGroomerChain, minimalChain]
         .flatMap((c) => c.phases)
         .find((p) => p.promptPath === `prompts/${file}`),
     }));
@@ -903,9 +903,9 @@ describe("examples/prompts — the spans read the injected state root", () => {
    * chain, the span off the real markdown — so a root moved on one side is red
    * rather than a listing the agent quietly plans without.
    */
-  it("the plan template's corpus span reads the root the cascade per hint names", () => {
-    const hint = cascadeChain.entryExtension?.per?.hint;
-    expect(hint, "cascade declares a `per` field carrying a hint").toBeDefined();
+  it("the plan template's corpus span reads the root the plan-build per hint names", () => {
+    const hint = planBuildChain.entryExtension?.per?.hint;
+    expect(hint, "plan-build declares a `per` field carrying a hint").toBeDefined();
     // The hint spells a page under the corpus root, root first, with an
     // ellipsis between them.
     const root = /([A-Za-z0-9_.-]+)\/\.\.\./.exec(hint!)?.[1];
@@ -1109,11 +1109,11 @@ describe("example chains — the engine arrives on the api, never through a valu
  * puts its own highest-priority phase behind a hand-wake, and the loop can
  * never return to the head of its ladder on its own machinery. Every chain
  * under `examples/` is a "read this to learn the shape" artifact, so this
- * pins the relationship across all of them, not just cascade.
+ * pins the relationship across all of them, not just plan-build.
  */
 describe("example chains — entry phase is machine-wakeable", () => {
   const chains: Array<{ name: string; chain: Chain }> = [
-    { name: "cascade-chain.ts", chain: cascadeChain },
+    { name: "plan-build-chain.ts", chain: planBuildChain },
     { name: "backlog-groomer-chain.ts", chain: backlogGroomerChain },
     { name: "minimal-chain.ts", chain: minimalChain },
   ];
@@ -1135,9 +1135,9 @@ describe("example chains — entry phase is machine-wakeable", () => {
  * builtin. Pins the swap: plan's gate list carries `pendingGate`'s identity
  * (`"pending-gate"`), not the hand-rolled gate's name.
  */
-describe("cascade-chain.ts — plan phase gates through the pendingGate builtin", () => {
+describe("plan-build-chain.ts — plan phase gates through the pendingGate builtin", () => {
   it("plan.gates contains a gate named 'pending-gate'", () => {
-    const slices = cascadeChain.phases.filter((p) => p.name.startsWith("plan"));
+    const slices = planBuildChain.phases.filter((p) => p.name.startsWith("plan"));
     // Vacuity pin: every slice writes the queue, so the loop below is only
     // worth its green over a populated ladder.
     expect(slices.length).toBeGreaterThan(1);
@@ -1166,8 +1166,8 @@ describe("cascade-chain.ts — plan phase gates through the pendingGate builtin"
  * own liveness — a listing of this chain's inbox, which no engine field
  * reports — is driven over a real directory in the ladder pin below.
  */
-describe("cascade-chain.ts — plan decides from the TickContext", () => {
-  const planPhase = cascadeChain.phases.find((p) => p.name === "plan-derive");
+describe("plan-build-chain.ts — plan decides from the TickContext", () => {
+  const planPhase = planBuildChain.phases.find((p) => p.name === "plan-derive");
 
   const openEntry = (tag: string): PendingEntry => ({
     tag,
@@ -1189,19 +1189,19 @@ describe("cascade-chain.ts — plan decides from the TickContext", () => {
   };
 
   const ctx = (over: Partial<TickContext>): TickContext => ({
-    cwd: "/nonexistent/cascade-shouldRun-fixture",
-    flumeDir: "/nonexistent/cascade-shouldRun-fixture/.flume",
+    cwd: "/nonexistent/plan-build-shouldRun-fixture",
+    flumeDir: "/nonexistent/plan-build-shouldRun-fixture/.flume",
     ...over,
   });
 
-  it("the cascade example's plan phase declines a tick when nothing on disk gives it work", () => {
+  it("the plan-build example's plan phase declines a tick when nothing on disk gives it work", () => {
     // Vacuity pin (.claude/rules/engineering.md, "A green verdict is proven
     // non-vacuous"): an undeclared hook, or an empty `pickable`, would make the
     // decline below assert nothing about a predicate that read the queue.
-    expect(planPhase, "cascade declares a plan-derive slice").toBeDefined();
+    expect(planPhase, "plan-build declares a plan-derive slice").toBeDefined();
     expect(
       planPhase!.shouldRun,
-      "examples/cascade-chain.ts: every plan slice declares `shouldRun` — " +
+      "examples/plan-build-chain.ts: every plan slice declares `shouldRun` — " +
         "the hook is what this pin exists to drive",
     ).toBeTypeOf("function");
 
@@ -1215,7 +1215,7 @@ describe("cascade-chain.ts — plan decides from the TickContext", () => {
     ).toBe(false);
   });
 
-  it("the cascade example's plan phase runs when the queue is empty or a prior attempt stands", () => {
+  it("the plan-build example's plan phase runs when the queue is empty or a prior attempt stands", () => {
     expect(planPhase!.shouldRun).toBeTypeOf("function");
 
     // Nothing build could pick — the queue is plan's to refill.
@@ -1255,13 +1255,13 @@ describe("cascade-chain.ts — plan decides from the TickContext", () => {
  * two resolving arms ride beside the refusal so the descent is pinned for
  * what it still answers, not only for what it refuses.
  */
-describe("cascade-chain.ts — the inbox slice proves its own queue absent", () => {
-  const inboxSlice = cascadeChain.phases.find((p) => p.name === "plan-inbox");
+describe("plan-build-chain.ts — the inbox slice proves its own queue absent", () => {
+  const inboxSlice = planBuildChain.phases.find((p) => p.name === "plan-inbox");
 
   let flumeDir: string;
 
   beforeEach(() => {
-    flumeDir = join(mkTempDirSync("cascade-inbox-probe-"), ".flume");
+    flumeDir = join(mkTempDirSync("plan-build-inbox-probe-"), ".flume");
     mkdirSync(flumeDir, { recursive: true });
   });
 
@@ -1278,11 +1278,11 @@ describe("cascade-chain.ts — the inbox slice proves its own queue absent", () 
       priorAttempts: new Map(),
     });
 
-  it("the cascade example's inbox slice reads an absent inbox as drained and a filled one as live", () => {
+  it("the plan-build example's inbox slice reads an absent inbox as drained and a filled one as live", () => {
     // Vacuity pin (.claude/rules/engineering.md, "A green verdict is proven
     // non-vacuous"): a chain that lost the slice, or a slice with no hook,
     // would satisfy every verdict below by never running a predicate.
-    expect(inboxSlice, "cascade declares a plan-inbox slice").toBeDefined();
+    expect(inboxSlice, "plan-build declares a plan-inbox slice").toBeDefined();
     expect(inboxSlice!.shouldRun).toBeTypeOf("function");
 
     expect(existsSync(join(flumeDir, "inbox"))).toBe(false);
@@ -1295,7 +1295,7 @@ describe("cascade-chain.ts — the inbox slice proves its own queue absent", () 
     expect(live()).toBe(true);
   });
 
-  it("the cascade example's inbox slice refuses an obstructed inbox rather than reading it drained", () => {
+  it("the plan-build example's inbox slice refuses an obstructed inbox rather than reading it drained", () => {
     expect(inboxSlice!.shouldRun).toBeTypeOf("function");
 
     // A plain file at the queue's own path: present, and not a directory.
@@ -1313,7 +1313,7 @@ describe("cascade-chain.ts — the inbox slice proves its own queue absent", () 
  * `.claude/rules/engine-boundary.md`, *Surface, not prescription* — the engine
  * offers `handoff` and reads nothing into it: which phase runs next is the
  * chain's verdict, and a chain whose plan is more than one job has to order
- * those jobs itself. Cascade's plan was one phase, so the flagship never
+ * those jobs itself. Plan-build's plan was one phase, so the flagship never
  * showed slices sharing a dispatcher, and an adopter splitting plan had no
  * worked answer to "who decides what runs next" but a sibling's name
  * hardcoded in every handoff.
@@ -1334,15 +1334,15 @@ describe("cascade-chain.ts — the inbox slice proves its own queue absent", () 
  * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
  * wrote*).
  */
-describe("cascade-chain.ts — the plan ladder", () => {
-  const planSlices = cascadeChain.phases.filter((p) => p.name !== "build");
-  const buildPhase = cascadeChain.phases.find((p) => p.name === "build");
+describe("plan-build-chain.ts — the plan ladder", () => {
+  const planSlices = planBuildChain.phases.filter((p) => p.name !== "build");
+  const buildPhase = planBuildChain.phases.find((p) => p.name === "build");
 
   let flumeDir: string;
   const finding = (): string => join(flumeDir, "inbox", "2026-09-11-report.md");
 
   beforeEach(() => {
-    flumeDir = join(mkTempDirSync("cascade-ladder-"), ".flume");
+    flumeDir = join(mkTempDirSync("plan-build-ladder-"), ".flume");
     mkdirSync(join(flumeDir, "inbox"), { recursive: true });
   });
 
@@ -1366,7 +1366,7 @@ describe("cascade-chain.ts — the plan ladder", () => {
     pickableAfter: [],
     priorAttempts: new Map(),
     flumeDir,
-    configDir: "/nonexistent/cascade-ladder-fixture",
+    configDir: "/nonexistent/plan-build-ladder-fixture",
     shippedTags: [],
     revertedTags: [],
     ...over,
@@ -1382,13 +1382,13 @@ describe("cascade-chain.ts — the plan ladder", () => {
     // satisfy every routing claim below over a ladder with nothing to order.
     expect(
       planSlices.length,
-      "cascade's plan is a ladder — one slice orders nothing",
+      "plan-build's plan is a ladder — one slice orders nothing",
     ).toBeGreaterThan(1);
-    expect(buildPhase, "cascade declares a build phase").toBeDefined();
+    expect(buildPhase, "plan-build declares a build phase").toBeDefined();
     // The declared list is build-first — the budget's priority — so every
     // routing claim below is the ladder's answer rather than the list read
     // back.
-    expect(cascadeChain.phases.map((p) => p.name)).toEqual([
+    expect(planBuildChain.phases.map((p) => p.name)).toEqual([
       buildPhase!.name,
       ...planSlices.map((p) => p.name),
     ]);
@@ -1540,7 +1540,7 @@ describe("cascade-chain.ts — the plan ladder", () => {
  * So every rung is walked here by `Dispatcher.tick()` itself: the real
  * dispatcher provisions the slice's worktree, invokes the agent, carries the
  * commit back to trunk through its own gates, re-reads the queue, hands the
- * result it built to cascade's own `handoff`, and writes the answer to the
+ * result it built to plan-build's own `handoff`, and writes the answer to the
  * baton — `awakeAfter` is that baton, so nothing between the two sides is
  * this test's. What stays the test's is the disk the ladder reads (a finding
  * under `<flumeDir>/inbox/`, the queue under `<flumeDir>/plan/`) and the
@@ -1549,11 +1549,11 @@ describe("cascade-chain.ts — the plan ladder", () => {
  * content the model would have written.
  *
  * Fast lane: no Node startup, no agent process, no gate that shells a
- * package manager — cascade's plan slices gate on `pendingGate` alone. Raw
+ * package manager — plan-build's plan slices gate on `pendingGate` alone. Raw
  * git plumbing on a temp fixture is not a lane trigger (spec/worktrees.md,
  * *The default test lane must stay fast*).
  */
-describe("cascade-chain.ts — the plan ladder over a real tick", () => {
+describe("plan-build-chain.ts — the plan ladder over a real tick", () => {
   /** What the re-derive leg files: pickable, and inside build's fence. */
   const filedEntry = {
     tag: "LADDER-PICKABLE",
@@ -1597,7 +1597,7 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
   }
 
   /**
-   * The drive's disk, and cascade built from the roots the drive ticks: one
+   * The drive's disk, and plan-build built from the roots the drive ticks: one
    * `FlumePaths` object handed to `buildFlumeApi` and spread into every
    * `Dispatcher` here, so the api the chain composed against is the api a
    * tick at that repo resolves.
@@ -1619,7 +1619,7 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
         flumeDir: join(fx.repo, ".flume"),
       };
       const api = buildFlumeApi(paths);
-      const { chain } = cascadeFactory(api);
+      const { chain } = planBuildFactory(api);
       const { repoRoot: repo, configDir, flumeDir } = paths;
       const report = join(flumeDir, "inbox", "2026-09-11-report.md");
 
@@ -1691,10 +1691,10 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
     }
   }
 
-  it("the cascade chain the ladder drive ticks is built from the fixture repo's roots", async () => {
+  it("the plan-build chain the ladder drive ticks is built from the fixture repo's roots", async () => {
     const l = await ladderDrive();
     try {
-      // The chain's half: the api cascade composed against carries the
+      // The chain's half: the api plan-build composed against carries the
       // dispatcher's own roots, by identity — the same three strings, not
       // two resolutions that agree today. Pinned per root, because
       // `api.paths` also carries the offset the engine computed from them
@@ -1721,7 +1721,7 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
       // build wants an assigned entry — which phase the chain declares first
       // is a scheduling fact, and nothing here is about it.
       const slice = l.chain.phases.find((p) => p.name !== "build");
-      expect(slice, "cascade declares a plan slice").toBeDefined();
+      expect(slice, "plan-build declares a plan slice").toBeDefined();
       const outcome = await l.tick(slice!.name, commitsNothing);
       expect(outcome.result?.flumeDir).toBe(l.paths.flumeDir);
       expect(outcome.result?.flumeDir).not.toBe(EXAMPLE_PATHS.flumeDir);
@@ -1730,7 +1730,7 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
     }
   });
 
-  it("cascade's plan ladder routes the baton from a TickResult the dispatcher produced", async () => {
+  it("plan-build's plan ladder routes the baton from a TickResult the dispatcher produced", async () => {
     const l = await ladderDrive();
     try {
       const { report, tick } = l;
@@ -1742,9 +1742,9 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
       // satisfy the routing below over a ladder with nothing to order.
       expect(
         planSlices.length,
-        "cascade's plan is a ladder — one slice orders nothing",
+        "plan-build's plan is a ladder — one slice orders nothing",
       ).toBe(2);
-      expect(buildPhase, "cascade declares a build phase").toBeDefined();
+      expect(buildPhase, "plan-build declares a build phase").toBeDefined();
       const [inbox, derive] = planSlices as [Phase, Phase];
 
       // The finding is still on disk after the slice committed: a window
@@ -1844,7 +1844,7 @@ describe("cascade-chain.ts — the plan ladder over a real tick", () => {
  * A gate context whose assignment names `tests` as the entry's `tests[]`, over
  * the tree at `tree`.
  *
- * Two blocks judge cascade's `tests[]` wrapper — the one below over a
+ * Two blocks judge plan-build's `tests[]` wrapper — the one below over a
  * hand-authored payload on its refusal arms, the one after it over a report
  * vitest itself wrote — and what a per-entry gate is handed is the same fact
  * for both: the wrapper reads the entry off `assignment` and the tree the
@@ -1879,7 +1879,7 @@ const ctxJudging = (tests: unknown, tree: string): GateContext => ({
  * `.claude/rules/engine-boundary.md`, *Surface, not prescription* — the engine
  * offers the injection points (`GateContext.assignment`, `GateResult.details`) and
  * reads none of `tests[]`; judging a declared extension field is the chain's.
- * Cascade declared the field and judged nothing, so the flagship taught the
+ * Plan-build declared the field and judged nothing, so the flagship taught the
  * shape of acceptance-driven backpressure without the gate that makes it
  * load-bearing — a `tests[]` line a shipped entry never had to earn.
  *
@@ -1887,13 +1887,13 @@ const ctxJudging = (tests: unknown, tree: string): GateContext => ({
  * test re-composes (`.claude/rules/engineering.md`, *A seam gate reads what the
  * real writer wrote*): the stub suite enters through a doctored
  * `api.shellGate`, so the composition under test — wrapper, options, placement
- * — is the one cascade hands `build`. The reporter payload stays hand-authored,
+ * — is the one plan-build hands `build`. The reporter payload stays hand-authored,
  * which the same section's carve-out allows for these arms: a real vitest run
  * cannot be made to emit "a named behavior with no passing test" on demand.
  * The credit arm is an agreement claim and is driven over the reporter's own
  * output in the block after this one.
  */
-describe("cascade-chain.ts — the entry's tests[] is judged on the merge candidate", () => {
+describe("plan-build-chain.ts — the entry's tests[] is judged on the merge candidate", () => {
   /** vitest's `--reporter=json` shape, trimmed to the keys the judge reads. */
   const report = (file: string, fullName: string, status: string) =>
     JSON.stringify({
@@ -1906,7 +1906,7 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
     });
 
   /**
-   * The vitest gate cascade ships to `build`, with the runner's spawn — and
+   * The vitest gate plan-build ships to `build`, with the runner's spawn — and
    * nothing above it — replaced. The doctored `api.shellGate` still builds
    * the real gate from the real options the factory passed, then answers
    * green with the report the caller supplies, standing in for the `pnpm
@@ -1923,10 +1923,10 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
         run: async () => ({ ok: true, message: `${opts.name} green`, details }),
       }),
     };
-    const gate = cascadeFactory(doctored)
+    const gate = planBuildFactory(doctored)
       .chain.phases.find((p) => p.name === "build")
       ?.gates.find((g) => g.name === "vitest");
-    expect(gate, "cascade's build phase declares a vitest gate").toBeDefined();
+    expect(gate, "plan-build's build phase declares a vitest gate").toBeDefined();
     return gate!;
   };
 
@@ -1935,7 +1935,7 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
   const PINNED = "a behavior somebody pinned";
   const FILE = "tests/thing.test.ts";
 
-  it("the vitest gate cascade ships to build refuses an entry whose named behavior has no passing test", async () => {
+  it("the vitest gate plan-build ships to build refuses an entry whose named behavior has no passing test", async () => {
     const gate = shippedVitestGate(
       report(FILE, `thing > ${PINNED}`, "passed"),
     );
@@ -1980,7 +1980,7 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
     ).toBe(false);
   });
 
-  it("the vitest gate cascade ships to build refuses a named behavior whose only passing test is a same-tailed file elsewhere in the tree", async () => {
+  it("the vitest gate plan-build ships to build refuses a named behavior whose only passing test is a same-tailed file elsewhere in the tree", async () => {
     // The reported file shares the declared path's tail and is a different
     // file — the declaration names the fixture's path, the report names it
     // under a vendored prefix — so the line it carries pins nothing the entry
@@ -2012,12 +2012,12 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
     expect(declared.ok, declared.message).toBe(true);
   });
 
-  it("the gate cascade ships to build asks its runner for the JSON report the judge reads", async () => {
+  it("the gate plan-build ships to build asks its runner for the JSON report the judge reads", async () => {
     // Read off the undoctored chain: the command and placement under test are
     // the ones a real tick spawns, not the stub's.
-    const buildPhase = cascadeChain.phases.find((p) => p.name === "build");
+    const buildPhase = planBuildChain.phases.find((p) => p.name === "build");
     const shipped = buildPhase?.gates.find((g) => g.name === "vitest");
-    expect(shipped, "cascade's build phase declares a vitest gate").toBeDefined();
+    expect(shipped, "plan-build's build phase declares a vitest gate").toBeDefined();
     expect(shipped!.when).toBe("afterMerge");
     expect(shipped!.command).toContain("--reporter=json");
 
@@ -2059,7 +2059,7 @@ describe("cascade-chain.ts — the entry's tests[] is judged on the merge candid
  * which is the condition `.claude/rules/platform-facts.md`, *pnpm deletes a
  * symlinked `node_modules` on install*, bounds.
  */
-describe("cascade-chain.ts — the entry's tests[] is judged over the reporter's own output", () => {
+describe("plan-build-chain.ts — the entry's tests[] is judged over the reporter's own output", () => {
   /** The fixture project, and the one test file a declaration can name. */
   let project: string;
   const JUDGED_FILE = "tests/judged.test.ts";
@@ -2070,18 +2070,18 @@ describe("cascade-chain.ts — the entry's tests[] is judged over the reporter's
    */
   let titled: string;
 
-  /** The gate cascade ships to `build`, its launcher the one substitution. */
+  /** The gate plan-build ships to `build`, its launcher the one substitution. */
   let gate: Gate;
 
   /** One argv per `shellGate` whose tool the rewrite replaced. */
   const relaunched: string[][] = [];
 
   beforeAll(() => {
-    project = mkTempDirSync("flume-cascade-report-");
+    project = mkTempDirSync("flume-plan-build-report-");
     titled = `a behavior the entry named in ${basename(project)}`;
     writeFileSync(
       join(project, "package.json"),
-      `{ "name": "cascade-report-fixture", "private": true, "type": "module" }\n`,
+      `{ "name": "plan-build-report-fixture", "private": true, "type": "module" }\n`,
     );
     writeFileSync(
       join(project, "vitest.config.ts"),
@@ -2115,10 +2115,10 @@ describe("cascade-chain.ts — the entry's tests[] is judged over the reporter's
         return api.shellGate({ ...opts, cmd: vitest.command, args });
       },
     };
-    const shipped = cascadeFactory(relaunching)
+    const shipped = planBuildFactory(relaunching)
       .chain.phases.find((p) => p.name === "build")
       ?.gates.find((g) => g.name === "vitest");
-    expect(shipped, "cascade's build phase declares a vitest gate").toBeDefined();
+    expect(shipped, "plan-build's build phase declares a vitest gate").toBeDefined();
     gate = shipped!;
   });
 
@@ -2126,13 +2126,13 @@ describe("cascade-chain.ts — the entry's tests[] is judged over the reporter's
     rmSync(project, { recursive: true, force: true });
   });
 
-  it("the cascade example's report reader locates the payload in stdout a real vitest run wrote", async () => {
+  it("the plan-build example's report reader locates the payload in stdout a real vitest run wrote", async () => {
     // Vacuity (.claude/rules/engineering.md, "A green verdict is proven
     // non-vacuous"): the gate driven below is the chain's own composition, and
     // it reaches vitest through the one shellGate whose tool the rewrite
     // replaced — its spawn is the chain's command with the launcher swapped,
     // so the stdout the reader is handed is a real run's.
-    expect(relaunched, "cascade routes its suite through one shellGate").toHaveLength(1);
+    expect(relaunched, "plan-build routes its suite through one shellGate").toHaveLength(1);
     expect(gate.command).toBe(relaunched[0]!.join(" "));
 
     const credited = await gate.run(
@@ -2157,7 +2157,7 @@ describe("cascade-chain.ts — the entry's tests[] is judged over the reporter's
     expect(missing.details).toContain(`- ${JUDGED_FILE}: a behavior nobody titled`);
   });
 
-  it("the cascade example's tests[] gate judges a declared line over a report a real vitest run produced", async () => {
+  it("the plan-build example's tests[] gate judges a declared line over a report a real vitest run produced", async () => {
     // Vacuity (.claude/rules/engineering.md, "A green verdict is proven
     // non-vacuous"): the declared line the fixture's test actually carries is
     // credited, so each refusal below is the judgement and not a gate that
@@ -2190,7 +2190,7 @@ describe("cascade-chain.ts — the entry's tests[] is judged over the reporter's
  * spec/chain.md, *What a gate receives* — `entry` and `baseSha` are the two
  * facts a per-entry gate most needs, and no shipped example read `baseSha` at
  * all, so the value an adopter needs to tell "the tick created this path"
- * from "it was already there" looked unavailable. Cascade now judges the
+ * from "it was already there" looked unavailable. Plan-build now judges the
  * entry's `files` classes against the span they claim to describe
  * (`declaredFilesGate`), reading the pick, the span's base, its tip and its
  * touched paths off the context rather than re-deriving any of them.
@@ -2203,7 +2203,7 @@ describe("cascade-chain.ts — the entry's tests[] is judged over the reporter's
  * than assumed — the fixture's `repoRoot` names a directory that does not
  * exist, so a gate that shelled git itself would throw instead.
  */
-describe("cascade-chain.ts — the entry's file classes are judged against the span", () => {
+describe("plan-build-chain.ts — the entry's file classes are judged against the span", () => {
   const BASE = "b".repeat(40);
   const TIP = "c".repeat(40);
   const TAG = "DECLARED-FILES-FIXTURE";
@@ -2260,7 +2260,7 @@ describe("cascade-chain.ts — the entry's file classes are judged against the s
     ...(entry ? { assignment: { entry, steps: steps ?? [] } } : {}),
   });
 
-  it("the cascade example's gate reads the entry tag and the span's base sha from its gate context", async () => {
+  it("the plan-build example's gate reads the entry tag and the span's base sha from its gate context", async () => {
     const world = {
       [BASE]: ["src/kept.ts", "src/gone.ts"],
       [TIP]: ["src/kept.ts", "src/born.ts"],
@@ -2327,7 +2327,7 @@ describe("cascade-chain.ts — the entry's file classes are judged against the s
     expect(editedNothing.details).toContain("src/born.ts: declared edit");
   });
 
-  it("the cascade example's gate spells its vacuous cases", async () => {
+  it("the plan-build example's gate spells its vacuous cases", async () => {
     const reader = readerOver({ [BASE]: ["src/kept.ts"], [TIP]: ["src/kept.ts"] });
     const gate = declaredFilesGate(reader.read);
 
@@ -2347,7 +2347,7 @@ describe("cascade-chain.ts — the entry's file classes are judged against the s
     expect(reader.asked).toEqual([]);
   });
 
-  it("the cascade example's declared files green over an entry declaring no files states the zero in verdict and no skipped", async () => {
+  it("the plan-build example's declared files green over an entry declaring no files states the zero in verdict and no skipped", async () => {
     const reader = readerOver({ [BASE]: ["src/kept.ts"], [TIP]: ["src/kept.ts"] });
     const gate = declaredFilesGate(reader.read);
 
@@ -2378,7 +2378,7 @@ describe("cascade-chain.ts — the entry's file classes are judged against the s
     expect(reader.asked).toEqual([]);
   });
 
-  it("the cascade example's gate refuses a commit that touched none of the entry's declared files", async () => {
+  it("the plan-build example's gate refuses a commit that touched none of the entry's declared files", async () => {
     const reader = readerOver({ [BASE]: ["src/kept.ts"], [TIP]: ["src/kept.ts"] });
     const gate = declaredFilesGate(reader.read);
     const entry = entryDeclaring({
@@ -2386,7 +2386,7 @@ describe("cascade-chain.ts — the entry's file classes are judged against the s
       retire: ["src/gone.ts"],
     });
 
-    // Cascade's build declares neither `entryChannelPaths` nor a `shipped`
+    // Plan-build's build declares neither `entryChannelPaths` nor a `shipped`
     // predicate, so this commit retires the entry whatever it touched. A green
     // here would ship a file prediction — the one the fanout partition was cut
     // from — that nothing in the span met.
@@ -2464,7 +2464,7 @@ describe("cascade-chain.ts — the entry's file classes are judged against the s
 
 /**
  * spec/pending.md, *The chain-declared extension* — one declaration drives
- * every surface that reads it. Cascade's `tests[]` carries a title contract
+ * every surface that reads it. Plan-build's `tests[]` carries a title contract
  * `judgedByEntryTests` reverts commits over, and build's prompt stated none of
  * it: the agent held to the rule met it first as a revert. Build's promptArgs
  * now renders the field's own `hint`, so the surface that states the contract
@@ -2476,9 +2476,9 @@ describe("cascade-chain.ts — the entry's file classes are judged against the s
  * fails here rather than drifting quietly. The fixture's roots name a directory
  * that does not exist — neither builder may reach disk for this.
  */
-describe("cascade-chain.ts — build's prompt quotes the declaration it is judged by", () => {
-  const buildPhase = cascadeChain.phases.find((p) => p.name === "build");
-  const planPhase = cascadeChain.phases.find((p) => p.name === "plan-derive");
+describe("plan-build-chain.ts — build's prompt quotes the declaration it is judged by", () => {
+  const buildPhase = planBuildChain.phases.find((p) => p.name === "build");
+  const planPhase = planBuildChain.phases.find((p) => p.name === "plan-derive");
 
   const ctx = (over: Partial<TickContext>): TickContext => ({
     cwd: "/nonexistent/build-prompt-fixture",
@@ -2486,13 +2486,13 @@ describe("cascade-chain.ts — build's prompt quotes the declaration it is judge
     ...over,
   });
 
-  it("cascade's build prompt states the tests[] title contract from the entry extension's own hint", () => {
+  it("plan-build's build prompt states the tests[] title contract from the entry extension's own hint", () => {
     // Vacuity pin (.claude/rules/engineering.md, "A green verdict is proven
     // non-vacuous"): an undeclared builder on either phase would leave every
     // claim below asserted over nothing.
-    expect(buildPhase?.promptArgs, "cascade's build declares promptArgs")
+    expect(buildPhase?.promptArgs, "plan-build's build declares promptArgs")
       .toBeTypeOf("function");
-    expect(planPhase?.promptArgs, "cascade's plan slices declare promptArgs")
+    expect(planPhase?.promptArgs, "plan-build's plan slices declare promptArgs")
       .toBeTypeOf("function");
 
     const args = buildPhase!.promptArgs!(
@@ -2543,7 +2543,7 @@ describe("cascade-chain.ts — build's prompt quotes the declaration it is judge
  * Agreement pin (.claude/rules/engineering.md, *Derived state is computed,
  * never restated beside its source*): `docs/CHAIN-AUTHORING.md` walks the
  * reader through a fence introduced as the `slicePhase` declaration from
- * `examples/cascade-chain.ts`. That quote is a second copy of code the example
+ * `examples/plan-build-chain.ts`. That quote is a second copy of code the example
  * owns — and both files ship in the tarball — so it is read back against the
  * real declaration rather than kept in step by discipline.
  *
@@ -2589,7 +2589,7 @@ describe("docs/CHAIN-AUTHORING.md — the walkthrough quotes the chain it names"
   const normalize = (lines: string[]): string[] =>
     codeLines(lines.join("\n")).map((entry) => entry.text.trim());
 
-  it("the CHAIN-AUTHORING slicePhase quote matches examples/cascade-chain.ts modulo indentation and comments", () => {
+  it("the CHAIN-AUTHORING slicePhase quote matches examples/plan-build-chain.ts modulo indentation and comments", () => {
     const doc = readFileSync(
       fileURLToPath(new URL("../docs/CHAIN-AUTHORING.md", import.meta.url)),
       "utf8",
@@ -2608,7 +2608,7 @@ describe("docs/CHAIN-AUTHORING.md — the walkthrough quotes the chain it names"
       declarationBlock(
         readFileSync(
           fileURLToPath(
-            new URL("../examples/cascade-chain.ts", import.meta.url),
+            new URL("../examples/plan-build-chain.ts", import.meta.url),
           ),
           "utf8",
         ),

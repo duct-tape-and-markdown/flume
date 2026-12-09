@@ -173,7 +173,7 @@ jobs:
         # above, self-contained per step since `run:` blocks don't share
         # shell state). Exercises §§2-4 from a second angle: its own small
         # entry extension + lowercase-kebab tag refinement (composed against
-        # the same engine core cascade's ALL-CAPS convention uses), and a
+        # the same engine core plan-build's ALL-CAPS convention uses), and a
         # requiresCapability-gated backlog item that must stay parked while
         # the top open item ships — one real tick, one real commit.
         #
