@@ -519,18 +519,21 @@ unrelated package.
   export map, its condition, and the reason are the packaging half of the
   chain-loading contract — see `spec/chain.md`; `src/index.ts` is the canonical
   inventory of what is exported and this file does not restate it.
-  `attw --pack . --profile esm-only` runs in CI but is currently non-blocking
-  — the pinned CLI crashes pre-analysis upstream — so it is signal, not a
-  gate; the `esm-only` profile's suppression of `CJSResolvesToESM` is the
-  intended shape, not a defect. The binding declaration-shape check is the
-  consumer type-resolution gate below.
+  `attw --pack . --profile esm-only` is a blocking CI step. It judges the
+  exports map's resolution shape across every resolution mode, which the
+  consumer type-resolution gate below does not reach, since that gate compiles
+  one `nodenext` consumer. The step installs an exact attw release, and a
+  maintainer bumps it by hand, so a red names a change in this repo and never
+  someone else's publish. The `esm-only` profile's suppression of
+  `CJSResolvesToESM` is the intended shape, not a defect.
 - **Declaration resolution is compiled, not asserted.** A blocking CI step
   installs the packed tarball beside `typescript@5` in the scratch consumer
   and typechecks an ESM `.mts` file that imports flume's values and types
   under `module` / `moduleResolution: nodenext` — the strict, faithful
   resolution mode for an ESM-only package, and the leg that exercises the
-  exports map's `types` condition. It stands in for the non-blocking attw
-  step.
+  exports map's `types` condition. The two steps answer different questions:
+  attw asks whether each mode resolves, and this one asks whether a real
+  consumer compiles against what resolves.
 - **Install acceptance is exercised, not asserted.** CI packs, installs the
   tarball into a scratch project, runs the *generated* shim, and loads a
   scaffolded chain — on both the POSIX and the Windows lane. A shim that does
