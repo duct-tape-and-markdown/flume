@@ -284,9 +284,9 @@ export function recordsPending(
 }
 
 /**
- * Whether a record stands in `tree`'s **inbox** queue — the fact a build
- * tick's wake set is handed, which holds the next wave back until the drain
- * has run (`spec/harness.md`, *The default `handoff`*).
+ * Whether a record stands in `tree`'s **inbox** queue — the fact a tick's
+ * wake set is handed whichever phase it ran, which holds the next wave back
+ * until the drain has run (`spec/harness.md`, *The default `handoff`*).
  *
  * The inbox alone, and not the queues around it: a note or a park is material
  * build's own ticks wrote, so a wave held back for one would be holding

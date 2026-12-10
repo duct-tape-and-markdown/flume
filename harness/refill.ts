@@ -4,10 +4,10 @@
  * the chain*): an operator's record outranks the next build entry, so a wave
  * stops pulling once one lands on trunk while it runs.
  *
- * **One policy, read at both boundaries the engine offers.** A build tick's
- * handoff withholds build while an inbox record stands on the tip
- * (`inboxPending`, `harness/records.ts`), which holds the *next* wave behind
- * the drain. This holds the *running* wave: the entries already in flight
+ * **One policy, read at both boundaries the engine offers.** The handoff
+ * withholds build while an inbox record stands on the tip, whichever phase
+ * just ran (`inboxPending`, `harness/records.ts`), which holds the *next*
+ * wave behind the drain. This holds the *running* wave: the entries already in flight
  * settle, merge and are recorded exactly as they would have been, and the
  * wave pulls nothing further. Without it the record waits for the whole
  * queue — every entry a wave with free slots goes on pulling — rather than

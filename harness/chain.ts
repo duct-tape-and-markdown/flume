@@ -293,17 +293,19 @@ export function harnessChain(options: HarnessChainOptions): Chain {
    * tip above and behind the one switch the policy has — the slice that
    * routes a record, the same read build's refill policy takes.
    *
-   * The wake withholds build until the drain has run, so a chain that
-   * enabled no drain has nothing that can lift the hold-back: build would be
-   * withheld every tick a record stood on the tip, and a declaration
-   * enabling build alone would hibernate with that record standing
+   * The wake withholds build until the drain has run, whichever phase just
+   * ran, so a chain that enabled no drain has nothing that can lift the
+   * hold-back: build would be withheld every tick a record stood on the
+   * tip, and a declaration enabling build alone would hibernate with that
+   * record standing
    * (`spec/harness.md`, *The phases*). Answered `false` there instead, which
    * is the whole of disabling the policy with the slice — the wake set names
    * no slice either way, so this is the only surface the switch reaches.
    *
    * The read itself is asked at the moment the wake set is computed, not at
-   * load: what the tip holds is a fact of that moment, and build's own
-   * exception is the only leg that reads it (`handoff.ts`).
+   * load: what the tip holds is a fact of that moment, and the leg that
+   * reads it is the one holding build back, whichever phase the answer is
+   * for (`handoff.ts`).
    */
   const inboxOnTip: InboxOnTip = inboxEnabled
     ? () => inboxPending(tip)

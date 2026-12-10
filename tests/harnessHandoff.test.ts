@@ -1154,9 +1154,9 @@ it("a not-shipped record whose touchedPaths was elided stays a standing refusal"
 
 /**
  * The wake's other exception (`spec/harness.md`, *The default `handoff`*):
- * after a build tick, build is not re-woken while an inbox record stands on
- * the tip, so the drain runs before the next wave and that wave is cut from a
- * queue the record may have replanned.
+ * build is not woken while an inbox record stands on the tip, whichever phase
+ * reported the result, so the drain runs before any wave opens and that wave
+ * is cut from a queue the record may have replanned.
  *
  * Driven over **real repositories and the package's own read** of them
  * ({@link tipHolding}) rather than a boolean a case hands the handoff: what
@@ -1279,22 +1279,35 @@ it("a build tick's handoff wakes build where the tip holds a build note and no i
   expect(handoff(result)).toEqual([INBOX_PHASE, BUILD_PHASE]);
 });
 
-it("a plan slice's handoff wakes build while an inbox record stands on the tip", () => {
+it("a plan slice's handoff withholds build while an inbox record stands on the tip", () => {
+  // A derive tick that committed its entries and never looked at the record
+  // beside them: the drain is live and the record is standing, which is the
+  // state no wave may open over whichever tick reported it.
   const tip = tipHolding([INBOX_RECORD]);
-  const handoff = defaultHandoff(sliceSet(slice(DERIVE, true)), tip.onTip);
+  const slices = sliceSet(slice(INBOX_PHASE, true), slice(DERIVE, true));
+  const handoff = defaultHandoff(slices, tip.onTip);
   const planned = tickResult({
     phaseName: DERIVE,
     committed: true,
     pickableAfter: [entry("READY")],
   });
 
-  // Vacuity: the record stands, so the answer below is the phase's doing.
+  // Vacuity: the queue really is pickable and the record really is on the
+  // tip, so build's absence below is the hold-back's doing and not a fixture
+  // with nothing in it.
+  expect(planned.pickableAfter.length).toBeGreaterThan(0);
   expect(tip.standing()).toBe(true);
 
-  // A plan tick's answer is what wakes the drain in the first place, so
-  // withholding build here would stall the queue over a record the very next
-  // tick is about to route.
-  expect(handoff(planned)).toEqual([DERIVE, BUILD_PHASE]);
-  // And the leg is not merely answered past — it is never consulted.
-  expect(tip.asked()).toBe(0);
+  // The hold-back keys on the record and not on the phase that reported it:
+  // the drain and the slice that just committed are woken, and the wave is
+  // held until the record is routed.
+  expect(handoff(planned)).toEqual([INBOX_PHASE, DERIVE]);
+  expect(tip.asked()).toBeGreaterThan(0);
+
+  // It lifts on the drain and on nothing else — not on a tick count, since
+  // the same handoff over the same repository names build once the record is
+  // gone.
+  tip.drain();
+  expect(tip.standing()).toBe(false);
+  expect(handoff(planned)).toEqual([INBOX_PHASE, DERIVE, BUILD_PHASE]);
 });

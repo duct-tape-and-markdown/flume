@@ -230,9 +230,9 @@ export function defaultRefusesEntry(
  *
  * A thunk, not a value: a handoff is built once per chain load and answers
  * once per tick, and what the tip holds is a fact of the moment the answer is
- * given. Asked, and only where the answer is consumed — a build tick with
- * something pickable — so no plan slice's handoff pays a git read for a leg
- * it does not have (the wake set below).
+ * given. Asked, and only where the answer is consumed — a tick with
+ * something pickable — so an answer build's name could not have reached pays
+ * no git read for the leg (the wake set below).
  *
  * Handed in rather than read here, because the wake set is pure over the
  * facts it is given and holds no root of its own: where the inbox sits is the
@@ -257,11 +257,12 @@ export type InboxOnTip = () => boolean;
  * made no progress, so its window is open for exactly the reason it was open
  * last tick, and naming itself would spend the next tick on the same wall —
  * an unroutable record, a refused render. Excluded, it yields that tick to a
- * live sibling or to build, and that slot is the whole of what the exclusion
- * buys: this handoff is stateless and per-tick, so the exclusion is one tick
- * deep and nothing here holds the slice out past the one answer it is read
- * from. Two live slices alternate the same wall on their own — each excludes
- * itself and wakes the sibling, whose answer wakes it straight back.
+ * live sibling, or to build where nothing holds a wave back, and that slot is
+ * the whole of what the exclusion buys: this handoff is stateless and
+ * per-tick, so the exclusion is one tick deep and nothing here holds the
+ * slice out past the one answer it is read from. Two live slices alternate
+ * the same wall on their own — each excludes itself and wakes the sibling,
+ * whose answer wakes it straight back.
  *
  * A wall that outlasts one tick is therefore not this set's to end — and the
  * two walls above part company over who does end it. A **refused render**
@@ -272,9 +273,12 @@ export type InboxOnTip = () => boolean;
  * (`src/loopSupervisor.ts`, the stage-list fold), so there is nothing for the
  * streak to count and the backstop never sees it: the run's `tickBudget` is
  * that wall's only bound, and a run of nothing but clean-exit ticks spends
- * the whole of it (`tests/loopSupervisor.test.ts`). Either way re-waking the
- * slice here would neither end the wall nor learn anything new about it,
- * which is why the tick is better spent on a sibling.
+ * the whole of it (`tests/loopSupervisor.test.ts`) — unless the wall is a
+ * standing inbox record, which the second exception below withholds build
+ * for as well, so the set comes out empty and the run hibernates rather than
+ * spending the rest. Either way re-waking the slice here would neither end
+ * the wall nor learn anything new about it, which is why the tick is better
+ * spent on a sibling.
  *
  * A slice that *did* commit and is still live re-wakes itself: that window is
  * larger than one tick's budget, which is progress.
@@ -285,15 +289,31 @@ export type InboxOnTip = () => boolean;
  * nothing because a gate reverted it is exactly the one the next tick should
  * carry from its new base.
  *
- * **The second exception is build, after a build tick, while an inbox record
- * stands on the tip.** The drain runs before the next wave, so that wave is
- * cut from the queue the record may have replanned rather than from the one
- * it was already overtaking. It lands on build and on no slice: a plan tick's
- * answer is what *wakes* the drain, and withholding build there would stall
- * the queue over a record the very next tick is about to route. One tick deep
- * like the exclusion above it, and for the same reason — this handoff is
- * stateless and per-tick, so nothing here holds build out past the one answer
- * it is read from, and the tick that drains the record lifts it by draining.
+ * **The second exception is build, while an inbox record stands on the tip,
+ * whichever phase the result came from.** The drain runs before any wave
+ * opens, so that wave is cut from the queue the record may have replanned
+ * rather than from the one it was already overtaking. Whichever phase,
+ * because what the hold-back keys on is the record and never the tick that
+ * reported it: a derive or a sweep tick never looked at the record, and an
+ * inbox tick that walled on it left it standing, so a set that read the
+ * phase opened a wave over exactly the record no tick had routed. It still
+ * lands on build and on no slice — the record standing is itself what makes
+ * the drain live, so the same answer that withholds build names the slice
+ * that lifts the hold-back, and a consumer that enabled no drain has this
+ * thunk answering `false`, so nothing is withheld where nothing could lift
+ * it ({@link InboxOnTip}).
+ *
+ * **Not one tick deep, unlike the exclusion above it: it lasts exactly as
+ * long as the record stands.** That is the same statelessness read the other
+ * way — nothing here remembers a hold-back, and every answer re-reads the
+ * tip, so the tick that drains the record lifts it by draining and no other
+ * tick can. Composed with the first exception, a record the drain exits
+ * clean over both withholds build and excludes the drain, so a run with no
+ * other live slice hibernates with the record standing rather than building
+ * past it (`spec/harness.md`, *The phases*). A run's **first** tick follows
+ * no handoff at all, so a baton that already has build awake opens one wave
+ * over a record that was standing at launch; that wave is the bound, and
+ * nothing here narrows it (`spec/harness.md`, *The phases*).
  *
  * An unreadable queue reads as a record standing, which is a wall the same
  * answer wakes the drain into. Whether a record standing is one to hold a
@@ -312,9 +332,9 @@ function wakeSet(
     .map((slice) => slice.name);
   if (!window.pickable) return woken;
   // The tip is asked last and only here: nothing pickable already settles
-  // build's name out of the set, and a plan slice's answer never reads this
-  // leg at all.
-  const drainFirst = result.phaseName === BUILD_PHASE && inboxOnTip();
+  // build's name out of the set, so an answer build's name could not have
+  // reached pays no git read for the leg.
+  const drainFirst = inboxOnTip();
   return drainFirst ? woken : [...woken, BUILD_PHASE];
 }
 

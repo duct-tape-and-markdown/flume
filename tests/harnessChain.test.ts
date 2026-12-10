@@ -1658,7 +1658,7 @@ async function tipHoldingARecord(
   };
 }
 
-it("a chain whose declaration enables no inbox slice wakes build after a build tick though an inbox record stands on the tip", async () => {
+it("a chain whose declaration enables no inbox slice wakes build though an inbox record stands on the tip", async () => {
   const { chain, standing } = await tipHoldingARecord([]);
   const result = tickResult({
     phaseName: BUILD_PHASE,
@@ -1678,7 +1678,7 @@ it("a chain whose declaration enables no inbox slice wakes build after a build t
   expect(phaseNamed(chain, BUILD_PHASE).handoff(result)).toEqual([BUILD_PHASE]);
 });
 
-it("a chain enabling the inbox slice withholds build after a build tick while an inbox record stands on the tip", async () => {
+it("a chain enabling the inbox slice withholds build while an inbox record stands on the tip", async () => {
   const { chain, standing } = await tipHoldingARecord([INBOX_PHASE]);
   const result = tickResult({
     phaseName: BUILD_PHASE,
@@ -1694,6 +1694,20 @@ it("a chain enabling the inbox slice withholds build after a build tick while an
   // The drain is woken and the wave is not, so the next wave is cut from the
   // queue the drain leaves rather than from the one it was overtaking.
   expect(phaseNamed(chain, BUILD_PHASE).handoff(result)).toEqual([INBOX_PHASE]);
+
+  // And the same answer comes back off the drain's own tick: whichever phase
+  // reported the result, the record is what the hold-back reads. This drain
+  // committed and left a record standing, so its window is open again and
+  // the wave is still held — a set keyed on the phase would have opened one
+  // over exactly the record no tick had routed.
+  const drained = tickResult({
+    phaseName: INBOX_PHASE,
+    committed: true,
+    pickableAfter: [entry("READY")],
+  });
+  expect(phaseNamed(chain, INBOX_PHASE).handoff(drained)).toEqual([
+    INBOX_PHASE,
+  ]);
 });
 
 it("the chain the factory builds declines a clean exit against the entry as declared", () => {
