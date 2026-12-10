@@ -381,9 +381,10 @@ export async function runFanout(
   // closing the wave's pulling the same way: the phase's `shouldRefill`
   // declined at a refill read, or threw trying to decide — a predicate that
   // cannot decide has not decided to pull (`spec/worktrees.md`, *A refill
-  // asks the chain*). Set once, at the read that closed them: the predicate
-  // is not asked again in this wave, because `wavePulls` answers false from
-  // here and every later refill read returns before the consult.
+  // asks the chain*). Set once, at the read that closed them: `wavePulls`
+  // answers false from here, and {@link refillRead} reads it where the
+  // consult is a call away ({@link refillConsult}), so no later read — and no
+  // sibling tail already in flight — reaches the predicate again.
   let refillsClosed: RefillsClosed | undefined;
   // One promise per slot this wave opened, appended to as freed slots refill.
   const slots: Promise<void>[] = [];
@@ -632,29 +633,36 @@ export async function runFanout(
     !waveThrows();
 
   /**
-   * The chain's own voice at the refill boundary: `phase.shouldRefill` over
-   * the span trunk gained while this wave ran, asked at every refill read
-   * after the engine's own closures and before an entry is selected
-   * (`spec/worktrees.md`, *A refill asks the chain*). Answers whether the
-   * read that called it goes on to select at all.
+   * The chain's own voice at the refill boundary, prepared for one refill
+   * read: `phase.shouldRefill` over the span trunk gained while this wave ran,
+   * as the call that read takes after the engine's own closures and before an
+   * entry is selected (`spec/worktrees.md`, *A refill asks the chain*). The
+   * call answers whether the read that takes it goes on to select at all;
+   * `undefined` is a phase declaring no predicate, which pulls as it always
+   * has.
    *
-   * A phase declaring no predicate pulls as it always has, and pays for no
-   * git child here: the two-tree diff behind `gainedPaths` is taken only
-   * where a predicate is there to read it. A decline and a throw are one
-   * outcome — refills closed at the tip handed to the consult, with the
-   * throw's own words on the record where there was a throw — so nothing
-   * downstream has to tell a predicate that could not decide from one that
-   * decided not to pull.
+   * That phase also pays for no git child here: the two-tree diff behind
+   * `gainedPaths` is taken only where a predicate is there to read it. A
+   * decline and a throw are one outcome — refills closed at the tip handed to
+   * the consult, with the throw's own words on the record where there was a
+   * throw — so nothing downstream has to tell a predicate that could not
+   * decide from one that decided not to pull.
    *
    * The tip and the gained set are resolved here, ahead of the call, so the
    * hook stays synchronous and pure over its {@link RefillContext}: a
    * predicate handed two shas and left to run the diff itself would put
    * git's quoting rules into every consumer's declaration
-   * (`.claude/rules/engine-boundary.md`, *Surface, not prescription*).
+   * (`.claude/rules/engine-boundary.md`, *Surface, not prescription*). The
+   * answer is a thunk for a second reason: it leaves the caller a consult with
+   * no `await` in front of it, so the closures it reads are the wave's as of
+   * the predicate's own moment rather than as of a tip read three awaits back
+   * ({@link refillRead}).
    */
-  const consultShouldRefill = async (tipSha: string): Promise<boolean> => {
+  const refillConsult = async (
+    tipSha: string,
+  ): Promise<(() => boolean) | undefined> => {
     const shouldRefill = phase.shouldRefill;
-    if (shouldRefill === undefined) return true;
+    if (shouldRefill === undefined) return undefined;
     // `excludeDeleted`, because the context promises the paths `tipSha` holds
     // with content `baseSha` did not. A two-tree diff either way, so a path
     // added and removed again inside the span is in neither tree and is named
@@ -670,20 +678,22 @@ export async function runFanout(
       gainedPaths,
       stateRootRel: leg.stateRootRel,
     };
-    try {
-      if (shouldRefill(ctx)) return true;
-      refillsClosed = { tipSha };
-      leg.log.info(
-        `[flume] ${phase.name}: the chain closed this wave's refills at ${tipSha}; the entries in flight finish and merge`,
-      );
-    } catch (err) {
-      const message = thrownMessage(err);
-      refillsClosed = { tipSha, message };
-      leg.log.warn(
-        `[flume] ${phase.name}: shouldRefill threw at ${tipSha} (${message}); this wave pulls nothing further and the entries in flight finish`,
-      );
-    }
-    return false;
+    return () => {
+      try {
+        if (shouldRefill(ctx)) return true;
+        refillsClosed = { tipSha };
+        leg.log.info(
+          `[flume] ${phase.name}: the chain closed this wave's refills at ${tipSha}; the entries in flight finish and merge`,
+        );
+      } catch (err) {
+        const message = thrownMessage(err);
+        refillsClosed = { tipSha, message };
+        leg.log.warn(
+          `[flume] ${phase.name}: shouldRefill threw at ${tipSha} (${message}); this wave pulls nothing further and the entries in flight finish`,
+        );
+      }
+      return false;
+    };
   };
 
   /**
@@ -727,7 +737,19 @@ export async function runFanout(
     // the tip the chain's predicate is handed. One read, because two would be
     // two different trunks inside one refill read.
     const tipSha = await git.revParse(repoRoot);
-    if (!(await consultShouldRefill(tipSha))) return;
+    const consult = await refillConsult(tipSha);
+    // The closures, read again where the consult is a call away and nothing
+    // awaits in between. The guard above cleared before the queue read, the
+    // tip and the gained span; a sibling slot's own tail, the merge, or a slot
+    // leg may have closed this wave in that window, and every slot tail runs
+    // this read on its own with nothing serializing them. A predicate asked
+    // past that is asked after the wave stopped pulling — and, where what
+    // closed it was the predicate's own decline, asked past its own answer,
+    // with whatever the second asking says overwriting the record of the read
+    // that closed the refills (`spec/worktrees.md`, *A refill asks the
+    // chain*).
+    if (!wavePulls()) return;
+    if (consult !== undefined && !consult()) return;
     const records = await leg.attempts.readAll();
     // Re-read beside the queue, for the reason the queue is re-read: a
     // sibling's ledger commit may have filed an entry since this wave opened,

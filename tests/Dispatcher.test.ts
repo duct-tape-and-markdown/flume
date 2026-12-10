@@ -4251,6 +4251,97 @@ describe("Dispatcher fanout — the chain's voice at the refill boundary", () =>
     });
   });
 
+  /**
+   * A wave of two slots whose tails take their refill reads inside one
+   * another's window — the case above cannot show it, because its decline is
+   * serialized behind a `waitFor` and the second tail's read starts after it.
+   *
+   * A refill read clears the wave's closures, then reads the queue, the tip
+   * and the span trunk gained, and only then consults; every slot tail runs
+   * its own read with nothing serializing them, so a sibling's decline lands
+   * inside that window. Provisioning is the lever that opens it: a plain file
+   * standing where the worktree base belongs fails `createWorktree` for every
+   * entry, so each slot settles with no agent, no merge and no worktree to
+   * take down, and the second slot's tail reaches its read within one git
+   * child of the first — while that first read is still resolving its own
+   * tip. A slot that provisioned pays a serialized teardown before its tail,
+   * which is wider than the window it would have to land in.
+   */
+  const waveOverTwoFailedSlots = async (
+    shouldRefill: (ctx: RefillContext) => boolean,
+  ): Promise<TickOutcome> => {
+    await writePending(fx.repo, [
+      makeEntry("RW-A", ["src/rw-a.ts"]),
+      makeEntry("RW-B", ["src/rw-b.ts"]),
+      makeEntry("RW-C", ["src/rw-c.ts"]),
+    ]);
+    new Baton(join(fx.repo, ".flume")).wake("build");
+    const base = worktreesBase(join(fx.repo, ".flume"));
+    await rm(base, { recursive: true, force: true });
+    await writeFile(base, "a plain file where the worktree base belongs\n");
+
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader(refillChain(refillPhase(shouldRefill), 2)),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      // No slug registered: an agent reached at all is a slot that
+      // provisioned, which is this fixture failing rather than the engine.
+      agent: fanoutAgent({}),
+      log: silent,
+    });
+    return dispatcher.tick();
+  };
+
+  it("a refill read already in flight does not consult a shouldRefill this wave has already declined", async () => {
+    const consults: RefillContext[] = [];
+    const outcome = await waveOverTwoFailedSlots((ctx) => {
+      consults.push(ctx);
+      return false;
+    });
+
+    // Non-vacuity: both slots the wave opened settled, so there were two
+    // refill reads to ask — and neither reached an agent, which is what put
+    // the second read inside the first one's window.
+    expect(outcome.provisionFailures?.map((f) => f.tag).sort()).toEqual([
+      "RW-A",
+      "RW-B",
+    ]);
+    // Asked once across the two: the read that closed the refills is the last
+    // one that reaches the predicate in this wave.
+    expect(consults).toHaveLength(1);
+    expect(outcome.result?.refillsClosed).toEqual({
+      tipSha: consults[0]!.tipSha,
+    });
+    // And the decline ended the pulling: nothing left the queue.
+    expect(readPendingFromDisk(fx.repo).map((e) => e.tag)).toEqual([
+      "RW-A",
+      "RW-B",
+      "RW-C",
+    ]);
+  });
+
+  it("a decline is not overwritten by a later tail's consult, so the wave's record stays a decline rather than a throw", async () => {
+    const consults: RefillContext[] = [];
+    const outcome = await waveOverTwoFailedSlots((ctx) => {
+      consults.push(ctx);
+      // A second asking answers the one way that is visible on the record a
+      // decline already wrote: the message a throw carries beside the tip
+      // (`RefillsClosed`, `src/tickVerdict.ts`).
+      if (consults.length > 1) throw new Error("asked past its own decline");
+      return false;
+    });
+
+    // Non-vacuity, both halves: two slots settled, so two tails took a refill
+    // read, and the predicate really was asked at one of them.
+    expect(outcome.provisionFailures).toHaveLength(2);
+    expect(consults.length).toBeGreaterThan(0);
+    // The record is the read that closed the refills — its tip, and no
+    // message, which is what tells a decline from a throw.
+    const closed = { tipSha: consults[0]!.tipSha };
+    expect(outcome.result?.refillsClosed).toEqual(closed);
+    expect(outcome.verdict?.refillsClosed).toEqual(closed);
+  });
+
   it("shouldRefill is handed the wave's base, the tip the refill read and the paths trunk gained between them", async () => {
     await writePending(fx.repo, [
       makeEntry("RG-A", ["src/rg-a.ts"]),
