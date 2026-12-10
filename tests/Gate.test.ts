@@ -1,4 +1,5 @@
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -10,6 +11,7 @@ import { z } from "zod";
 import { computeStateRootRel } from "../src/paths.ts";
 import { diffNameOnly } from "../src/git.ts";
 
+import { loadChainModule } from "../src/chainLoad.ts";
 import * as builtinGates from "../src/builtinGates.ts";
 import {
   shellGate,
@@ -39,8 +41,10 @@ function ctx(cwd: string, overrides: Partial<GateContext> = {}): GateContext {
   return {
     cwd,
     flumeDir,
-    // The checkout whose state these roots belong to — `cwd` here, since no
-    // case in this file gates inside a worktree of it.
+    // The checkout whose state these roots belong to. `cwd` by default,
+    // which is the shape of a case whose two roots are one tree; a case that
+    // gates inside a worktree of the checkout overrides it and leaves
+    // `repoRoot` on the worktree, the way the dispatcher hands the pair over.
     checkoutRoot: cwd,
     // The offset the dispatcher would hand these roots, from the same
     // function it computes it with — never a hand-typed ".flume".
@@ -712,10 +716,18 @@ describe("writablePathsGate — the refusal reports the paths it refused on", ()
 
 // ---------- chainLoadGate ----------
 
-const VALID_CHAIN =
-  `export default () => ({ chain: { phases: [{ name: "a", description: "", ` +
+/**
+ * The one valid chain value this file's fixtures return — spelled once, so a
+ * factory that does something before returning it (refuses on the roots it
+ * was handed, records them) carries no second vocabulary for the part under
+ * no test (`.claude/rules/engineering.md`, *A module is one job*).
+ */
+const VALID_CHAIN_BODY =
+  `{ chain: { phases: [{ name: "a", description: "", ` +
   `promptPath: "p.md", concurrency: "singleton", writablePaths: ["**"], ` +
-  `gates: [], handoff: () => [] }], humanOnly: [] } });\n`;
+  `gates: [], handoff: () => [] }], humanOnly: [] } }`;
+
+const VALID_CHAIN = `export default () => (${VALID_CHAIN_BODY});\n`;
 
 describe("chainLoadGate — post-tick chain.ts validation", () => {
   let repo: string;
@@ -838,6 +850,157 @@ describe("chainLoadGate — post-tick chain.ts validation", () => {
     );
     expect(result.ok).toBe(true);
     expect(result.skipped).toMatch(/untouched/);
+  });
+});
+
+/**
+ * A chain factory that refuses a state root resolving outside the repository,
+ * the way the harness package's own factory does
+ * (`repoRelativeStateRoot`, `harness/chain.ts`): with the offset absent,
+ * every committed path it would compose is one no commit can hold. A factory
+ * handed the roots of one real checkout never reaches the throw.
+ */
+const STATE_ROOT_GUARDED_CHAIN =
+  `export default (api) => {\n` +
+  `  if (api.paths.stateRootRel === undefined) {\n` +
+  `    throw new Error("state root " + api.paths.flumeDir + " resolves ` +
+  `outside the repository at " + api.paths.repoRoot);\n` +
+  `  }\n` +
+  `  return (${VALID_CHAIN_BODY});\n` +
+  `};\n`;
+
+/**
+ * The same shape, recording what the engine handed it instead of refusing —
+ * the one channel a chain factory has back to a test, since a gate reports a
+ * verdict and never the chain it loaded. Written under `api.paths.flumeDir`,
+ * which is the state root the factory is claiming to have been given.
+ */
+const OFFSET_OBSERVING_CHAIN =
+  `import { writeFileSync } from "node:fs";\n` +
+  `import { join } from "node:path";\n` +
+  `export default (api) => {\n` +
+  `  writeFileSync(\n` +
+  `    join(api.paths.flumeDir, "observed.json"),\n` +
+  `    JSON.stringify({\n` +
+  `      stateRootRel: api.paths.stateRootRel ?? null,\n` +
+  `      repoRoot: api.paths.repoRoot,\n` +
+  `    }),\n` +
+  `  );\n` +
+  `  return (${VALID_CHAIN_BODY});\n` +
+  `};\n`;
+
+describe("chainLoadGate — gated inside a worktree of the checkout", () => {
+  let repo: string;
+  let tree: string;
+
+  beforeEach(async () => {
+    repo = await createBootstrappedRepo("flume-chainload-wt-");
+    await commitFiles(
+      repo,
+      { ".flume/chain.ts": VALID_CHAIN },
+      "build: last-good chain",
+    );
+    // The placement every real `afterCommit` tick gates in: the span's
+    // worktree lives *inside* the checkout's state root
+    // (spec/worktrees.md, *Placement — the worktree base*), so the two roots
+    // the gate is handed describe no one tree.
+    tree = join(repo, ".flume", "worktrees", "span");
+    await exec(
+      "git",
+      ["worktree", "add", "-q", "-b", "flume/primary/span", tree],
+      { cwd: repo },
+    );
+  });
+
+  afterEach(async () => {
+    await rm(repo, { recursive: true, force: true });
+  });
+
+  /**
+   * Commit `source` as the span's `chain.ts` and answer the context the
+   * dispatcher would hand its `afterCommit` gates for that commit: the gate's
+   * tree is the worktree, the state root and the checkout are the primary's,
+   * and `configDir` is already rebased onto the tree the gate runs in.
+   */
+  async function gatedSpan(source: string): Promise<GateContext> {
+    const base = (
+      await exec("git", ["rev-parse", "HEAD"], { cwd: tree })
+    ).stdout.trim();
+    const sha = await commitFiles(
+      tree,
+      { ".flume/chain.ts": source },
+      "build: rewrite chain in the span",
+    );
+    return ctx(tree, {
+      repoRoot: tree,
+      checkoutRoot: repo,
+      flumeDir: join(repo, ".flume"),
+      pendingDir: join(repo, ".flume", "plan", "pending"),
+      configDir: join(tree, ".flume"),
+      stateRootRel: computeStateRootRel(repo, join(repo, ".flume")),
+      commitSha: sha,
+      touchedPaths: await diffNameOnly(tree, base, sha),
+    });
+  }
+
+  it("chainLoadGate passes a valid chain.ts whose factory refuses a state root outside the repository, gated inside a worktree under that root", async () => {
+    const site = await gatedSpan(STATE_ROOT_GUARDED_CHAIN);
+    // Non-vacuity, all three halves of the shape under test: the span really
+    // rewrote the file the gate keys on, the two roots really are different
+    // trees, and the gate's own tree really does sit inside the state root —
+    // which is what makes the offset absent when the load is addressed there.
+    expect(site.touchedPaths).toEqual([".flume/chain.ts"]);
+    expect(site.repoRoot).not.toBe(site.checkoutRoot);
+    expect(computeStateRootRel(site.repoRoot, site.flumeDir)).toBeUndefined();
+
+    const result = await chainLoadGate.run(site);
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/valid Chain/);
+  });
+
+  it("a chainLoadGate at afterCommit hands the committed factory the state root offset a tick's own load would see", async () => {
+    const site = await gatedSpan(OFFSET_OBSERVING_CHAIN);
+    const observed = join(repo, ".flume", "observed.json");
+    // The factory has not run yet, so the reading below is this load's and
+    // not a leftover; and the offset a tick's own load sees is a value, never
+    // the absence a relocated state root carries.
+    expect(existsSync(observed)).toBe(false);
+    expect(site.stateRootRel).toBe(".flume");
+
+    const result = await chainLoadGate.run(site);
+    expect(result.ok).toBe(true);
+    expect(JSON.parse(await readFile(observed, "utf8"))).toEqual({
+      stateRootRel: site.stateRootRel,
+      repoRoot: site.checkoutRoot,
+    });
+  });
+
+  it("chainLoadGate gated inside a worktree loads the chain.ts that worktree holds, not the primary checkout's", async () => {
+    // The checkout's own working-tree chain.ts stops loading. The span's
+    // does load, so a green below can only have come from the span's file.
+    const primaryChain = join(repo, ".flume", "chain.ts");
+    await writeFile(
+      primaryChain,
+      'throw new Error("the primary checkout\'s chain.ts");\n',
+      "utf8",
+    );
+    await expect(
+      loadChainModule({
+        repoRoot: repo,
+        configDir: join(repo, ".flume"),
+        flumeDir: join(repo, ".flume"),
+      }),
+    ).rejects.toThrow(/primary checkout/);
+    // Valid, and byte-different from the checkout's HEAD copy — a span that
+    // committed the identical bytes would have nothing to commit.
+    const site = await gatedSpan(`// the span's own chain.ts\n${VALID_CHAIN}`);
+    expect(await readFile(join(tree, ".flume", "chain.ts"), "utf8")).not.toBe(
+      await readFile(primaryChain, "utf8"),
+    );
+
+    const result = await chainLoadGate.run(site);
+    expect(result.ok).toBe(true);
+    expect(result.message).toMatch(/valid Chain/);
   });
 });
 

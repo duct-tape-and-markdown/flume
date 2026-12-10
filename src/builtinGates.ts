@@ -370,11 +370,11 @@ export const eslintGate: PkgManagerGate = pkgManagerGate(
  * **It declares `batches: true`** (spec/worktrees.md, *Batched merges*), so a
  * chain may hang it at `afterMerge` without collapsing the phase to a span
  * per merge. The declaration is withheld from a gate that would read a
- * batch's facts as one entry's, and none of the four facts this gate reads is
+ * batch's facts as one entry's, and none of the five facts this gate reads is
  * one. `ctx.touchedPaths` is the batch's union, so a `chain.ts` *any* span
- * rewrote is judged rather than only the last pick's; `repoRoot`, `configDir`
- * and `flumeDir` are {@link GateSite} — the placement, which is the same at
- * either width. Hence `run`'s parameter is the two context shapes' union
+ * rewrote is judged rather than only the last pick's; `repoRoot`,
+ * `checkoutRoot`, `configDir` and `flumeDir` are {@link GateSite} — the
+ * placement, which is the same at either width. Hence `run`'s parameter is the two context shapes' union
  * rather than {@link GateContext} alone: the per-span facts a batch withholds
  * ({@link BatchGateContext}) are ones this gate never reads, and the one tree
  * it loads from is the one tree the merge left behind however many spans were
@@ -407,15 +407,20 @@ export const chainLoadGate: BatchingGate = {
       };
     }
     try {
-      // Declared divergence: under `afterCommit` these three roots do not
-      // describe one tree — `repoRoot` is the tick's ephemeral worktree
-      // while `flumeDir` is the primary checkout's state root, which the
-      // worktree lives *inside* (spec/chain.md, "What a gate receives").
-      // That is the right pair here: the gate validates the committed
-      // chain in the worktree, and a `FlumeApi` built for a validation load
-      // must still name the state root a real tick would run against.
+      // The validation load is addressed off the **checkout**, never the tree
+      // the gate runs in — the same address its sibling `pendingGate` already
+      // reads for the same reason (`GateSite.checkoutRoot`, `src/Gate.ts`).
+      // `flumeDir` is that checkout's state root at both gate points, and a
+      // root paired with `repoRoot` instead describes no tree: under
+      // `afterCommit` the gate's tree is a worktree living *inside* the state
+      // root, so the offset `buildFlumeApi` (`src/flumeApi.ts`) computes
+      // comes out absent and the factory is handed a relocated state root a
+      // real tick never sees. Paired here, the factory reads the offset a
+      // tick's own load reads, and the chain it reads it from is still the
+      // committed one: which file loads is `configDir`'s to say, and the
+      // dispatcher has already rebased that onto this tree.
       await loadChainModule({
-        repoRoot: ctx.repoRoot,
+        repoRoot: ctx.checkoutRoot,
         configDir: ctx.configDir,
         flumeDir: ctx.flumeDir,
       });
