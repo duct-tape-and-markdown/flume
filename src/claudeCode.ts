@@ -797,7 +797,7 @@ function statedEnding(
  * child whose ending the host never stated at all.
  *
  * Exported for the one consumer that drives this mint through that classifier
- * rather than re-spelling the keys beside it (`tests/Dispatcher.test.ts`) —
+ * rather than re-spelling the keys beside it (`tests/DispatcherVerdict.test.ts`) —
  * the agreement neither side now asserts in prose.
  */
 export function abortError(reason: unknown, ending?: AgentEnding): Error {

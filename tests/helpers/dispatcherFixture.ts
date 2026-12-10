@@ -1,6 +1,6 @@
 /**
  * One job — *what a suite driving a real tick needs around it*: the temp-repo
- * fixture and the verdict/chain fixtures `Dispatcher.test.ts` and
+ * fixture and the verdict/chain fixtures the dispatcher suite (`dispatcherSuite.ts`) and
  * `loopSupervisor.test.ts` both drive, the wrapper a fake agent's body
  * runs under so a throw in there survives the tick's absorption of it
  * ({@link runAgentBody}), the door a case reads the queue on disk through

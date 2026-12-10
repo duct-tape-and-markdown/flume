@@ -15,7 +15,7 @@
  * The dispatcher's end-to-end worktree behavior — which tick provisions
  * when, the wave-level surviving-path report, the startup sweep driven
  * through `Dispatcher.sweepStaleWorktrees`, the win32 deep-path cases —
- * stays in tests/Dispatcher.test.ts, where the tick that produces it lives.
+ * stays in the dispatcher suite (its parts are named in `tests/helpers/dispatcherSuite.ts`), where the tick that produces it lives.
  */
 
 import { existsSync, realpathSync } from "node:fs";
@@ -130,7 +130,7 @@ function collectingLogger(): Logger & { warnings: string[] } {
  *
  * Resolved absolute as it leaves, the same fold the probe under test applies
  * (`src/worktrees.ts`, `readWorktreeRegistry`) and the same one the sibling
- * reader in `tests/Dispatcher.test.ts` gets from it. Git prints its own
+ * reader in `tests/helpers/dispatcherSuite.ts` gets from it. Git prints its own
  * absolute spelling — forward-slashed on win32 too — and every caller below
  * judges membership against a path `join`-composed on the host, so an
  * unfolded read compares two spellings of one directory and reds on the

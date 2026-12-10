@@ -940,7 +940,7 @@ describe("Chain load — supervisorPolicy.mergeBatch reaches the merge width (sp
  * refusal of a cap no queue could satisfy, and what an undeclared one leaves
  * a queue parse reading — over a real `chain.ts` through the real loader,
  * like the blocks above. That a *declared* cap reaches a tick's own ledger
- * read is pinned where the tick runs (`tests/Dispatcher.test.ts`).
+ * read is pinned where the tick runs (`tests/DispatcherChain.test.ts`).
  */
 describe("Chain load — maxEntryDepth (spec/pending.md 'The queue is a forest')", () => {
   /** A one-phase chain declaring `maxEntryDepth: <declared>`, or none at all. */

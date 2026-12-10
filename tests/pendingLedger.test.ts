@@ -5,8 +5,8 @@
  * handed.
  *
  * What the module's other context-taking calls *return* is exercised
- * end-to-end through a real tick (`tests/Dispatcher.test.ts`), because what
- * they read is a committed tip and what they write is a harness commit. This
+ * end-to-end through a real tick in the dispatcher suite (its parts are named in `tests/helpers/dispatcherSuite.ts`),
+ * because what they read is a committed tip and what they write is a harness commit. This
  * one is a pure verdict over two paths, so it is pinned where it is decided:
  * against `computeStateRootRel` (`src/paths.ts`), which answers the same
  * question about the state root the ledger sits under. The two must agree —
@@ -805,7 +805,7 @@ describe("commitPendingUpdate — the commit it reports is the one it wrote", ()
 
       // (2) Tip claimed: a live foreign pid on the ref this repo is on. The
       // vitest worker plays the holder, as the wave's own tip-claim case does
-      // (`tests/Dispatcher.test.ts`) — this context declares no
+      // (`tests/DispatcherMerge.test.ts`) — this context declares no
       // `ownTipClaimPid`, so a live pid reads as a concurrent engine instance.
       const ref = await currentRefPath(repo.dir);
       expect(ref.kind).toBe("ref");

@@ -127,7 +127,7 @@ export const NAME_MAX = 255;
  * tightest consumer that composes a name from a raw tag and *nothing else
  * variable*, so the bound can hold it by construction. That arithmetic lives
  * at the writer, not restated here. Pinned against the real writer by
- * tests/Dispatcher.test.ts, "revert note to the friction channel": a
+ * tests/DispatcherChain.test.ts, "revert note to the friction channel": a
  * gate-revert on the longest tag this module accepts asserts the real
  * filename lands on disk within NAME_MAX.
  *

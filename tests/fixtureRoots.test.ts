@@ -88,7 +88,7 @@ describe("a temp fixture root speaks git's spelling of itself", () => {
         expect(resolve(top)).toBe(fx.repo);
 
         // The same disagreement as the registry sees it — every worktree
-        // verdict in `Dispatcher.test.ts` and `worktrees.test.ts` filters or
+        // verdict in the dispatcher suite and `worktrees.test.ts` filters or
         // asserts membership by exact match against a path composed from
         // `fx.repo`, so a root git does not spell this way drops the primary
         // checkout out of its own registry.

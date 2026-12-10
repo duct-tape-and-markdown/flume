@@ -65,7 +65,7 @@
  * refusal are pinned — a denied flag path throws out of the consult instead
  * of answering its tags (`tests/harnessChain.test.ts`), and the merge reports
  * the throw with the span on the trunk and the entry still queued
- * (`consultShipped`, `src/waveMerge.ts`, `tests/Dispatcher.test.ts`).
+ * (`consultShipped`, `src/waveMerge.ts`, `tests/DispatcherChain.test.ts`).
  */
 
 import { writeFileSync } from "node:fs";

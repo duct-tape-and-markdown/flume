@@ -6,7 +6,7 @@
  * from the default lane — the lane that runs under the build's `afterMerge`
  * gate.
  *
- * Neither path that matters is taken by a green `Dispatcher.test.ts` run: the
+ * Neither path that matters is taken by a green run of the dispatcher suite (its parts are named in `tests/helpers/dispatcherSuite.ts`): the
  * queue those cases read always parses, and the rewrite is usually finished
  * before the probe next looks. Pinned here, where both inputs are built on
  * purpose (`.claude/rules/engineering.md`, *A green verdict is proven

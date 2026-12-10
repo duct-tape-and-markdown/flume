@@ -12,7 +12,7 @@
  *
  * The dispatcher's own end-to-end prior-attempt behavior (which tick writes
  * which mode, when a record is cleared, the win32 deep-path cases) stays in
- * tests/Dispatcher.test.ts, where the tick that produces it lives.
+ * the dispatcher suite (its parts are named in `tests/helpers/dispatcherSuite.ts`), where the tick that produces it lives.
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";

@@ -4,7 +4,7 @@
  * (`spec/pending.md`, *Claims — an entry in flight is left alone*).
  *
  * The wave that drives this store through a real tick is
- * `tests/Dispatcher.test.ts`; what is judged here is the store's own three
+ * `tests/DispatcherChain.test.ts`; what is judged here is the store's own three
  * answers — and, beside the empty one, the descent that separates a
  * repository which has staked nothing from one whose claims cannot be read —
  * over a real repository rather than a hand-built common dir: the address a

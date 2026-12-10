@@ -3,7 +3,7 @@
  * (`expectShippedTags`, `tests/helpers/dispatcherFixture.ts`), covered from
  * the default lane — the lane that runs under the build's `afterMerge` gate.
  *
- * Every shipped-set verdict in `Dispatcher.test.ts` goes through it, and in a
+ * Every shipped-set verdict in the dispatcher suite (its parts are named in `tests/helpers/dispatcherSuite.ts`) goes through it, and in a
  * green run neither of the two paths that matter is ever taken: nothing reds,
  * so the refusal never fires and the failure families never render. Pinned
  * here instead, where the inputs are built on purpose

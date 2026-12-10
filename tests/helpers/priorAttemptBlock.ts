@@ -1,7 +1,7 @@
 /**
  * The `<prior-attempt>` block of a rendered prompt — the one cut both the
  * renderer's own cases (`tests/Prompt.test.ts`) and the dispatcher's retry
- * cases (`tests/Dispatcher.test.ts`) read that block through.
+ * cases (`tests/DispatcherVerdict.test.ts`, `tests/DispatcherChain.test.ts`) read that block through.
  */
 
 import { expect } from "vitest";

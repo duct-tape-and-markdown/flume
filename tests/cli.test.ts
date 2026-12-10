@@ -560,7 +560,7 @@ describe("cross-process loop lock — real `flume loop` against <flumeDir>/loop.
 /**
  * A fanout chain whose agent, only for the `ship-a` worktree, corrupts
  * one entry file under `<flumeDir>/plan/pending/` mid-invocation (same mechanism
- * `tests/Dispatcher.test.ts`'s ledger-refusal suite uses) and then
+ * `tests/DispatcherMerge.test.ts`'s ledger-refusal suite uses) and then
  * commits its declared file — so `commitPendingUpdate`'s rewrite read hits
  * an unparseable ledger after the cherry-pick and (gate-less) afterMerge
  * pass have already landed. The `DECLINE-B` entry never reaches the agent:
@@ -631,7 +631,7 @@ function ledgerRewriteFailureChainSrc(phaseName: string): string {
  * spec/loop.md, "The tick verdict — one facts artifact" drift (b): a wave
  * whose `commitPendingUpdate` rewrite hits a `PendingParseFailure` after its
  * cherry-picks already landed writes the same `TickOutcome.verdict` a clean
- * completion would — `tests/Dispatcher.test.ts` proves that in memory. What
+ * completion would — `tests/DispatcherMerge.test.ts` proves that in memory. What
  * actually reaches disk depends on `tickVerb` (`src/cliTick.ts`) running its
  * `if (outcome.verdict) writeTickVerdict(...)` branch regardless of
  * `outcome.failed` — unverified until now, and only exercisable through the
@@ -641,7 +641,7 @@ function ledgerRewriteFailureChainSrc(phaseName: string): string {
  * existing single-entry suite already covers. Which slot settles first is the wave's
  * own business: the refusal's verdict is built where every slot has finished,
  * so the `declined` read below does not turn on it
- * (`tests/Dispatcher.test.ts`, the same block's two ordered cases).
+ * (`tests/DispatcherMerge.test.ts`, the same block's two ordered cases).
  */
 describe("flume tick — the tick verdict on disk after a ledger-rewrite PendingParseFailure (LOOP-WAVE-VERDICT-MULTIENTRY-COVERAGE)", () => {
   it(
@@ -2286,7 +2286,7 @@ describe("flume check/friction — the refusing chain load", () => {
    * valid, so nothing downstream of the loader is what refuses.
    *
    * That signature rather than the import-statement one, which is the arm
-   * `tests/Dispatcher.test.ts` drives at the loader: the transform arm reads
+   * `tests/DispatcherChain.test.ts` drives at the loader: the transform arm reads
    * the manifest itself, so it refuses through a real verb the way it
    * refuses in production, whichever loader the spawned CLI runs under
    * (`.claude/rules/platform-facts.md`, *A registered tsx loader parses a

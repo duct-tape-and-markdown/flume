@@ -677,7 +677,7 @@ async function invokeAgent(
     // this is a platform-preempt — not a defect in the work. The two keys
     // read below are `abortError`'s (`src/claudeCode.ts`), whose real mint
     // reaches each of them through a pin of its own rather than a prose cite
-    // (`tests/Dispatcher.test.ts`).
+    // (`tests/DispatcherVerdict.test.ts`).
     //
     // `Agent.invoke` is chain code (`Phase.agent`, `src/Phase.ts`), so the
     // rejection is whatever an adapter settled with and not an `Error` the

@@ -207,7 +207,7 @@ describe("loopExitCode / loopCompletionSummary — amended exit-code contract", 
   // LOOP-ERRORED-TICKS-SILENT-EXIT: every tick refused before ever writing a
   // verdict (the CJS-context refusal, the detached-HEAD/harness-error
   // refusal, an uncaught throw) — `superviseLoop` now folds these into
-  // `erroredTicks` even with nothing on disk to read (Dispatcher.test.ts
+  // `erroredTicks` even with nothing on disk to read (`tests/loopSupervisor.test.ts`
   // pins that accumulation). At this seam, the resulting shape — errored
   // ticks present, nothing shipped — must still exit non-zero rather than
   // read as a clean, silent 0.
@@ -500,7 +500,7 @@ async function makeJobRepo(branch: string): Promise<{
  * A minimal, otherwise-valid `TickVerdict` — `writeTickVerdict`'s own shape
  * (`src/tickVerdict.ts`), constructed by hand here since `flume log` reads
  * `tick-verdicts.jsonl` directly rather than driving a real tick to produce
- * one (a real tick's plumbing is exercised in Dispatcher.test.ts; this suite
+ * one (a real tick's plumbing is exercised in the dispatcher suite (its parts are named in `tests/helpers/dispatcherSuite.ts`); this suite
  * holds the CLI read-side alone).
  */
 function makeVerdict(

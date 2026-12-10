@@ -15,7 +15,7 @@
  *
  * The dispatcher's own end-to-end friction behavior (which tick harvests
  * when, the revert note, the win32 deep-path cases) stays in
- * tests/Dispatcher.test.ts, where the tick that produces it lives.
+ * tests/DispatcherChain.test.ts, where the tick that produces it lives.
  */
 
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";

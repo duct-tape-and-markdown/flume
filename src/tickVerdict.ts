@@ -55,7 +55,7 @@ import { thrownMessage } from "./thrown.ts";
  * repo-level failure, for any entry this tick).
  *
  * The exported name is pinned by `src/index.ts`'s barrel export and by
- * `tests/Dispatcher.test.ts`'s barrel-export pin, so it stays `ProvisionFailure`
+ * `tests/DispatcherChain.test.ts`'s barrel-export pin, so it stays `ProvisionFailure`
  * — provision-stage only — even though {@link RenderFailure},
  * {@link MergeFailure} and {@link GateFailure} below now share its exact
  * shape for the three stages spec/loop.md's "Repeated identical failures"

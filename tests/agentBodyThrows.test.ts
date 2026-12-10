@@ -3,7 +3,7 @@
  * (`runAgentBody`, `tests/helpers/dispatcherFixture.ts`), covered from the
  * default lane — the lane that runs under the build's `afterMerge` gate.
  *
- * Every ordering case in `Dispatcher.test.ts` holds a wait or a probe inside
+ * Every ordering case in the dispatcher suite (its parts are named in `tests/helpers/dispatcherSuite.ts`) holds a wait or a probe inside
  * one entry's agent body, and in a green run the recorder is read with
  * nothing in it: no body throws, so the path that carries a dropped
  * assertion past the engine's absorption of it is exercised by none of them

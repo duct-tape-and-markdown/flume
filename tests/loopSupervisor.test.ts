@@ -5,7 +5,7 @@
  * the suites are unchanged but for their import paths. Every one of them
  * drives the real `superviseLoop` with a stubbed `runTick` that writes
  * the phase's verdict file directly — the child-process seam — rather than running
- * a real wave, whose own mechanism `tests/Dispatcher.test.ts` proves.
+ * a real wave, whose own mechanism the dispatcher suite (its parts are named in `tests/helpers/dispatcherSuite.ts`) proves.
  */
 
 import { existsSync } from "node:fs";
@@ -1615,7 +1615,7 @@ describe("superviseLoop — the repeated-failure backstop generalizes to merge- 
  * whose prompt refuses deterministically is re-picked at full agent price
  * every wave to `--max`. Same `runTick` fixture idiom as the sibling suites: a
  * stub writes the `renderFailures` record (`src/tickVerdict.ts`) a real child
- * would, whose own production `tests/Dispatcher.test.ts` proves.
+ * would, whose own production `tests/DispatcherChain.test.ts` proves.
  */
 describe("superviseLoop — the render stage joins the quarantine and the backstop", () => {
   it("a blamed render refusal quarantines its entry for the run", async () => {
@@ -2815,7 +2815,7 @@ describe("superviseLoop — the aborting streak's stage is reported, not inferre
  * said so on every verdict.
  *
  * Same `runTick` fixture idiom as the sibling suites: a stub writes the record
- * a real child would, whose own production `tests/Dispatcher.test.ts` proves.
+ * a real child would, whose own production `tests/DispatcherVerdict.test.ts` proves.
  */
 describe("superviseLoop — the platform stage feeds the backstop alone", () => {
   /** The preempt class a spent cap leaves, identical on every tick of the run. */
@@ -2939,7 +2939,7 @@ describe("superviseLoop — the platform stage feeds the backstop alone", () => 
  * commit, not a failure.
  *
  * Same `runTick` fixture idiom as the sibling suites: a stub writes the
- * records a real child would, whose own production `tests/Dispatcher.test.ts`
+ * records a real child would, whose own production `tests/DispatcherChain.test.ts`
  * proves.
  */
 describe("superviseLoop — a `shipped` hook that threw is a ship-stage failure", () => {

@@ -93,7 +93,7 @@ describe("fsProbe — the ENOENT-vs-everything-else split, on the raw call", () 
    * cross-host proof is a descent, which `isDirectoryOrAbsent` runs for the
    * readers that need it (`PriorAttemptStore.readAll`,
    * `renderedPromptNames`) and which `tests/priorAttempts.test.ts` and
-   * `tests/Dispatcher.test.ts` cover at their obstructed-ancestor arms.
+   * `tests/DispatcherVerdict.test.ts` cover at their obstructed-ancestor arms.
    */
   const posixOnly = it.runIf(process.platform !== "win32");
 

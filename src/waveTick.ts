@@ -908,7 +908,7 @@ export async function runFanout(
   // `reverted`, which is the fact a `handoff` would otherwise have to read
   // the verdict log for. `find`, not a filter: at most one record per tag,
   // pinned by "records exactly one mergeOutcomes entry for that tag"
-  // (tests/Dispatcher.test.ts).
+  // (tests/DispatcherVerdict.test.ts).
   // The queue's own order (`byFilingThenTag`, `src/filingOrder.ts`), not the
   // order the agents happened to return in: `perEntry` fills as each slot's
   // agent finishes, and which of two siblings finished first is a fact about

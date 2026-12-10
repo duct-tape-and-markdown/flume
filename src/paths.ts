@@ -483,7 +483,7 @@ export function queueFenceViolations(
  * prior-attempt key, which are this slug and nothing else, are bounded by
  * construction. A component that composes the slug (or the raw tag) with a
  * second variable-length part is not, and takes {@link boundedName}.
- * Agreement between the two sides is pinned by tests/Dispatcher.test.ts,
+ * Agreement between the two sides is pinned by tests/DispatcherChain.test.ts,
  * "revert note to the friction channel", not asserted here.
  */
 export function slugify(tag: string): string {
