@@ -358,12 +358,52 @@ const SUPERVISE_RESULT_SPACE: {
 };
 
 /**
- * Every value the candidate table spans, `ABSENT` fields left unset. A
- * generator, not an array: a product runs to tens of thousands of values,
- * and only the code each one maps to is worth keeping. Generic over the
- * table's type — the space mechanics are the same whichever verdict
- * function is being driven, so both drivers below share this one
- * (`.claude/rules/engineering.md`, "The fix lands at the mechanism").
+ * How many fields the space below may move off an end of their candidate
+ * lists at once. Two, because two is the widest conjunction of off-end
+ * fields any arm of either classifier reads today — `tickExitCode`'s
+ * wave-teardown arm wants `failed` set and a `verdict` present, its ledger
+ * arm wants `failed` set and `ledgerRefusal` at one particular value
+ * (`src/cliVerdict.ts`) — so every code either function can return is
+ * reached, and so is a branch grown on a field it ignores today. What the
+ * strength does not reach is an arm reading three fields off an end at
+ * once: its code would be absent from the driven range, and that is the
+ * coverage this bound is traded for.
+ */
+const SPACE_STRENGTH = 2;
+
+/**
+ * What either space is allowed to span. The drive is synchronous pure CPU
+ * inside cases that also spawn processes, so the span is spent against the
+ * lane's one budget (`SPAWN_BUDGET_MS`, `tests/helpers/subprocess.ts`), and
+ * a table that gains a field costs its candidates rather than a doubling.
+ */
+const SPACE_SPAN_CEILING = 20_000;
+
+/**
+ * Every subset of `count` field positions of size `size` — the positions a
+ * tuple of the covering space below is free to vary. Shorter subsets fall
+ * out of the tail, where fewer than `size` positions are left; each is
+ * already contained in a longer one, so they cost tuples and claim nothing.
+ */
+function* fieldSubsets(
+  count: number,
+  size: number,
+  from = 0,
+): Generator<readonly number[]> {
+  if (size === 0 || from === count) {
+    yield [];
+    return;
+  }
+  for (let index = from; index < count; index++) {
+    for (const rest of fieldSubsets(count, size - 1, index + 1)) {
+      yield [index, ...rest];
+    }
+  }
+}
+
+/**
+ * The product of a candidate table, `ABSENT` fields left unset — the tuple
+ * generator {@link coveringSpace} draws each of its families from.
  */
 function* candidateSpace<T>(
   fields: readonly (readonly [string, readonly unknown[]])[],
@@ -384,18 +424,56 @@ function* candidateSpace<T>(
 }
 
 /**
- * The codes a real exit-code function returned over its whole candidate
- * table, with the size of the space it was driven over so each caller can
+ * Every value a candidate table spans from its ends outward: the tuple
+ * holding one end of every field's list, and every tuple that moves at most
+ * {@link SPACE_STRENGTH} fields off that end through all the candidates they
+ * have — from each end of every list, so a world where almost nothing is set
+ * and a world where almost everything is are both reached. Generic over the
+ * table's type, since the space mechanics are the same whichever verdict
+ * function is being driven, so both drivers below share this one
+ * (`.claude/rules/engineering.md`, "The fix lands at the mechanism"). Every
+ * field is varied by construction, and the table's own mapped type is what
+ * keeps a field from being absent from it.
+ *
+ * Not the full product, which is what this file used to drive: a table
+ * products exponentially in its field count, and the tick table's fields
+ * product to 31,850,496 values — measured at 67 s of pure CPU on the
+ * development host and 157 s on CI's ubuntu runner, against the 120 s the
+ * lane's one budget gives a case, a cost the `afterMerge` gate pays once per
+ * merge, serially and under the ship lock (`spec/worktrees.md`, *The default
+ * test lane must stay fast*). Trimming candidates cannot pay that down — two
+ * per field still products past eight million — so the shape of the space is
+ * the fix, and this one is bounded by its strength rather than by the field
+ * count.
+ */
+function* coveringSpace<T>(
+  fields: readonly (readonly [string, readonly unknown[]])[],
+): Generator<T> {
+  for (const end of [0, -1]) {
+    for (const varied of fieldSubsets(fields.length, SPACE_STRENGTH)) {
+      yield* candidateSpace<T>(
+        fields.map(([field, candidates], index) => [
+          field,
+          varied.includes(index)
+            ? candidates
+            : [candidates.at(end)],
+        ]),
+      );
+    }
+  }
+}
+
+/**
+ * The codes a real exit-code function returned over its table's covering
+ * space, with the size of the space it was driven over so each caller can
  * pin its own non-vacuity: a space that collapsed, or a range that did,
- * agrees with almost any prose. The set is read-only because one drive is
- * shared by every case that reads it ({@link driveOnce}), so a case that
- * added a code would change what every later case compares against.
+ * agrees with almost any prose.
  */
 type DrivenRange = { returned: ReadonlySet<number>; spanned: number };
 
 /**
- * Drive a real exit-code function over its candidate table and return the
- * codes it produced.
+ * Drive a real exit-code function over its candidate table's covering space
+ * and return the codes it produced.
  */
 function driveExitCodes<T>(
   space: object,
@@ -403,7 +481,7 @@ function driveExitCodes<T>(
 ): DrivenRange {
   const returned = new Set<number>();
   let spanned = 0;
-  for (const value of candidateSpace<T>(
+  for (const value of coveringSpace<T>(
     Object.entries(space) as [string, readonly unknown[]][],
   )) {
     spanned++;
@@ -412,67 +490,28 @@ function driveExitCodes<T>(
   return { returned, spanned };
 }
 
-/**
- * One drive per space, shared by every case that reads it. The drive is a
- * pure product over a table fixed at module scope, so the result is a
- * derivation with one home and nothing to invalidate — the sanctioned cache
- * (`.claude/rules/engineering.md`, *Derived state is computed, never
- * restated beside its source*). It is load-bearing, not a micro-optimization:
- * the tick space runs to tens of millions of values, and the four cases that
- * read it re-drove it from scratch for 383s of this file's 441s — a cost the
- * `afterMerge` gate pays once per merge, serially and under the ship lock
- * (`spec/worktrees.md`, *The default test lane must stay fast*). Each caller
- * still pins its own non-vacuity off the real drive's own `spanned` and
- * `returned`; what is shared is the drive, not the assertion.
- */
-function driveOnce<T>(
-  space: object,
-  classify: (value: T) => number,
-): () => DrivenRange {
-  let driven: DrivenRange | undefined;
-  return () => (driven ??= driveExitCodes<T>(space, classify));
-}
+const driveTickExitCodes = (): DrivenRange =>
+  driveExitCodes<TickOutcome>(TICK_OUTCOME_SPACE, tickExitCode);
 
-const driveTickExitCodes = driveOnce<TickOutcome>(
-  TICK_OUTCOME_SPACE,
-  tickExitCode,
-);
-
-const driveLoopExitCodes = driveOnce<SuperviseResult>(
-  SUPERVISE_RESULT_SPACE,
-  loopExitCode,
-);
+const driveLoopExitCodes = (): DrivenRange =>
+  driveExitCodes<SuperviseResult>(SUPERVISE_RESULT_SPACE, loopExitCode);
 
 /**
- * What the first drive of both spaces is allowed: it is synchronous and pure
- * CPU, measured at 72–116 s on the development host and 157 s on CI's ubuntu
- * runner, and vitest fails a case that finishes past its timeout however it
- * got there (`.claude/rules/platform-facts.md`, *vitest fails a case or hook
- * that finished past its timeout, synchronous work included*).
+ * The bound itself, pinned: a span is what every case reading a range pays,
+ * and it is paid inside cases that also spawn processes against the lane's
+ * one budget. The exhaustive product this file used to drive spanned
+ * 31,850,496 values and overran that budget on CI, so the figure is read off
+ * a real drive rather than recomputed from the tables beside it.
  */
-const PRODUCT_DRIVE_BUDGET_MS = 600_000;
-
-// Driven here rather than by whichever case reads a range first, so the
-// budget holds whatever `-t` selects.
-beforeAll(() => {
-  driveTickExitCodes();
-  driveLoopExitCodes();
-}, PRODUCT_DRIVE_BUDGET_MS);
-
-/**
- * The sharing itself, pinned: a second reader of either space gets the first
- * reader's drive rather than a fresh product. Identity is the whole claim —
- * two equal-valued drives would read green here while costing what the
- * lane's budget refuses to pay again.
- */
-it("each exit-code space the help pages are read against is driven once", () => {
+it("each exit-code space the help pages are read against spans fewer values than its declared ceiling", () => {
   for (const drive of [driveTickExitCodes, driveLoopExitCodes]) {
-    const first = drive();
-    // Non-vacuity: a collapsed space would make identity a claim about
-    // nothing.
-    expect(first.spanned).toBeGreaterThan(1);
-    expect(first.returned.size).toBeGreaterThan(1);
-    expect(drive()).toBe(first);
+    const { spanned, returned } = drive();
+    // Non-vacuity: a collapsed space would make the bound a claim about
+    // nothing, and a collapsed range a claim about a space that drives no
+    // classifier.
+    expect(spanned).toBeGreaterThan(1);
+    expect(returned.size).toBeGreaterThan(1);
+    expect(spanned).toBeLessThan(SPACE_SPAN_CEILING);
   }
 });
 
