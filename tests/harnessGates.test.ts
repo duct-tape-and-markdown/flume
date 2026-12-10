@@ -338,6 +338,7 @@ function ctxFor(
   return {
     cwd: repo,
     repoRoot: repo,
+    checkoutRoot: repo,
     flumeDir,
     stateRootRel: computeStateRootRel(repo, flumeDir),
     pendingDir: join(flumeDir, "plan", "pending"),

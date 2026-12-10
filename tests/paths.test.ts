@@ -225,6 +225,7 @@ describe("entryWriteScope — the one scoped-or-not decision", () => {
   const scopeGateCtx = (touchedPaths: string[]): GateContext => ({
     cwd: "/repo",
     repoRoot: "/repo",
+    checkoutRoot: "/repo",
     flumeDir: "/repo/.flume",
     stateRootRel: ".flume",
     pendingDir: "/repo/.flume/plan/pending",
@@ -801,6 +802,7 @@ describe("the chain module's path has one derivation", () => {
 
   const gateCtx = (over: Partial<GateContext>): GateContext => ({
     cwd: repo,
+    checkoutRoot: repo,
     flumeDir: configDir,
     stateRootRel: ".flume",
     pendingDir: join(configDir, "plan", "pending"),

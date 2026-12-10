@@ -647,7 +647,17 @@ export function pendingGate(opts: PendingGateOptions): BatchingGate {
         // costs a `rev-parse` and a listing, and a phase that declares no
         // record resolver and whose fence never admits the queue pays
         // neither.
-        const holders = await new EntryClaimStore(ctx.repoRoot).readHolders();
+        //
+        // Addressed off `checkoutRoot`, never `repoRoot`: a claim is staked
+        // under the segment git gives the *checkout* whose queue this is
+        // (`entryClaimsDir`, `src/entryClaims.ts`), and at both gate points
+        // `repoRoot` is one of that checkout's linked worktrees — which owns
+        // a segment of its own that no tick ever stakes under. The walk from
+        // there finds an empty directory and the check never refuses
+        // (`GateSite.checkoutRoot`, `src/Gate.ts`).
+        const holders = await new EntryClaimStore(
+          ctx.checkoutRoot,
+        ).readHolders();
         const held = subjects.flatMap(({ path, tag }) => {
           const by = holders.get(entryClaimSlug(tag));
           return by === undefined ? [] : [{ path, tag, pid: by.pid }];

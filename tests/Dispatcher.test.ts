@@ -41,7 +41,11 @@ import {
 import { tickExitCode } from "../src/cliVerdict.ts";
 import { EX_MOUNT_DEAD } from "../src/exitCodes.ts";
 import { PendingParseFailure as realPendingParseFailure } from "../src/PendingSchema.ts";
-import { entryClaimPath, entryClaimSlug } from "../src/entryClaims.ts";
+import {
+  entryClaimPath,
+  entryClaimSlug,
+  entryClaimsDir,
+} from "../src/entryClaims.ts";
 import { entryDeclaredKey } from "../src/entryKey.ts";
 import type { Logger } from "../src/log.ts";
 import {
@@ -27856,6 +27860,105 @@ describe("Dispatcher — the trunk tip an afterMerge span landed onto", () => {
         "src/landed-second.ts",
       ].sort(),
     );
+  });
+});
+
+// ---------- `checkoutRoot`: the checkout a gate's per-checkout reads key on ----------
+
+/**
+ * A gate never runs in the checkout whose work it judges: an `afterCommit`
+ * gate runs in the tick's own worktree and an `afterMerge` gate in the merge's
+ * candidate, both linked worktrees of the checkout the tick was launched from.
+ * Git's per-checkout answers — the segment an entry claim is staked under
+ * (`spec/pending.md`, *Claims — an entry in flight is left alone*) — differ
+ * between a checkout and its worktrees, so a gate reading one off the tree it
+ * runs in asks about a checkout no tick ever stakes under and finds nothing.
+ *
+ * Both sides run for real here: the dispatcher builds the contexts and the
+ * engine's own `checkoutAddress` reads them back, so a one-sided change to
+ * what the dispatcher passes cannot ship green
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*).
+ */
+describe("Dispatcher — the checkout a gate's per-checkout reads are keyed by", () => {
+  /**
+   * What one gate run saw: the two roots it was handed, and git's answer
+   * about each — read **inside** the gate, because the tree an `afterMerge`
+   * gate runs in is a candidate the engine discards before the tick returns.
+   */
+  interface Probed {
+    readonly checkoutRoot: string;
+    readonly repoRoot: string;
+    readonly ofCheckout: Awaited<ReturnType<typeof git.checkoutAddress>>;
+    readonly ofTree: Awaited<ReturnType<typeof git.checkoutAddress>>;
+  }
+
+  /** A gate that records git's per-checkout answer about each of its roots. */
+  const probe = (name: string, when: GatePhase, seen: Probed[]): Gate => ({
+    name,
+    when,
+    async run(ctx) {
+      seen.push({
+        checkoutRoot: ctx.checkoutRoot,
+        repoRoot: ctx.repoRoot,
+        ofCheckout: await git.checkoutAddress(ctx.checkoutRoot),
+        ofTree: await git.checkoutAddress(ctx.repoRoot),
+      });
+      return { ok: true, message: `${name} probed` };
+    },
+  });
+
+  it("a gate is told the working-tree root of the checkout whose queue it is judging", async () => {
+    await writePending(fx.repo, [makeEntry("CHECKOUT-ROOT", ["src/cr.ts"])]);
+    new Baton(join(fx.repo, ".flume")).wake("build");
+
+    const atCommit: Probed[] = [];
+    const atMerge: Probed[] = [];
+    const outcome = await new Dispatcher({
+      chainLoader: staticLoader({
+        phases: [
+          makePhase({
+            name: "build",
+            concurrency: "fanout",
+            gates: [
+              probe("commit-probe", "afterCommit", atCommit),
+              probe("merge-probe", "afterMerge", atMerge),
+            ],
+          }),
+        ],
+        humanOnly: [],
+      }),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent: fanoutAgent({
+        "checkout-root": (cwd) =>
+          writeAndCommit(cwd, "src/cr.ts", "landed\n", "build: cr"),
+      }),
+      log: silent,
+    }).tick();
+
+    expect(outcome.result?.shippedTags).toEqual(["CHECKOUT-ROOT"]);
+    // Vacuity: every assertion below reads a context a probe captured.
+    expect(atCommit, "the afterCommit probe never ran").toHaveLength(1);
+    expect(atMerge, "the afterMerge probe never ran").toHaveLength(1);
+
+    const checkout = await git.checkoutAddress(fx.repo);
+    for (const seen of [...atCommit, ...atMerge]) {
+      expect(seen.checkoutRoot).toBe(fx.repo);
+      // And it is genuinely the other root: the tree the gate ran in is a
+      // linked worktree of that checkout — same common dir, its own segment
+      // — so the claims address composed from it is one no tick stakes under
+      // (`entryClaimsDir`, `src/entryClaims.ts`).
+      expect(seen.repoRoot).not.toBe(seen.checkoutRoot);
+      expect(seen.ofTree.commonDir).toBe(checkout.commonDir);
+      expect(seen.ofTree.segment).not.toBe(checkout.segment);
+      expect(
+        entryClaimsDir(seen.ofCheckout.commonDir, seen.ofCheckout.segment),
+      ).toBe(entryClaimsDir(checkout.commonDir, checkout.segment));
+      expect(
+        entryClaimsDir(seen.ofTree.commonDir, seen.ofTree.segment),
+      ).not.toBe(entryClaimsDir(checkout.commonDir, checkout.segment));
+    }
   });
 });
 

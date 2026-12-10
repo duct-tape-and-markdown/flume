@@ -1853,6 +1853,7 @@ describe("plan-build-chain.ts — the plan ladder over a real tick", () => {
 const ctxJudging = (tests: unknown, tree: string): GateContext => ({
   cwd: tree,
   repoRoot: tree,
+  checkoutRoot: tree,
   flumeDir: join(tree, ".flume"),
   stateRootRel: ".flume",
   configDir: join(tree, ".flume"),
@@ -2248,6 +2249,7 @@ describe("plan-build-chain.ts — the entry's file classes are judged against th
   ): GateContext => ({
     cwd: "/nonexistent/declared-files-fixture",
     repoRoot: "/nonexistent/declared-files-fixture",
+    checkoutRoot: "/nonexistent/declared-files-fixture",
     flumeDir: "/nonexistent/declared-files-fixture/.flume",
     stateRootRel: ".flume",
     configDir: "/nonexistent/declared-files-fixture/.flume",

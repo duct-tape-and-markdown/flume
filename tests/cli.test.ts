@@ -5798,6 +5798,7 @@ describe("consumer-phase fence pre-check — `flume check` against `pendingGate`
       const queuePath = resolvePendingDir(flumeDir, chain.pendingDir);
       const gateResult = await pendingGate({ targetFence: consumer! }).run({
         cwd: repo.dir,
+        checkoutRoot: repo.dir,
         flumeDir,
         stateRootRel: computeStateRootRel(repo.dir, flumeDir),
         pendingDir: queuePath,

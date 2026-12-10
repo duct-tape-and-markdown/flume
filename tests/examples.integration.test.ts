@@ -303,6 +303,7 @@ describe("second reference chain (backlog-groomer-chain.ts)", () => {
       const ctx: GateContext = {
         ...paths,
         cwd: repo.dir,
+        checkoutRoot: paths.repoRoot,
         stateRootRel: ".flume",
         pendingDir: join(paths.flumeDir, "plan", "pending"),
         phaseName: "groom",

@@ -116,6 +116,29 @@ export interface GateSite {
    * isolation").
    */
   repoRoot: string;
+  /**
+   * Absolute path of the **checkout** whose queue, claims and state root this
+   * gate judges — the working tree the tick was launched from, which is never
+   * the tree the gate runs in: under `afterCommit` {@link repoRoot} is the
+   * tick's ephemeral worktree, and under `afterMerge` it is the merge's
+   * candidate, both of them linked worktrees of this one.
+   *
+   * It is the companion of {@link flumeDir}: that root is already this
+   * checkout's and not the gate's tree, and a per-checkout read addressed off
+   * {@link repoRoot} instead answers about a tree that holds none of the
+   * state. Git's answers about a checkout — the common dir it shares and the
+   * segment it alone owns (`checkoutAddress`, `src/git.ts`) — differ between
+   * a checkout and its worktrees, so anything keyed by them (the entry claims
+   * a tick stakes, the branches it names) is reached through this field.
+   * Object reads are not: a `show` or an `ls-tree` at a sha answers the same
+   * from either tree, and those keep {@link repoRoot}.
+   *
+   * Set on every dispatcher-built context at both gate points, so it is
+   * required and carries no fallback: a hand-built fixture states the two
+   * roots a real tick keeps apart rather than collapsing them
+   * (`spec/chain.md`, *What a gate receives*).
+   */
+  checkoutRoot: string;
   /** Phase the gate is running for. */
   phaseName: string;
   /** Logger for harness-side output. Gates should not write to stdout directly. */

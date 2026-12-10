@@ -1062,9 +1062,17 @@ says so below.
   own, or the one a batch shares (*Reading a batched merge* below). Never the
   primary checkout, which no stage writes.
 - `repoRoot` — the same value as `cwd`, spelled for the composition that
-  wants a root rather than a working directory. No field reaches the primary
-  checkout, so a gate that needs the trunk as the span found it reads
-  `landedOnSha` at `afterMerge` rather than a path.
+  wants a root rather than a working directory. A gate that needs the trunk
+  as the span found it reads `landedOnSha` at `afterMerge` rather than a
+  path: no stage's tree holds it.
+- `checkoutRoot` — the working-tree root of the **checkout** the tick was
+  launched from, which is never the tree above: both stages run in a linked
+  worktree of it. Git's per-checkout answers differ between a checkout and
+  its worktrees — the common dir they share, the segment each owns alone —
+  so anything keyed by those (the entry claims a tick stakes, the branches
+  it names) is reached through this field, beside the `flumeDir` that is
+  already this checkout's. An object read at a sha is not keyed by a
+  checkout and stays on `repoRoot`.
 - `flumeDir` — the absolute, resolved state root: how a gate reaches
   state-relative paths (`join(ctx.flumeDir, "prior-attempts")`) without
   hardcoding `.flume/` or reading `process.env`. It is the **primary

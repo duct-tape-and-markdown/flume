@@ -91,6 +91,13 @@ import { throwFacts, thrownMessage } from "./thrown.js";
  * reported, never rediscovered*).
  */
 export interface AttemptContext {
+  /**
+   * The checkout this attempt was launched from — the root every per-checkout
+   * answer this attempt's gates need is keyed by, reported to each of them as
+   * `GateContext.checkoutRoot` (`src/Gate.ts`). Never the attempt's own
+   * worktree, which is where its gates *run*.
+   */
+  readonly repoRoot: string;
   /** Resolved against the primary checkout — the gate context's `configDir` before rebasing. */
   readonly configDir: string;
   /**
@@ -797,6 +804,11 @@ async function runAfterCommitGates(
       {
         cwd,
         repoRoot: cwd,
+        // The checkout, not the worktree the gate runs in: `cwd` above is a
+        // linked worktree of it, and git's per-checkout answers — the entry
+        // claims a sibling tick stakes among them — are keyed by the checkout
+        // (`GateSite.checkoutRoot`, `src/Gate.ts`).
+        checkoutRoot: ctx.repoRoot,
         flumeDir: ctx.flumeDir,
         stateRootRel: ctx.stateRootRel,
         pendingDir: ctx.pendingDir,

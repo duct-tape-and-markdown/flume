@@ -1189,6 +1189,7 @@ describe("the judge", () => {
 const SITE: GateSite = {
   cwd: CWD,
   repoRoot: CWD,
+  checkoutRoot: CWD,
   flumeDir: `${CWD}/.flume`,
   stateRootRel: ".flume",
   pendingDir: `${CWD}/.flume/plan/pending`,

@@ -420,6 +420,7 @@ describe("renderPrompt effective fence agrees with writablePathsGate's accepted 
   function gateCtx(overrides: Partial<GateContext> = {}): GateContext {
     return {
       cwd: dir,
+      checkoutRoot: dir,
       flumeDir: "/state-root",
       // Relocated state root: the offset a dispatcher would hand this
       // fixture is genuinely absent, stated rather than omitted.

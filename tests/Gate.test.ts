@@ -39,6 +39,9 @@ function ctx(cwd: string, overrides: Partial<GateContext> = {}): GateContext {
   return {
     cwd,
     flumeDir,
+    // The checkout whose state these roots belong to — `cwd` here, since no
+    // case in this file gates inside a worktree of it.
+    checkoutRoot: cwd,
     // The offset the dispatcher would hand these roots, from the same
     // function it computes it with — never a hand-typed ".flume".
     stateRootRel: computeStateRootRel(repoRoot, flumeDir),
@@ -970,7 +973,7 @@ describe("GateContext — the fields every gate context states", () => {
   // Everything a GateContext needs except the fields under test.
   const REST =
     'cwd: "", flumeDir: "", configDir: "", pendingDir: "", ' +
-    'repoRoot: "", phaseName: "", log: () => {}';
+    'repoRoot: "", checkoutRoot: "", phaseName: "", log: () => {}';
   const TOUCHED = "touchedPaths: []";
   const STATE_ROOT = "stateRootRel: undefined";
   const COMMIT_SHA = 'commitSha: ""';

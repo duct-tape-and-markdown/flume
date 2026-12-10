@@ -872,6 +872,7 @@ export class Dispatcher {
    */
   private attemptCtxFor(promptTemplate: string): AttemptContext {
     return {
+      repoRoot: this.opts.repoRoot,
       configDir: this.opts.configDir,
       promptTemplate,
       configDirRel: computeStateRootRel(

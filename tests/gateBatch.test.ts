@@ -218,6 +218,7 @@ describe("mergeBatchWidth — the two declarations a batch needs", () => {
 const site: GateSite = {
   cwd: "/repo",
   repoRoot: "/repo",
+  checkoutRoot: "/repo",
   flumeDir: "/repo/.flume",
   stateRootRel: ".flume",
   configDir: "/repo/.flume",

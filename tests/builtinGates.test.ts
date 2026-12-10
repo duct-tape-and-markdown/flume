@@ -49,7 +49,11 @@ import {
   type Fixture,
 } from "./helpers/dispatcherFixture.ts";
 import { entryFileName } from "../src/PendingSchema.ts";
-import { entryClaimPath, entryClaimSlug } from "../src/entryClaims.ts";
+import {
+  entryClaimPath,
+  entryClaimSlug,
+  entryClaimsDir,
+} from "../src/entryClaims.ts";
 import { checkoutAddress } from "../src/git.ts";
 import { renderPidClaim } from "../src/pidClaim.ts";
 import { deadPid } from "./helpers/deadPid.ts";
@@ -90,19 +94,26 @@ import { waitFor } from "./helpers/waitFor.ts";
 vi.setConfig({ testTimeout: SPAWN_BUDGET_MS, hookTimeout: SPAWN_BUDGET_MS });
 
 function ctx(cwd: string, overrides: Partial<GateContext> = {}): GateContext {
-  const repoRoot = overrides.repoRoot ?? cwd;
+  // The checkout, which a real tick keeps apart from the tree its gate runs
+  // in: `cwd` is the fixture's own repository, and a case that gates inside a
+  // linked worktree of it overrides `repoRoot` alone, leaving this one naming
+  // the checkout whose claims and state root are at stake
+  // (`GateSite.checkoutRoot`, `src/Gate.ts`).
+  const checkoutRoot = overrides.checkoutRoot ?? cwd;
   const flumeDir = overrides.flumeDir ?? join(cwd, ".flume");
   return {
     cwd,
     flumeDir,
-    // Default fixture shape has flumeDir nested under repoRoot (the
-    // afterMerge/no-worktree shape) — computeStateRootRel handles it the
-    // same as the dispatcher-built case. The dedicated "real afterCommit
-    // shape" regression test below overrides both explicitly.
-    stateRootRel: computeStateRootRel(repoRoot, flumeDir),
+    // Offset from the **checkout's** root, which is the pair the dispatcher
+    // folds (`src/Dispatcher.ts`) — never from the tree the gate runs in,
+    // where a real worktree's offset reads as a relocated state root. The
+    // dedicated "real afterCommit shape" regression test below drives a
+    // whole tick rather than this fixture.
+    stateRootRel: computeStateRootRel(checkoutRoot, flumeDir),
     pendingDir: join(flumeDir, "plan", "pending"),
     configDir: join(cwd, ".flume"),
-    repoRoot,
+    repoRoot: overrides.repoRoot ?? cwd,
+    checkoutRoot,
     phaseName: "test-phase",
     // The dispatcher states the span's endpoints and its diff on every
     // context it builds; a fixture with no particular span states a
@@ -653,6 +664,68 @@ describe("pendingGate — claim check over the merged tree (spec/pending.md 'Cla
     expect(result.details).toContain(`claimed by pid ${process.pid}`);
   });
 
+  it("pendingGate's claim check refuses a commit gated inside a linked worktree of the checkout whose claim stands", async () => {
+    await commitFiles(dir, queueFiles([entry("HELD")]));
+    await claim("HELD");
+
+    // The shape every real tick gates in, and the one no other case here
+    // reaches: the span is committed in a linked worktree of this checkout,
+    // and that worktree — not the checkout — is the tree the gate runs in
+    // (`GateSite.repoRoot`, `src/Gate.ts`). A fixture whose two roots are
+    // one tree cannot tell the two addresses apart.
+    const tree = join(dir, ".flume", "worktrees", "span");
+    const opts = { cwd: dir };
+    const baseSha = (
+      await exec("git", ["rev-parse", "HEAD"], opts)
+    ).stdout.trim();
+    await exec(
+      "git",
+      ["worktree", "add", "-q", "-b", "flume/primary/span", tree],
+      opts,
+    );
+    const inTree = { cwd: tree };
+    await writeFile(
+      join(tree, entryPath("HELD")),
+      JSON.stringify(entry("HELD", "re-scoped mid-flight")),
+    );
+    await exec("git", ["add", "-A"], inTree);
+    await exec("git", ["commit", "-q", "-m", "ledger"], inTree);
+    const commitSha = (
+      await exec("git", ["rev-parse", "HEAD"], inTree)
+    ).stdout.trim();
+    const touchedPaths = (
+      await exec(
+        "git",
+        ["diff", "--name-only", `${baseSha}..${commitSha}`],
+        inTree,
+      )
+    ).stdout
+      .split("\n")
+      .filter(Boolean);
+    // Non-vacuity, both halves. The span is the one claimed entry's file, so
+    // the verdict below is the claim check's; and the two trees really do own
+    // different claim addresses, the worktree's holding nothing — which is
+    // exactly what a walk addressed off the tree the gate runs in answers.
+    expect(touchedPaths).toEqual([entryPath("HELD")]);
+    const here = await checkoutAddress(tree);
+    const there = await checkoutAddress(dir);
+    expect(here.segment).not.toBe(there.segment);
+    expect(existsSync(entryClaimsDir(here.commonDir, here.segment))).toBe(
+      false,
+    );
+    expect(existsSync(entryClaimsDir(there.commonDir, there.segment))).toBe(
+      true,
+    );
+
+    const result = await merged().run(
+      ctx(dir, { cwd: tree, repoRoot: tree, baseSha, commitSha, touchedPaths }),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/1 entry another tick holds a claim on/);
+    expect(result.details).toContain("[HELD]");
+    expect(result.details).toContain(`claimed by pid ${process.pid}`);
+  });
+
   it("pendingGate passes a commit that edits an unclaimed entry", async () => {
     await commitFiles(dir, queueFiles([entry("HELD"), entry("FREE")]));
     await claim("HELD");
@@ -710,17 +783,36 @@ describe("pendingGate — claim check over the merged tree (spec/pending.md 'Cla
     expect((await merged().run(ctx(dir, span))).ok).toBe(true);
   });
 
-  it("a commit that touches no entry file is not judged against the claims at all", async () => {
+  it("a commit that touches no entry file is judged against the claims of no checkout", async () => {
     await commitFiles(dir, queueFiles([entry("HELD")]));
     await claim("HELD");
     const span = await commitSpan({ "src/foo.ts": "export const x = 1;\n" });
     expect(span.touchedPaths).toEqual(["src/foo.ts"]);
 
-    // Vacuous by design and spelled as such: a claim stands, and the commit
-    // changed no entry file, so there is nothing for the check to refuse.
+    // Not merely "nothing to refuse": **no walk is paid at all**. The claims
+    // directory is obstructed by a plain file, which the store's own descent
+    // refuses on (`isDirectoryOrAbsentUnder`, `src/fsProbe.ts`), so a gate
+    // that addressed any checkout's claims here would throw rather than
+    // answer — and the green below could not be reached.
+    const { commonDir, segment } = await checkoutAddress(dir);
+    const claims = entryClaimsDir(commonDir, segment);
+    await rm(claims, { recursive: true, force: true });
+    await writeFile(claims, "not a directory\n");
+
     const result = await merged().run(ctx(dir, span));
     expect(result.ok).toBe(true);
     expect(result.message).toMatch(/fence pre-check passed/);
+
+    // The arm that proves the obstruction is load-bearing: the same gate over
+    // a span that *does* touch an entry file reaches the walk and refuses on
+    // it (`.claude/rules/engineering.md`, *A green verdict is proven
+    // non-vacuous*).
+    const armed = await commitSpan({
+      [entryPath("HELD")]: JSON.stringify(entry("HELD", "re-scoped")),
+    });
+    await expect(merged().run(ctx(dir, armed))).rejects.toThrow(
+      /entry-claim store/,
+    );
   });
 
   /**
@@ -837,6 +929,7 @@ describe("pendingGate — claim check over the merged tree (spec/pending.md 'Cla
     return {
       cwd: dir,
       repoRoot: dir,
+      checkoutRoot: dir,
       flumeDir,
       stateRootRel: computeStateRootRel(dir, flumeDir),
       pendingDir: join(flumeDir, "plan", "pending"),
@@ -1342,6 +1435,7 @@ describe("the shell-backed builtins read a batch (spec/worktrees.md 'Batched mer
       const at: GateSite = {
         cwd: tree,
         repoRoot: tree,
+        checkoutRoot: tree,
         flumeDir: join(tree, ".flume"),
         stateRootRel: ".flume",
         configDir: join(tree, ".flume"),
@@ -1792,6 +1886,7 @@ describe("shellGate under a chain-declared gate deadline", () => {
     const site: GateSite = {
       cwd: childCwd,
       repoRoot: dir,
+      checkoutRoot: dir,
       flumeDir: join(dir, ".flume"),
       stateRootRel: computeStateRootRel(dir, join(dir, ".flume")),
       pendingDir: join(dir, ".flume", "plan", "pending"),

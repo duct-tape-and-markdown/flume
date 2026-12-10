@@ -1274,9 +1274,12 @@ async function gateMergedTip(
  * `repoRoot`, which is the one thing a gate is promised about the two
  * (spec/chain.md, *What a gate receives*).
  *
- * `flumeDir` and `pendingDir` are the **primary checkout's** at both gate
- * points, never rebased: runtime state exists only there, and the queue's
- * location is the chain's own declaration. `configDir` is rebased, as it is
+ * `checkoutRoot`, `flumeDir` and `pendingDir` are the **primary checkout's**
+ * at both gate points, never rebased: runtime state exists only there, the
+ * queue's location is the chain's own declaration, and the checkout the
+ * candidate is a worktree of is what git's per-checkout answers — the claims
+ * a tick stakes among them — are keyed by (`GateSite.checkoutRoot`,
+ * `src/Gate.ts`). `configDir` is rebased, as it is
  * for an `afterCommit` gate in its worktree and through the same fold
  * (`rebaseOntoTree`, `src/paths.ts`) — a chain's gate code lives in the tree
  * the gate judges, so an in-repo config dir reached verbatim would point one
@@ -1286,6 +1289,7 @@ function gateSite(leg: TickLegContext, phase: Phase, tree: string): GateSite {
   return {
     cwd: tree,
     repoRoot: tree,
+    checkoutRoot: leg.repoRoot,
     flumeDir: leg.flumeDir,
     stateRootRel: leg.stateRootRel,
     pendingDir: leg.pendingDir,

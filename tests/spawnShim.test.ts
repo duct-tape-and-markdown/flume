@@ -283,6 +283,7 @@ it("captureSync refuses the win32 shim retry over an argv word cmd.exe would rew
 function ctx(cwd: string): GateContext {
   return {
     cwd,
+    checkoutRoot: cwd,
     flumeDir: `${cwd}/.flume`,
     stateRootRel: ".flume",
     pendingDir: `${cwd}/.flume/plan/pending`,

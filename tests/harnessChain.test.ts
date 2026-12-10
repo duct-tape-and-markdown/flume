@@ -2102,6 +2102,7 @@ function gateContext(cwd: string): GateContext {
   return {
     cwd,
     repoRoot: repo,
+    checkoutRoot: repo,
     flumeDir,
     stateRootRel: computeStateRootRel(repo, flumeDir),
     pendingDir: join(flumeDir, "plan", "pending"),
