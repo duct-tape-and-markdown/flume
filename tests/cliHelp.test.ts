@@ -2053,13 +2053,13 @@ it("every exit code docs/CLI.md's flume render section names is one the verb rea
 }, SPAWN_BUDGET_MS);
 
 /**
- * THE-BATON-VERB-PAGES-NAME-EVERY-CODE-THEY-RETURN — `wake`, `sleep` and
- * `hold` each ship two prose copies of their own range, the `--help` block
- * and the `docs/CLI.md` section, and the rows those copies spend on the
- * verb's *own* codes — `0` and `2` — were held by nothing. The shared `74`
- * row and the resolution refusals stated beneath the `2` row are driven per
- * verb above; the verb's own dispositions were not, so a verb that gained or
- * lost one moved both copies or neither, and the two agreed either way.
+ * THE-BATON-VERB-PAGES-NAME-EVERY-CODE-THEY-RETURN — the baton verbs each
+ * ship two prose copies of their own range, the `--help` block and the
+ * `docs/CLI.md` section, and the rows those copies spend on the verb's *own*
+ * codes — `0` and `2` — were held by nothing. The shared `74` row and the
+ * resolution refusals stated beneath the `2` row are driven per verb above;
+ * the verb's own dispositions were not, so a verb that gained or lost one
+ * moved both copies or neither, and the two agreed either way.
  *
  * Driven the way `status`, `log` and `render` are, and for the same reason:
  * these verbs decide their code inside their own control flow rather than
@@ -2069,19 +2069,32 @@ it("every exit code docs/CLI.md's flume render section names is one the verb rea
  * against the other copy (`.claude/rules/engineering.md`, *A seam gate reads
  * what the real writer wrote*).
  *
- * The space is driven whole, the undeclared-name split included: the three
- * verbs answer a name the loaded chain does not declare differently — `wake`
- * and `hold` refuse it, while `sleep` removes the standing flag of an
- * orphaned baton and exits clean (`spec/loop.md`, *Terminal misconfiguration
- * — the orphaned baton*) — so a split that collapsed to one disposition
- * would leave one of these pages stating a code its process no longer
- * returns. The `74` **membership** is driven here too, because a set
- * equality cannot be read over a row no arm accounts for; what that row
- * *says* stays with the pins that enumerate its causes.
+ * The space is driven whole, the undeclared-name split included: the verbs
+ * that take a phase answer a name the loaded chain does not declare
+ * differently — `wake` and `hold` refuse it, while `sleep` removes the
+ * standing flag of an orphaned baton and exits clean (`spec/loop.md`,
+ * *Terminal misconfiguration — the orphaned baton*) — so a split that
+ * collapsed to one disposition would leave one of these pages stating a code
+ * its process no longer returns. The `74` **membership** is driven here too,
+ * because a set equality cannot be read over a row no arm accounts for; what
+ * that row *says* stays with the pins that enumerate its causes.
+ *
+ * `stop` takes no phase and names no chain, so its own space is the two
+ * dispositions its control flow spells — the write, and the refusal of a
+ * positional it consumes none of — beside the same shared root row. The row
+ * it joins the table on is the same equality the others are read for, and the
+ * path denied for its `74` is the flag it writes, which is this verb's whole
+ * effect and the leaf both of its copies name.
  */
-describe("wake, sleep and hold's own exit rows, against the codes their processes return (THE-BATON-VERB-PAGES-NAME-EVERY-CODE-THEY-RETURN)", () => {
-  /** The three verbs whose own rows these cases read. */
-  const BATON_VERBS = ["wake", "sleep", "hold"] as const;
+describe("the baton verbs' own exit rows, against the codes their processes return (THE-BATON-VERB-PAGES-NAME-EVERY-CODE-THEY-RETURN)", () => {
+  /** The verbs whose own rows these cases read. */
+  const BATON_VERBS = ["wake", "sleep", "hold", "stop"] as const;
+
+  /**
+   * Those of them that take a phase: the arms below are per verb, but the
+   * awake-flag denial is one shape they share and `stop` does not reach.
+   */
+  const PHASE_VERBS = ["wake", "sleep", "hold"] as const;
 
   /** The fixture chain's one declared phase, and a name it never declares. */
   const DECLARED_PHASE = "probe";
@@ -2208,13 +2221,13 @@ describe("wake, sleep and hold's own exit rows, against the codes their processe
 
       // The access refusal, once every clean arm is behind it: the awake-flag
       // directory is denied by shape (`tests/helpers/denial.ts`), which each
-      // of these three verbs reads or makes under the root, and the denial
-      // outlives the repository — so it is armed last and the clean arms
-      // above are the witness that this fixture is not refusing whatever it
-      // is handed (`.claude/rules/engineering.md`, *A green verdict is proven
-      // non-vacuous*).
+      // of the phase-taking verbs reads or makes under the root, and the
+      // denial outlives the repository — so it is armed last and the clean
+      // arms above are the witness that this fixture is not refusing whatever
+      // it is handed (`.claude/rules/engineering.md`, *A green verdict is
+      // proven non-vacuous*).
       denyDirectory(awakeDir(stateRoot));
-      for (const verb of BATON_VERBS) {
+      for (const verb of PHASE_VERBS) {
         const denied = await run([verb, DECLARED_PHASE]);
         expect(
           denied.out,
@@ -2225,6 +2238,39 @@ describe("wake, sleep and hold's own exit rows, against the codes their processe
         expect(denied.out).not.toContain("    at ");
         observed.set(verb, ascending([...observed.get(verb)!, denied.code]));
       }
+
+      // `stop` last, and whole: it reaches none of the state the denial above
+      // obstructs, so its own three arms run after it — and the path denied
+      // for its `74` is the flag it writes, which is this verb's entire
+      // effect and the leaf denied at the write rather than at a parent
+      // (`tests/helpers/denial.ts`).
+      const stopPath = stopFlagPath(stateRoot);
+      observed.set(
+        "stop",
+        await driveRunExitCodes([
+          {
+            // The write, and the arm that leaves the flag the denial below
+            // replaces — so that denial obstructs a path this verb has been
+            // seen to write rather than one the fixture only composed.
+            arm: "stop with nothing past the verb",
+            evidence: `wrote ${stopPath}`,
+            run: () => run(["stop"]),
+          },
+          {
+            arm: "stop with a stray positional",
+            evidence: "refused: 'extra'",
+            run: () => run(["stop", "extra"]),
+          },
+          {
+            arm: "stop over a denied flag path",
+            evidence: `state root at ${stateRoot} cannot be `,
+            run: () => {
+              denyFile(stopPath);
+              return run(["stop"]);
+            },
+          },
+        ]),
+      );
       driven = observed;
     } finally {
       await repo.cleanup();
@@ -2241,7 +2287,7 @@ describe("wake, sleep and hold's own exit rows, against the codes their processe
     return codes!;
   };
 
-  it("each of wake, sleep and hold's --help exit rows names exactly the codes that verb returns over its input space", () => {
+  it("each of wake, sleep, hold and stop's --help exit rows names exactly the codes that verb returns over its input space", () => {
     for (const verb of BATON_VERBS) {
       const page = helpPageFor(verb);
       expect(page, `the help table answers no page for \`${verb}\``).toBeDefined();
@@ -2258,7 +2304,7 @@ describe("wake, sleep and hold's own exit rows, against the codes their processe
     }
   });
 
-  it("docs/CLI.md's wake, sleep and hold sections name exactly the codes those verbs return over their input space", async () => {
+  it("docs/CLI.md's wake, sleep, hold and stop sections name exactly the codes those verbs return over their input space", async () => {
     const doc = await readCliDoc();
     for (const verb of BATON_VERBS) {
       const section = sectionOf(doc, new RegExp(`^## \`flume ${verb}\\b`));
