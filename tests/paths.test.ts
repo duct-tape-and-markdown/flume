@@ -290,7 +290,7 @@ describe("entryWriteScope — the one scoped-or-not decision", () => {
 // `declaredPaths(e).filter(...)` scan for themselves, so a one-sided edit
 // could make the gate and the verb name different offending paths for one
 // queue. These pin the single derivation both now call; the two real
-// consumers are driven against each other in tests/cli.test.ts.
+// consumers are driven against each other in tests/cliVerbs.test.ts.
 describe("queueFenceViolations — the one consumer-phase fence pre-check", () => {
   function consumer(
     writablePaths: string[],
@@ -379,7 +379,7 @@ describe("queueFenceViolations — the one consumer-phase fence pre-check", () =
   it("an empty consumer list is an empty fence, so every declared path offends — the caller decides whether that case is reachable", () => {
     // Not vacuous-by-design: `flume check` refuses to call this with zero
     // consumers precisely because the answer here is "everything offends"
-    // (tests/cli.test.ts, the no-fanout-phase case), and this is the
+    // (tests/cliVerbs.test.ts, the no-fanout-phase case), and this is the
     // behavior that refusal exists to avoid.
     expect(
       queueFenceViolations([declaring("ANY", ["src/a.ts"])], []),

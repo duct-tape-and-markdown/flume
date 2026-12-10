@@ -264,7 +264,7 @@ export async function liveLoopClaim(dir: string): Promise<PidClaim | null> {
  *
  * Its callers are in the suite: the loop lock's agreement case drives a
  * chain's agent through this read from inside a child tick, against the file
- * the real `flume loop` staked (`tests/cli.test.ts`), and the decode's own
+ * the real `flume loop` staked (`tests/cliVerbs.test.ts`), and the decode's own
  * cases exercise it beside {@link liveLoopClaim} (`tests/pidClaim.test.ts`).
  * Exported so that a reader after liveness alone takes the runtime's own read
  * rather than a further spelling of "parse it, then signal-0 its pid"

@@ -7,7 +7,7 @@
  * in place of its own default. What that default does instead — relay, and
  * nothing more — is the other half of the same decision, pinned at its own
  * unit in `tests/log.test.ts`; the two verbs' whole streams are read
- * end-to-end in `tests/cli.test.ts`.
+ * end-to-end in `tests/cliStatus.test.ts`.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -88,7 +88,7 @@ describe(
  * stderr at every level, so a verb's stdout carries only what the verb
  * produced. The engine's own default keeps its split — `info` to stdout —
  * and is pinned for that in `tests/log.test.ts`; the two verbs' whole streams
- * are read end-to-end in `tests/cli.test.ts`.
+ * are read end-to-end in `tests/cliStatus.test.ts`.
  *
  * Driven through `operatorLog` (`src/cliLog.ts`) — this process's one
  * construction, the value every verb narrates through — against the real

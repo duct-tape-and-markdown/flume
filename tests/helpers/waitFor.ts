@@ -33,7 +33,7 @@ import { parsePidClaim, type PidClaim } from "../../src/pidClaim.ts";
  *
  * Sized as a ceiling over the slowest wait any caller makes, which is not one
  * `node`+`tsx` startup but a *chain* of them: the park `signalledLoopRun`
- * (`tests/cli.test.ts`) waits on sits behind the bootstrapper this suite
+ * (`tests/cliRun.test.ts`) waits on sits behind the bootstrapper this suite
  * spawns, `tsx` re-execing itself into the process that becomes the
  * supervisor, that supervisor loading the repo's chain, and then a tick child
  * paying its own startup and its own chain load before the park can write a

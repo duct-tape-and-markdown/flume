@@ -2,7 +2,7 @@
  * The stamp an operator line opens with, for every case that reads one back.
  *
  * Its own file because three suites now need the same spelling:
- * `tests/cli.test.ts` asserts a run's lines carry it — every operator line the
+ * `tests/cliStatus.test.ts` asserts a run's lines carry it — every operator line the
  * CLI writes, a verb's own refusals and their indented detail rows included —
  * and reads a report whose two producers disagree about whether one is there;
  * `tests/cliHelp.test.ts` reads a refusal's subject off the line that leads

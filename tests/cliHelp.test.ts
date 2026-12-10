@@ -2444,7 +2444,7 @@ const LOOP_STARTUP_IO_REFUSALS: readonly StartupIoRefusal[] = [
     artifact: STATE_ROOT_NAMES.stopFlag,
     path: stopFlagPath,
     failed: "failed to stat",
-    // A self-referential symlink, as `tests/cli.test.ts` arms this same arm:
+    // A self-referential symlink, as `tests/cliRun.test.ts` arms this same arm:
     // ELOOP is the non-ENOENT stat failure, and a structural denial
     // (`tests/helpers/denial.ts`) cannot reach it — a directory at the path
     // stats clean and reads as a flag that *is* present, which is the exit-1
@@ -3295,7 +3295,7 @@ const STATUS_IO_REFUSALS: readonly StatusIoRefusal[] = [
       const bay = await mkFixtureRoot("flume-doc-status-74-bay-");
       const denied = join(bay, STATE_ROOT_DIRNAME);
       try {
-        // A self-referential link, as `tests/cli.test.ts` arms this same
+        // A self-referential link, as `tests/cliRun.test.ts` arms this same
         // read: ELOOP is the non-ENOENT stat failure, and a structural
         // denial (`tests/helpers/denial.ts`) cannot reach it — a directory
         // at the path is exactly what discovery is looking for.

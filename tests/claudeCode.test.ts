@@ -690,7 +690,7 @@ describe("claudeCode — win32 .cmd shim fallback", () => {
  * what a signal aimed at a real process group reaches is
  * `tests/processTree.test.ts`'s subject, and the end-to-end property both
  * halves exist for (a signalled `flume tick` releasing its claim over a dead
- * agent tree) is `tests/cli.test.ts`'s. Here the wiring between them is what
+ * agent tree) is `tests/cliRun.test.ts`'s. Here the wiring between them is what
  * is judged: which group is signalled, and when the promise settles.
  */
 describe("claudeCode — an aborted invocation takes its tree down", () => {

@@ -6,7 +6,7 @@
  * suite's own idea of reach instead of the host's.
  *
  * The end-to-end property these mechanics exist for — a signalled `flume
- * loop` releasing its guards over a dead tree — is `tests/cli.test.ts`. Here
+ * loop` releasing its guards over a dead tree — is `tests/cliRun.test.ts`. Here
  * the halves are exercised apart, so a regression names the half that broke:
  * the reach of the bare signal (which is all a supervisor takes over its tick
  * child) below, then the escalation a tick applies over its agent.

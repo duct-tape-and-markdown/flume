@@ -115,7 +115,7 @@ describe("src/loopSupervisor.ts — the supervisor's own module", () => {
  * that tick has settled — which is what lets `flume loop`'s signal handler
  * drop `loop.pid` and the tip claim with no writer of this run's left under
  * the state root. The real runner's terminate-and-reap is exercised through
- * the CLI in `tests/cli.test.ts`; here the stub stands in for the child.
+ * the CLI in `tests/cliRun.test.ts`; here the stub stands in for the child.
  */
 describe("superviseLoop — the run's teardown reaches the in-flight tick", () => {
   it("an aborted stopSignal reaches the running tick's runner, and the run resolves only after that tick settles, spawning no further child", async () => {
@@ -4035,7 +4035,7 @@ describe("superviseLoop — a mount-dead 69 aborts only while the mount is still
     // table names: `readPhaseTemplate` (`src/Prompt.ts`) refuses a phase whose
     // declared prompt is absent, and `tickExitCode` (`src/cliVerdict.ts`)
     // classifies that refusal 69. A re-read blind to it would turn the loop's
-    // halt on an absent prompt — pinned end-to-end in `tests/cli.test.ts` —
+    // halt on an absent prompt — pinned end-to-end in `tests/cliStatus.test.ts` —
     // into three children spent on one unreadable file.
     await writeMinimalChain(fx.configDir);
     await rm(join(fx.configDir, "prompt.md"));
