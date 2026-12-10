@@ -14,8 +14,9 @@ import { resolve } from "node:path";
 import type { Agent } from "../src/Agent.js";
 import type { FlumeApi } from "../src/flumeApi.js";
 
-import type { Declaration, HarnessPhase } from "./declaration.js";
+import { PLAN_SLICES, type Declaration, type HarnessPhase } from "./declaration.js";
 import { SESSIONS_REL } from "./ignores.js";
+import { queueWriteHook } from "./queueWriteHook.js";
 
 /**
  * The package's agent for one phase: `claude -p` streaming structured
@@ -43,14 +44,25 @@ import { SESSIONS_REL } from "./ignores.js";
  * naming its own percentages reads. Undeclared, no budget is passed at all,
  * so no hook is registered and the argv is the one a consumer who never
  * heard of the field gets.
+ *
+ * The one hook the package arms unasked is the queue's own post-write check,
+ * and only on a plan slice: a slice is the only phase whose fence admits the
+ * queue, so it is the only agent a write under it can come from
+ * (`queueWriteHook`, `harness/queueWriteHook.ts`). Build's agent is handed
+ * none — a check armed there would spawn a process per edit to decode a
+ * directory that phase cannot write. A declared `contextWindow` arms its
+ * budget hook on the same provider event, and the engine composes the two
+ * rather than letting either displace the other.
  */
 export function agentFactory(
   api: FlumeApi,
   declaration: Declaration,
 ): (phase: HarnessPhase) => Agent {
   const dir = resolve(api.paths.flumeDir, SESSIONS_REL);
+  const slices: readonly string[] = PLAN_SLICES;
   return (phase) => {
     const declared = declaration.agents?.[phase];
+    const hooks = slices.includes(phase) ? [queueWriteHook(api.paths)] : [];
     return api.withTerminalRenderer(
       api.withSessionCapture(
         api.claudeCode({
@@ -71,6 +83,7 @@ export function agentFactory(
           ...(declared?.inheritUserSettings !== undefined
             ? { inheritUserSettings: declared.inheritUserSettings }
             : {}),
+          ...(hooks.length > 0 ? { hooks } : {}),
         }),
         { dir },
       ),

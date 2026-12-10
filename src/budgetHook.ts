@@ -22,10 +22,8 @@
  * (`spec/harness.md`, *A tick puts work down*).
  */
 
-import { createRequire } from "node:module";
-import { fileURLToPath, pathToFileURL } from "node:url";
-
 import { readBudgetLine, type BudgetReading } from "./budgetLine.js";
+import { selfScript } from "./selfScript.js";
 import { hostShellCommand } from "./shellWord.js";
 import { thrownMessage } from "./thrown.js";
 
@@ -84,8 +82,8 @@ const THRESHOLDS_FLAG = "--thresholds";
  */
 export const HOOK_EVENT_NAME = "PostToolUse";
 
-/** This module's own path — the script the rendered command invokes. */
-const HOOK_MODULE_PATH = fileURLToPath(import.meta.url);
+/** This module as the script the rendered command invokes. */
+const SELF = selfScript(import.meta.url);
 
 /**
  * A declaration checked for the values it can be read on, and for the fields
@@ -186,31 +184,15 @@ export function parseBudgetArgs(argv: string[]): BudgetDeclaration {
 }
 
 /**
- * The command the provider runs after a tool call: this node, this module,
- * and the chain's declaration on the argv.
- *
- * The interpreter is spelled out rather than inherited from
- * `process.execArgv`, and the TypeScript loader is resolved here rather than
- * named as a bare specifier, because the hook runs in whatever directory the
- * provider gives it: `--import tsx` resolves against the child's cwd, so a
- * worktree without the package installed under it would fail the hook on
- * every tool call. Resolved from this module, the loader is the one the
- * running flume already loaded.
- *
- * A checkout runs this module as TypeScript and a published build runs the
- * emitted JavaScript beside it; the extension is what decides, because it is
- * what node can and cannot execute on its own.
- *
- * Resolved through `createRequire` rather than the loader's own
- * `import.meta` resolver, which the suite's transform does not supply; the
- * package exports one entry for both conditions, so the two answer the same
- * file. The answer is handed over as a URL because an absolute win32 path on
- * that flag reads as a specifier with a drive-letter scheme.
+ * The command the provider runs after a tool call: this module as a script,
+ * with the chain's declaration on its argv ({@link selfScript},
+ * `src/selfScript.ts` — which owns the interpreter, the loader and the
+ * extension that decides between them).
  *
  * Every word of it is fenced for the shell the *provider* will run the
  * command through, not for the engine's own `sh`: this string is handed to
  * the provider's settings and never to `runInlineExec`
- * (`hostShellCommand`, `src/shellWord.ts`). `HOOK_MODULE_PATH` is a path
+ * (`hostShellCommand`, `src/shellWord.ts`). The module's own path is one
  * this package never chose, so a space in it is two arguments unfenced.
  *
  * On a host whose shell has no fence for one of those words — a `%` or a `!`
@@ -225,18 +207,7 @@ export function parseBudgetArgs(argv: string[]): BudgetDeclaration {
  */
 export function budgetHookCommand(budget: BudgetDeclaration): string {
   validateBudget(budget);
-  const loader = HOOK_MODULE_PATH.endsWith(".ts")
-    ? [
-        "--import",
-        pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href,
-      ]
-    : [];
-  return hostShellCommand([
-    process.execPath,
-    ...loader,
-    HOOK_MODULE_PATH,
-    ...budgetHookArgs(budget),
-  ]);
+  return hostShellCommand(SELF.argv(budgetHookArgs(budget)));
 }
 
 /**
@@ -344,12 +315,12 @@ async function readAll(stream: NodeJS.ReadStream): Promise<string> {
  * A plain comparison, where `isInvokedDirectly` (`src/cli.ts`) folds both
  * sides through the filesystem first: that check answers a path an operator
  * or a package manager spelled, which a junction install moves out of the
- * module's own alphabet. This one answers `HOOK_MODULE_PATH`, because the
- * command that invoked it was rendered from `HOOK_MODULE_PATH` — the two
+ * module's own alphabet. This one answers `SELF`'s own path, because the
+ * command that invoked it was rendered from that path — the two
  * sides are one expression, and folding them would only hide a day when they
  * stop being.
  */
-if (process.argv[1] === HOOK_MODULE_PATH) {
+if (process.argv[1] === SELF.path) {
   readAll(process.stdin)
     .then((input) => budgetHookOutcome(process.argv.slice(2), input))
     .then(({ stdout, stderr }) => {

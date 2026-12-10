@@ -165,7 +165,15 @@ settings, instructions, rules and hooks beside the repository's, memory the
 agent binary finds by walking the worktree's ancestors included — both off
 where the declaration is silent. Each is the `claudeCode`
 option of the same name, which §4 below spells in full; a phase naming none
-takes the package's default agent),
+takes the package's default agent. Whatever a phase declares, every plan
+slice's agent also carries one hook the package arms without being asked: a
+post-write check that re-reads the pending queue after a write under it and
+hands the writing turn the queue's own refusal, so an entry past a cap is
+repaired in the turn that wrote it rather than at the commit the schema gate
+reverts. It decodes through the chain's own extension, your added entry
+fields included, and what it costs is one chain load per write under the
+queue; a slice's other file writes cost the process that reads the path and
+stops),
 `maxEntryDepth` (how deep a chain of `parent` links the queue may carry,
 passed through to `Chain.maxEntryDepth` and read by the package on its own
 account — the schema block every plan prompt renders states this cap, and the

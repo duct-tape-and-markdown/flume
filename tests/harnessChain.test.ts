@@ -2196,6 +2196,61 @@ it("a declaration naming no contextWindow builds its phase agent with no budget"
   }
 });
 
+it("a plan slice's agent arms the queue check on its own invocation settings", () => {
+  // What the package arms unasked, and the only hook it does: a cap overrun
+  // read at the commit's gate costs a tick that had finished its work, so
+  // the decode runs at the write. The claim is the wiring — which phases get
+  // it, the event it rides, and the roots the command carries — read off the
+  // real factory's calls into the engine's own hook surface, which composes
+  // it onto that invocation's settings beside a declared budget's
+  // (`ClaudeCodeOptions.hooks`, `src/claudeCode.ts`). What the armed command
+  // then answers is `tests/harnessQueueWriteHook.test.ts`'s subject.
+  const { chain, captured, optionsFor } = capturedAgentOptions(
+    Object.fromEntries(PHASES.map((phase) => [phase, { model: MODELS[phase] }])),
+  );
+
+  // Vacuity pin: one call per phase the factory wired, so a chain that built
+  // no agent at all cannot satisfy the assertions below.
+  expect(captured).toHaveLength(chain.phases.length);
+  expect(chain.phases.length).toBeGreaterThan(0);
+
+  for (const phase of PLAN_SLICES) {
+    const armed = optionsFor(phase).hooks ?? [];
+    expect([phase, armed.length]).toEqual([phase, 1]);
+    const hook = armed[0];
+    if (hook === undefined) throw new Error(`${phase} armed no hook`);
+    // The provider's post-write event — the only moment a written file can
+    // be decoded — narrowed to the tools whose payload names what they
+    // wrote, so a tool call that writes nothing costs no process.
+    expect([phase, hook.event]).toEqual([phase, "PostToolUse"]);
+    expect(hook.matcher).toMatch(/Write/);
+    // The package's own script, carrying the roots this agent was built
+    // over: a hook left to read them from the environment would decode
+    // whichever repository's run last exported them.
+    expect(
+      hook.command.filter((word) => /queueWriteCheck\.(ts|js)$/.test(word)),
+    ).toHaveLength(1);
+    expect(hook.command).toContain(repo);
+    expect(hook.command).toContain(flumeDir);
+  }
+});
+
+it("build's agent arms no queue check", () => {
+  // The fanout phase's fence admits no path under the queue, so there is no
+  // write for the check to read — and arming it there would spawn a process
+  // per edit to decode a directory the phase cannot touch. Absence, not a
+  // hook list the package empties: the engine's own default is what a phase
+  // the package arms nothing for gets.
+  const { chain, captured, optionsFor } = capturedAgentOptions(
+    Object.fromEntries(PHASES.map((phase) => [phase, { model: MODELS[phase] }])),
+  );
+
+  expect(captured).toHaveLength(chain.phases.length);
+  expect(chain.phases.length).toBeGreaterThan(0);
+
+  expect("hooks" in optionsFor(BUILD_PHASE)).toBe(false);
+});
+
 /** The context a gate is handed, as the dispatcher builds one, over `cwd`. */
 function gateContext(cwd: string): GateContext {
   return {
