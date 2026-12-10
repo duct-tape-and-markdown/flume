@@ -13,10 +13,6 @@
         "description": "the build phase the refill predicate is declared on"
       },
       {
-        "path": "harness/layout.ts",
-        "description": "the inbox queue's own name, which only the roster spells today"
-      },
-      {
         "path": "tests/harnessChain.test.ts",
         "description": "the predicate's cases over an inbox record and over build's own notes"
       }
@@ -37,5 +33,5 @@
   ],
   "pins": [],
   "laneTests": [],
-  "notes": "The gained paths and the state root offset both arrive in git's alphabet, so the predicate composes neither through the host's separator (`posture-sweep.md`, *A repo-relative path composed with `node:path`*). The inbox directory has no name of its own yet — the record-queue roster spells it inline, while the note homes each have a constant. Keying on the note homes would close every wave at its first ship."
+  "notes": "The gained paths and the state root offset both arrive in git's alphabet, so the predicate composes neither through the host's separator (`posture-sweep.md`, *A repo-relative path composed with `node:path`*). `INBOX_DIR_REL` already names the directory, so the predicate is a `startsWith` over one composed prefix and runs no git. Keying on the note homes would close every wave at its first ship. Sibling of THE-WAVE-HOLD-BACK-... over this section; `harness/chain.ts` is the seam both name."
 }
