@@ -34,7 +34,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 import {
   formatSite,
@@ -47,6 +47,10 @@ import {
 } from "./helpers/exportGraph.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { expectNoFindings, PROGRAM_SCAN_BUDGET_MS } from "./helpers/repoProgram.ts";
+
+// The whole-program scans below run synchronously, so every case and hook here
+// takes the scan budget (`PROGRAM_SCAN_BUDGET_MS`, `tests/helpers/repoProgram.ts`).
+vi.setConfig({ testTimeout: PROGRAM_SCAN_BUDGET_MS, hookTimeout: PROGRAM_SCAN_BUDGET_MS });
 
 /**
  * Which part of the walk a finding came from. The scan says whether the
@@ -311,16 +315,6 @@ const repoScan = once(() =>
     programConfig: "tsconfig.json",
   }),
 );
-
-/**
- * The repository's scan is built here rather than by whichever arm reads it
- * first: under `-t` the first reader is whichever arm was selected, so a
- * budget on one arm would hold for one selection only, and the scan needs one
- * of its own ({@link PROGRAM_SCAN_BUDGET_MS}).
- */
-beforeAll(() => {
-  repoScan();
-}, PROGRAM_SCAN_BUDGET_MS);
 
 it("the export scan flags an export that no other module references and the exports map cannot reach", () => {
   const scan = fixtureScan();

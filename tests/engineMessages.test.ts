@@ -32,7 +32,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 import { packageSurface, type PackageSurface } from "./helpers/exportGraph.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
@@ -42,6 +42,10 @@ import {
   type LiteralSymbolScan,
 } from "./helpers/literalSymbols.ts";
 import { expectNoFindings, PROGRAM_SCAN_BUDGET_MS } from "./helpers/repoProgram.ts";
+
+// The whole-program scans below run synchronously, so every case and hook here
+// takes the scan budget (`PROGRAM_SCAN_BUDGET_MS`, `tests/helpers/repoProgram.ts`).
+vi.setConfig({ testTimeout: PROGRAM_SCAN_BUDGET_MS, hookTimeout: PROGRAM_SCAN_BUDGET_MS });
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -167,7 +171,7 @@ beforeAll(async () => {
     trees: ["src/", "harness/"],
     surface: repoSurface.names,
   });
-}, PROGRAM_SCAN_BUDGET_MS);
+});
 
 afterAll(async () => {
   if (fixtureRoot) await rm(fixtureRoot, { recursive: true, force: true });

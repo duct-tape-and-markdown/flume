@@ -24,7 +24,7 @@ import { chmod, cp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/prom
 import { basename, join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { declaration } from "../.flume/declaration.ts";
 import { stepRunner } from "../scripts/smoke-install.mjs";
@@ -34,7 +34,7 @@ import {
   type SubpathExports,
 } from "./helpers/exportGraph.ts";
 import { mkFixtureRoot, mkTempDir } from "./helpers/fixtureRoot.ts";
-import { PROGRAM_SCAN_BUDGET_MS, REPO_ROOT } from "./helpers/repoProgram.ts";
+import { REPO_ROOT } from "./helpers/repoProgram.ts";
 import {
   SPAWN_BUDGET_MS,
   TSX_CLI,
@@ -580,12 +580,6 @@ const SURFACE_REQUEST = {
 let surfaceMemo: readonly SubpathExports[] | undefined;
 const publishedSubpaths = (): readonly SubpathExports[] =>
   (surfaceMemo ??= subpathExports(SURFACE_REQUEST));
-
-// Built before any case reads it, under the budget a whole-program scan takes
-// rather than the default of whichever case happens to read it first.
-beforeAll(() => {
-  publishedSubpaths();
-}, PROGRAM_SCAN_BUDGET_MS);
 
 /** Every specifier the type-resolution gate's consumer probe imports from. */
 async function probeImportSpecifiers(): Promise<ReadonlySet<string>> {

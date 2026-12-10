@@ -49,7 +49,7 @@ import { declaration } from "../.flume/declaration.ts";
 import { BUILD_PHASE, PLAN_SLICES } from "../harness/declaration.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { pageIdentifiers } from "./helpers/pageAnchors.ts";
-import { PROGRAM_SCAN_BUDGET_MS, REPO_ROOT } from "./helpers/repoProgram.ts";
+import { REPO_ROOT } from "./helpers/repoProgram.ts";
 import { SPAWN_BUDGET_MS, gitOutSync } from "./helpers/subprocess.ts";
 
 // This file's cases drive real git repositories, and a git spawn is a spawn
@@ -362,7 +362,7 @@ it("docs/CHAIN-AUTHORING.md names every member buildFlumeApi ships", () => {
     page: AUTHORING_PAGE,
     missing: members.filter((member) => !named.has(member)),
   }).toEqual({ page: AUTHORING_PAGE, missing: [] });
-}, PROGRAM_SCAN_BUDGET_MS);
+});
 
 describe("this repo's chain is the harness factory applied to its declaration (spec/harness.md 'What this repo is')", () => {
   const { chain } = chainFactory(buildFlumeApi(REPO_PATHS));

@@ -1,5 +1,5 @@
 import ts from "typescript";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import {
   DEFAULT_ABORT_THRESHOLD,
@@ -31,6 +31,10 @@ import {
   REPO_ROOT,
   PROGRAM_SCAN_BUDGET_MS,
 } from "./helpers/repoProgram.ts";
+
+// The whole-program scans below run synchronously, so every case and hook here
+// takes the scan budget (`PROGRAM_SCAN_BUDGET_MS`, `tests/helpers/repoProgram.ts`).
+vi.setConfig({ testTimeout: PROGRAM_SCAN_BUDGET_MS, hookTimeout: PROGRAM_SCAN_BUDGET_MS });
 
 // Declarations ship (tsconfig.build.json), so a doc comment on a chain-facing
 // option is the hover text every consumer reads — engine surface, injected into
@@ -506,7 +510,7 @@ it("the src/ entry module's header names every subpath the package's exports map
       subpath,
     );
   }
-}, PROGRAM_SCAN_BUDGET_MS);
+});
 
 /**
  * `FAILURE_STAGES` (`src/loopSupervisor.ts`) is the one home for the stages a

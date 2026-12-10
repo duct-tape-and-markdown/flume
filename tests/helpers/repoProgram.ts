@@ -41,8 +41,10 @@ export const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
  * allowed. The scan is synchronous and its cost grows with host load, and
  * vitest fails a case or hook that finishes past its timeout however it got
  * there (`.claude/rules/platform-facts.md`, *vitest fails a case or hook that
- * finished past its timeout, synchronous work included*). The defaults stay
- * where they are, since they time out a hung wait, which a scan never is.
+ * finished past its timeout, synchronous work included*). A file that scans
+ * declares it for every case and hook at file scope, the way a spawning file
+ * declares `SPAWN_BUDGET_MS`, since any case there may be the one that pays
+ * for the program. The lane's defaults stay, to time out a hung wait.
  */
 export const PROGRAM_SCAN_BUDGET_MS = 120_000;
 
