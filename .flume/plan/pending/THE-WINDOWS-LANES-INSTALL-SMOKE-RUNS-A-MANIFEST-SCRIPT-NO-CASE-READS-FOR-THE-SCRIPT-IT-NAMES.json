@@ -1,0 +1,25 @@
+{
+  "tag": "THE-WINDOWS-LANES-INSTALL-SMOKE-RUNS-A-MANIFEST-SCRIPT-NO-CASE-READS-FOR-THE-SCRIPT-IT-NAMES",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/bin.test.ts",
+        "description": "the install-smoke site roster, beside the windows-lane case that resolves each step from the manifest"
+      }
+    ]
+  },
+  "summary": "two of the install smoke's three sites are pinned to invoke the script; `smoke:install`, what the windows lane and the release cut run, is read by no case",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A green verdict is proven non-vacuous"
+  },
+  "home": "the test",
+  "acceptance": "the manifest script the windows lane and the release cut both run is held to invoking the install smoke, by the agreement its two sibling sites already carry, so no case titled for that lane's install smoke rests on an unread link",
+  "pins": [
+    "every site that runs the install smoke invokes scripts/smoke-install.mjs"
+  ],
+  "notes": "Read on disk this tick. package.json:53 names the script; the only case naming `smoke:install` is tests/bin.test.ts:1142, which resolves the body out of the manifest and asserts nothing about it. The sibling sites are pinned at :525 (ci.yml's posix step) and :1215 (release.yml). eeb1a9df5 deleted the case that covered the third: its loader premise expired, its site-invokes-the-script arm did not."
+}
