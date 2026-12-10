@@ -56,6 +56,8 @@ import {
   type PromptName,
 } from "../harness/prompts.ts";
 import {
+  INBOX_DIR_REL,
+  RECORD_EXT,
   continuingNotePath,
   continuingNotesDir,
   noteGlobs,
@@ -83,6 +85,7 @@ import type { Gate, GateContext, GateResult } from "../src/Gate.ts";
 import type {
   Chain,
   Phase,
+  RefillContext,
   ShipContext,
   TickContext,
   TickResult,
@@ -1643,6 +1646,158 @@ it("a chain declaring its own build handoff still carries the package's per-entr
   // And the declaration did not turn the floor into a wall either: the same
   // entry with nothing walled on it is still the wave's.
   expect(refusesEntry(refusalContext())).toBe(false);
+});
+
+/**
+ * One refill consult's facts, as the engine resolves them before the call
+ * (`RefillContext`, `src/Phase.ts`): the span trunk gained while the wave
+ * ran, and the state root's offset the engine reports — this fixture's own
+ * unless a case hands another.
+ */
+const refillContext = (
+  gainedPaths: readonly string[],
+  stateRootRel: string = STATE_ROOT,
+): RefillContext => ({
+  baseSha: cursor,
+  tipSha: git(["rev-parse", "HEAD"]),
+  gainedPaths,
+  stateRootRel,
+});
+
+/** An operator's record under a state root, spelled as the drain lists one. */
+const inboxRecord = (root: string): string =>
+  `${root}/${INBOX_DIR_REL}/2026-12-10-a-finding${RECORD_EXT}`;
+
+/**
+ * Build's refill predicate as the factory declared it, with the absence
+ * thrown rather than skipped: a phase declaring none pulls over every span,
+ * which would leave each case below green over nothing
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ */
+function refillOf(chain: Chain): NonNullable<Phase["shouldRefill"]> {
+  const shouldRefill = phaseNamed(chain, BUILD_PHASE).shouldRefill;
+  if (shouldRefill === undefined) {
+    throw new Error("the factory declared no refill predicate on build");
+  }
+  return shouldRefill;
+}
+
+it("the package's build phase closes a wave's refills once trunk has gained a record under the inbox directory", () => {
+  const refill = refillOf(chainFor());
+  const shipped = ["src/index.ts", notePath(STATE_ROOT, "SOME-ENTRY")];
+
+  // Vacuity: the span a wave gains from its own ships leaves it pulling, so
+  // the decline below is the record's doing rather than an answer this
+  // predicate gives over any span at all.
+  expect(refill(refillContext(shipped))).toBe(true);
+
+  expect(refill(refillContext([...shipped, inboxRecord(STATE_ROOT)]))).toBe(
+    false,
+  );
+});
+
+it("the package's build phase goes on pulling where trunk gained build notes and no inbox record", () => {
+  const refill = refillOf(chainFor());
+  const notes = [
+    notePath(STATE_ROOT, "SOME-ENTRY"),
+    parkedNotePath(STATE_ROOT, "ANOTHER-ENTRY"),
+    continuingNotePath(STATE_ROOT, "A-THIRD-ENTRY"),
+  ];
+
+  // Every note home, because each is written by the very ticks a running
+  // wave is waiting on: a predicate reading one would close every wave at
+  // its first ship. Vacuity: each really is a path under this fixture's
+  // state root, and the set is not empty.
+  expect(notes.length).toBeGreaterThan(0);
+  expect(notes.filter((path) => path.startsWith(`${STATE_ROOT}/`))).toEqual(
+    notes,
+  );
+
+  expect(refill(refillContext(notes))).toBe(true);
+
+  // Control: the same span with one operator's record in it closes the
+  // refills, so the answer above is the inbox key rather than a predicate
+  // that pulls over everything.
+  expect(refill(refillContext([...notes, inboxRecord(STATE_ROOT)]))).toBe(
+    false,
+  );
+});
+
+it("the package's build phase reads the inbox directory under the state root offset it is handed", () => {
+  const refill = refillOf(chainFor());
+  const relocated = "nested/.flume";
+  const record = inboxRecord(relocated);
+
+  // The offset arrives on the consult, so one span closes the refills under
+  // the root the engine reported it at...
+  expect(refill(refillContext([record], relocated))).toBe(false);
+
+  // ...and leaves the wave pulling under another, where that same path names
+  // nothing under the inbox: the directory is composed from the offset
+  // handed in, never from a root the predicate keeps of its own.
+  expect(refill(refillContext([record], STATE_ROOT))).toBe(true);
+
+  // And this fixture's own offset is live at both ends, so the line above is
+  // the offset's doing and not a span the predicate ignores.
+  expect(refill(refillContext([inboxRecord(STATE_ROOT)], STATE_ROOT))).toBe(
+    false,
+  );
+});
+
+it("the package's build phase goes on pulling over an inbox path that is no record", () => {
+  const refill = refillOf(chainFor());
+  const paths = [
+    `${STATE_ROOT}/${INBOX_DIR_REL}/.gitkeep`,
+    `${STATE_ROOT}/${INBOX_DIR_REL}/nested/a-finding${RECORD_EXT}`,
+    `${STATE_ROOT}/${INBOX_DIR_REL}-archive/a-finding${RECORD_EXT}`,
+  ];
+
+  // The extension, the depth and the directory's own name are what the drain
+  // keys on, so a wave closed over one of these would be waiting for a drain
+  // with nothing to route.
+  for (const path of paths) {
+    expect({ path, pulls: refill(refillContext([path])) }).toEqual({
+      path,
+      pulls: true,
+    });
+  }
+
+  // Control: a record under that same directory closes the refills.
+  expect(refill(refillContext([inboxRecord(STATE_ROOT)]))).toBe(false);
+});
+
+it("the package declares no refill predicate on build where the inbox slice is disabled", () => {
+  const enabled = PLAN_SLICES.filter((name) => name !== INBOX_PHASE);
+  expect(enabled.length).toBeGreaterThan(0);
+
+  // The policy stands or falls with the slice that routes a record: nothing
+  // else switches it, and a chain enabling no drain pulls until one of the
+  // engine's own closures fires.
+  const withoutInbox = chainFor({
+    ...DECLARATION,
+    slices: { ...DECLARATION.slices, enabled },
+  });
+  expect(phaseNamed(withoutInbox, BUILD_PHASE).shouldRefill).toBeUndefined();
+
+  // Control: the same factory over a declaration that enables the slice
+  // declares one.
+  expect(phaseNamed(chainFor(), BUILD_PHASE).shouldRefill).toBeTypeOf(
+    "function",
+  );
+});
+
+it("the package's build phase refuses a refill consult reporting no state root offset", () => {
+  const refill = refillOf(chainFor());
+
+  // Absent only for a state root outside the repository, where the inbox is
+  // a path no commit holds. Refused rather than read as an empty queue — the
+  // engine closes the wave's refills on the throw and logs it.
+  expect(() =>
+    refill({
+      ...refillContext([inboxRecord(STATE_ROOT)]),
+      stateRootRel: undefined,
+    }),
+  ).toThrow(/outside the repository/);
 });
 
 it("the package's judge runs after a consumer's declared gates at the same when", () => {

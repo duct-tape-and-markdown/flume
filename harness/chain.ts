@@ -11,8 +11,8 @@
  * `prompts.ts`, the fields in `entryExtension.ts`, the ruling in `judge.ts`,
  * the reading of a commit that put its work down in `putDown.ts`, the phase
  * agent in `agent.ts`, the declared setup reduced to one checkout in
- * `provisioning.ts`, the plan artifacts' paths and the fence that is their
- * list in `layout.ts`. What is decided here is only what a `Phase` object
+ * `provisioning.ts`, build's refill policy in `refill.ts`, the plan
+ * artifacts' paths and the fence that is their list in `layout.ts`. What is decided here is only what a `Phase` object
  * needs that none of them can answer alone: which of those fences each phase
  * carries, which prompt it addresses, and the order the gates sit in.
  *
@@ -48,6 +48,7 @@ import type { Chain, Phase, TickContext } from "../src/Phase.js";
 import { agentFactory } from "./agent.js";
 import {
   BUILD_PHASE,
+  INBOX_PHASE,
   parseDeclaration,
   type Declaration,
   type HarnessPhase,
@@ -61,6 +62,7 @@ import { defaultRefusesEntry, resolveHandoff } from "./handoff.js";
 import { namedLinesGate } from "./judgeGate.js";
 import { noteGlobs, planArtifacts } from "./layout.js";
 import { queueOrder } from "./order.js";
+import { drainFirstRefill } from "./refill.js";
 import { inboxPending, tipRecords } from "./records.js";
 import { provisioning, worktreeSetup } from "./provisioning.js";
 import {
@@ -199,6 +201,19 @@ export function harnessChain(options: HarnessChainOptions): Chain {
     repoRoot: api.paths.repoRoot,
     stateRootRel: stateRoot,
   });
+
+  /**
+   * Whether the slice that routes an operator's record is enabled — the one
+   * switch build's refill policy has (`refill.ts`), and no knob beside it:
+   * the policy stops a wave pulling for a record a drain is coming for, so a
+   * chain enabling no drain would stop every wave it ever runs for a record
+   * no phase of its own can route (`spec/harness.md`, *The phases*).
+   *
+   * Read off the windows above rather than off the declared list beside
+   * them, so which slices this chain runs is one derivation here as well as
+   * one list there.
+   */
+  const inboxEnabled = windows.some((window) => window.name === INBOX_PHASE);
 
   /** The notes a build tick may write, as fence globs — one per kind. */
   const notes = noteGlobs(stateRoot);
@@ -393,6 +408,12 @@ export function harnessChain(options: HarnessChainOptions): Chain {
           ]),
         }
       : {}),
+    // An operator's record outranks the next entry this wave would pull, so
+    // the wave that is running closes its refills once one lands on trunk
+    // (`refill.ts`). Declared only where the slice that drains one is
+    // enabled, which is the read above; absent, a wave pulls until one of
+    // the engine's own closures fires.
+    ...(inboxEnabled ? { shouldRefill: drainFirstRefill } : {}),
     gates: gatesFor({ writablePaths: buildWritablePaths }, BUILD_PHASE, [
       namedLinesGate(runner, putDown),
     ]),

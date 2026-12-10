@@ -304,7 +304,32 @@ export function recordDirs(stateRoot: string): string[] {
  * separator, so each glob claims exactly its own directory's own records.
  */
 function recordGlobs(stateRoot: string): string[] {
-  return recordDirs(stateRoot).map((dir) => `${dir}/${RECORD_GLOB}`);
+  return RECORD_DIR_NAMES.map((name) => recordGlob(stateRoot, name));
+}
+
+/**
+ * One record directory's records as a fence glob — the join every caller
+ * matching a commit path against a record queue is spelled by, so the set
+ * above and {@link inboxGlob} beside it cannot disagree about what a record
+ * in a directory is.
+ */
+function recordGlob(stateRoot: string, dirRel: string): string {
+  return `${underStateRoot(stateRoot, dirRel)}/${RECORD_GLOB}`;
+}
+
+/**
+ * The inbox queue's records as a fence glob — the one test of whether a path
+ * a commit touched is a record **an operator left**, as against one of
+ * build's own notes.
+ *
+ * The glob and not a prefix over {@link INBOX_DIR_REL}, for the reason
+ * {@link recordGlobs} is one: a prefix reads a file under an `inbox-archive`
+ * sibling as an inbox record, and reads a `.gitkeep` holding the directory in
+ * a tree as a record no drain can ever take — so a caller keyed on a prefix
+ * would wait on a queue the drain reports empty.
+ */
+export function inboxGlob(stateRoot: string): string {
+  return recordGlob(stateRoot, INBOX_DIR_REL);
 }
 
 /**
