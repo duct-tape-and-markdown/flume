@@ -12,7 +12,7 @@ export const playbook_engineering_patterns = playbook({
   name: "engineering-patterns",
   description:
     "Hands-on code patterns beneath the engineering rule's standards. Use before writing or reviewing a vitest test, writing or trimming code comments, declaring a Zod field optional or nullable, writing back a JSON file on disk, capping a list or reporting the first N of something, or enabling a new gate or guard.",
-  satisfies: { skill: ["engineering-posture"] },
+  satisfies: { rule: ["code-practice"], skill: ["code-practice"] },
   trigger: { paths: ["src/**", "harness/**", "tests/**", "bin/**", "scripts/**", "examples/**", ".flume/chain.ts"] },
   facts: doc(
     sectionOf(

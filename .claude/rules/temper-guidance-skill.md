@@ -4,7 +4,7 @@ paths: ["**/.claude/skills/*/SKILL.md"]
 ---
 ## Requirements
 
-- `engineering-posture`: the shape code in this repository must take: each rule stated in one line, with its full reasoning reachable on demand
-  Satisfied by `rule:engineering`, `skill:engineering-patterns`.
+- `code-practice`: how a test, a code comment, a schema field, a write-back of a state file, a capped list or a new gate is actually written here: the practices beneath the engineering standards, each pointing at the standard it serves and restating none
+  Satisfied by `rule:engineering-patterns`, `skill:engineering-patterns`.
 - `platform-knowledge`: facts about the toolchain and the host OS that this project has already paid to learn, each with its source and what to do instead
   Satisfied by `rule:platform-facts`, `skill:platform-facts`.

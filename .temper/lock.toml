@@ -87,8 +87,8 @@ emit_hash = "379ed83f1cf7bb538be2a4936b23f888b83fec9c233bc8c4d6cc89fc211c6cf8"
 [[rule]]
 name = "temper-guidance-rule"
 source_path = ".claude/rules/temper-guidance-rule.md"
-source_hash = "02ef0350c11469e8079d1cd92bd2482351248e5f7e9c934a76b6086ca53a204d"
-emit_hash = "02ef0350c11469e8079d1cd92bd2482351248e5f7e9c934a76b6086ca53a204d"
+source_hash = "2bb68bf569a66960036209c7c7dc00338684c78d5af625ee664033ed5e0c48c8"
+emit_hash = "2bb68bf569a66960036209c7c7dc00338684c78d5af625ee664033ed5e0c48c8"
 
 [[rule]]
 name = "temper-guidance-settings"
@@ -99,8 +99,8 @@ emit_hash = "22f829d24e44fba34199a8d7ec47b78b7c06f0fb8f380727c72c357e68a119a2"
 [[rule]]
 name = "temper-guidance-skill"
 source_path = ".claude/rules/temper-guidance-skill.md"
-source_hash = "629718a520b5d0d427f7ad645f29f03c201ca8218147165947c974ecdd557d7f"
-emit_hash = "629718a520b5d0d427f7ad645f29f03c201ca8218147165947c974ecdd557d7f"
+source_hash = "ada1c1ee8105ca780f3d1ad456467e7f1d70394450d71485ef29d74669363367"
+emit_hash = "ada1c1ee8105ca780f3d1ad456467e7f1d70394450d71485ef29d74669363367"
 
 [[rule]]
 name = "temper-sdk"
@@ -705,6 +705,11 @@ required = true
 prose = "which artifact belongs to which layer (spec, plan, inbox, notes, code), who writes each, and why everything a session needs is kept in this repository rather than in per-user memory"
 
 [[declaration.requirement]]
+name = "code-practice"
+required = true
+prose = "how a test, a code comment, a schema field, a write-back of a state file, a capped list or a new gate is actually written here: the practices beneath the engineering standards, each pointing at the standard it serves and restating none"
+
+[[declaration.requirement]]
 name = "code-reading-tools"
 required = true
 prose = "which instrument to reach for when reading code — symbol-level, structural or text — and the language server that provides the first"
@@ -874,6 +879,10 @@ member = "rule:engineering"
 requirement = "engineering-posture"
 
 [[declaration.satisfies]]
+member = "rule:engineering-patterns"
+requirement = "code-practice"
+
+[[declaration.satisfies]]
 member = "rule:memory"
 requirement = "artifact-homes"
 
@@ -899,7 +908,7 @@ requirement = "artifact-homes"
 
 [[declaration.satisfies]]
 member = "skill:engineering-patterns"
-requirement = "engineering-posture"
+requirement = "code-practice"
 
 [[declaration.satisfies]]
 member = "skill:platform-facts"
@@ -1259,6 +1268,11 @@ rendered_chars = 18
 host = "root"
 kind = "requirement"
 key = "artifact-homes"
+
+[[declaration.nested_member]]
+host = "root"
+kind = "requirement"
+key = "code-practice"
 
 [[declaration.nested_member]]
 host = "root"
@@ -2889,7 +2903,8 @@ rendered_chars = 2050
 host = "rule:engineering-patterns"
 kind = "directive"
 key = "pointer"
-leaves = { says = "For a topic in this area, use the `engineering-patterns` skill: it routes to one file per topic." }
+leaves = { says = "For a topic in this area, use the `engineering-patterns` skill: it routes to one file per topic.", serves = ["root/requirement/code-practice"] }
+placed_edges = []
 rendered_lines = 1
 rendered_chars = 96
 
@@ -2899,7 +2914,8 @@ kind = "orientation"
 key = "about"
 leaves = { says = """
 The practices beneath the standards in `engineering.md`, which stay the
-rule. Each topic adds only what that page does not say.""" }
+rule. Each topic adds only what that page does not say.""", serves = ["root/requirement/code-practice"] }
+placed_edges = []
 rendered_lines = 2
 rendered_chars = 127
 
@@ -3805,7 +3821,7 @@ kind = "directive"
 key = "caps-length"
 leaves = { says = """
 - A capped array's `.length` is "how many I kept", never "how many there
-  are". Carry the total beside the slice.""", serves = ["root/requirement/engineering-posture"] }
+  are". Carry the total beside the slice.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 2
 rendered_chars = 114
@@ -3816,7 +3832,7 @@ kind = "directive"
 key = "caps-overfetch"
 leaves = { says = """
 - When the total is not otherwise known, over-fetch by one (`limit + 1`) and
-  report saturation as "at least N", never as N.""", serves = ["root/requirement/engineering-posture"] }
+  report saturation as "at least N", never as N.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 2
 rendered_chars = 125
@@ -3828,7 +3844,7 @@ key = "caps-prose"
 leaves = { says = """
 - **This governs prose output too.** A log line, verdict, or rendered prompt
   that names the first N of something says `+K more` for the rest; an
-  audit or sweep that walked less than it claims names what it skipped.""", serves = ["root/requirement/engineering-posture"] }
+  audit or sweep that walked less than it claims names what it skipped.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 3
 rendered_chars = 218
@@ -3839,7 +3855,7 @@ kind = "orientation"
 key = "caps-about"
 leaves = { says = """
 A cap is fine; a cap that reads as the whole set is a lie (`engineering.md`,
-*Loud or nothing*).""", serves = ["root/requirement/engineering-posture"] }
+*Loud or nothing*).""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 2
 rendered_chars = 96
@@ -3860,7 +3876,7 @@ leaves = { says = """
 - **Cut** restatement of the code; change history; an `Extracted from
   <file>` note; divider banners (a section label stays, as a plain label);
   `@param` / `@returns` lines that only repeat the TypeScript type. Git holds
-  the story.""", serves = ["root/requirement/engineering-posture"] }
+  the story.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 4
 rendered_chars = 235
@@ -3871,7 +3887,7 @@ kind = "directive"
 key = "comments-dates"
 leaves = { says = """
 - **Keep a date or version that belongs to another system's contract**
-  (a minimum git version, a Node API landing); cut one that narrates history.""", serves = ["root/requirement/engineering-posture"] }
+  (a minimum git version, a Node API landing); cut one that narrates history.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 2
 rendered_chars = 148
@@ -3882,7 +3898,7 @@ kind = "directive"
 key = "comments-directives"
 leaves = { says = """
 - **Never touch a directive comment**: `@ts-*`, `/// <reference …>`,
-  `eslint` / `prettier-ignore`, `c8` / `istanbul` hints, a `#!` line.""", serves = ["root/requirement/engineering-posture"] }
+  `eslint` / `prettier-ignore`, `c8` / `istanbul` hints, a `#!` line.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 2
 rendered_chars = 138
@@ -3895,7 +3911,7 @@ leaves = { says = """
 - **Keep** what the code cannot show: an invariant the types cannot express;
   a rule set by another system (git, pnpm, Node, the Claude CLI; a
   platform fact's home is `platform-facts.md`); a workaround with its
-  removal trigger; a deliberate trade-off, in one line.""", serves = ["root/requirement/engineering-posture"] }
+  removal trigger; a deliberate trade-off, in one line.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 4
 rendered_chars = 269
@@ -3904,7 +3920,7 @@ rendered_chars = 269
 host = "skill:engineering-patterns/supporting-doc/comments"
 kind = "directive"
 key = "comments-new"
-leaves = { says = "Writing new code: one line of why, never a paragraph of what.", serves = ["root/requirement/engineering-posture"] }
+leaves = { says = "Writing new code: one line of why, never a paragraph of what.", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 1
 rendered_chars = 61
@@ -3923,7 +3939,7 @@ When **trimming** existing comments:
 - A constraint a type or test could enforce is handed back as a finding
   (quoted, with the rung it belongs on), never converted inside a comment-only
   trim.
-- Unsure? Keep it.""", serves = ["root/requirement/engineering-posture"] }
+- Unsure? Keep it.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 10
 rendered_chars = 426
@@ -3936,7 +3952,7 @@ leaves = { says = """
 The reader is the next agent, very likely a fresh `claude -p` tick with no
 memory. Test every line: would that agent make a mistake without it? Yes,
 keep it. No, cut it. Expiry predicates, counts and citation tokens are the
-rule's (`engineering.md`, *Narration is the ladder's bottom rung*).""", serves = ["root/requirement/engineering-posture"] }
+rule's (`engineering.md`, *Narration is the ladder's bottom rung*).""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 4
 rendered_chars = 291
@@ -3956,7 +3972,7 @@ key = "guards-allowlist"
 leaves = { says = """
 - **Declare an answer over an enum as an allowlist**, never a denylist. A
   denylist admits every variant that does not exist yet from the moment it
-  lands; an allowlist refuses the new one until someone decides.""", serves = ["root/requirement/engineering-posture"] }
+  lands; an allowlist refuses the new one until someone decides.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 3
 rendered_chars = 213
@@ -3968,7 +3984,7 @@ key = "guards-bypass"
 leaves = { says = """
 - **Before enabling a guard, write its bypass and watch it refused.** A gate
   that reads as covering a shape it never sees is worse than none: nobody
-  re-checks a file the gate blessed. Ship the bypass as the gate's test.""", serves = ["root/requirement/engineering-posture"] }
+  re-checks a file the gate blessed. Ship the bypass as the gate's test.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 3
 rendered_chars = 223
@@ -3990,7 +4006,7 @@ leaves = { says = """
   schema strips keys it does not declare and fills defaults for keys that
   were absent. Writing a parsed view back silently drops a field another
   writer owns and persists a default as if someone chose it. Lay the
-  caller's change over the raw object, then validate the result.""", serves = ["root/requirement/engineering-posture"] }
+  caller's change over the raw object, then validate the result.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 5
 rendered_chars = 355
@@ -4003,7 +4019,7 @@ leaves = { claim = "What crosses disk is a JSON round trip", detail = """
 A `Date` comes back a string, a `Set` or `Map` comes back `{}`, and an
 `undefined` field comes back absent. Declare the on-disk shape in those
 terms; never hand an in-memory type to `JSON.stringify` and assume the
-reader gets it back.""", level = "2", serves = ["root/requirement/engineering-posture"], source = 'MDN, `JSON.stringify()` (retrieved 2026-12-10): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify; probe on node 24.21.0, 2026-12-10: `{ d: new Date(0), s: new Set([1]), m: new Map([[1, 2]]), u: undefined }` stringified to `{"d":"1970-01-01T00:00:00.000Z","s":{},"m":{}}`.', sourced = "cited" }
+reader gets it back.""", level = "2", serves = ["root/requirement/code-practice"], source = 'MDN, `JSON.stringify()` (retrieved 2026-12-10): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify; probe on node 24.21.0, 2026-12-10: `{ d: new Date(0), s: new Set([1]), m: new Map([[1, 2]]), u: undefined }` stringified to `{"d":"1970-01-01T00:00:00.000Z","s":{},"m":{}}`.', sourced = "cited" }
 placed_edges = []
 rendered_lines = 8
 rendered_chars = 609
@@ -4012,7 +4028,7 @@ rendered_chars = 609
 host = "skill:engineering-patterns/supporting-doc/read-modify-write"
 kind = "orientation"
 key = "rmw-about"
-leaves = { says = "Disk is truth, and every state file is JSON a parser reads back.", serves = ["root/requirement/engineering-posture"] }
+leaves = { says = "Disk is truth, and every state file is JSON a parser reads back.", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 1
 rendered_chars = 64
@@ -4032,7 +4048,7 @@ key = "tests-interface"
 leaves = { says = """
 - **Assert through the interface.** An internal is asserted only when it is
   the contract, and the test's title says so. A behavior-preserving rewrite
-  leaves the test green, or the test is mirroring the implementation.""", serves = ["root/requirement/engineering-posture"] }
+  leaves the test green, or the test is mirroring the implementation.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 3
 rendered_chars = 221
@@ -4043,7 +4059,7 @@ kind = "directive"
 key = "tests-not"
 leaves = { says = """
 - **Not a test's job:** a speed promise (measure it), model output (that is
-  what judges are for), a library's own behavior, glue.""", serves = ["root/requirement/engineering-posture"] }
+  what judges are for), a library's own behavior, glue.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 2
 rendered_chars = 131
@@ -4052,7 +4068,7 @@ rendered_chars = 131
 host = "skill:engineering-patterns/supporting-doc/tests"
 kind = "directive"
 key = "tests-red"
-leaves = { says = "- **A red is always real.** Never retry it or argue with it.", serves = ["root/requirement/engineering-posture"] }
+leaves = { says = "- **A red is always real.** Never retry it or argue with it.", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 1
 rendered_chars = 60
@@ -4065,7 +4081,7 @@ leaves = { says = """
 - **Pin rules, not tunings.** A tuned value (a budget, a retry count, a
   threshold) is passed in or derived from its constant, never written as a
   literal in the assertion. Otherwise the test breaks the day someone
-  retunes, while the rule still holds.""", serves = ["root/requirement/engineering-posture"] }
+  retunes, while the rule still holds.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 4
 rendered_chars = 255
@@ -4087,7 +4103,7 @@ leaves = { says = """
   // RIGHT — the misspelling is refused and the right spelling keeps its data
   expect(parseEntry({ tga: "X" }).ok).toBe(false);
   expect(parseEntry({ tag: "X" })).toMatchObject({ ok: true });
-  ```""", serves = ["root/requirement/engineering-posture"] }
+  ```""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 13
 rendered_chars = 578
@@ -4101,7 +4117,7 @@ leaves = { says = """
   process.** A function that needs one is not the unit; inject the seam.
   A real git repo in a temp dir is fine: git is the substrate flume
   decides from, and a mocked git would re-author its behavior by hand
-  (`engineering.md`, *A seam gate reads what the real writer wrote*).""", serves = ["root/requirement/engineering-posture"] }
+  (`engineering.md`, *A seam gate reads what the real writer wrote*).""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 5
 rendered_chars = 352
@@ -4112,7 +4128,7 @@ kind = "orientation"
 key = "tests-about"
 leaves = { says = """
 The ladder and a fix shipping its test are the rule's (`engineering.md`).
-These are the practices beneath them.""", serves = ["root/requirement/engineering-posture"] }
+These are the practices beneath them.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 2
 rendered_chars = 111
@@ -4135,7 +4151,7 @@ the type side tells them apart too:
 
 - `.optional()`: may be absent, never null.
 - `.nullable()`: always present, may be null.
-- `.nullish()`: absent or null.""", serves = ["root/requirement/engineering-posture"] }
+- `.nullish()`: absent or null.""", serves = ["root/requirement/code-practice"] }
 placed_edges = []
 rendered_lines = 6
 rendered_chars = 230
@@ -4147,7 +4163,7 @@ key = "zod-nullable-optional"
 leaves = { claim = "`.nullable().optional()` parses exactly as `.nullish()` does", detail = """
 Chained in either order, the pair accepts and rejects the same inputs as
 `.nullish()` and returns the same data, while reading as if it meant
-something else. Never chain them; write `.nullish()`.""", level = "2", serves = ["root/requirement/engineering-posture"], source = 'probe on this host, zod 4.4.3 under node 24.21.0, 2026-12-10: `{}`, `{ v: null }`, `{ v: undefined }`, `{ v: "x" }` and `{ v: 1 }` parsed identically through `.nullable().optional()`, `.optional().nullable()` and `.nullish()`.', sourced = "cited" }
+something else. Never chain them; write `.nullish()`.""", level = "2", serves = ["root/requirement/code-practice"], source = 'probe on this host, zod 4.4.3 under node 24.21.0, 2026-12-10: `{}`, `{ v: null }`, `{ v: undefined }`, `{ v: "x" }` and `{ v: 1 }` parsed identically through `.nullable().optional()`, `.optional().nullable()` and `.nullish()`.', sourced = "cited" }
 placed_edges = []
 rendered_lines = 7
 rendered_chars = 500
@@ -5981,7 +5997,7 @@ import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "3f8717fc829984bbf684337757a67e86c8ad2442119dc55b334c012769e56949"
+import_hash = "1cf6d3dc45182c3d69c8bccf3fd8154f7c62e82618cf8b43766dee247b57b879"
 
 [[declaration.module]]
 member = "root"
@@ -5996,7 +6012,7 @@ import_hash = "fec3d93bc916cd900137d2462618e15fe936192eab2c73a5541d30e8f381e226"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/playbooks/engineering-patterns.ts"
-import_hash = "9575aaaceb7dab4a9fa575d4c51cbb6e7da1cac9d61be5b009975853760918f5"
+import_hash = "dd706d2e695b32ebb0df26efe636511062a33c067d75e902b129776737391653"
 
 [[declaration.module]]
 member = "root"

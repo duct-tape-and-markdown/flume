@@ -58,6 +58,10 @@ export default harness({
       prose: "the shape code in this repository must take: each rule stated in one line, with its full reasoning reachable on demand",
       required: true,
     },
+    "code-practice": {
+      prose: "how a test, a code comment, a schema field, a write-back of a state file, a capped list or a new gate is actually written here: the practices beneath the engineering standards, each pointing at the standard it serves and restating none",
+      required: true,
+    },
     "platform-knowledge": {
       prose: "facts about the toolchain and the host OS that this project has already paid to learn, each with its source and what to do instead",
       required: true,
