@@ -29,6 +29,13 @@ chain declarations the CLI reads in `spec/chain.md`.
   supervisor that spawns one fresh `flume tick` process per phase it starts,
   each told its phase, up to `supervisorPolicy.maxTicks` at once.
 - `wake <phase>` / `sleep <phase>` — add / remove `<flumeDir>/awake/<phase>`.
+  A phase the chain does not declare is an unknown phase for `wake` and for
+  `hold`, both of which would write a marker no phase reads. `sleep` removes
+  an undeclared phase's flag when one stands, and says the phase is
+  undeclared. That is the remedy for an orphaned flag (`spec/loop.md`,
+  *Terminal misconfiguration — the orphaned baton*), and removing a marker
+  cannot create one. With no such flag on disk, an undeclared name is an
+  unknown phase for `sleep` as well.
 - `hold <phase>` — remove `<flumeDir>/awake/<phase>` and write `<flumeDir>/held/<phase>`;
   `wake` clears it (`spec/loop.md`, *Baton — presence wakes, absence hibernates*).
 - `exclusive -- <command…>` — run the command holding the ship lock (`spec/loop.md`,
