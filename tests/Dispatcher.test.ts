@@ -202,6 +202,15 @@ import type { PidClaim, StakeLoss } from "../src/index.ts";
 import type { EntryRefusalContext } from "../src/index.ts";
 
 // Barrel-export pin (.claude/rules/engineering.md "An export earns its
+// consumer"): RefillContext is what `Phase.shouldRefill` is handed and
+// RefillsClosed is the type of TickResult.refillsClosed /
+// TickVerdict.refillsClosed, so a chain declaring that predicate as a named
+// function, or holding the tip it closed a wave at, needs to name both from
+// the package entry point. These imports fail tsc if either drops from
+// src/index.ts.
+import type { RefillContext, RefillsClosed } from "../src/index.ts";
+
+// Barrel-export pin (.claude/rules/engineering.md "An export earns its
 // consumer"): OrderContext is what `Chain.order` is handed beside the ready
 // set and FilingTimes is the type of its `filedAt`, so a chain author
 // declaring that policy as a named function, or handing the times to a helper
@@ -4135,6 +4144,335 @@ describe("Dispatcher fanout — a freed slot reads the live queue and the stop f
  * tie the last case is about, and one the fixture's own speed would otherwise
  * hand the cases that are about the filing axis.
  */
+/**
+ * spec/worktrees.md, *A refill asks the chain*: a wave pulls until one of the
+ * engine's own closures fires and, past those, until the phase's
+ * `shouldRefill` declines. Driven here over real waves rather than over the
+ * predicate alone, because what the hook buys is where the engine asks it —
+ * after those closures, before an entry is selected, once per refill read —
+ * and none of that is observable from the predicate's own answer.
+ *
+ * One slot wide where the claim is what the wave pulled, so the invocation
+ * order *is* the pick order and every entry past the first is a refill; two
+ * wide where the claim is that a decline leaves the spans in flight alone,
+ * which a width of one has nothing to show.
+ */
+describe("Dispatcher fanout — the chain's voice at the refill boundary", () => {
+  /**
+   * The phase every case here drives, differing only in the predicate: a
+   * fanout phase with no gates, so what a wave does between its picks is the
+   * pick machinery and nothing else.
+   */
+  const refillPhase = (shouldRefill: (ctx: RefillContext) => boolean): Phase =>
+    makePhase({
+      name: "build",
+      concurrency: "fanout",
+      gates: [],
+      shouldRefill,
+    });
+
+  const refillChain = (phase: Phase, maxParallel: number): Chain => ({
+    phases: [phase],
+    humanOnly: [],
+    supervisorPolicy: { maxParallel },
+  });
+
+  it("a wave whose shouldRefill declines pulls nothing further and the entries in flight still merge", async () => {
+    await writePending(fx.repo, [
+      makeEntry("RD-A", ["src/rd-a.ts"]),
+      makeEntry("RD-B", ["src/rd-b.ts"]),
+      makeEntry("RD-C", ["src/rd-c.ts"]),
+    ]);
+    new Baton(join(fx.repo, ".flume")).wake("build");
+
+    const consults: RefillContext[] = [];
+    const order: string[] = [];
+    // RD-B holds until the refill read of the slot RD-A frees has taken its
+    // consult, so the decline lands with RD-B's span still in flight: the
+    // wave's own ending is the chain's answer and never a drained queue —
+    // RD-C is pickable throughout, and its action ships like the others, so
+    // a wave that pulled it would say so in `shippedTags`.
+    const agent = fanoutAgent({
+      "rd-a": async (cwd) => {
+        order.push("rd-a");
+        await writeAndCommit(cwd, "src/rd-a.ts", "a\n", "build(rd-a): ship");
+      },
+      "rd-b": async (cwd) => {
+        order.push("rd-b");
+        await waitFor("the refill read that consults the chain", () =>
+          consults.length > 0 ? true : undefined,
+        );
+        await writeAndCommit(cwd, "src/rd-b.ts", "b\n", "build(rd-b): ship");
+      },
+      "rd-c": async (cwd) => {
+        order.push("rd-c");
+        await writeAndCommit(cwd, "src/rd-c.ts", "c\n", "build(rd-c): ship");
+      },
+    });
+
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader(
+        refillChain(
+          refillPhase((ctx) => {
+            consults.push(ctx);
+            return false;
+          }),
+          2,
+        ),
+      ),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent,
+      log: silent,
+    });
+
+    const outcome = await dispatcher.tick();
+
+    // Non-vacuity: the wave reached a refill read and asked there — and asked
+    // exactly once, which is the "not asked again in that wave" half: RD-B's
+    // own refill read came after the decline and took no consult.
+    expect(consults).toHaveLength(1);
+    // Nothing was pulled past the two slots the wave opened.
+    expect([...order].sort()).toEqual(["rd-a", "rd-b"]);
+    // And both of those finished and merged: a decline ends the pulling, not
+    // the spans already in flight.
+    expectShippedTags(outcome.result, ["RD-A", "RD-B"]);
+    expect(readPendingFromDisk(fx.repo).map((e) => e.tag)).toEqual(["RD-C"]);
+    // The tip it closed them at, reported on both surfaces the wave writes —
+    // and with no message, which is what tells a decline from a throw.
+    const closed: RefillsClosed | undefined = outcome.result?.refillsClosed;
+    expect(closed).toEqual({ tipSha: consults[0]!.tipSha });
+    expect(outcome.verdict?.refillsClosed).toEqual({
+      tipSha: consults[0]!.tipSha,
+    });
+  });
+
+  it("shouldRefill is handed the wave's base, the tip the refill read and the paths trunk gained between them", async () => {
+    await writePending(fx.repo, [
+      makeEntry("RG-A", ["src/rg-a.ts"]),
+      makeEntry("RG-B", ["src/rg-b.ts"]),
+    ]);
+    new Baton(join(fx.repo, ".flume")).wake("build");
+    // Read here rather than off the context under test: a base the engine
+    // also handed over proves nothing about which tip the wave opened on.
+    const baseSha = await git.revParse(fx.repo);
+
+    const consults: RefillContext[] = [];
+    const agent = fanoutAgent({
+      "rg-a": async (cwd) => {
+        await writeAndCommit(cwd, "src/rg-a.ts", "a\n", "build(rg-a): ship");
+      },
+      "rg-b": async (cwd) => {
+        await writeAndCommit(cwd, "src/rg-b.ts", "b\n", "build(rg-b): ship");
+      },
+    });
+
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader(
+        refillChain(
+          refillPhase((ctx) => {
+            consults.push(ctx);
+            return true;
+          }),
+          1,
+        ),
+      ),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent,
+      log: silent,
+    });
+
+    const outcome = await dispatcher.tick();
+
+    // Non-vacuity: one slot wide, so RG-B reached an agent only as the refill
+    // of the slot RG-A freed — the wave really pulled past its opening fill,
+    // and a predicate answering `true` left it pulling.
+    expectShippedTags(outcome.result, ["RG-A", "RG-B"]);
+    expect(consults.length).toBeGreaterThan(0);
+    expect(outcome.result?.refillsClosed).toBeUndefined();
+
+    const first = consults[0]!;
+    expect(first.baseSha).toBe(baseSha);
+    // The tip as that read saw it: trunk has moved, because RG-A's span and
+    // the ledger commit that retired it both landed before the read.
+    expect(first.tipSha).not.toBe(baseSha);
+    // And the span between the two, in git's own spelling: RG-A's file, with
+    // the queue file that ship deleted absent from it.
+    expect(first.gainedPaths).toEqual(["src/rg-a.ts"]);
+    expect(first.stateRootRel).toBe(".flume");
+  });
+
+  it("a path trunk deleted between the wave's base and the refill's tip is not among the gained paths", async () => {
+    // Tracked at the wave's base, deleted by the span the wave's first pick
+    // lands: present in `baseSha`, absent from `tipSha`, so a diff naming
+    // every path that changed would name it and the context's own claim —
+    // paths `tipSha` holds with content `baseSha` did not — would be false.
+    await writeAndCommit(
+      fx.repo,
+      "src/rx-doomed.ts",
+      "doomed\n",
+      "test: a path the wave's first span deletes",
+    );
+    await writePending(fx.repo, [
+      makeEntry("RX-A", ["src/rx-a.ts"]),
+      makeEntry("RX-B", ["src/rx-b.ts"]),
+    ]);
+    new Baton(join(fx.repo, ".flume")).wake("build");
+
+    const consults: RefillContext[] = [];
+    const agent = fanoutAgent({
+      "rx-a": async (cwd) => {
+        await writeFile(join(cwd, "src/rx-a.ts"), "a\n");
+        await exec("git", ["rm", "-q", "--", "src/rx-doomed.ts"], { cwd });
+        await exec("git", ["add", "--", "src/rx-a.ts"], { cwd });
+        await exec("git", ["commit", "-q", "-m", "build(rx-a): ship"], { cwd });
+      },
+      "rx-b": async (cwd) => {
+        await writeAndCommit(cwd, "src/rx-b.ts", "b\n", "build(rx-b): ship");
+      },
+    });
+
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader(
+        refillChain(
+          refillPhase((ctx) => {
+            consults.push(ctx);
+            return true;
+          }),
+          1,
+        ),
+      ),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent,
+      log: silent,
+    });
+
+    const outcome = await dispatcher.tick();
+
+    // Non-vacuity, both halves: the wave refilled, and the span it carried
+    // really did delete the path — trunk no longer holds it.
+    expectShippedTags(outcome.result, ["RX-A", "RX-B"]);
+    expect(consults.length).toBeGreaterThan(0);
+    expect(existsSync(join(fx.repo, "src/rx-doomed.ts"))).toBe(false);
+
+    expect(consults[0]!.gainedPaths).toEqual(["src/rx-a.ts"]);
+  });
+
+  it("a shouldRefill that throws closes the wave's refills and the throw is logged", async () => {
+    await writePending(fx.repo, [
+      makeEntry("RT-A", ["src/rt-a.ts"]),
+      makeEntry("RT-B", ["src/rt-b.ts"]),
+    ]);
+    new Baton(join(fx.repo, ".flume")).wake("build");
+
+    const consults: RefillContext[] = [];
+    const warnings: string[] = [];
+    const agent = fanoutAgent({
+      "rt-a": async (cwd) => {
+        await writeAndCommit(cwd, "src/rt-a.ts", "a\n", "build(rt-a): ship");
+      },
+      "rt-b": async (cwd) => {
+        await writeAndCommit(cwd, "src/rt-b.ts", "b\n", "build(rt-b): ship");
+      },
+    });
+
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader(
+        refillChain(
+          refillPhase((ctx) => {
+            consults.push(ctx);
+            throw new Error("the refill predicate could not decide");
+          }),
+          1,
+        ),
+      ),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent,
+      log: {
+        info: () => {},
+        warn: (line) => warnings.push(line),
+        error: () => {},
+      },
+    });
+
+    const outcome = await dispatcher.tick();
+
+    // Non-vacuity: the wave reached its refill read and the predicate ran
+    // there — a wave that never asked would report the same closed refills
+    // for every other reason a wave stops pulling.
+    expect(consults).toHaveLength(1);
+    // A predicate that cannot decide has not decided to pull: RT-A's span is
+    // on trunk and RT-B was never pulled, exactly as a decline leaves it.
+    expectShippedTags(outcome.result, ["RT-A"]);
+    expect(readPendingFromDisk(fx.repo).map((e) => e.tag)).toEqual(["RT-B"]);
+    // The throw is a fact of the tick, on both surfaces, and not a log line a
+    // `handoff` cannot reach.
+    expect(outcome.result?.refillsClosed).toEqual({
+      tipSha: consults[0]!.tipSha,
+      message: "the refill predicate could not decide",
+    });
+    expect(outcome.verdict?.refillsClosed?.message).toBe(
+      "the refill predicate could not decide",
+    );
+    // And it reaches the operator, who is the only reader who can repair a
+    // predicate that threw.
+    expect(
+      warnings.filter((line) =>
+        line.includes("the refill predicate could not decide"),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("a wave over a phase declaring no shouldRefill pulls every pickable entry it has not attempted", async () => {
+    await writePending(fx.repo, [
+      makeEntry("RU-A", ["src/ru-a.ts"]),
+      makeEntry("RU-B", ["src/ru-b.ts"]),
+      makeEntry("RU-C", ["src/ru-c.ts"]),
+    ]);
+    new Baton(join(fx.repo, ".flume")).wake("build");
+
+    const order: string[] = [];
+    const ship = (slug: string) => async (cwd: string) => {
+      order.push(slug);
+      await writeAndCommit(cwd, `src/${slug}.ts`, `${slug}\n`, `build(${slug}): ship`);
+    };
+    const phase = makePhase({
+      name: "build",
+      concurrency: "fanout",
+      gates: [],
+    });
+
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader({
+        phases: [phase],
+        humanOnly: [],
+        supervisorPolicy: { maxParallel: 1 },
+      }),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent: fanoutAgent({
+        "ru-a": ship("ru-a"),
+        "ru-b": ship("ru-b"),
+        "ru-c": ship("ru-c"),
+      }),
+      log: silent,
+    });
+
+    const outcome = await dispatcher.tick();
+
+    // One slot wide, so RU-B and RU-C reached an agent only as refills — the
+    // undeclared predicate left the wave pulling until the queue drained.
+    expect(phase.shouldRefill).toBeUndefined();
+    expect(order).toEqual(["ru-a", "ru-b", "ru-c"]);
+    expectShippedTags(outcome.result, ["RU-A", "RU-B", "RU-C"]);
+    expect(readPendingFromDisk(fx.repo)).toEqual([]);
+    expect(outcome.result?.refillsClosed).toBeUndefined();
+  });
+});
+
 describe("Dispatcher — the default queue order is oldest filing, then tag", () => {
   /** Where a tag's span writes, so no two entries in a wave collide. */
   const editPath = (tag: string): string => `src/${tag.toLowerCase()}.ts`;
@@ -23603,6 +23941,53 @@ describe("Dispatcher — dead declaration refused at load (DEADDECL-LOAD-REFUSAL
     }
   });
 
+  it("refuses shouldRefill declared on a singleton phase, naming the field", async () => {
+    // Only a wave refills (spec/worktrees.md, *A refill asks the chain*), so
+    // on a singleton the predicate is never asked — config the engine will
+    // never consult, refused at the load rather than loaded silently.
+    const cfg = await mkTempDir("flume-cfg-deaddecl-refill-");
+    try {
+      await mkdir(cfg, { recursive: true });
+      await writeFile(join(cfg, "prompt.md"), "dummy\n", "utf8");
+      await writeFile(
+        join(cfg, "chain.ts"),
+        `export default () => ({ chain: { phases: [{ name: "plan", ` +
+          `description: "", promptPath: "prompt.md", concurrency: "singleton", ` +
+          `writablePaths: ["**"], gates: [], shouldRefill: () => true, ` +
+          `handoff: () => [] }], humanOnly: [] } });\n`,
+        "utf8",
+      );
+
+      await expect(loadChainModule(chainPaths(cfg))).rejects.toThrow(
+        /'plan'.*shouldRefill.*singleton/,
+      );
+    } finally {
+      await rm(cfg, { recursive: true, force: true });
+    }
+  });
+
+  it("loads shouldRefill on a fanout phase, which is where a refill read asks it", async () => {
+    const cfg = await mkTempDir("flume-cfg-deaddecl-refill-live-");
+    try {
+      await mkdir(cfg, { recursive: true });
+      await writeFile(join(cfg, "prompt.md"), "dummy\n", "utf8");
+      await writeFile(
+        join(cfg, "chain.ts"),
+        `export default () => ({ chain: { phases: [{ name: "build", ` +
+          `description: "", promptPath: "prompt.md", concurrency: "fanout", ` +
+          `writablePaths: ["**"], gates: [], shouldRefill: () => false, ` +
+          `handoff: () => [] }], humanOnly: [] } });\n`,
+        "utf8",
+      );
+
+      const mod = await loadChainModule(chainPaths(cfg));
+
+      expect(mod.chain.phases[0]!.shouldRefill).toBeTypeOf("function");
+    } finally {
+      await rm(cfg, { recursive: true, force: true });
+    }
+  });
+
   it("loads an afterMerge gate on a concurrency: singleton phase — no longer a dead declaration (spec/worktrees.md 'Singleton runs in a worktree')", async () => {
     const cfg = await mkTempDir("flume-cfg-deaddecl-aftermerge-");
     try {
@@ -28860,7 +29245,9 @@ describe("Dispatcher fanout — one wave through both verdict producers", () => 
     // this chain declares no `humanOnly` phase and the fixture holds no
     // phase, so every name its handoff returns is woken — which is also what
     // keeps the two producers one fact set, since a walled wave never
-    // reaches a handoff at all; and `tickId` is the writer's stamp rather
+    // reaches a handoff at all; `refillsClosed` names the tip a chain's own
+    // refill predicate closed a wave's pulling at, and this fixture's phase
+    // declares none; and `tickId` is the writer's stamp rather
     // than a fact either producer composes. Such a fact is
     // asserted absent below, never left to read as covered.
     const conditionalFacts: {
@@ -28879,6 +29266,7 @@ describe("Dispatcher fanout — one wave through both verdict producers", () => 
       unclassedWalls: "unreachable",
       clearedPriorAttempts: "populated",
       declinedWakes: "unreachable",
+      refillsClosed: "unreachable",
       // Unreachable from either producer by construction, and the only
       // member here that is: `tickId` is the writing *process's* identity,
       // stamped by `writeTickVerdict` (`src/tickVerdict.ts`) onto the record
@@ -28900,7 +29288,7 @@ describe("Dispatcher fanout — one wave through both verdict producers", () => 
     // this wave really populates, and the unreachable half is a named few
     // rather than the roster quietly emptying itself.
     expect(populated.length).toBeGreaterThan(0);
-    expect(reach.length - populated.length).toBe(5);
+    expect(reach.length - populated.length).toBe(6);
 
     const legs: [string, WaveLeg][] = [
       ["completing", completing],
@@ -28915,10 +29303,11 @@ describe("Dispatcher fanout — one wave through both verdict producers", () => 
           expect(keys, `${name} verdict names ${field}`).not.toContain(field);
         }
       }
-      // What puts two of the five unreachable facts out of reach: this wave
+      // What puts two of the six unreachable facts out of reach: this wave
       // shipped. The third is the wave holding one wall, not two; the fourth
       // is a handoff whose every returned name was woken; the fifth is a
-      // field no producer composes at all.
+      // phase declaring no refill predicate; the sixth is a field no
+      // producer composes at all.
       expect(leg.verdict.committed).toBe(true);
     }
   });

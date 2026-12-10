@@ -240,17 +240,22 @@ function validateCountedDeclarations(chain: Chain): void {
 }
 
 /**
- * Refuse the one decidable dead-declaration shape (spec/chain.md, *A dead
- * declaration is refused at load*): a chain field whose only consumer is statically
- * unreachable from the rest of the same declaration. Checkable from the
- * declaration alone, no tick required, so the loader — not a tick — refuses
- * it.
+ * Refuse the decidable dead-declaration shapes a phase can carry
+ * (spec/chain.md, *A dead declaration is refused at load*): a chain field
+ * whose only consumer is statically unreachable from the rest of the same
+ * declaration. Each is checkable from the declaration alone, no tick
+ * required, so the loader — not a tick — refuses it.
  *
  * `phase.entryChannelPaths` is only consulted on a scoped tick
  * (`phase.scopeWritesToEntry === true`); declared without the flag it
  * governs nothing. Emptiness doesn't matter — `[]` on a scoped phase is
  * live (it just adds no extra globs); the field's *presence* without the
  * flag is what's dead.
+ *
+ * `phase.shouldRefill` is only consulted at a wave's refill read
+ * (`spec/worktrees.md`, *A refill asks the chain*), and a singleton never
+ * refills — one tick, one scope, nothing to pull — so on a singleton phase
+ * the predicate is never asked.
  */
 function validateNoDeadDeclarations(chain: Chain): void {
   for (const phase of chain.phases) {
@@ -259,6 +264,13 @@ function validateNoDeadDeclarations(chain: Chain): void {
         `phase '${phase.name}' declares entryChannelPaths without scopeWritesToEntry: true; ` +
           `entryChannelPaths is only consulted on a scoped tick, so it governs nothing here. ` +
           `Set scopeWritesToEntry: true on '${phase.name}', or remove entryChannelPaths.`,
+      );
+    }
+    if (phase.shouldRefill !== undefined && phase.concurrency !== "fanout") {
+      throw new Error(
+        `phase '${phase.name}' declares shouldRefill on a concurrency: ${phase.concurrency} phase; ` +
+          `shouldRefill is only consulted at a fanout wave's refill read, and a singleton never refills, ` +
+          `so it governs nothing here. Set concurrency: "fanout" on '${phase.name}', or remove shouldRefill.`,
       );
     }
   }

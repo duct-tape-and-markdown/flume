@@ -32,6 +32,7 @@ import type {
   MergeFailure,
   PlatformFailure,
   ProvisionFailure,
+  RefillsClosed,
   RenderFailure,
   ShipFailure,
   StakeLoss,
@@ -52,6 +53,8 @@ export type PhaseTickOutcome = {
   provisionFailures?: ProvisionFailure[];
   /** See {@link TickVerdict.stakeLosses}; fanout only. */
   stakeLosses?: StakeLoss[];
+  /** See {@link TickVerdict.refillsClosed}; fanout only, since a singleton never refills. */
+  refillsClosed?: RefillsClosed;
   /** See {@link TickVerdict.renderFailures}. */
   renderFailures?: RenderFailure[];
   /** See {@link TickVerdict.mergeFailures}. */

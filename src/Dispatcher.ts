@@ -1342,6 +1342,7 @@ export class Dispatcher {
       declined,
       provisionFailures,
       stakeLosses,
+      refillsClosed,
       renderFailures,
       mergeFailures,
       gateFailures,
@@ -1520,6 +1521,10 @@ export class Dispatcher {
       // the same records `result.stakeLosses` already handed `handoff`, so
       // the two surfaces cannot disagree about which entries a sibling took.
       stakeLosses,
+      // And the boundary the chain's own predicate closed, for the same
+      // reason and off the same leg: `result.refillsClosed` states it to
+      // `handoff`, and the artifact beside it states the same tip.
+      refillsClosed,
       renderFailures,
       mergeFailures,
       gateFailures,

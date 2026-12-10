@@ -49,6 +49,9 @@ export type {
   OrderContext,
   Phase,
   QuarantinedTag,
+  // What `Phase.shouldRefill` is handed at a wave's refill read; a chain
+  // declaring the predicate as a named function needs the name.
+  RefillContext,
   TickContext,
   ShipContext,
   TickResult,
@@ -291,6 +294,9 @@ export {
   // took between this wave's selection and its stake, with the holder it
   // names (`PidClaim`, re-exported below for the same reason).
   type StakeLoss,
+  // Nor is this one: the tip a chain's own refill predicate closed a wave's
+  // refills at, which it reads back on the handoff and on the verdict alike.
+  type RefillsClosed,
   // And the record beside *those*: a wall a walled wave held that its own
   // ranking did not class, which a chain reads on the verdict and on the
   // handoff alike.

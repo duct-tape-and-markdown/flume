@@ -13,6 +13,7 @@ import type {
   MergeOutcome,
   PlatformFailure,
   ProvisionFailure,
+  RefillsClosed,
   RenderFailure,
   ShipFailure,
   ReportedGateResult,
@@ -357,6 +358,52 @@ export interface TickContext {
    * rule (plan, build, and interactive sessions)*).
    */
   queueParseFailure?: QueueParseFailure;
+}
+
+/**
+ * What {@link Phase.shouldRefill} is handed at one refill read of a fanout
+ * wave (`spec/worktrees.md`, *A refill asks the chain*): the span trunk has
+ * gained since the wave opened, and the tip the entry this consult decides
+ * about would be cut from.
+ *
+ * Read-only facts, all of them resolved before the call — the engine reads
+ * the tip and diffs the two trees itself, so the predicate stays synchronous
+ * and runs no git of its own
+ * (`.claude/rules/engine-boundary.md`, *Surface, not prescription*: a hook
+ * receives facts, never re-derives them).
+ */
+export interface RefillContext {
+  /**
+   * The tip this wave started on — the ref its initial fill cut every
+   * worktree from, and the base of the span {@link gainedPaths} names. The
+   * same value {@link TickResult.baseSha} carries.
+   */
+  baseSha: string;
+  /**
+   * Trunk as this refill read it: the tip the entry this consult decides
+   * about would be provisioned from. Every span the wave has already carried
+   * onto trunk is reachable from it.
+   */
+  tipSha: string;
+  /**
+   * The repo-relative paths, in git's own spelling, that {@link tipSha} holds
+   * with content {@link baseSha} did not — added or modified, never deleted.
+   * This wave's own landed spans are among them.
+   *
+   * A two-tree diff, so a path added and removed again between the two tips
+   * is in neither tree and is named by neither
+   * (`.claude/rules/platform-facts.md`, *A range diff compares two trees, so
+   * a path born and died inside the span is named by neither*).
+   */
+  gainedPaths: readonly string[];
+  /**
+   * The state root's path relative to the primary repo root, exactly as
+   * {@link TickContext.stateRootRel} carries it — `undefined` when the state
+   * root is relocated outside the repository. A predicate asking whether the
+   * span above touched a path under its own state root composes that path
+   * from this value rather than folding one of its own.
+   */
+  stateRootRel?: string | undefined;
 }
 
 /**
@@ -868,6 +915,23 @@ export interface TickResult {
    */
   nothingPickable?: boolean;
   /**
+   * The refill boundary this tick's chain closed, where it closed one: the
+   * tip the wave stopped pulling at, and the throw's message where
+   * {@link Phase.shouldRefill} threw rather than answering. Absent on every
+   * tick whose chain closed no refill — a singleton tick, a wave over a
+   * phase declaring no predicate, and a wave that pulled until nothing it
+   * had not attempted was pickable or an engine closure fired.
+   *
+   * What it buys a `handoff`: the entries in flight settled and merged
+   * exactly as they would have, so a closed wave and a drained one are
+   * indistinguishable in `entries`, `shippedTags` and `pendingAfter`. A
+   * chain routing on whether its own predicate ended this wave reads the
+   * fact here rather than re-deciding it over a tip it would have to read
+   * again (`.claude/rules/engineering.md`, *A fact the engine holds is
+   * reported, never rediscovered*). Why it closed them stays the chain's.
+   */
+  refillsClosed?: RefillsClosed;
+  /**
    * The queue read this tick acted on that did not resolve, reported so a
    * `handoff` reads it too. Absent on every tick whose queue reads resolved.
    *
@@ -1033,6 +1097,35 @@ export interface Phase {
    * belongs in the tick it would be trying to avoid.
    */
   shouldRun?: (ctx: TickContext) => boolean;
+
+  /**
+   * Optional predicate consulted at every refill read of a `fanout` wave,
+   * after the engine's own closures and before an entry is selected:
+   * `false` closes this wave's refills, `true` keeps it pulling
+   * (`spec/worktrees.md`, *A refill asks the chain*). The engine holds the
+   * mechanism and the chain holds the reason
+   * (`.claude/rules/engine-boundary.md`, *Capability vs convention*). It is
+   * a chain's only voice at that boundary: `Chain.order` is pure over the
+   * queue and sees no trunk commit, and `shouldRun` is consulted per
+   * provisioned entry, never per refill.
+   *
+   * Undeclared is unchanged behavior — the wave pulls every pickable entry
+   * it has not attempted. Declaring it buys the stop flag's effect scoped to
+   * one wave: nothing more is pulled, every entry in flight finishes, merges
+   * and is recorded exactly as it would have been, the predicate is not
+   * asked again in that wave, and the run goes on. A throw closes the
+   * refills the same way and is logged — a predicate that cannot decide has
+   * not decided to pull. Either way the tip it closed at is reported on
+   * {@link TickResult.refillsClosed}.
+   *
+   * Synchronous and pure over its {@link RefillContext}, like `shouldRun`:
+   * the engine resolves the tip and the gained paths before the call, so the
+   * hook reads facts rather than spending a git child per refill.
+   *
+   * Only a wave refills, so declaring this on a `singleton` phase is refused
+   * at chain load (`spec/chain.md`, *A dead declaration is refused at load*).
+   */
+  shouldRefill?: (ctx: RefillContext) => boolean;
 
   /**
    * Optional predicate naming which tags a fanout entry's landed, fully

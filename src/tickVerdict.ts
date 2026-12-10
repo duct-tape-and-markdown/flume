@@ -147,6 +147,32 @@ export interface StakeLoss {
 }
 
 /**
+ * The refill boundary a chain closed on a fanout wave
+ * (`spec/worktrees.md`, *A refill asks the chain*): the wave stopped pulling
+ * here because the phase's refill predicate declined at this read, or threw
+ * trying to decide. Every entry already in flight settled, merged and was
+ * recorded exactly as it would have been, and the run went on.
+ *
+ * A fact, never a verdict — why the chain closed them is the chain's business
+ * (`.claude/rules/engine-boundary.md`, *Routing rule (plan, build, and
+ * interactive sessions)*).
+ */
+export interface RefillsClosed {
+  /**
+   * Trunk as the closing refill read it: the tip the entry that read would
+   * have provisioned was to be cut from, and the `tipSha` the predicate was
+   * handed on that consult.
+   */
+  tipSha: string;
+  /**
+   * What the predicate threw, when it threw rather than answering. Absent
+   * when it declined, which is the whole difference between the two on this
+   * record — a throw closes the refills exactly as a decline does.
+   */
+  message?: string;
+}
+
+/**
  * A gate-stage failure (spec/loop.md "Repeated identical failures — quarantine,
  * then abort"): an afterCommit or afterMerge gate that reverted a commit,
  * `signature` derived from the gate's own name plus its failure output. `tag`
@@ -928,6 +954,14 @@ export interface TickVerdict {
    */
   stakeLosses?: StakeLoss[];
   /**
+   * `spec/worktrees.md`, *A refill asks the chain*: the tip this tick's chain
+   * closed the wave's refills at, and the throw's message where its predicate
+   * threw rather than answering. Absent on every tick whose chain closed no
+   * refill — the same fact `TickResult.refillsClosed` hands the handoff, on
+   * the artifact the next tick reads.
+   */
+  refillsClosed?: RefillsClosed;
+  /**
    * Render-stage failures this tick recorded — a prompt that never resolved,
    * so no agent ran for the entry it is blamed on
    * (`spec/chain.md`, *What a hook receives*). Absent/empty when every render
@@ -1073,6 +1107,7 @@ interface TickVerdictFacts {
   timings?: readonly TickVerdictTiming[] | undefined;
   provisionFailures?: readonly ProvisionFailure[] | undefined;
   stakeLosses?: readonly StakeLoss[] | undefined;
+  refillsClosed?: RefillsClosed | undefined;
   renderFailures?: readonly RenderFailure[] | undefined;
   mergeFailures?: readonly MergeFailure[] | undefined;
   gateFailures?: readonly GateFailure[] | undefined;
@@ -1129,6 +1164,9 @@ export function buildTickVerdict(facts: TickVerdictFacts): TickVerdict {
       : {}),
     ...(facts.stakeLosses?.length
       ? { stakeLosses: [...facts.stakeLosses] }
+      : {}),
+    ...(facts.refillsClosed
+      ? { refillsClosed: { ...facts.refillsClosed } }
       : {}),
     ...(facts.renderFailures?.length
       ? { renderFailures: [...facts.renderFailures] }

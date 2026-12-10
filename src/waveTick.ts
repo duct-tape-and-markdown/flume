@@ -52,6 +52,7 @@ import type {
   Chain,
   FanoutEntryOutcome,
   Phase,
+  RefillContext,
   TickContext,
 } from "./Phase.js";
 import type { PriorAttempt } from "./Prompt.js";
@@ -64,6 +65,7 @@ import {
   stageFailureFacts,
   type PlatformFailure,
   type ProvisionFailure,
+  type RefillsClosed,
   type RenderFailure,
   type StakeLoss,
 } from "./tickVerdict.js";
@@ -375,6 +377,14 @@ export async function runFanout(
   // wave past the settled merge stage carrying its verdict, classified as the
   // ledger refusal it is (`waveWallThrow`, `src/waveMerge.ts`).
   let refillParseFailure: QueueParseFailure | undefined;
+  // The refill boundary the chain closed, held the way the two above are and
+  // closing the wave's pulling the same way: the phase's `shouldRefill`
+  // declined at a refill read, or threw trying to decide — a predicate that
+  // cannot decide has not decided to pull (`spec/worktrees.md`, *A refill
+  // asks the chain*). Set once, at the read that closed them: the predicate
+  // is not asked again in this wave, because `wavePulls` answers false from
+  // here and every later refill read returns before the consult.
+  let refillsClosed: RefillsClosed | undefined;
   // One promise per slot this wave opened, appended to as freed slots refill.
   const slots: Promise<void>[] = [];
   // The first throw out of a slot's own leg — the attempt machinery, not the
@@ -608,14 +618,73 @@ export async function runFanout(
   /**
    * Whether this wave still pulls. The teardown signal and the operator's
    * stop flag say the run is ending; a refill read that did not resolve and
-   * the two holders {@link waveThrows} reads say the wave has hit a wall.
-   * Either way the entries in flight settle and the wave leaves with them.
+   * the two holders {@link waveThrows} reads say the wave has hit a wall; the
+   * chain's own refill predicate says this wave is done pulling and nothing
+   * else is (`spec/worktrees.md`, *A refill asks the chain*). Every one of
+   * them leaves the entries in flight to settle, and the wave leaves with
+   * them.
    */
   const wavePulls = (): boolean =>
     !leg.attemptCtx.stopSignal?.aborted &&
     !stopFlagSeen &&
     refillParseFailure === undefined &&
+    refillsClosed === undefined &&
     !waveThrows();
+
+  /**
+   * The chain's own voice at the refill boundary: `phase.shouldRefill` over
+   * the span trunk gained while this wave ran, asked at every refill read
+   * after the engine's own closures and before an entry is selected
+   * (`spec/worktrees.md`, *A refill asks the chain*). Answers whether the
+   * read that called it goes on to select at all.
+   *
+   * A phase declaring no predicate pulls as it always has, and pays for no
+   * git child here: the two-tree diff behind `gainedPaths` is taken only
+   * where a predicate is there to read it. A decline and a throw are one
+   * outcome — refills closed at the tip handed to the consult, with the
+   * throw's own words on the record where there was a throw — so nothing
+   * downstream has to tell a predicate that could not decide from one that
+   * decided not to pull.
+   *
+   * The tip and the gained set are resolved here, ahead of the call, so the
+   * hook stays synchronous and pure over its {@link RefillContext}: a
+   * predicate handed two shas and left to run the diff itself would put
+   * git's quoting rules into every consumer's declaration
+   * (`.claude/rules/engine-boundary.md`, *Surface, not prescription*).
+   */
+  const consultShouldRefill = async (tipSha: string): Promise<boolean> => {
+    const shouldRefill = phase.shouldRefill;
+    if (shouldRefill === undefined) return true;
+    // `excludeDeleted`, because the context promises the paths `tipSha` holds
+    // with content `baseSha` did not. A two-tree diff either way, so a path
+    // added and removed again inside the span is in neither tree and is named
+    // by neither (`.claude/rules/platform-facts.md`, *A range diff compares
+    // two trees, so a path born and died inside the span is named by
+    // neither*).
+    const gainedPaths = await git.diffNameOnly(repoRoot, preHead, tipSha, {
+      excludeDeleted: true,
+    });
+    const ctx: RefillContext = {
+      baseSha: preHead,
+      tipSha,
+      gainedPaths,
+      stateRootRel: leg.stateRootRel,
+    };
+    try {
+      if (shouldRefill(ctx)) return true;
+      refillsClosed = { tipSha };
+      leg.log.info(
+        `[flume] ${phase.name}: the chain closed this wave's refills at ${tipSha}; the entries in flight finish and merge`,
+      );
+    } catch (err) {
+      const message = thrownMessage(err);
+      refillsClosed = { tipSha, message };
+      leg.log.warn(
+        `[flume] ${phase.name}: shouldRefill threw at ${tipSha} (${message}); this wave pulls nothing further and the entries in flight finish`,
+      );
+    }
+    return false;
+  };
 
   /**
    * What a freed slot pulls against, read at the moment it frees: the queue
@@ -653,6 +722,12 @@ export async function runFanout(
       );
       return;
     }
+    // Trunk as this read sees it: the ref the entry this read would pull is
+    // cut from, the sha every per-entry refusal below is judged against, and
+    // the tip the chain's predicate is handed. One read, because two would be
+    // two different trunks inside one refill read.
+    const tipSha = await git.revParse(repoRoot);
+    if (!(await consultShouldRefill(tipSha))) return;
     const records = await leg.attempts.readAll();
     // Re-read beside the queue, for the reason the queue is re-read: a
     // sibling's ledger commit may have filed an entry since this wave opened,
@@ -664,7 +739,7 @@ export async function runFanout(
       isForkResolved,
       refusalFacts: {
         priorAttempts: records,
-        headSha: await git.revParse(repoRoot),
+        headSha: tipSha,
       },
       claimedSlugs: await leg.claims.readLive(),
       // The one selection taken with entries in flight: this wave's siblings
@@ -770,7 +845,12 @@ export async function runFanout(
   // which takes the directory and the branch it was cut on — a prune takes
   // neither. Those claim files stay staked for the same reason, and the next
   // selection's liveness probe reclaims them — that reclaim needs no repair.
-  if (waveThrows()) throw await waveWallThrow(merge, { mergeError, slotError });
+  if (waveThrows())
+    throw await waveWallThrow(merge, {
+      mergeError,
+      slotError,
+      refillsClosed,
+    });
 
   // Close the stage: the fold over what the picks observed. Each of them
   // already landed its own ledger commit inside its own ship-lock hold, so
@@ -927,6 +1007,12 @@ export async function runFanout(
       // sibling carrying the entry is not a failure this wave can be
       // quarantined for.
       ...(stakeLosses.length > 0 ? { stakeLosses } : {}),
+      // The boundary the chain's own predicate closed, where it closed one:
+      // the entries in flight settled and merged exactly as they would have,
+      // so nothing else on this result tells a closed wave from a drained
+      // one (`.claude/rules/engineering.md`, *A fact the engine holds is
+      // reported, never rediscovered*).
+      ...(refillsClosed ? { refillsClosed } : {}),
       shippedTags: mergeStage.shipped.map((s) => s.tag),
       revertedTags: mergeStage.mergeReverted.map((e) => e.tag),
       ...(queueFailure ? { queueParseFailure: queueFailure } : {}),
@@ -936,6 +1022,7 @@ export async function runFanout(
     ...(mergeStage.declined ? { declined: mergeStage.declined } : {}),
     ...(provisionFailures.length > 0 ? { provisionFailures } : {}),
     ...(stakeLosses.length > 0 ? { stakeLosses } : {}),
+    ...(refillsClosed ? { refillsClosed } : {}),
     ...(renderFailures.length > 0 ? { renderFailures } : {}),
     ...(platformFailures.length > 0 ? { platformFailures } : {}),
     ...(mergeStage.mergeFailures.length > 0

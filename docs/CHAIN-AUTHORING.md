@@ -685,6 +685,7 @@ omitted; the rest are required.
 | `promptDataKeys` | Optional `promptArgs` keys whose values are **data** — content this phase did not author and is only showing the agent: a cited spec section, a queue entry, a diff. The renderer runs no inline-exec span that reads a byte of a named key's value — whichever side of the span the prompt file supplied — so quoted span grammar reaches the agent byte for byte, without running and without refusing the tick. Every undeclared key passes through. See §5. |
 | `handoff`       | Returns sibling phases to wake based on the tick's `TickResult`.                                                                  |
 | `shouldRun`     | Optional predicate consulted before the agent is invoked. Returning `false` declines the tick — see below.                       |
+| `shouldRefill`  | Optional predicate consulted at every refill read of a `fanout` wave, after the engine's own closures and before an entry is selected. Returning `false` closes this wave's refills: nothing more is pulled, the entries in flight finish and merge, and the run goes on. Reads the span trunk gained while the wave ran off `RefillContext`. Declared on a `singleton` phase it is refused at chain load. See §3. |
 | `shipped`       | Optional predicate naming which tags a fanout entry's landed, fully gated span retires — the entry's own and its steps'. Reads the facts on `ShipContext`; an empty list keeps the commit on trunk and the whole entry in the queue. Undeclared ships the entry and every step. See below. |
 | `setupWorktree` | Optional hook to provision a fresh worktree's gitignored deps the gates need — runs `pnpm install`, copies `.env`. May return `{ extraEnv }`. Fires under either concurrency. See §3. |
 | `teardownWorktree` | Optional hook, `setupWorktree`'s cleanup mirror — best-effort, runs before the worktree is removed. Fires under either concurrency. See §3. |
@@ -1685,6 +1686,51 @@ entry's candidate — the trunk never names its commit, the clean siblings
 stay shipped and that entry returns to pending. On the success side, ship bookkeeping auto-opens `blockedBy`
 gates whose blocker shipped in the same wave, so a chained entry becomes
 pickable without waiting for an interim plan tick.
+
+### `shouldRefill`: close a wave's refills
+
+A wave keeps pulling after its opening batch: each slot whose span has merged
+re-reads the queue and pulls the highest-ranked entry it has not attempted
+that is disjoint from whatever is still in flight, provisioned from trunk as
+it then stands. Four things close that pulling on the engine's own account —
+the run's teardown, the operator's stop flag, a refill read whose queue did
+not parse, and a wall. `shouldRefill` is the one a chain declares:
+
+```ts
+shouldRefill: (ctx) =>
+  !ctx.gainedPaths.some((path) => path.startsWith("reviews/")),
+```
+
+It is consulted at every refill read, after those closures and before an entry
+is selected, and it is a chain's only voice at that boundary: `order` is pure
+over the queue and sees no trunk commit, and `shouldRun` is consulted per
+provisioned entry, never per refill. `RefillContext` carries `baseSha` (the
+tip the wave opened on), `tipSha` (trunk as this read saw it, the tip the next
+entry would be cut from), `gainedPaths` and `stateRootRel`, so a predicate
+naming a path under the state root composes it from the engine's value rather
+than folding one of its own.
+
+`gainedPaths` is the repo-relative paths, in git's own spelling, that `tipSha`
+holds with content `baseSha` did not — added or modified, never deleted. The
+wave's own landed spans are among them. It comes from a two-tree diff, so a
+path added and removed again between the two tips is in neither tree and is
+named by neither.
+
+- **Declining closes refills for the rest of the wave.** This is the stop
+  flag's effect scoped to one wave: nothing more is pulled, every entry in
+  flight finishes, merges and is recorded exactly as it would have been, the
+  predicate is not asked again in that wave, and the run goes on.
+- **Synchronous and pure over its context**, like `shouldRun`. The engine
+  reads the tip and diffs the two trees before the call, so the hook reads
+  facts and runs no git of its own.
+- **A throw closes the refills too**, and is logged: a predicate that cannot
+  decide has not decided to pull.
+- **The tip it closed at is reported** on `TickResult.refillsClosed` and on
+  the tick verdict beside it, carrying the throw's `message` where the
+  predicate threw. Why it closed them is your business, not the engine's.
+- **Undeclared is unchanged behavior** — the wave pulls every pickable entry
+  it has not attempted. And only a wave refills, so declaring the predicate
+  on a `singleton` phase is refused at chain load.
 
 ### `setupWorktree`: provisioning a fresh worktree
 

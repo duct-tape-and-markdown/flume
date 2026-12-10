@@ -67,6 +67,7 @@ import {
   type MergeFailure,
   type PlatformFailure,
   type ProvisionFailure,
+  type RefillsClosed,
   type RenderFailure,
   type ShipFailure,
   type ReportedGateResult,
@@ -1892,7 +1893,13 @@ export async function waveWallThrow(
     w.setup.leg.log.warn(
       `[flume] ${w.setup.phase.name}: ${wall.event} beside the wall this wave reports (${wall.message}); both stand, and the verdict names both`,
     );
-  const verdict = await settledWaveVerdict(w, cause, event, unclassedWalls);
+  const verdict = await settledWaveVerdict(
+    w,
+    cause,
+    event,
+    unclassedWalls,
+    held.refillsClosed,
+  );
   return ledger
     ? new WaveLedgerRefusal(cause, verdict)
     : new WaveCarriedThrow(cause, verdict);
@@ -1909,6 +1916,14 @@ export async function waveWallThrow(
 interface WaveWallHeld {
   readonly mergeError: unknown;
   readonly slotError: unknown;
+  /**
+   * The one thing the leg holds here that is no wall: the refill boundary the
+   * chain's own predicate closed before this wave walled, where it closed one
+   * (`spec/worktrees.md`, *A refill asks the chain*). The ranking below never
+   * reads it; it rides the verdict so a walled wave reports the fact exactly
+   * as a completing one does, rather than losing it with the throw.
+   */
+  readonly refillsClosed?: RefillsClosed | undefined;
 }
 
 /**
@@ -2043,6 +2058,7 @@ async function settledWaveVerdict(
   cause: unknown,
   event: WaveWallEvent,
   unclassedWalls: readonly UnclassedWall[],
+  refillsClosed: RefillsClosed | undefined,
 ): Promise<TickVerdict> {
   const {
     leg,
@@ -2076,6 +2092,7 @@ async function settledWaveVerdict(
     provisionFailures,
     renderFailures,
     stakeLosses,
+    refillsClosed,
     mergeFailures: w.mergeFailures,
     gateFailures: w.gateFailures,
     shipFailures: w.shipFailures,

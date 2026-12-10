@@ -1151,7 +1151,7 @@ describe("plan-build-chain.ts — plan phase gates through the pendingGate built
 
 /**
  * spec/chain.md, *What a hook receives* — `shouldRun` is one of the chain's
- * four interpretation points, and the section's own worked case is a plan
+ * five interpretation points, and the section's own worked case is a plan
  * phase deciding "build has a standing bail to reconcile" off
  * `TickContext.priorAttempts` rather than a `readdirSync` of the engine's
  * directory. No shipped example declared the hook at all, so an adopter
