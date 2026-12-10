@@ -1,0 +1,24 @@
+{
+  "tag": "THE-VERDICTS-CONDITIONAL-FACTS-CROSS-THE-DISK-SEAM-WITH-NO-AGREEMENT-CASE-SO-A-READER-TIGHTENED-TO-ITS-ROSTER-WOULD-DROP-THEM-GREEN",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the verdict decode's agreement describe, whose case reaches the always-written half alone"
+      }
+    ]
+  },
+  "summary": "the verdict's conditional facts cross the disk write/read seam with no agreement case, so a reader tightened to its roster drops every one of them green",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A seam gate reads what the real writer wrote"
+  },
+  "home": "the test",
+  "acceptance": "a dispatcher verdict carrying conditional facts is driven through the real history reader and comes back whole, with the conditional set the producer really emitted asserted non-empty before the comparison; the standing always-written case keeps its scope and the default lane stays green",
+  "pins": [
+    "the verdict history read hands back a dispatcher's own verdict with the conditional facts it carried intact"
+  ],
+  "notes": "Measured: the standing agreement case produces a quiet singleton verdict and says so — conditional facts are outside its scope by design, and its roster is TickVerdict's required half. The refill fact is asserted on the in-memory verdict alone. `isTickVerdict` is pass-through past that roster, so every conditional fact survives by construction and a tightening that re-serializes the accepted row would drop them all green. From the parked refill-closure note."
+}
