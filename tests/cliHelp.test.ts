@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
+import { Baton } from "../src/Baton.ts";
 import { EX_DATAERR, EX_IOERR, EX_MOUNT_DEAD } from "../src/exitCodes.ts";
 import {
   RENDER_REFUSED_PHRASES,
@@ -2050,6 +2051,232 @@ it("every exit code docs/CLI.md's flume render section names is one the verb rea
   // later would red here as a code the verb cannot return.
   expect(named.filter((code) => !driven.includes(code))).toEqual([]);
 }, SPAWN_BUDGET_MS);
+
+/**
+ * THE-BATON-VERB-PAGES-NAME-EVERY-CODE-THEY-RETURN — `wake`, `sleep` and
+ * `hold` each ship two prose copies of their own range, the `--help` block
+ * and the `docs/CLI.md` section, and the rows those copies spend on the
+ * verb's *own* codes — `0` and `2` — were held by nothing. The shared `74`
+ * row and the resolution refusals stated beneath the `2` row are driven per
+ * verb above; the verb's own dispositions were not, so a verb that gained or
+ * lost one moved both copies or neither, and the two agreed either way.
+ *
+ * Driven the way `status`, `log` and `render` are, and for the same reason:
+ * these verbs decide their code inside their own control flow rather than
+ * through a classifier a candidate space can be run over, so the producer is
+ * the **process** — one real run per input class, over a chain declaring one
+ * phase — and each copy is read against the set those runs returned, never
+ * against the other copy (`.claude/rules/engineering.md`, *A seam gate reads
+ * what the real writer wrote*).
+ *
+ * The space is driven whole, the undeclared-name split included: the three
+ * verbs answer a name the loaded chain does not declare differently — `wake`
+ * and `hold` refuse it, while `sleep` removes the standing flag of an
+ * orphaned baton and exits clean (`spec/loop.md`, *Terminal misconfiguration
+ * — the orphaned baton*) — so a split that collapsed to one disposition
+ * would leave one of these pages stating a code its process no longer
+ * returns. The `74` **membership** is driven here too, because a set
+ * equality cannot be read over a row no arm accounts for; what that row
+ * *says* stays with the pins that enumerate its causes.
+ */
+describe("wake, sleep and hold's own exit rows, against the codes their processes return (THE-BATON-VERB-PAGES-NAME-EVERY-CODE-THEY-RETURN)", () => {
+  /** The three verbs whose own rows these cases read. */
+  const BATON_VERBS = ["wake", "sleep", "hold"] as const;
+
+  /** The fixture chain's one declared phase, and a name it never declares. */
+  const DECLARED_PHASE = "probe";
+  const UNDECLARED_PHASE = "orphan";
+
+  /** The codes each verb's real process returned over that space, ascending. */
+  let driven: Map<string, number[]>;
+
+  beforeAll(async () => {
+    const names = topLevelCommandNames();
+    for (const verb of BATON_VERBS) {
+      // A verb this table names and the CLI no longer ships reds here rather
+      // than leaving a page read nobody drove.
+      expect(
+        names,
+        `the shipped command listing names no \`${verb}\``,
+      ).toContain(verb);
+    }
+
+    const repo = await makeScratchRepo("flume-baton-exits-", "main");
+    try {
+      await writeRepoConfig(repo.dir, minimalChainSrc({ name: DECLARED_PHASE }));
+      const stateRoot = join(repo.dir, STATE_ROOT_DIRNAME);
+      const run = (argv: string[]): Promise<{ out: string; code: number }> =>
+        runCli(repo.dir, argv);
+
+      const observed = new Map<string, number[]>();
+      observed.set(
+        "wake",
+        await driveRunExitCodes([
+          {
+            arm: "wake with no phase",
+            evidence: "usage: flume wake <phase>",
+            run: () => run(["wake"]),
+          },
+          {
+            arm: "wake with a word past the phase",
+            evidence: "refused: 'extra'",
+            run: () => run(["wake", DECLARED_PHASE, "extra"]),
+          },
+          {
+            arm: "wake over a name the chain does not declare",
+            evidence: `wake refuses: '${UNDECLARED_PHASE}'`,
+            run: () => run(["wake", UNDECLARED_PHASE]),
+          },
+          {
+            // Last of this verb's arms, and the one that leaves state: the
+            // flag it stands up is what `sleep`'s success arm below removes,
+            // so that one is a real removal rather than a no-op.
+            arm: "wake over the declared phase",
+            evidence: `woke ${DECLARED_PHASE}`,
+            run: () => run(["wake", DECLARED_PHASE]),
+          },
+        ]),
+      );
+
+      observed.set(
+        "sleep",
+        await driveRunExitCodes([
+          {
+            arm: "sleep with no phase",
+            evidence: "usage: flume sleep <phase>",
+            run: () => run(["sleep"]),
+          },
+          {
+            arm: "sleep with a word past the phase",
+            evidence: "refused: 'extra'",
+            run: () => run(["sleep", DECLARED_PHASE, "extra"]),
+          },
+          {
+            // The undeclared name with nothing standing under it — the half
+            // of the split that refuses. Driven before the flag below is
+            // written, because the flag is what moves this verb to its other
+            // disposition over the very same argv.
+            arm: "sleep over an undeclared name with no flag standing",
+            evidence: `sleep refuses: '${UNDECLARED_PHASE}'`,
+            run: () => run(["sleep", UNDECLARED_PHASE]),
+          },
+          {
+            arm: "sleep over the declared phase",
+            evidence: `slept ${DECLARED_PHASE}`,
+            run: () => run(["sleep", DECLARED_PHASE]),
+          },
+          {
+            arm: "sleep over the standing flag of an orphaned baton",
+            evidence: `slept ${UNDECLARED_PHASE} — '${UNDECLARED_PHASE}' is not a phase this chain declares`,
+            run: () => {
+              // The flag is stood up by the engine's own writer (`Baton`,
+              // `src/Baton.ts`) — the one `wake` itself calls — rather than
+              // by a path this file composes, so the orphan this arm reads
+              // is the orphan a real wake leaves behind.
+              new Baton(stateRoot).wake(UNDECLARED_PHASE);
+              return run(["sleep", UNDECLARED_PHASE]);
+            },
+          },
+        ]),
+      );
+
+      observed.set(
+        "hold",
+        await driveRunExitCodes([
+          {
+            arm: "hold with no phase",
+            evidence: "usage: flume hold <phase>",
+            run: () => run(["hold"]),
+          },
+          {
+            arm: "hold with a word past the phase",
+            evidence: "refused: 'extra'",
+            run: () => run(["hold", DECLARED_PHASE, "extra"]),
+          },
+          {
+            arm: "hold over a name the chain does not declare",
+            evidence: `hold refuses: '${UNDECLARED_PHASE}'`,
+            run: () => run(["hold", UNDECLARED_PHASE]),
+          },
+          {
+            arm: "hold over the declared phase",
+            evidence: `held ${DECLARED_PHASE}`,
+            run: () => run(["hold", DECLARED_PHASE]),
+          },
+        ]),
+      );
+
+      // The access refusal, once every clean arm is behind it: the awake-flag
+      // directory is denied by shape (`tests/helpers/denial.ts`), which each
+      // of these three verbs reads or makes under the root, and the denial
+      // outlives the repository — so it is armed last and the clean arms
+      // above are the witness that this fixture is not refusing whatever it
+      // is handed (`.claude/rules/engineering.md`, *A green verdict is proven
+      // non-vacuous*).
+      denyDirectory(awakeDir(stateRoot));
+      for (const verb of BATON_VERBS) {
+        const denied = await run([verb, DECLARED_PHASE]);
+        expect(
+          denied.out,
+          `flume ${verb} over a denied awake-flag dir did not take the access refusal`,
+        ).toContain(`state root at ${stateRoot} cannot be `);
+        // And it reached the operator as a sentence rather than a raw stack,
+        // which is the exit this row may not be.
+        expect(denied.out).not.toContain("    at ");
+        observed.set(verb, ascending([...observed.get(verb)!, denied.code]));
+      }
+      driven = observed;
+    } finally {
+      await repo.cleanup();
+    }
+  }, SPAWN_BUDGET_MS);
+
+  /** The codes one verb's process really returned, with the drive's own pin. */
+  const drivenFor = (verb: string): number[] => {
+    const codes = driven.get(verb);
+    expect(codes, `no \`flume ${verb}\` run was driven`).toBeDefined();
+    // Vacuity: a space that collapsed to one disposition agrees with a page
+    // naming one code, whichever code that is.
+    expect(codes!.length, `flume ${verb} was driven to one code`).toBeGreaterThan(1);
+    return codes!;
+  };
+
+  it("each of wake, sleep and hold's --help exit rows names exactly the codes that verb returns over its input space", () => {
+    for (const verb of BATON_VERBS) {
+      const page = helpPageFor(verb);
+      expect(page, `the help table answers no page for \`${verb}\``).toBeDefined();
+      const listed = ascending(documentedExitCodes(page!));
+      // Vacuity on the page's side too: a block that was not read at all
+      // would hold the equality below over the empty set.
+      expect(listed.length, `flume ${verb} --help lists no exit codes`).toBeGreaterThan(1);
+      // Exactly the driven set, in both directions: a code the verb gained
+      // and the block never named is red, and so is a row no arm can produce.
+      expect(
+        listed,
+        `flume ${verb} --help's exit-code block and the codes its process returns disagree`,
+      ).toEqual(drivenFor(verb));
+    }
+  });
+
+  it("docs/CLI.md's wake, sleep and hold sections name exactly the codes those verbs return over their input space", async () => {
+    const doc = await readCliDoc();
+    for (const verb of BATON_VERBS) {
+      const section = sectionOf(doc, new RegExp(`^## \`flume ${verb}\\b`));
+      expect(section.length, `docs/CLI.md has no \`flume ${verb}\` section`).toBeGreaterThan(0);
+      const named = namedExitCodes(section);
+      // Vacuity: a section whose range was not read — a heading that moved, a
+      // phrasing `namedExitCodes` no longer keys on — would hold the equality
+      // below over the empty set.
+      expect(named.length, `docs/CLI.md's flume ${verb} section names no exit code`).toBeGreaterThan(1);
+      expect(
+        named,
+        `docs/CLI.md's flume ${verb} section and the codes its process returns disagree — ` +
+          `a code stated trailing a sibling under one leading "Exits" is where ` +
+          `every reader of this page is blind to it`,
+      ).toEqual(drivenFor(verb));
+    }
+  });
+});
 
 /**
  * JOB-HELP-NAMES-THE-WHOLE-LOOP-RANGE — the loop range's *runtime* prose
