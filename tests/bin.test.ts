@@ -417,6 +417,96 @@ function stepBody(lines: string[], name: string): string[] {
 }
 
 /**
+ * The exports-map judge, by the name its workflow step carries.
+ *
+ * `attw --pack` is the only check in the suite that rules on every
+ * resolution mode the map publishes; the type-resolution gate beside it
+ * compiles one `nodenext` consumer (`spec/cli.md`, *Distribution*). The two
+ * cases below hold the two ways that verdict has been thrown away.
+ */
+const ATTW_STEP = "attw — declaration-file shape lint";
+
+/** The attw CLI, by the package name its step installs. */
+const ATTW_PACKAGE = "@arethetypeswrong/cli";
+
+/**
+ * The step ran with `continue-on-error: true`, so every mode it judged was
+ * reported and then discarded: a map that stopped resolving under a mode no
+ * other check reaches was an annotation on a green lane. The flag was taken
+ * for an upstream crash that no longer reproduces, and nothing re-read it
+ * once the release moved.
+ *
+ * A check whose failure the lane absorbs is prose (`.claude/rules/engineering.md`,
+ * *Loud or nothing*), and this case is the rung above it: the step's own body,
+ * read out of the workflow, must carry no key that lets it pass while red.
+ */
+it("ci.yml's attw step carries no continue-on-error", async () => {
+  const lines = (await readFile(CI_WORKFLOW, "utf8")).split(/\r?\n/);
+
+  const attw = stepBody(lines, ATTW_STEP);
+
+  // Non-vacuity, in the step's own terms: a body that runs the judge at all,
+  // so the verdict below is about a live step rather than an empty or
+  // renamed one.
+  expect(
+    attw.filter((l) => l.includes(ATTW_PACKAGE)),
+    `the "${ATTW_STEP}" step must run ${ATTW_PACKAGE} — this case judges ` +
+      `whether that run can fail the lane. found: ${attw.join(" / ")}`,
+  ).toHaveLength(1);
+
+  expect(
+    attw.filter((l) => /^\s*continue-on-error:/.test(l)),
+    `the "${ATTW_STEP}" step must fail the lane: a \`continue-on-error\` on ` +
+      `it discards the one verdict that reads every resolution mode`,
+  ).toEqual([]);
+});
+
+/**
+ * The same verdict thrown away from the other side. The step installed
+ * `@arethetypeswrong/cli@latest`, so the judge was whatever had been
+ * published by the minute the lane ran: an upstream release could turn this
+ * repo red with no change in it, which is how the step earned its
+ * `continue-on-error` in the first place.
+ *
+ * An exact release is what makes the step's red attributable, so this case
+ * reads the version the step installs and refuses a floating one — `latest`,
+ * a `^`/`~`/`>=` range, an `x` placeholder, or no version at all.
+ */
+it("ci.yml's attw step installs an exact attw release rather than a floating range", async () => {
+  const lines = (await readFile(CI_WORKFLOW, "utf8")).split(/\r?\n/);
+
+  const run = stepBody(lines, ATTW_STEP).filter((l) => l.includes(ATTW_PACKAGE));
+
+  // Non-vacuity: the specifier below is read out of a command that is really
+  // there, so a step that stopped naming attw reds here rather than passing
+  // over nothing.
+  expect(
+    run,
+    `the "${ATTW_STEP}" step must run ${ATTW_PACKAGE} — this case judges the ` +
+      `release it installs. found: ${stepBody(lines, ATTW_STEP).join(" / ")}`,
+  ).toHaveLength(1);
+
+  const spec = new RegExp(`${ATTW_PACKAGE}(@[^\\s]*)?`).exec(run[0]!);
+  const version = spec?.[1]?.slice(1);
+  expect(
+    version,
+    `the "${ATTW_STEP}" step must pin a release, as ` +
+      `\`${ATTW_PACKAGE}@<version>\` — found: ${run[0]!.trim()}`,
+  ).toBeTypeOf("string");
+
+  // Exact: three numbers and nothing else. A dist-tag, a caret or tilde
+  // range, a trailing-x placeholder and a comparator each resolve to
+  // whatever the registry holds at run time, which is someone else's
+  // publish deciding this lane's colour.
+  expect(
+    version,
+    `the "${ATTW_STEP}" step must install an exact attw release — ` +
+      `"${version}" is a range the registry resolves at run time, so an ` +
+      `upstream publish can red this lane`,
+  ).toMatch(/^\d+\.\d+\.\d+$/);
+});
+
+/**
  * ci.yml's "Consumer-install smoke" used to re-spell the script's steps
  * inline as a shell heredoc, and the two sides drifted exactly as a second
  * spelling does: the POSIX copy fell behind on the chain-load verb and never

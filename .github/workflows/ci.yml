@@ -61,19 +61,12 @@ jobs:
       # the `pnpm build` step above produced it.
 
       - name: attw — declaration-file shape lint
-        # flume is intentionally ESM-only ("type":"module", Node 22+, exports
-        # map with only a `default` condition per §2). The esm-only profile
-        # suppresses CJSResolvesToESM, which is the expected/correct shape
-        # here, not a defect — see spec/chain.md: the package export contract.
-        #
-        # NON-BLOCKING: @arethetypeswrong/cli@0.18.2 crashes internally
-        # ("Cannot read properties of undefined (reading 'filename')", exit 3)
-        # pre-analysis, no finding, unreproducible locally. Declaration-shape
-        # correctness is bindingly verified by the consumer-install smoke
-        # below (which has caught real publish-path defects). Keep attw for
-        # signal when the upstream crash is fixed.
-        continue-on-error: true
-        run: npx --yes @arethetypeswrong/cli@latest --pack . --profile esm-only
+        # The release is pinned exactly and bumped by hand, so a red here
+        # names a change in this repo and never someone else's publish. What
+        # this step answers that the type-resolution gate below cannot, and
+        # why the esm-only profile's CJSResolvesToESM suppression is the
+        # intended shape rather than a defect, is spec/cli.md, "Distribution".
+        run: npx --yes @arethetypeswrong/cli@0.18.5 --pack . --profile esm-only
 
       - name: Consumer-install smoke
         # The shared script, not a second spelling of it: pack -> install ->
@@ -94,16 +87,15 @@ jobs:
         run: node --import tsx scripts/smoke-install.mjs --scratch "$RUNNER_TEMP/flume-smoke"
 
       - name: Consumer type-resolution gate
-        # attw's binding value: can a consumer's TS compiler resolve the
-        # shipped .d.ts through the exports map? Verified directly here
-        # because attw@0.18.2 crashes (see the attw step). nodenext + an
-        # ESM (.mts) consumer is the strict, faithful resolution mode for
-        # this ESM-only package. One import block per `exports` subpath the
-        # map publishes a `types` condition for: the `default` condition a
-        # subpath's value import reaches (the smoke's) proves nothing about
-        # that subpath's declarations. That the probe reaches every such
-        # subpath, and imports only names the subpath hands out, is pinned in
-        # tests/bin.test.ts.
+        # Whether a real consumer's TS compiler compiles against what the
+        # exports map resolves — the question attw beside it does not ask.
+        # nodenext + an ESM (.mts) consumer is the strict, faithful
+        # resolution mode for this ESM-only package. One import block per
+        # `exports` subpath the map publishes a `types` condition for: the
+        # `default` condition a subpath's value import reaches (the smoke's)
+        # proves nothing about that subpath's declarations. That the probe
+        # reaches every such subpath, and imports only names the subpath
+        # hands out, is pinned in tests/bin.test.ts.
         # Takes the tarball scripts/smoke-install.mjs left in the --scratch
         # root above, and a consumer directory of its own — never the smoke's
         # adopted consumer, whose manifest names this package
