@@ -28,6 +28,14 @@
  * inside that graph would run itself a second time, in the process already
  * running it (`siblingScript`, `src/selfScript.ts`).
  *
+ * **The queue is the one in the tree the write happened in.** A fanout tick
+ * writes in its own worktree, which holds a mirror of the state root at the
+ * same offset, so the roots the command carries are re-resolved against the
+ * tree the provider names before a written path is measured against anything
+ * (`rebaseOntoTree`, `src/paths.ts`). The chain stays the dispatcher's: the
+ * extension is a declaration, and the one this decode must agree with is the
+ * one the commit's gate will read.
+ *
  * The check is a **pre-check and says only no**: silence is not a verdict
  * that the queue is shippable, and nothing downstream reads it as one. What
  * it cannot see is a write no tool payload names a path for — a shell
@@ -40,7 +48,12 @@ import { relative, resolve } from "node:path";
 import { loadChainModule } from "../src/chainLoad.ts";
 import type { ProviderHook } from "../src/claudeCode.ts";
 import type { FlumePaths } from "../src/flumeApi.ts";
-import { escapesRoot, gitPath, resolvePendingDir } from "../src/paths.ts";
+import {
+  computeStateRootRel,
+  escapesRoot,
+  rebaseOntoTree,
+  resolvePendingDir,
+} from "../src/paths.ts";
 import { parsePendingQueue, type ParseError } from "../src/PendingSchema.ts";
 import { readQueueOnDisk } from "../src/pendingLedger.ts";
 import { siblingScript } from "../src/selfScript.ts";
@@ -90,7 +103,11 @@ const FLUME_DIR_FLAG = "--flume-dir";
  * The roots go on the argv because the hook is a fresh process with no
  * inheritance to read them out of — and reading them from the environment
  * would answer whichever repository's run last exported them, which is a
- * check decoding somebody else's queue.
+ * check decoding somebody else's queue. They are the dispatcher's own, so
+ * they name the primary checkout; which *tree* a write is measured in is the
+ * provider's statement on the payload rather than a fourth root
+ * ({@link WriteSite}), because one armed command answers every tick the
+ * agent it rides on runs.
  */
 export function queueWriteHook(paths: FlumePaths): ProviderHook {
   return {
@@ -153,16 +170,32 @@ function parseRootArgs(argv: string[]): FlumePaths {
 }
 
 /**
- * The path the matched tool call wrote, absolute, or `undefined` where the
- * payload names none.
- *
- * Read off the payload the provider states rather than reconstructed from
- * anything (`.claude/rules/engine-boundary.md`, *Told, not inferred*): the
- * tool's own input carries the file it was given, and the payload's `cwd` is
- * what a relative one is placed against — also the provider's statement, and
- * not this process's own directory, which the provider chose.
+ * Where one matched tool call wrote: the tree the invocation runs in, and the
+ * path it wrote.
  */
-function writtenPath(payload: Record<string, unknown>): string | undefined {
+interface WriteSite {
+  /**
+   * The checkout the tool ran in — a fanout tick's own worktree, a
+   * singleton's (`spec/worktrees.md`, *Singleton runs in a worktree*), and
+   * never this hook process's own directory.
+   */
+  readonly tree: string;
+  /** The path the tool wrote, absolute. */
+  readonly written: string;
+}
+
+/**
+ * The site the matched tool call wrote at, or `undefined` where the payload
+ * names no path.
+ *
+ * Both halves are read off the payload the provider states rather than
+ * reconstructed from anything (`.claude/rules/engine-boundary.md`, *Told, not
+ * inferred*): the tool's own input carries the file it was given, and the
+ * payload's `cwd` is the directory the provider ran it in — the one the
+ * engine started this agent in (`Agent`, `src/Agent.ts`), which is what a
+ * relative path is placed against and which tree the write happened in.
+ */
+function writeSite(payload: Record<string, unknown>): WriteSite | undefined {
   const input = payload.tool_input;
   const file =
     input && typeof input === "object"
@@ -175,7 +208,7 @@ function writtenPath(payload: Record<string, unknown>): string | undefined {
       `queue write hook: the provider's hook input names ${file} with no cwd to place it against`,
     );
   }
-  return resolve(cwd, file);
+  return { tree: cwd, written: resolve(cwd, file) };
 }
 
 /** The call this check has nothing to say about — no refusal, no line. */
@@ -199,18 +232,43 @@ export async function queueWriteOutcome(
   if (!parsedInput || typeof parsedInput !== "object") {
     throw new Error("queue write hook: the provider's hook input is not an object");
   }
-  const written = writtenPath(parsedInput as Record<string, unknown>);
-  if (written === undefined) return SILENT;
+  const site = writeSite(parsedInput as Record<string, unknown>);
+  if (site === undefined) return SILENT;
 
+  // The state root of the tree the write happened in, which on every fanout
+  // tick is not the one the armed command carries: the roots on the argv are
+  // the dispatcher's — the primary checkout's — while the agent writes in its
+  // own worktree, so a write measured against those alone reads as outside
+  // the queue and this check is silent on the writes it exists for. The
+  // offset the root sits at is the engine's own fold and the re-resolution
+  // its one spelling, shared with the gate points and the ledger's landing
+  // rewrite (`computeStateRootRel`, `rebaseOntoTree`, `src/paths.ts`): a root
+  // relocated outside the repository has no mirror in any checkout, so it
+  // passes through and every tree reads the one root they share.
+  //
+  // Both roots move or neither does, for the reason the ledger's own rebase
+  // states (`src/pendingLedger.ts`): the listing below descends from the
+  // state root to the queue, so rebasing one of the two would hand it a
+  // descent that no longer reaches.
+  const stateRoot = rebaseOntoTree(
+    site.tree,
+    paths.flumeDir,
+    computeStateRootRel(paths.repoRoot, paths.flumeDir),
+  );
   // The queue the package's own surfaces address — its fence glob, its
   // prompts, its gates — through the engine's one resolver, so a write is
   // measured against the directory those name and never a second spelling
   // (`queueDir`, `harness/layout.ts`).
-  const queueDir = resolvePendingDir(paths.flumeDir);
-  if (!underQueue(queueDir, written)) return SILENT;
+  const queueDir = resolvePendingDir(stateRoot);
+  if (!underQueue(queueDir, site.written)) return SILENT;
 
+  // The chain is the dispatcher's own, at the roots the command carries:
+  // which file is the chain is `configDir`'s to say and a write landing in a
+  // worktree moves nothing about it, and the extension this decode must
+  // agree with is the one the commit's gate was built from
+  // (`pendingGate`, `src/builtinGates.ts`).
   const { chain } = await loadChainModule(paths);
-  const files = readQueueOnDisk(paths.flumeDir, queueDir);
+  const files = readQueueOnDisk(stateRoot, queueDir);
   // A queue directory that is gone a moment after a write under it landed:
   // nothing to decode and nothing this check can say about it, which the
   // listing already reports as absence rather than as emptiness.
@@ -222,7 +280,7 @@ export async function queueWriteOutcome(
   );
   if (parsed.ok) return SILENT;
 
-  const text = refusal(paths.repoRoot, queueDir, parsed.errors);
+  const text = refusal(site.tree, queueDir, parsed.errors);
   return `${JSON.stringify(additionalContext(text))}\n`;
 }
 
@@ -243,11 +301,15 @@ function underQueue(queueDir: string, written: string): boolean {
  * violation that was held back.
  */
 function refusal(
-  repoRoot: string,
+  tree: string,
   queueDir: string,
   errors: readonly ParseError[],
 ): string {
-  const rel = gitPath(relative(repoRoot, queueDir));
+  // Named against the tree the write happened in, which is the spelling the
+  // writing turn can act on: a state root relocated outside every checkout
+  // has no name there, so it is named absolutely rather than as the climb out
+  // of one (`computeStateRootRel`, `src/paths.ts`, is that fold).
+  const rel = computeStateRootRel(tree, queueDir) ?? queueDir;
   const lines = errors.map((e) => `  [${e.file}] ${e.path}: ${e.message}`);
   return [
     `flume: ${rel} does not decode after that write — ${errors.length} schema violation(s), ` +

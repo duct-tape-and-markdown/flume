@@ -19,7 +19,7 @@
  * sends the writing turn to the right line.
  */
 
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -211,22 +211,33 @@ async function writeEntry(entryToWrite: PendingEntry): Promise<string> {
  * The payload the provider hands a post-write hook, as it composes one: the
  * tool that ran, the input it ran with, and the directory it ran in.
  */
-const payload = (file: string): string =>
+const payload = (file: string, tree: string): string =>
   JSON.stringify({
     session_id: "11111111-1111-1111-1111-111111111111",
-    transcript_path: join(repo, "transcript.jsonl"),
-    cwd: repo,
+    transcript_path: join(tree, "transcript.jsonl"),
+    cwd: tree,
     hook_event_name: "PostToolUse",
     tool_name: "Write",
     tool_input: { file_path: file, content: "the bytes the tool wrote" },
     tool_response: { filePath: file, success: true },
   });
 
-/** Run the armed command over one payload, as the provider runs it. */
-function runArmed(file: string): { status: number | null; stdout: string; stderr: string } {
+/**
+ * Run the armed command over one payload, as the provider runs it — in the
+ * tree the invocation runs in, which the provider states on the payload and
+ * spawns the hook in. Defaults to the primary checkout, which is the tree a
+ * singleton tick's agent runs in.
+ */
+function runArmed(
+  file: string,
+  tree: string = repo,
+): { status: number | null; stdout: string; stderr: string } {
   const [binary, ...args] = armedCommand();
   if (binary === undefined) throw new Error("the armed command names no binary");
-  const run = spawnCaptureSync(binary, args, { input: payload(file), cwd: repo });
+  const run = spawnCaptureSync(binary, args, {
+    input: payload(file, tree),
+    cwd: tree,
+  });
   return { status: run.status, stdout: run.stdout, stderr: run.stderr };
 }
 
@@ -303,4 +314,50 @@ it("the armed check says nothing about a write outside the queue", async () => {
   expect(handedBack(refused.stdout)).toContain(entryFileName(over.tag));
 
   await rm(planted);
+});
+
+it("the armed queue check refuses a malformed entry written under the queue of the worktree the tick runs in", async () => {
+  // The tree a fanout tick's agent actually writes in: a linked worktree
+  // under the state root, holding a mirror of the tracked layout at the same
+  // offset (`spec/worktrees.md`, *Placement — the worktree base*). The command is the
+  // one the package arms — the dispatcher's own roots, the primary
+  // checkout's — so this case is the whole mechanism on a real tick, and the
+  // pre-fix tree answers it with silence.
+  const tree = join(flumeDir, "worktrees", "a-tick");
+  git(["worktree", "add", "-q", "--detach", tree]);
+  const over = entry(
+    "A-WORKTREE-SUMMARY-PAST-THE-CAP",
+    "x".repeat(ENTRY_CAPS.summary + 1),
+  );
+  const file = join(tree, STATE_ROOT, "plan", "pending", entryFileName(over.tag));
+  await writeFile(file, `${JSON.stringify(over, null, 2)}\n`);
+
+  // Non-vacuity: the primary checkout's own queue carries no entry at all, so
+  // the refusal below can only have come from the worktree's — and the same
+  // written file read from the primary tree draws nothing, which is what
+  // "the tree the invocation runs in" buys.
+  expect(
+    (await readdir(queueDir)).filter((name) => name.endsWith(".json")),
+  ).toEqual([]);
+  const fromPrimary = runArmed(file);
+  expect({ status: fromPrimary.status, stdout: fromPrimary.stdout }).toEqual({
+    status: 0,
+    stdout: "",
+  });
+
+  const run = runArmed(file, tree);
+  expect({ status: run.status, stderr: run.stderr }).toEqual({
+    status: 0,
+    stderr: "",
+  });
+
+  const refusal = handedBack(run.stdout);
+  expect(refusal).toBeDefined();
+  expect(refusal).toContain(entryFileName(over.tag));
+  expect(refusal).toContain("summary");
+  // Named by the offset the worktree holds its own queue at, not by the
+  // climb from one checkout to another.
+  expect(refusal).toContain(`${STATE_ROOT}/plan/pending`);
+
+  git(["worktree", "remove", "--force", tree]);
 });
