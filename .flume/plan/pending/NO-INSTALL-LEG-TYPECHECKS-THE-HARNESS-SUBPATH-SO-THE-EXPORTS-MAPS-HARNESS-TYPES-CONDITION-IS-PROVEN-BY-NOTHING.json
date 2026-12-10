@@ -1,0 +1,25 @@
+{
+  "tag": "NO-INSTALL-LEG-TYPECHECKS-THE-HARNESS-SUBPATH-SO-THE-EXPORTS-MAPS-HARNESS-TYPES-CONDITION-IS-PROVEN-BY-NOTHING",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "description": "the consumer type-resolution gate's probe, which imports the package root alone"
+      },
+      {
+        "path": "tests/bin.test.ts",
+        "description": "the probe pin, whose import read is hardwired to the root specifier"
+      }
+    ]
+  },
+  "summary": "the type-resolution probe imports the package root alone, so the `./harness` subpath's `types` condition is reached by no install leg",
+  "per": { "path": "spec/cli.md", "section": "Distribution" },
+  "home": "the package",
+  "acceptance": "the type-resolution probe imports from every `exports` subpath the manifest publishes a `types` condition for, and the probe pin resolves each subpath's imports against the surface that condition names — so a subpath the probe never reaches reds in the default lane rather than passing unproven",
+  "tests": [
+    "the CI consumer probe imports every exports subpath the manifest publishes a types condition for",
+    "every value the CI consumer probe imports from the harness subpath is one the harness export surface hands out"
+  ],
+  "notes": "The section gives entry-point resolution to the install legs, so a leg that misses one is the gap. Probed: the probe heredoc imports `@dtmd/flume` only; the smoke's subpath probe reaches `@dtmd/flume/harness` by value (the `default` condition), and the groomer fixture's engine import is type-only and erased — so `dist/harness/index.d.ts` is typechecked nowhere. Must land before the guard's entry-point arm retires."
+}
