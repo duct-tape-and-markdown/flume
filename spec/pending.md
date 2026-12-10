@@ -424,7 +424,10 @@ refusal of the work — plan cannot know which files a move breaks without doing
   wildcards, so a declared literal path matches only itself. A glob that opens with `!`, or
   holds a `{…,…}` alternation, means a negation or a set in most dialects and a literal in
   this one, so chain load refuses it in a phase's `writablePaths` or channel paths, naming
-  the glob and the dialect; a fence never carries a pattern that silently matches nothing.
+  the glob and the dialect. The refusal covers those two forms and no others. `?`, a
+  `[…]` class and the extglob openers also expand in other dialects and are literals in
+  this one, and they load. A further form joins the refusal when a real chain's
+  declaration is measured spelling it, not on the dialect's reach alone.
   `matchesAny` rides `FlumeApi`
   (`spec/chain.md`), so a chain predicate over the same globs shares the enforcing matcher
   instead of hand-rolling one.
