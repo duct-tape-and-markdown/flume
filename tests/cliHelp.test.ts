@@ -444,6 +444,22 @@ const driveLoopExitCodes = driveOnce<SuperviseResult>(
 );
 
 /**
+ * What the first drive of both spaces is allowed: it is synchronous and pure
+ * CPU, measured at 72–116 s on the development host and 157 s on CI's ubuntu
+ * runner, and vitest fails a case that finishes past its timeout however it
+ * got there (`.claude/rules/platform-facts.md`, *vitest fails a case or hook
+ * that finished past its timeout, synchronous work included*).
+ */
+const PRODUCT_DRIVE_BUDGET_MS = 600_000;
+
+// Driven here rather than by whichever case reads a range first, so the
+// budget holds whatever `-t` selects.
+beforeAll(() => {
+  driveTickExitCodes();
+  driveLoopExitCodes();
+}, PRODUCT_DRIVE_BUDGET_MS);
+
+/**
  * The sharing itself, pinned: a second reader of either space gets the first
  * reader's drive rather than a fresh product. Identity is the whole claim —
  * two equal-valued drives would read green here while costing what the
