@@ -84,7 +84,7 @@ jobs:
         # type-resolution gate's input below. Without the flag (the Windows
         # lane, `pnpm run smoke:install`) the script picks a temp dir and
         # removes it.
-        run: node --import tsx scripts/smoke-install.mjs --scratch "$RUNNER_TEMP/flume-smoke"
+        run: node scripts/smoke-install.mjs --scratch "$RUNNER_TEMP/flume-smoke"
 
       - name: Consumer type-resolution gate
         # Whether a real consumer's TS compiler compiles against what the
@@ -266,11 +266,7 @@ jobs:
         # stdout ahead of npm's JSON; dist/ is already built by this job's
         # earlier `pnpm build` step, so re-running it here is redundant and
         # only corrupts the JSON npm pack --json emits.
-        #
-        # --import tsx: the judge reads the manifest's `files` list in the
-        # engine's own glob dialect (src/paths.ts) rather than a second one,
-        # and bare node cannot load a .ts file.
         run: |
           set -euo pipefail
           npm pack --dry-run --json --ignore-scripts > "$RUNNER_TEMP/pack.json"
-          node --import tsx scripts/check-pack.mjs "$RUNNER_TEMP/pack.json"
+          node scripts/check-pack.mjs "$RUNNER_TEMP/pack.json"

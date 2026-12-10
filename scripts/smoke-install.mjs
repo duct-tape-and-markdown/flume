@@ -40,17 +40,16 @@
  * and spawns nothing, which is how the suite drives the win32 argv refusal
  * below from a posix lane.
  *
- * Usage: `node --import tsx scripts/smoke-install.mjs [--scratch <dir>] [--from-registry <spec>]`.
+ * Usage: `node scripts/smoke-install.mjs [--scratch <dir>] [--from-registry <spec>]`.
  * Both CI lanes run this one script rather than a second spelling of it; the
  * POSIX lane passes `--scratch` because its consumer type-resolution gate
  * typechecks against the tarball and installed consumer this run leaves
  * behind.
  *
- * The `--import tsx` is not decoration. `stepRunner` below reads the engine's
- * own re-parse predicate out of `src/spawnShim.ts` rather than spelling it a
- * second time, and bare `node` cannot load a `.ts` file — so every site that
- * invokes this script carries the loader, the package's `smoke:install`
- * script included.
+ * `stepRunner` below reads the engine's own re-parse predicate out of
+ * `src/spawnShim.ts` rather than spelling it a second time. node loads that
+ * module itself, stripping its types, so no site that runs this script
+ * carries a loader.
  */
 
 import { spawnSync } from "node:child_process";

@@ -697,68 +697,6 @@ probeSurfaceCase(
 );
 
 /**
- * `scripts/smoke-install.mjs` reads the engine's own cmd.exe re-parse
- * predicate out of `src/spawnShim.ts` rather than spelling that character set
- * a second time (`.claude/rules/engineering.md`, *The fix lands at the
- * mechanism*), and a `.ts` specifier is not something bare `node` loads. So
- * the loader is part of the invocation wherever the script is invoked, and
- * this case is the agreement between the two: the script's own imports on one
- * side, every site that runs it on the other.
- *
- * A site that lost the loader does not degrade — it dies on the import,
- * before the first step — but the site most likely to be left behind is the
- * release lane's, which runs after the publish, on the one command nobody
- * re-runs cheaply.
- */
-it("every site that invokes the install smoke loads it under tsx", async () => {
-  const source = await readFile(
-    fileURLToPath(new URL(`../${SMOKE_SCRIPT}`, import.meta.url)),
-    "utf8",
-  );
-  const tsImports = [...source.matchAll(/^import .* from "(\.\.\/src\/\S+\.ts)";$/gm)].map(
-    (m) => m[1]!,
-  );
-
-  // Non-vacuity on the reason: the loader is load-bearing only because the
-  // script really does import TypeScript. With no such import every site
-  // below would be held to a flag nothing needs.
-  expect(
-    tsImports.length,
-    `${SMOKE_SCRIPT} must import the engine's predicate from src/ — with no ` +
-      `TypeScript import the loader this case demands is ceremony`,
-  ).toBeGreaterThan(0);
-
-  const manifest: { scripts?: Record<string, string> } = JSON.parse(
-    await readFile(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"),
-  );
-  const sites: [string, string[]][] = [
-    ["package.json's `smoke:install` script", [manifest.scripts?.["smoke:install"] ?? ""]],
-    [basename(CI_WORKFLOW), runCommands(await workflowLines(CI_WORKFLOW))],
-    [basename(RELEASE_WORKFLOW), runCommands(await workflowLines(RELEASE_WORKFLOW))],
-  ];
-
-  for (const [where, commands] of sites) {
-    const invocations = commands.filter((c) => c.split(/\s+/).includes(SMOKE_SCRIPT));
-
-    // Non-vacuity per site: each of the three runs the script, so a site that
-    // stopped naming it reds here rather than passing over an empty filter.
-    expect(
-      invocations.length,
-      `${where} must invoke ${SMOKE_SCRIPT} — this case reads how it loads it`,
-    ).toBeGreaterThan(0);
-
-    for (const command of invocations) {
-      const words = command.split(/\s+/);
-      expect(
-        words.slice(0, words.indexOf(SMOKE_SCRIPT)).join(" "),
-        `${where} runs the smoke as \`${command}\`, with no \`--import tsx\` ahead ` +
-          `of the script — it imports ${tsImports[0]!}, which bare node cannot load`,
-      ).toContain("--import tsx");
-    }
-  }
-});
-
-/**
  * The smoke's win32 argv fence, driven from whatever host the lane runs on.
  *
  * The step runner `scripts/smoke-install.mjs` exports takes the platform it
@@ -1024,16 +962,6 @@ it("the CI npm pack file-set guard runs a committed script rather than an inline
     "utf8",
   );
   expect(judge).toContain("export function judgePack");
-
-  // The loader is read off what the judge imports rather than remembered
-  // here: it reaches the engine's own glob dialect, and bare node loads no
-  // `.ts` module.
-  if (/from "\.\.\/src\//.test(judge))
-    expect(
-      words.slice(1, at).join(" "),
-      `${PACK_GUARD_SCRIPT} imports a .ts module, so the step must carry a ` +
-        `TS loader — found: ${invocations[0]!.trim()}`,
-    ).toContain("--import tsx");
 
   // The handoff inside the step: the report the judge parses is the one this
   // step's own `npm pack` wrote, in the JSON shape it parses.
@@ -1303,10 +1231,9 @@ it("the release lane's registry smoke runs scripts/smoke-install.mjs through fla
   // Non-vacuity on both sides: the script parses flags at all, and the step
   // passes some — otherwise the agreement below holds over two empty sets.
   expect(parsed.size).toBeGreaterThan(0);
-  // Only what follows the script path: a flag ahead of it is node's own
-  // (`--import tsx`, which is how the script's `src/` import resolves), and
-  // holding node's loader flag to the script's parser would red on plumbing
-  // the script never reads.
+  // Only what follows the script path: a flag ahead of it is node's own, and
+  // holding node's flags to the script's parser would red on plumbing the
+  // script never reads.
   const words = smoke[0]!.split(/\s+/);
   const passed = [
     ...words

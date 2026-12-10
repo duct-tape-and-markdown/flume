@@ -44,9 +44,8 @@
  * cited or probed, never remembered*).
  *
  * The glob dialect is the engine's (`matchesAny`, `src/paths.ts`), not a
- * second one grown here, which is why every site that runs this script
- * carries a TS loader: `node --import tsx scripts/check-pack.mjs <pack.json>`,
- * where `<pack.json>` is the output of `npm pack --dry-run --json`. npm reads
+ * second one grown here; node loads that `.ts` module itself, stripping its
+ * types. Run as `node scripts/check-pack.mjs <pack.json>`, where `<pack.json>` is the output of `npm pack --dry-run --json`. npm reads
  * `files` in a wider dialect than that matcher, so an entry spelled in the
  * part it does not read is refused at the parse rather than matched against
  * nothing (`FOREIGN_FORMS` below).
@@ -620,7 +619,7 @@ function main() {
     // EX_USAGE (`.claude/rules/platform-facts.md`, *Exit codes come from
     // `sysexits.h`*).
     console.error(
-      "usage: node --import tsx scripts/check-pack.mjs <npm-pack-json>",
+      "usage: node scripts/check-pack.mjs <npm-pack-json>",
     );
     process.exitCode = 64;
     return;
