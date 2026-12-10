@@ -11,10 +11,22 @@ pages are declared in `.flume/declaration.ts` (`slices.sweep`).
 neighborhood of the module it exercises, and a test-only finding files against
 that module.
 
+A reworded sentence on a declared posture page costs a full rotation, and
+it rules. A range that changes a posture phrase puts the whole sweep domain
+back in the frontier, and a violation of the changed phrase files as an entry
+at first noting, whatever its shape (`spec/harness.md`, *The sweep
+procedure*). The declared pages are the ones `slices.sweep.posturePages`
+names in `.flume/declaration.ts`. A page emitted from `.temper/` pays that
+price for an edit to its source module too.
+
+Before rewording a sentence on a declared posture page, or on the
+`.temper/` source that emits one, decide that the sentence is a standard
+worth a rotation. A practice that is not a standard goes on a page outside
+that set.
+
 This page is deliberately not a declared posture page: Claude Code loads it
 into every tick, so a lens edited here reaches every neighborhood swept after
-the edit and reopens none already covered, where declaring it would price
-every wording change at a full rotation. Root config and the declaration are
+the edit and reopens none already covered. Root config and the declaration are
 outside the domain; a finding there arrives through the inbox.
 
 ## Standing lenses

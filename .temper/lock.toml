@@ -51,8 +51,8 @@ emit_hash = "9dd1eafa539a1ae46f1e3120bf91260f043b8ac98f6562734b05e26a9ad015f1"
 [[rule]]
 name = "posture-sweep"
 source_path = ".claude/rules/posture-sweep.md"
-source_hash = "c509cdf61fb82854b5b358c54fa794fa948847df68e48e0a07136614e8c2062a"
-emit_hash = "c509cdf61fb82854b5b358c54fa794fa948847df68e48e0a07136614e8c2062a"
+source_hash = "2f68a781c84002187808decdc98e1f7b21e077914e49e011150fe0aa6ff36eb0"
+emit_hash = "2f68a781c84002187808decdc98e1f7b21e077914e49e011150fe0aa6ff36eb0"
 
 [[rule]]
 name = "spec-plan-build"
@@ -3190,6 +3190,19 @@ rendered_chars = 325
 [[declaration.nested_member]]
 host = "rule:posture-sweep"
 kind = "directive"
+key = "13"
+leaves = { says = """
+Before rewording a sentence on a declared posture page, or on the
+`.temper/` source that emits one, decide that the sentence is a standard
+worth a rotation. A practice that is not a standard goes on a page outside
+that set.""", serves = ["root/requirement/sweep-lenses"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 223
+
+[[declaration.nested_member]]
+host = "rule:posture-sweep"
+kind = "directive"
 key = "2"
 leaves = { says = """
 `tests/` is not a frontier of its own: a test is read as part of the
@@ -3277,16 +3290,31 @@ rendered_chars = 280
 [[declaration.nested_member]]
 host = "rule:posture-sweep"
 kind = "orientation"
-key = "3"
+key = "14"
 leaves = { says = """
 This page is deliberately not a declared posture page: Claude Code loads it
 into every tick, so a lens edited here reaches every neighborhood swept after
-the edit and reopens none already covered, where declaring it would price
-every wording change at a full rotation. Root config and the declaration are
+the edit and reopens none already covered. Root config and the declaration are
 outside the domain; a finding there arrives through the inbox.""", serves = ["root/requirement/sweep-lenses"] }
 placed_edges = []
-rendered_lines = 5
-rendered_chars = 367
+rendered_lines = 4
+rendered_chars = 295
+
+[[declaration.nested_member]]
+host = "rule:posture-sweep"
+kind = "orientation"
+key = "3"
+leaves = { says = """
+A reworded sentence on a declared posture page costs a full rotation, and
+it rules. A range that changes a posture phrase puts the whole sweep domain
+back in the frontier, and a violation of the changed phrase files as an entry
+at first noting, whatever its shape (`spec/harness.md`, *The sweep
+procedure*). The declared pages are the ones `slices.sweep.posturePages`
+names in `.flume/declaration.ts`. A page emitted from `.temper/` pays that
+price for an edit to its source module too.""", serves = ["root/requirement/sweep-lenses"] }
+placed_edges = []
+rendered_lines = 7
+rendered_chars = 486
 
 [[declaration.nested_member]]
 host = "rule:posture-sweep"
@@ -6053,7 +6081,7 @@ import_hash = "d048bad717243548f5e648619b94cd7273534112a86e1eaa6c29cded1519ff8c"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/rules/posture-sweep.ts"
-import_hash = "b8f1d24234a3a4ae89986ccc8417b37787893888586cb663f0a09ac75143cc5c"
+import_hash = "b18555e6591b6ff5090c9bac38dfb06eed4dfcbbca7a1df2e7404a93d5ae0d53"
 
 [[declaration.module]]
 member = "root"
