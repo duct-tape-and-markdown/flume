@@ -21,7 +21,7 @@
  */
 
 import { chmod, cp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { basename, join, relative } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import ts from "typescript";
@@ -30,6 +30,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { declaration } from "../.flume/declaration.ts";
 import { stepRunner } from "../scripts/smoke-install.mjs";
 import { mkFixtureRoot, mkTempDir } from "./helpers/fixtureRoot.ts";
+import { REPO_ROOT, parseConfig, relPath } from "./helpers/repoProgram.ts";
 import {
   SPAWN_BUDGET_MS,
   TSX_CLI,
@@ -469,65 +470,191 @@ it("the CI consumer-install smoke runs scripts/smoke-install.mjs rather than re-
 });
 
 /**
- * The type-resolution gate's consumer probe is a hand-written import list
- * against the package root, and no typecheck reads it before CI: when the
- * root stopped exporting `renderPrompt` as a value, the probe kept importing
- * it and the `ci` job went red where nothing local could see it. So the list
- * is read out of the step and resolved against the root module through the
- * checker — the same resolution `tsc` gives a consumer
+ * Every `exports` subpath the manifest publishes a `types` condition for,
+ * paired with the specifier a consumer writes and the module that condition's
+ * declaration is emitted from.
+ *
+ * The fold back to source is the build config's own `outDir`/`rootDir`, the
+ * one `tsc` performs in reverse, rather than a second spelling of the emit
+ * layout (`.claude/rules/engineering.md`, *Derived state is computed, never
+ * restated beside its source*): a moved emit cannot leave this reader
+ * resolving against a path the build no longer writes.
+ */
+interface TypedSubpath {
+  /** The map key, as the manifest spells it. */
+  readonly subpath: string;
+  /** What a consumer imports from: the package name plus the subpath. */
+  readonly specifier: string;
+  /** The source module behind the `types` target, absolute. */
+  readonly source: string;
+}
+
+async function typedSubpaths(): Promise<TypedSubpath[]> {
+  const manifest = JSON.parse(
+    await readFile(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"),
+  ) as {
+    readonly name?: string;
+    readonly exports?: Readonly<Record<string, { readonly types?: string }>>;
+  };
+  const name = manifest.name;
+  expect(
+    name,
+    "package.json must name the package — every probe specifier starts with it",
+  ).toBeTypeOf("string");
+
+  const { outDir, rootDir } = parseConfig(join(REPO_ROOT, "tsconfig.build.json")).options;
+  for (const [key, value] of [
+    ["outDir", outDir],
+    ["rootDir", rootDir],
+  ] as const) {
+    expect(
+      value,
+      `tsconfig.build.json must state ${key}: a \`types\` target folds back to ` +
+        `the module it is emitted from through it`,
+    ).toBeTypeOf("string");
+  }
+
+  return Object.entries(manifest.exports ?? {}).flatMap(([subpath, condition]) => {
+    if (typeof condition.types !== "string") return [];
+    return [
+      {
+        subpath,
+        // A specifier is npm's alphabet, so it is concatenated rather than
+        // joined: `node:path` would spell the host's separator into a module
+        // name on win32.
+        specifier: `${name!}${subpath.replace(/^\./, "")}`,
+        source: resolve(
+          rootDir!,
+          relative(outDir!, resolve(REPO_ROOT, condition.types)),
+        ).replace(/\.d\.ts$/, ".ts"),
+      },
+    ];
+  });
+}
+
+/** Every specifier the type-resolution gate's consumer probe imports from. */
+async function probeImportSpecifiers(): Promise<ReadonlySet<string>> {
+  const lines = (await readFile(CI_WORKFLOW, "utf8")).split(/\r?\n/);
+  const probe = stepBody(lines, "Consumer type-resolution gate").join("\n");
+  return new Set([...probe.matchAll(/\bfrom "([^"]+)"/g)].map((m) => m[1]!));
+}
+
+/**
+ * The `types` condition of a subpath nothing imports is proven by nothing: the
+ * install legs are what prove an entry point resolves (`spec/cli.md`,
+ * *Distribution*), and the probe is the only leg that compiles against the
+ * declarations at all — the smoke reaches each subpath by value, through the
+ * `default` condition. So the probe's reach is read against the manifest
+ * rather than against a list kept here, and a subpath published with a `types`
+ * target the probe never imports reds in the default lane.
+ */
+it("the CI consumer probe imports every exports subpath the manifest publishes a types condition for", async () => {
+  const subpaths = await typedSubpaths();
+  const imported = await probeImportSpecifiers();
+
+  // Non-vacuity: the manifest publishes typed subpaths and the probe imports
+  // something, so the verdict below judges specifiers rather than an empty
+  // read of a renamed step or a rewritten manifest.
+  expect(subpaths.length).toBeGreaterThan(0);
+  expect(imported.size).toBeGreaterThan(0);
+
+  expect(
+    subpaths.filter((s) => !imported.has(s.specifier)).map((s) => s.subpath),
+    "the manifest publishes a `types` condition for these subpaths and the " +
+      "consumer probe imports none of them, so no install leg typechecks them",
+  ).toEqual([]);
+});
+
+/**
+ * The type-resolution gate's consumer probe is a hand-written import list, and
+ * no typecheck reads it before CI: when the root stopped exporting
+ * `renderPrompt` as a value, the probe kept importing it and the `ci` job went
+ * red where nothing local could see it. So each subpath's list is read out of
+ * the step and resolved against the module its `types` condition names,
+ * through the checker — the same resolution `tsc` gives a consumer
  * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
  * wrote*). A value import must name an exported value; a type import, any
  * export.
+ *
+ * One sequence with a call per subpath, never a loop over the manifest's keys:
+ * a list a rename could empty registers no case at all, which is the vacuous
+ * green the coverage case above exists to catch.
  */
-it("every value the CI consumer probe imports from the package root is one the package's export surface hands out", async () => {
-  const lines = (await readFile(CI_WORKFLOW, "utf8")).split(/\r?\n/);
-  const probe = stepBody(lines, "Consumer type-resolution gate").join("\n");
+function probeSurfaceCase(title: string, subpath: string): void {
+  it(title, async () => {
+    const subpaths = await typedSubpaths();
+    const target = subpaths.find((s) => s.subpath === subpath);
+    expect(
+      target,
+      `package.json's exports map must publish a \`types\` condition for ` +
+        `\`${subpath}\` — this case reads what the probe imports from it`,
+    ).toBeTypeOf("object");
+    const { specifier, source } = target!;
 
-  const clauses = (typeOnly: boolean): string[] =>
-    [
-      ...probe.matchAll(
-        new RegExp(`import${typeOnly ? " type" : ""} \\{([^}]*)\\} from "@dtmd/flume"`, "g"),
-      ),
-    ].flatMap((m) =>
-      m[1]!
-        .split(",")
-        .map((name) => name.trim())
-        .filter((name) => name !== ""),
+    const lines = (await readFile(CI_WORKFLOW, "utf8")).split(/\r?\n/);
+    const probe = stepBody(lines, "Consumer type-resolution gate").join("\n");
+
+    const quoted = specifier.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    const clauses = (typeOnly: boolean): string[] =>
+      [
+        ...probe.matchAll(
+          new RegExp(`import${typeOnly ? " type" : ""} \\{([^}]*)\\} from "${quoted}"`, "g"),
+        ),
+      ].flatMap((m) =>
+        m[1]!
+          .split(",")
+          .map((name) => name.trim())
+          .filter((name) => name !== ""),
+      );
+    const values = clauses(false);
+    const types = clauses(true);
+
+    // Non-vacuity: the probe imports both kinds from this subpath, so the
+    // verdicts below judge names rather than an empty read of a renamed step.
+    expect(values.length).toBeGreaterThan(0);
+    expect(types.length).toBeGreaterThan(0);
+
+    const program = ts.createProgram([source], {
+      module: ts.ModuleKind.NodeNext,
+      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      target: ts.ScriptTarget.ES2022,
+      noEmit: true,
+    });
+    const checker = program.getTypeChecker();
+    const sourceFile = program.getSourceFile(source);
+    expect(
+      sourceFile,
+      `${relPath(REPO_ROOT, source)} is the module \`${specifier}\`'s \`types\` ` +
+        `condition is emitted from, and the program does not hold it`,
+    ).toBeTypeOf("object");
+    const moduleSymbol = checker.getSymbolAtLocation(sourceFile!)!;
+    const exported = new Map(
+      checker.getExportsOfModule(moduleSymbol).map((sym) => {
+        const target = sym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(sym) : sym;
+        return [sym.getName(), (target.flags & ts.SymbolFlags.Value) !== 0] as const;
+      }),
     );
-  const values = clauses(false);
-  const types = clauses(true);
+    expect(exported.size).toBeGreaterThan(0);
 
-  // Non-vacuity: the probe imports both kinds, so the verdicts below judge
-  // names rather than an empty read of a renamed step.
-  expect(values.length).toBeGreaterThan(0);
-  expect(types.length).toBeGreaterThan(0);
-
-  const root = fileURLToPath(new URL("../src/index.ts", import.meta.url));
-  const program = ts.createProgram([root], {
-    module: ts.ModuleKind.NodeNext,
-    moduleResolution: ts.ModuleResolutionKind.NodeNext,
-    target: ts.ScriptTarget.ES2022,
-    noEmit: true,
+    expect(
+      values.filter((name) => exported.get(name) !== true),
+      `the probe imports these as values, and \`${specifier}\` exports no value by that name`,
+    ).toEqual([]);
+    expect(
+      types.filter((name) => !exported.has(name)),
+      `the probe imports these as types, and \`${specifier}\` exports nothing by that name`,
+    ).toEqual([]);
   });
-  const checker = program.getTypeChecker();
-  const moduleSymbol = checker.getSymbolAtLocation(program.getSourceFile(root)!)!;
-  const exported = new Map(
-    checker.getExportsOfModule(moduleSymbol).map((sym) => {
-      const target = sym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(sym) : sym;
-      return [sym.getName(), (target.flags & ts.SymbolFlags.Value) !== 0] as const;
-    }),
-  );
-  expect(exported.size).toBeGreaterThan(0);
+}
 
-  expect(
-    values.filter((name) => exported.get(name) !== true),
-    "the probe imports these as values, and the package root exports no value by that name",
-  ).toEqual([]);
-  expect(
-    types.filter((name) => !exported.has(name)),
-    "the probe imports these as types, and the package root exports nothing by that name",
-  ).toEqual([]);
-});
+probeSurfaceCase(
+  "every value the CI consumer probe imports from the package root is one the package's export surface hands out",
+  ".",
+);
+probeSurfaceCase(
+  "every value the CI consumer probe imports from the harness subpath is one the harness export surface hands out",
+  "./harness",
+);
 
 /**
  * `scripts/smoke-install.mjs` reads the engine's own cmd.exe re-parse
