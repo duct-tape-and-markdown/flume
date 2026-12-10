@@ -1,8 +1,7 @@
 {
   "tag": "A-BASE-RUN-THAT-COULD-NOT-COLLECT-A-FAILING-FILE-IS-NOT-A-RED-BASE",
   "gate": {
-    "kind": "deferred",
-    "reason": "the operator scoped this run to the red windows lane alone; carried until a run that is not scoped to a repair"
+    "kind": "open"
   },
   "files": {
     "edit": [
