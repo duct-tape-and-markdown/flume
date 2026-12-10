@@ -2570,6 +2570,11 @@ describe("flume check/friction — the refusing chain load", () => {
  * phase absent from the loaded chain's declared phases, before the marker
  * is ever written. Best-effort like `status`: a chain that fails to load
  * never blocks either command.
+ *
+ * `sleep`'s refusal is the clean-root one: with no flag standing for the
+ * undeclared name there is nothing to remove and the name is an unknown
+ * phase, which is the case these rows drive. The flag-standing case is the
+ * orphaned-baton remedy, driven by the describe below it.
  */
 describe("flume wake/sleep — refuse a phase the chain does not declare (CLI-FLUMEDIR-CROSS-REPO-ROOT-REFUSAL)", () => {
   it(
@@ -2642,6 +2647,106 @@ describe("flume wake/sleep — refuse a phase the chain does not declare (CLI-FL
         expect(
           existsSync(join(repo.dir, ".flume", "awake", "anything")),
         ).toBe(true);
+      } finally {
+        await repo.cleanup();
+      }
+    },
+    SPAWN_BUDGET_MS,
+  );
+});
+
+/**
+ * The one remedy the corpus names for an orphaned baton (`spec/loop.md`,
+ * *Terminal misconfiguration — the orphaned baton*): a flag naming a phase
+ * the chain stopped declaring exits every tick 78 until it goes, the engine
+ * deliberately never clears it, and `flume sleep <phase>` is what takes it
+ * off disk. A verb that refused the undeclared name ahead of reading the
+ * flag left only a hand `rm` under the state root.
+ *
+ * The fixture rewrites the chain under a standing flag rather than
+ * hand-writing a flag beside a chain that never declared it: that is the
+ * sequence an operator really produces — a phase renamed or dropped while
+ * the baton still carries it — and the flag under test then carries the
+ * token a real `wake` wrote.
+ */
+describe("flume sleep — the orphaned-flag remedy over an undeclared phase", () => {
+  /**
+   * Wake `ghost` against a chain that declares it, then drop it from the
+   * chain. Answers the standing flag's path.
+   */
+  async function orphanGhostFlag(repo: ScratchRepo): Promise<string> {
+    await writeRepoConfig(repo.dir, minimalChainSrc({ name: "ghost" }));
+    expect((await runCli(repo.dir, ["wake", "ghost"])).code).toBe(0);
+    const flag = join(repo.dir, ".flume", "awake", "ghost");
+    // Non-vacuity in the fixture's own order: every case below is judged
+    // over a flag that really stood, so a wake that wrote nothing reds here
+    // rather than reading as a removal
+    // (`.claude/rules/engineering.md`, *A green verdict is proven
+    // non-vacuous*).
+    expect(existsSync(flag)).toBe(true);
+    // The chain now declares "probe" alone: the standing flag is orphaned.
+    await writeRepoConfig(repo.dir, minimalChainSrc());
+    return flag;
+  }
+
+  it(
+    "flume sleep removes an undeclared phase's standing awake flag",
+    async () => {
+      const repo = await makeScratchRepo("flume-cli-repo-", "main");
+      try {
+        const flag = await orphanGhostFlag(repo);
+
+        const sleep = await runCli(repo.dir, ["sleep", "ghost"]);
+
+        expect(sleep.code).toBe(0);
+        expect(existsSync(flag)).toBe(false);
+      } finally {
+        await repo.cleanup();
+      }
+    },
+    SPAWN_BUDGET_MS,
+  );
+
+  it(
+    "flume sleep over an undeclared phase whose flag it removed says the phase is undeclared",
+    async () => {
+      const repo = await makeScratchRepo("flume-cli-repo-", "main");
+      try {
+        await orphanGhostFlag(repo);
+
+        const sleep = await runCli(repo.dir, ["sleep", "ghost"]);
+
+        expect(sleep.code).toBe(0);
+        // Both halves on the one line: the marker this call moved, and why
+        // the operator is reading about a phase their chain no longer has.
+        expect(sleep.out).toContain("slept ghost");
+        expect(sleep.out).toContain(
+          "'ghost' is not a phase this chain declares",
+        );
+      } finally {
+        await repo.cleanup();
+      }
+    },
+    SPAWN_BUDGET_MS,
+  );
+
+  it(
+    "flume wake refuses an undeclared phase whose awake flag stands",
+    async () => {
+      const repo = await makeScratchRepo("flume-cli-repo-", "main");
+      try {
+        const flag = await orphanGhostFlag(repo);
+
+        const wake = await runCli(repo.dir, ["wake", "ghost"]);
+
+        expect(wake.code).toBe(2);
+        expect(wake.out).toContain(
+          "'ghost' is not a phase this chain declares",
+        );
+        // A standing flag buys the undeclared name nothing here: `wake`
+        // would re-stand a marker no phase reads, so the remedy stays
+        // `sleep`'s alone and this flag is left for it.
+        expect(existsSync(flag)).toBe(true);
       } finally {
         await repo.cleanup();
       }

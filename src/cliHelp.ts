@@ -907,12 +907,18 @@ ${sharedRootRow(6)}
 Mark <phase> hibernating by removing ${AWAKE_FLAG}. Best-effort:
 loads ${CHAIN_MODULE} to check <phase> against its declared phases; a chain
 that fails to load never blocks the sleep, only a chain that loads and
-doesn't declare <phase> does.
+doesn't declare <phase> does — and then only where no flag stands under that
+name. A standing flag naming a phase the chain does not declare is an
+orphaned baton, which every tick refuses over until the flag goes: this verb
+removes it, says on the same line that the phase is undeclared, and exits
+clean.
 
 Exit codes:
-  0   Success (no-op if already hibernating).
+  0   Success (no-op if already hibernating) — including the removal of a
+      standing flag whose phase the chain does not declare.
   2   Missing <phase> argument, an extra positional past <phase>, or <phase>
-      names a phase the loaded chain does not declare.
+      names a phase the loaded chain does not declare with no flag of its
+      own standing.
       ${rootResolutionUsageRefusal(6)}
 ${sharedRootRow(6)}
 `,

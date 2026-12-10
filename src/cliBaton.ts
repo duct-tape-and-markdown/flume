@@ -75,6 +75,33 @@ interface BatonMutationRow {
   readonly said: string;
   /** Move the markers; answer what the sentence says past the verb's word. */
   readonly apply: (baton: Baton, phase: string, flumeDir: string) => string[];
+  /**
+   * What this row does with a name the loaded chain does not declare: the
+   * clauses of a sentence it can still speak, or `undefined` when the name
+   * is an unknown phase for this verb.
+   *
+   * `wake` and `hold` would each write a marker no phase reads, so there is
+   * no sentence to speak and the name is refused. `sleep` removes one — and
+   * removing a marker cannot create one — so where a flag stands it is the
+   * remedy the corpus names for an orphaned baton (`spec/loop.md`,
+   * *Terminal misconfiguration — the orphaned baton*), which is why the row
+   * is asked ahead of the refusal rather than behind it: a verb that refused
+   * the name first would leave that remedy to a hand `rm` under the state
+   * root. Over a root where no flag stands there is nothing to remedy and
+   * the name is an unknown phase for `sleep` too.
+   */
+  readonly undeclared: (baton: Baton, phase: string) => string[] | undefined;
+}
+
+/**
+ * What a sentence about a phase the loaded chain does not declare says,
+ * spelled once: the refusal `wake` and `hold` print and the clause `sleep`
+ * prints beside the flag it removed are the same statement under two
+ * dispositions (`.claude/rules/engineering.md`, *The fix lands at the
+ * mechanism*).
+ */
+function undeclaredPhrase(phase: string): string {
+  return `'${phase}' is not a phase this chain declares`;
 }
 
 /**
@@ -134,12 +161,24 @@ const BATON_MUTATIONS: Record<"wake" | "sleep" | "hold", BatonMutationRow> = {
         ...(stop !== undefined ? [stop] : []),
       ];
     },
+    undeclared: () => undefined,
   },
   sleep: {
     said: "slept",
     apply: (baton: Baton, phase: string): string[] => {
       baton.sleep(phase);
       return [];
+    },
+    undeclared: (baton: Baton, phase: string): string[] | undefined => {
+      // The flag is read before the refusal is spoken, because this is the
+      // one case where the verb has work to do over a name the chain no
+      // longer declares: a phase dropped from the chain with its flag still
+      // standing is the orphaned baton, which terminates every loop until
+      // the flag goes. The hold marker is not read here — the ruling names
+      // the flag, and a hold wakes nothing for a loop to trip over.
+      if (!baton.isAwake(phase)) return undefined;
+      baton.sleep(phase);
+      return [undeclaredPhrase(phase)];
     },
   },
   hold: {
@@ -153,6 +192,7 @@ const BATON_MUTATIONS: Record<"wake" | "sleep" | "hold", BatonMutationRow> = {
       baton.sleep(phase);
       return wasAwake ? ["awake flag cleared"] : [];
     },
+    undeclared: () => undefined,
   },
 };
 
@@ -161,9 +201,14 @@ type BatonMutation = keyof typeof BATON_MUTATIONS;
 
 /**
  * `flume wake <phase>`, `flume sleep <phase>` and `flume hold <phase>`:
- * exactly one positional, the phase validated against the chain where one
- * loads, then the markers, then the sentence naming every marker this call
- * moved.
+ * exactly one positional, the phase put to the chain where one loads, then
+ * the markers, then the sentence naming every marker this call moved.
+ *
+ * A name the chain loaded and does not declare is handed to the row rather
+ * than refused ahead of it, because one of the three has work to do over
+ * such a name: the row that declines it is the unknown phase the refusal
+ * names, and the row that answers clauses has already moved its markers and
+ * speaks the same sentence any other call does.
  */
 export async function batonVerb(
   paths: FlumePaths,
@@ -181,14 +226,19 @@ export async function batonVerb(
     );
     return 2;
   }
-  if (await chainRefusesPhase(paths, mutation, phase)) {
+  const { apply, said, undeclared } = BATON_MUTATIONS[mutation];
+  // Constructing the baton reads nothing and creates nothing (`Baton`,
+  // `src/Baton.ts`), so the one instance serves whichever leg below runs.
+  const baton = new Baton(paths.flumeDir);
+  const also = (await chainRefusesPhase(paths, mutation, phase))
+    ? undeclared(baton, phase)
+    : apply(baton, phase, paths.flumeDir);
+  if (also === undefined) {
     operatorLog.error(
-      `[flume] ${mutation} refuses: '${phase}' is not a phase this chain declares`,
+      `[flume] ${mutation} refuses: ${undeclaredPhrase(phase)}`,
     );
     return 2;
   }
-  const { apply, said } = BATON_MUTATIONS[mutation];
-  const also = apply(new Baton(paths.flumeDir), phase, paths.flumeDir);
   // One sentence however many clauses the row answered with: the verb's own
   // move, then everything it has to add about what stands beside it, in the
   // order the row spoke them.
