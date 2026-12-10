@@ -1,0 +1,33 @@
+{
+  "tag": "THE-RUN-SPEND-DROPS-A-VERDICT-IT-CANNOT-DATE-SO-A-PAYING-RUNS-TOTAL-COMES-BACK-SHORT-WITH-NO-REFUSAL",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/runSpend.ts",
+        "description": "the run-window leg that drops a verdict whose `at` will not parse"
+      },
+      {
+        "path": "src/tickVerdict.ts",
+        "description": "the history roster that admits `at` as any string"
+      },
+      {
+        "path": "tests/cliVerdict.test.ts",
+        "description": "the undatable-row case the decode reds on"
+      }
+    ]
+  },
+  "summary": "the run's spend window drops every row of a verdict whose `at` will not parse, so a paying run's total comes back short with no refusal and no cite",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Loud or nothing"
+  },
+  "home": "the engine",
+  "acceptance": "a verdict history row whose `at` names no instant is declined where every other undecodable row is, so no TickVerdict a consumer holds is undatable and the run's spend carries every row its window admits",
+  "tests": [
+    "a verdict history row whose `at` is not an instant is declined by the history decode"
+  ],
+  "notes": "Verified this tick. src/runSpend.ts:85 filters the history by `Date.parse(verdict.at) >= startedAtMs`, and src/tickVerdict.ts:1362 admits `at` as any string — NaN fails that compare, so the whole verdict's rows leave the total in silence. The opposite arm is stated three times over the same path: src/runSpend.ts:62, :118 and src/cliStatus.ts:300. The twin at src/queueFlow.ts:90 is declared, at `spanFrom` (src/queueSpan.ts:49). An undecodable row has a home: the window carries it verbatim."
+}
