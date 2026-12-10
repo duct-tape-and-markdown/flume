@@ -1,0 +1,28 @@
+{
+  "tag": "THE-HANDOFF-WITHHOLDS-BUILD-ONLY-AFTER-A-BUILD-TICK-SO-A-WAVE-OPENS-OVER-A-RECORD-A-PLAN-TICK-LEFT-STANDING",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/handoff.ts",
+        "description": "the wake set's inbox leg, keyed on the phase the result came from, and the narration stating why"
+      },
+      {
+        "path": "tests/harnessHandoff.test.ts",
+        "description": "the plan-tick arm of the hold-back"
+      },
+      {
+        "path": "tests/harnessChain.test.ts",
+        "description": "the chain-level hold-back cases that name a build tick"
+      }
+    ]
+  },
+  "summary": "the handoff's inbox hold-back keys on a build tick's own answer, so a wave opens over a record a plan tick or a walled drain left standing",
+  "per": { "path": "spec/harness.md", "section": "The default `handoff`" },
+  "home": "the package",
+  "acceptance": "the wake set omits build while an inbox record stands on the tip whichever phase the result came from, and the narration states the bound the section states — the first tick of a run follows no handoff",
+  "tests": [
+    "a plan slice's handoff withholds build while an inbox record stands on the tip"
+  ],
+  "notes": "The existing opposite-direction case is tests/harnessHandoff.test.ts:1282; the build-tick arms at :1237 and tests/harnessChain.test.ts:1681 stay. The refill's gained-span read is unchanged — the ruling rejected widening it. handoff.ts:288 states the narrowed reason and the one-tick depth."
+}

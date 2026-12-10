@@ -1,0 +1,41 @@
+{
+  "tag": "A-PLAN-SLICES-AGENT-ARMS-NO-POST-WRITE-QUEUE-CHECK-SO-A-CAP-OVERRUN-COSTS-THE-WHOLE-TICK",
+  "gate": {
+    "kind": "blockedBy",
+    "tags": ["THE-AGENT-ADAPTER-HAS-NO-PLACE-FOR-A-CHAIN-DECLARED-PROVIDER-HOOK-BESIDE-ITS-OWN-BUDGET-HOOK"]
+  },
+  "files": {
+    "new": [
+      {
+        "path": "harness/queueWriteHook.ts",
+        "description": "the package's post-write check: the written path read off the provider's payload, the queue's own decode, the refusal it answers with"
+      },
+      {
+        "path": "tests/harnessQueueWriteHook.test.ts",
+        "description": "the check's own cases"
+      }
+    ],
+    "edit": [
+      {
+        "path": "harness/agent.ts",
+        "description": "the fold that arms the check on the agent constructed for a plan slice"
+      },
+      {
+        "path": "tests/harnessChain.test.ts",
+        "description": "the per-phase agent options the chain hands the engine"
+      }
+    ]
+  },
+  "summary": "nothing reads a plan tick's queue write until the commit's schema gate, so an entry over a cap reverts a tick that had finished its work",
+  "per": { "path": "spec/harness.md", "section": "The prompts and their discipline" },
+  "home": "the package",
+  "acceptance": "a write under the pending queue by a plan slice's agent runs the queue's own decode and a refusal reaches that agent in the same turn, with the commit's schema gate unchanged",
+  "tests": [
+    "a plan slice's agent arms the queue check on its own invocation settings",
+    "the armed check refuses a queue write whose entry overruns the package's summary cap"
+  ],
+  "pins": [
+    "build's agent arms no queue check"
+  ],
+  "notes": "Caps are the package's (ENTRY_CAPS, harness/entryExtension.ts) and the decode is the engine's (`flume check` and pendingGate read one queue the same way). Reach the check through the armed command rather than a static import, so the carrying file collects at the base. Every schema revert in the verdict history is this class; 3 ticks and $19.16 measured (ruling 0151dce)."
+}

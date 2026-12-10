@@ -1,0 +1,25 @@
+{
+  "tag": "THE-ATTW-STEP-IS-NON-BLOCKING-OVER-A-FLOATING-RELEASE-SO-A-WORKING-EXPORTS-CHECK-IS-DISCARDED",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": ".github/workflows/ci.yml",
+        "description": "the attw step's blocking, its installed release, and the narration two steps carry about the crash"
+      },
+      {
+        "path": "tests/bin.test.ts",
+        "description": "the cases that read a named ci.yml step's own lines"
+      }
+    ]
+  },
+  "summary": "the attw step is continue-on-error over a floating install, so the one check that judges every resolution mode is discarded and an upstream publish can turn it red",
+  "per": { "path": "spec/cli.md", "section": "Distribution" },
+  "home": "the CI lane",
+  "acceptance": "the attw step fails the lane, installs an exact release, and neither it nor the consumer type-resolution gate beside it narrates the crash that made it advisory",
+  "tests": [
+    "ci.yml's attw step carries no continue-on-error",
+    "ci.yml's attw step installs an exact attw release rather than a floating range"
+  ],
+  "notes": "0.18.5 is the probed release — analyzes this package fully, green under esm-only (ruling 1d14330, probed on this host). The stale fact is spelled twice: the attw step's NON-BLOCKING block and the consumer type-resolution gate's \"because attw@0.18.2 crashes\". The section states what each of the two steps answers."
+}
