@@ -11,7 +11,7 @@
         "description": "the disk leg of the queue read the win32 case sees as empty"
       },
       {
-        "path": "tests/Dispatcher.test.ts",
+        "path": "tests/DispatcherChain.test.ts",
         "description": "the win32 total-path-limit case that reds"
       }
     ]
