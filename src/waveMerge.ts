@@ -34,29 +34,29 @@
  * each finishing agent, and tears the worktrees down after them.
  */
 
-import * as git from "./git.js";
+import * as git from "./git.ts";
 import {
   carryMergeBatch,
   carryMergeSpan,
   declareMergeWall,
   readMergeWall,
-} from "./mergeSpan.js";
+} from "./mergeSpan.ts";
 import {
   commitPendingUpdate,
   type PendingRewriteNoCommitExit,
   type PendingRewriteResult,
-} from "./pendingLedger.js";
-import { PendingParseFailure, type PendingEntry } from "./PendingSchema.js";
-import type { Phase } from "./Phase.js";
-import type { NoCommitMode } from "./Prompt.js";
+} from "./pendingLedger.ts";
+import { PendingParseFailure, type PendingEntry } from "./PendingSchema.ts";
+import type { Phase } from "./Phase.ts";
+import type { NoCommitMode } from "./Prompt.ts";
 import {
   buildNotShipped,
   priorAttemptRecordedAt,
   priorAttemptRef,
-} from "./priorAttempts.js";
-import { blamedOn } from "./selection.js";
-import type { AttemptOutcome } from "./tickAttempt.js";
-import type { TickLegContext } from "./tickLeg.js";
+} from "./priorAttempts.ts";
+import { blamedOn } from "./selection.ts";
+import type { AttemptOutcome } from "./tickAttempt.ts";
+import type { TickLegContext } from "./tickLeg.ts";
 import {
   buildTickVerdict,
   appendInvocationRow,
@@ -77,8 +77,8 @@ import {
   type TickVerdictTiming,
   type UnclassedWall,
   type WaveWallEvent,
-} from "./tickVerdict.js";
-import { thrownMessage } from "./thrown.js";
+} from "./tickVerdict.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * What a carry comes back as when a step of it raised a wall that step

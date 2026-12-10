@@ -32,14 +32,14 @@
  * `src/entryKey.ts`).
  */
 
-import { entryClaimSlug } from "./entryClaims.js";
-import { entryDeclaredKey } from "./entryKey.js";
-import { byFilingThenTag, type FilingTimes } from "./filingOrder.js";
-import { isDisjointFrom, partitionByFileOverlap } from "./partition.js";
-import { isPickableNow, type PendingEntry } from "./PendingSchema.js";
-import type { Chain, OrderContext, QuarantinedTag } from "./Phase.js";
-import { entryAttemptKey } from "./priorAttempts.js";
-import type { PriorAttempt } from "./Prompt.js";
+import { entryClaimSlug } from "./entryClaims.ts";
+import { entryDeclaredKey } from "./entryKey.ts";
+import { byFilingThenTag, type FilingTimes } from "./filingOrder.ts";
+import { isDisjointFrom, partitionByFileOverlap } from "./partition.ts";
+import { isPickableNow, type PendingEntry } from "./PendingSchema.ts";
+import type { Chain, OrderContext, QuarantinedTag } from "./Phase.ts";
+import { entryAttemptKey } from "./priorAttempts.ts";
+import type { PriorAttempt } from "./Prompt.ts";
 
 /**
  * The entry-scoping half of every stage-failure record, filled from the

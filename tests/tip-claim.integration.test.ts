@@ -6,7 +6,7 @@
  * released on the same exit/SIGINT/SIGTERM hooks, and a detached HEAD
  * refuses before either command runs a tick.
  *
- * Real subprocesses throughout (real `flume tick`/`loop` through `tsx`,
+ * Real subprocesses throughout (real `flume tick`/`loop` run from source,
  * real `git`) — the integration lane, not the default `vitest run` gate
  * (spec/worktrees.md, "The default test lane must stay fast").
  */
@@ -29,7 +29,6 @@ import { minimalChainSrc, writeRepoConfig } from "./helpers/repoChain.ts";
 import {
   CLI,
   SPAWN_BUDGET_MS,
-  TSX_CLI,
   exec,
   runCli,
 } from "./helpers/subprocess.ts";
@@ -192,7 +191,7 @@ describe("flume loop/tick — tip claim wiring", () => {
         await writeRepoConfig(repo.dir, slowAgentChainSrc("probe"));
         new Baton(join(repo.dir, ".flume")).wake("probe");
 
-        const child = spawn(process.execPath, [TSX_CLI, CLI, "tick"], {
+        const child = spawn(process.execPath, [CLI, "tick"], {
           cwd: repo.dir,
           env: hermeticEnv(),
         });
@@ -227,16 +226,15 @@ describe("flume loop/tick — tip claim wiring", () => {
         await writeRepoConfig(repo.dir, slowAgentChainSrc("probe"));
         new Baton(join(repo.dir, ".flume")).wake("probe");
 
-        const child = spawn(process.execPath, [TSX_CLI, CLI, "tick"], {
+        const child = spawn(process.execPath, [CLI, "tick"], {
           cwd: repo.dir,
           env: hermeticEnv(),
         });
 
-        // tsx re-execs itself into a second node process to run the ESM
-        // loader, so `child.pid` is the bootstrapper's, not the process that
-        // acquired the claim and wrote its own pid into it — read the real
-        // holder back off disk and signal it directly, matching what an
-        // operator's SIGTERM targets in production. Waiting on the file also
+        // Read the holder back off disk and signal it directly, matching what
+        // an operator's SIGTERM targets in production: the process that
+        // acquired the claim wrote its own pid into it, whatever launcher
+        // started it. Waiting on the file also
         // proves the handler this case tests is installed: it precedes the
         // acquisition that wrote the file.
         const claimPath = await headClaimPath(repo.dir);
@@ -308,7 +306,7 @@ describe("flume loop/tick — tip claim wiring", () => {
 
         const child = spawn(
           process.execPath,
-          [TSX_CLI, CLI, "loop", "--max", "1"],
+          [CLI, "loop", "--max", "1"],
           { cwd: repo.dir, env: hermeticEnv() },
         );
         let out = "";
@@ -329,12 +327,10 @@ describe("flume loop/tick — tip claim wiring", () => {
           () => (/tick → probe \(singleton\)/.test(out) ? out : undefined),
         );
         expect(existsSync(pidPath)).toBe(true);
-        // tsx re-execs itself into a second node process to run the ESM
-        // loader, so the spawned `child`'s own pid is the bootstrapper's,
-        // not the one that actually acquired the locks and wrote its own
-        // pid into both files — read the real holder back off disk and
-        // signal that process directly, matching what an operator's
-        // SIGTERM/taskkill targets in production (no tsx wrapper there).
+        // Read the holder back off disk and signal that process directly,
+        // matching what an operator's SIGTERM/taskkill targets in
+        // production: the process that acquired the locks wrote its own pid
+        // into both files, whatever launcher started it.
         const recorded = await waitFor(
           `the loop supervisor's tip claim at ${claimPath}`,
           () => pidClaimIn(claimPath),

@@ -23,15 +23,15 @@ import {
   type CiLaneStatus,
   type CiRun,
   type CiRunEvidence,
-} from "./ci.js";
-import { INBOX_PHASE, type Declaration } from "./declaration.js";
-import { planStatePath } from "./layout.js";
+} from "./ci.ts";
+import { INBOX_PHASE, type Declaration } from "./declaration.ts";
+import { planStatePath } from "./layout.ts";
 import {
   readPlanStateBounded,
   type BoundedRead,
   type PlanStateOf,
-} from "./planState.js";
-import { windowRefusal } from "./sliceWindow.js";
+} from "./planState.ts";
+import { windowRefusal } from "./sliceWindow.ts";
 
 /**
  * A lane's drained-run stamp as the inbox slice's own state file holds it,

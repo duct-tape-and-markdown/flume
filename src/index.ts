@@ -11,12 +11,12 @@ export type {
   AgentInvocation,
   AgentResult,
   AgentUsage,
-} from "./Agent.js";
+} from "./Agent.ts";
 // `BudgetDeclaration` is what `ClaudeCodeOptions.budget` takes, so a chain
 // declaring its window and thresholds as a named constant needs the name
 // from this entry point (`.claude/rules/engineering.md`, *An export earns its
 // consumer*).
-export type { BudgetDeclaration } from "./budgetHook.js";
+export type { BudgetDeclaration } from "./budgetHook.ts";
 // `ProviderHook` is what `ClaudeCodeOptions.hooks` takes, so a chain
 // composing a hook's event, matcher and argv outside the factory call — in a
 // helper, or as a named constant — needs the name from this entry point
@@ -25,23 +25,23 @@ export {
   claudeCode,
   type ClaudeCodeOptions,
   type ProviderHook,
-} from "./claudeCode.js";
-export { withSessionCapture, type SessionCaptureOpts } from "./sessionCapture.js";
+} from "./claudeCode.ts";
+export { withSessionCapture, type SessionCaptureOpts } from "./sessionCapture.ts";
 export {
   withTerminalRenderer,
   type TerminalRendererOpts,
-} from "./terminalRender.js";
+} from "./terminalRender.ts";
 
 // `BatonToken` is what `Baton.token` answers and `Baton.sleepIfUnchanged`
 // takes, so a chain holding a phase's token across its own work needs to name
 // it from this entry point (`.claude/rules/engineering.md`, *An export earns
 // its consumer*).
-export { Baton, type BatonToken } from "./Baton.js";
+export { Baton, type BatonToken } from "./Baton.ts";
 
 // `OrderContext.filedAt` is a `FilingTimes` map, so a chain whose sequencing
 // policy hands the times to a helper of its own needs the name here
 // (`.claude/rules/engineering.md`, *An export earns its consumer*).
-export type { FilingTimes } from "./filingOrder.js";
+export type { FilingTimes } from "./filingOrder.ts";
 
 export type {
   Chain,
@@ -65,7 +65,7 @@ export type {
   TickResult,
   WorktreeSetupContext,
   WorktreeSetupResult,
-} from "./Phase.js";
+} from "./Phase.ts";
 
 export type {
   Gate,
@@ -85,7 +85,7 @@ export type {
   // One session's assignment, which both span shapes carry as one value: a
   // chain that passes it to a helper of its own holds the name.
   GateAssignment,
-} from "./Gate.js";
+} from "./Gate.ts";
 
 export {
   shellGate,
@@ -101,9 +101,9 @@ export {
   type ShellGateRun,
   type PkgManagerOverride,
   type PkgManagerGate,
-} from "./builtinGates.js";
+} from "./builtinGates.ts";
 
-export { setupWorktree } from "./setupWorktree.js";
+export { setupWorktree } from "./setupWorktree.ts";
 
 // The value rides `FlumeApi.git.readWorktreeRegistry`; only the result
 // type is named here, for a chain that holds one in a variable — and its
@@ -112,13 +112,13 @@ export { setupWorktree } from "./setupWorktree.js";
 export {
   type WorktreeMembership,
   type WorktreeRegistry,
-} from "./worktrees.js";
+} from "./worktrees.ts";
 
 // Likewise for `FlumeApi.git.statusRecords`: the decoded record shape, for a
 // chain that filters the list into a named variable.
-export { type GitStatusRecord } from "./git.js";
+export { type GitStatusRecord } from "./git.ts";
 
-export { type StandardSchemaV1 } from "./standardSchema.js";
+export { type StandardSchemaV1 } from "./standardSchema.ts";
 
 // And for `FlumeApi.readGatedQueue`: what it takes — the slice of a
 // `GateContext` the read is keyed by, so a chain gate can hand one on — and
@@ -126,7 +126,7 @@ export { type StandardSchemaV1 } from "./standardSchema.js";
 export {
   type GatedQueue,
   type GatedQueueContext,
-} from "./pendingLedger.js";
+} from "./pendingLedger.ts";
 
 export {
   composePendingEntry,
@@ -148,9 +148,9 @@ export {
   // one; a chain rendering the queue's parse errors into its repair prompt
   // needs the name.
   type QueueParseFailure,
-} from "./PendingSchema.js";
+} from "./PendingSchema.ts";
 
-export { partitionByFileOverlap, type PartitionOptions } from "./partition.js";
+export { partitionByFileOverlap, type PartitionOptions } from "./partition.ts";
 
 // `namespacedJoin` rides beside the others for the same reason they do: it is
 // the fold the engine composes every fs path through, and the depth that makes
@@ -165,7 +165,7 @@ export {
   namespacedJoin,
   slugify,
   stopFlagPath,
-} from "./paths.js";
+} from "./paths.ts";
 
 // The proven-absence descent rides beside the path rules, and for the same
 // reason: a chain gating on a directory of its own re-derives the
@@ -179,7 +179,7 @@ export {
 // proven names its own list (`isDirectoryOrAbsent`). Also on `FlumeApi`;
 // named here so a chain declaring a helper around either can type the value
 // it holds.
-export { isDirectoryOrAbsent, isDirectoryOrAbsentUnder } from "./fsProbe.js";
+export { isDirectoryOrAbsent, isDirectoryOrAbsentUnder } from "./fsProbe.ts";
 
 // The keyers ride the surface beside the paths: the map a chain reads
 // (`TickContext.priorAttempts`) is keyed by a join the engine composes, so a
@@ -194,7 +194,7 @@ export {
   priorAttemptsDir,
   recordAttemptKey,
   type PriorAttemptRef,
-} from "./priorAttempts.js";
+} from "./priorAttempts.ts";
 
 // The two rules a chain composing an inline-exec span into a `promptArgs`
 // value needs, because the engine owns both ends of that grammar and a chain
@@ -215,8 +215,8 @@ export {
 export {
   inlineExecSpan,
   UncarryableSpanError,
-} from "./inlineExecSpan.js";
-export { shellWord } from "./shellWord.js";
+} from "./inlineExecSpan.ts";
+export { shellWord } from "./shellWord.ts";
 
 // The render seam crosses this boundary as types alone. Both halves — the
 // loader that turns a phase's `promptPath` into bytes and the renderer that
@@ -250,7 +250,7 @@ export {
   type PriorAttemptKeyspace,
   type PriorAttemptMode,
   type RenderOptions,
-} from "./Prompt.js";
+} from "./Prompt.ts";
 
 // `FlumePaths` is `Chain.worktreesBase`'s parameter: a chain declaring that
 // callback anywhere but inline needs the name. `FlumeApiPaths` is what
@@ -260,7 +260,7 @@ export {
   type FlumeApi,
   type FlumeApiPaths,
   type FlumePaths,
-} from "./flumeApi.js";
+} from "./flumeApi.ts";
 
 export {
   Dispatcher,
@@ -270,20 +270,20 @@ export {
   type TerminalMisconfiguration,
   type TickOutcome,
   type TickRequest,
-} from "./Dispatcher.js";
+} from "./Dispatcher.ts";
 
 // `TickOutcome.ledgerRefusal`'s own type: a chain reading a failed tick needs
 // the name to hold what it read. The error that states it (`WaveLedgerRefusal`)
 // stays internal — it never crosses this boundary.
-export { type LedgerRefusalClass } from "./waveMerge.js";
+export { type LedgerRefusalClass } from "./waveMerge.ts";
 
 export {
   type ChainModule,
   type LoadedChain,
   type ChainFactory,
-} from "./chainLoad.js";
+} from "./chainLoad.ts";
 
-export { consoleLogger, type Logger } from "./log.js";
+export { consoleLogger, type Logger } from "./log.ts";
 
 export {
   readTickVerdicts,
@@ -326,9 +326,9 @@ export {
   // `TickVerdict.timings`' own row type: a chain reading what a tick spent on
   // gates and merges needs the name to hold what it read.
   type TickVerdictTiming,
-} from "./tickVerdict.js";
+} from "./tickVerdict.ts";
 
 // `StakeLoss.by`'s own type: the statement a guard file's holder wrote, as
 // the engine decoded it. A chain reading which sibling took an entry names
 // what it is holding, exactly as it does for the stage-failure records above.
-export { type PidClaim } from "./pidClaim.js";
+export { type PidClaim } from "./pidClaim.ts";

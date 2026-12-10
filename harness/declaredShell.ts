@@ -20,9 +20,9 @@
 
 import { randomUUID } from "node:crypto";
 
-import type { FlumeApi } from "../src/flumeApi.js";
+import type { FlumeApi } from "../src/flumeApi.ts";
 
-import { captureSync, detailOf } from "./exec.js";
+import { captureSync, detailOf } from "./exec.ts";
 
 /**
  * A consumer's command line as the argv its shell takes.

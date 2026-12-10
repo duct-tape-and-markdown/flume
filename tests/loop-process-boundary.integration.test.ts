@@ -25,7 +25,6 @@ import { hermeticEnv } from "./helpers/gitEnv.ts";
 import {
   CLI,
   SPAWN_BUDGET_MS,
-  TSX_CLI,
   exec,
   gitOut,
   runCli,
@@ -502,7 +501,7 @@ describe(
 
         const child = spawn(
           process.execPath,
-          [TSX_CLI, CLI, "loop", "--max", "1"],
+          [CLI, "loop", "--max", "1"],
           { cwd: repo.dir, env: hermeticEnv() },
         );
         let out = "";

@@ -46,7 +46,7 @@
     "flume-harness": "./bin/flume-harness.js"
   },
   "scripts": {
-    "flume": "node --import tsx src/cli.ts",
+    "flume": "node src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --mode integration",

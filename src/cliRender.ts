@@ -9,17 +9,17 @@
  * two stderr notices that say what the printed prompt is and is not.
  */
 
-import { takeFlagValue, usageRefusal } from "./cliArgs.js";
-import { refuseCjsContextHost } from "./cliChainLoad.js";
-import type { CliVerbRun } from "./cliRunContext.js";
+import { takeFlagValue, usageRefusal } from "./cliArgs.ts";
+import { refuseCjsContextHost } from "./cliChainLoad.ts";
+import type { CliVerbRun } from "./cliRunContext.ts";
 import {
   RenderUnresolvedError,
   RenderUsageError,
   type RenderResolution,
-} from "./Dispatcher.js";
-import { EX_DATAERR, EX_MOUNT_DEAD } from "./exitCodes.js";
-import { RenderRefusal } from "./Prompt.js";
-import { thrownMessage } from "./thrown.js";
+} from "./Dispatcher.ts";
+import { EX_DATAERR, EX_MOUNT_DEAD } from "./exitCodes.ts";
+import { RenderRefusal } from "./Prompt.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /** What this verb refuses an argv it cannot honor as typed with. */
 const RENDER_USAGE = "usage: flume render <phase> [--entry <tag>]";

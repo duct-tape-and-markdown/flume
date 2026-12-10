@@ -70,10 +70,10 @@
 
 import { writeFileSync } from "node:fs";
 
-import { namespacedJoin, stopFlagPath } from "../src/paths.js";
-import type { PendingEntry } from "../src/PendingSchema.js";
+import { namespacedJoin, stopFlagPath } from "../src/paths.ts";
+import type { PendingEntry } from "../src/PendingSchema.ts";
 
-import { CONTRACT_TOUCHING_FIELD } from "./entryExtension.js";
+import { CONTRACT_TOUCHING_FIELD } from "./entryExtension.ts";
 
 /**
  * End the run when this span shipped an entry the plan marked

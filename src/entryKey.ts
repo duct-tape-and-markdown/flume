@@ -13,8 +13,8 @@
 
 import { createHash } from "node:crypto";
 
-import type { PendingEntry } from "./PendingSchema.js";
-import { slugify } from "./paths.js";
+import type { PendingEntry } from "./PendingSchema.ts";
+import { slugify } from "./paths.ts";
 
 /** Hex width of the declaration half of an {@link entryDeclaredKey}. */
 const DECLARED_KEY_HASH_LENGTH = 10;

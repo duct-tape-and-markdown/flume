@@ -30,11 +30,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 
-import { type FilingTimes, readFilingTimes } from "./filingOrder.js";
-import { isDirectoryOrAbsentUnder } from "./fsProbe.js";
-import type { GateContext } from "./Gate.js";
-import * as git from "./git.js";
-import type { Logger } from "./log.js";
+import { type FilingTimes, readFilingTimes } from "./filingOrder.ts";
+import { isDirectoryOrAbsentUnder } from "./fsProbe.ts";
+import type { GateContext } from "./Gate.ts";
+import * as git from "./git.ts";
+import type { Logger } from "./log.ts";
 import {
   computeStateRootRel,
   escapesRoot,
@@ -42,7 +42,7 @@ import {
   matchesAny,
   namespacedJoin,
   rebaseOntoTree,
-} from "./paths.js";
+} from "./paths.ts";
 import {
   descendantsOf,
   ENTRY_FILE_EXT,
@@ -50,18 +50,18 @@ import {
   parsePendingQueue,
   parsePendingQueueLoose,
   PendingParseFailure,
-} from "./PendingSchema.js";
+} from "./PendingSchema.ts";
 import type {
   EntryExtension,
   ParseResult,
   PendingEntry,
   QueueFile,
   QueueParseFailure,
-} from "./PendingSchema.js";
-import type { Phase } from "./Phase.js";
-import type { TickVerdictMergeOutcome } from "./tickVerdict.js";
-import { liveForeignClaimPid } from "./tipVerify.js";
-import { thrownMessage } from "./thrown.js";
+} from "./PendingSchema.ts";
+import type { Phase } from "./Phase.ts";
+import type { TickVerdictMergeOutcome } from "./tickVerdict.ts";
+import { liveForeignClaimPid } from "./tipVerify.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * What the ledger's reads and its one rewrite take from whoever calls them:

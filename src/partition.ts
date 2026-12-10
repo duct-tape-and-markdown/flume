@@ -24,10 +24,10 @@
 import {
   assertRequiredPositiveCount,
   WAVE_WIDTH_FLOOR_REASON,
-} from "./counted.js";
-import { matchesAny } from "./paths.js";
-import { touchedPaths } from "./PendingSchema.js";
-import type { PendingEntry } from "./PendingSchema.js";
+} from "./counted.ts";
+import { matchesAny } from "./paths.ts";
+import { touchedPaths } from "./PendingSchema.ts";
+import type { PendingEntry } from "./PendingSchema.ts";
 
 export interface PartitionOptions {
   /**

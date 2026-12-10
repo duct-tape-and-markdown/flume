@@ -31,10 +31,10 @@
  * *Versioning policy*). Adding one is not.
  */
 
-import type { PhaseAgentUsage } from "./agentSpend.js";
-import type { GoalListing } from "./queueGoals.js";
-import type { RunEndRecord } from "./runEnd.js";
-import type { BlockedEntry, ClaimRead, StatusReport } from "./statusReport.js";
+import type { PhaseAgentUsage } from "./agentSpend.ts";
+import type { GoalListing } from "./queueGoals.ts";
+import type { RunEndRecord } from "./runEnd.ts";
+import type { BlockedEntry, ClaimRead, StatusReport } from "./statusReport.ts";
 
 /** What one guard file's holder reads as: the pid it stated, or none, and liveness. */
 interface ClaimJson {

@@ -59,8 +59,8 @@ import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { consoleLogger, type Logger } from "./log.js";
-import { loopLockPath, namespacedJoin } from "./paths.js";
+import { consoleLogger, type Logger } from "./log.ts";
+import { loopLockPath, namespacedJoin } from "./paths.ts";
 
 /** A guard file's holder, as the holder itself stated it. */
 export interface PidClaim {

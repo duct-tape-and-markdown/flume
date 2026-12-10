@@ -40,15 +40,15 @@
  * with the derive.
  */
 
-import { matchesAny } from "../src/paths.js";
+import { matchesAny } from "../src/paths.ts";
 
 import {
   cursorStateFile,
   cursorWindow,
   offLineCursorRefusal,
   unresolvedCursorRefusal,
-} from "./cursorWindow.js";
-import type { Declaration } from "./declaration.js";
+} from "./cursorWindow.ts";
+import type { Declaration } from "./declaration.ts";
 import {
   answeredPast,
   changedSentences,
@@ -59,9 +59,9 @@ import {
   touches,
   type ChangedPage,
   type RangeCommit,
-} from "./gitRange.js";
-import { planStatePath } from "./layout.js";
-import { readPlanState, readPlanStateBounded } from "./planState.js";
+} from "./gitRange.ts";
+import { planStatePath } from "./layout.ts";
+import { readPlanState, readPlanStateBounded } from "./planState.ts";
 import {
   SLICE_DATA_KEYS,
   queueResolved,
@@ -69,7 +69,7 @@ import {
   type PlanSliceWindowsOptions,
   type SliceArgs,
   type WindowContext,
-} from "./sliceWindow.js";
+} from "./sliceWindow.ts";
 
 /**
  * The sweep slice's window.

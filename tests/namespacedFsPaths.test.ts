@@ -186,8 +186,8 @@ describe("examples/ — win32 MAX_PATH fix (.claude/rules/platform-facts.md)", (
  * fold — while the subject is a label the probe never stats.
  */
 const DESCENT_SOURCE = `
-import { isDirectoryOrAbsent } from "./fsProbe.js";
-import { renderedPromptsDir } from "./paths.js";
+import { isDirectoryOrAbsent } from "./fsProbe.ts";
+import { renderedPromptsDir } from "./paths.ts";
 
 export function promptsDir(flumeDir: string): string | undefined {
   const dir = renderedPromptsDir(flumeDir);
@@ -261,7 +261,7 @@ describe("the scan's reading of one call", () => {
 const FOLDED_SOURCE = `
 import { realpathSync } from "node:fs";
 import { toNamespacedPath } from "node:path";
-import { plainPath } from "./paths.js";
+import { plainPath } from "./paths.ts";
 
 export function entryIdentity(argv1: string): string {
   return plainPath(realpathSync.native(toNamespacedPath(argv1)));
@@ -305,7 +305,7 @@ export function entryUrl(argv1: string): string {
 const JS_FORM_SOURCE = `
 import { realpathSync } from "node:fs";
 import { toNamespacedPath } from "node:path";
-import { plainPath } from "./paths.js";
+import { plainPath } from "./paths.ts";
 
 export function entryIdentity(argv1: string): string {
   return plainPath(realpathSync(toNamespacedPath(argv1)));
@@ -324,7 +324,7 @@ export function entryIdentity(argv1: string): string {
 const CALLBACK_JS_FORM_SOURCE = `
 import { realpath } from "node:fs";
 import { toNamespacedPath } from "node:path";
-import { plainPath } from "./paths.js";
+import { plainPath } from "./paths.ts";
 
 export function entryIdentity(argv1: string, done: (id: string) => void): void {
   realpath(toNamespacedPath(argv1), (_err, resolved) => done(plainPath(resolved)));
@@ -352,7 +352,7 @@ const CALLBACK_NATIVE_SOURCE = CALLBACK_JS_FORM_SOURCE.replace(
 const PROMISES_REALPATH_SOURCE = `
 import { realpath } from "node:fs/promises";
 import { toNamespacedPath } from "node:path";
-import { plainPath } from "./paths.js";
+import { plainPath } from "./paths.ts";
 
 export async function entryIdentity(argv1: string): Promise<string> {
   return plainPath(await realpath(toNamespacedPath(argv1)));
@@ -395,7 +395,7 @@ describe("the scan's reading of a member callee", () => {
       "src/fixture.ts",
       `
 import { readFileSync } from "node:fs";
-import { namespacedJoin } from "./paths.js";
+import { namespacedJoin } from "./paths.ts";
 
 export function config(api: CacheApi, dir: string): unknown {
   api.readFileSync("cache-key");
@@ -421,7 +421,7 @@ export function config(api: CacheApi, dir: string): unknown {
  */
 const TYPE_POSITION_SOURCE = `
 import { readFileSync } from "node:fs";
-import { namespacedJoin } from "./paths.js";
+import { namespacedJoin } from "./paths.ts";
 
 export interface FileHost {
   readFileSync(key: string, encoding: string): string;
@@ -473,7 +473,7 @@ describe("the scan's reading of a type position", () => {
  * import it could not judge.
  */
 const HANDED_OUT_SOURCE = `
-import { isDirectoryOrAbsent } from "./fsProbe.js";
+import { isDirectoryOrAbsent } from "./fsProbe.ts";
 import { readFileSync } from "node:fs";
 
 export const api = { isDirectoryOrAbsent, readFileSync };

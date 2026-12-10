@@ -22,7 +22,6 @@
 
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { afterAll, expect, it, vi } from "vitest";
 
@@ -33,9 +32,8 @@ import { mkFixtureRoot } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
 import { commitInto } from "./helpers/scratchRepo.ts";
 import {
+  HARNESS_CLI,
   SPAWN_BUDGET_MS,
-  TSX_CLI,
-  requireEntryPoint,
   runNodeStreams,
 } from "./helpers/subprocess.ts";
 
@@ -43,17 +41,6 @@ import {
 // at file scope rather than inheriting the runner's default
 // (`SPAWN_BUDGET_MS`, `tests/helpers/subprocess.ts`).
 vi.setConfig({ testTimeout: SPAWN_BUDGET_MS, hookTimeout: SPAWN_BUDGET_MS });
-
-/**
- * The harness bin's own entry module, guarded by the helper's refusal rather
- * than spelled bare: a path that is not there starts node, exits non-zero,
- * and reads exactly like a verb that refused (`requireEntryPoint`,
- * `tests/helpers/subprocess.ts`).
- */
-const HARNESS_CLI = requireEntryPoint(
-  fileURLToPath(new URL("../harness/cli.ts", import.meta.url)),
-  "restore harness/cli.ts — this checkout is missing the harness bin's entry",
-);
 
 /** Where a consumer's declaration sits, as adoption writes it. */
 const STATE_ROOT = ".flume";
@@ -220,7 +207,7 @@ async function checkOver(
   });
   const { stdout, stderr, code } = await runNodeStreams(
     dir,
-    [TSX_CLI, HARNESS_CLI, "check"],
+    [HARNESS_CLI, "check"],
     hermeticEnv(),
   );
   return { out: stdout + stderr, code };

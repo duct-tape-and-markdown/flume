@@ -26,16 +26,16 @@
 
 import { readdir, rm } from "node:fs/promises";
 
-import { isDirectoryOrAbsentUnder } from "./fsProbe.js";
+import { isDirectoryOrAbsentUnder } from "./fsProbe.ts";
 import {
   fsStamp,
   namespacedJoin,
   renderedPromptsDir,
   slugify,
   STATE_ROOT_NAMES,
-} from "./paths.js";
-import { liveLoopClaim } from "./pidClaim.js";
-import { thrownMessage } from "./thrown.js";
+} from "./paths.ts";
+import { liveLoopClaim } from "./pidClaim.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * The prefix on every verdict row's `promptPath` — state-root-relative,

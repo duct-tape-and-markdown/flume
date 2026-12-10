@@ -30,11 +30,11 @@ import {
 } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 
-import type { AgentEnding, AgentUsage } from "./Agent.js";
-import type { PhaseInvocations } from "./agentSpend.js";
-import { bound } from "./bounds.js";
-import { existsLoudUnder, isDirectoryOrAbsentUnder } from "./fsProbe.js";
-import type { GateResult } from "./Gate.js";
+import type { AgentEnding, AgentUsage } from "./Agent.ts";
+import type { PhaseInvocations } from "./agentSpend.ts";
+import { bound } from "./bounds.ts";
+import { existsLoudUnder, isDirectoryOrAbsentUnder } from "./fsProbe.ts";
+import type { GateResult } from "./Gate.ts";
 import {
   invocationsDir,
   invocationsPath,
@@ -43,11 +43,11 @@ import {
   tickVerdictDir,
   tickVerdictPath,
   tickVerdictsLogPath,
-} from "./paths.js";
-import type { PidClaim } from "./pidClaim.js";
-import { trimRenderedPrompts } from "./renderedPrompts.js";
-import type { NoCommitMode } from "./Prompt.js";
-import { thrownMessage } from "./thrown.js";
+} from "./paths.ts";
+import type { PidClaim } from "./pidClaim.ts";
+import { trimRenderedPrompts } from "./renderedPrompts.ts";
+import type { NoCommitMode } from "./Prompt.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * One pre-tick worktree provisioning failure — the

@@ -43,7 +43,7 @@
 import { realpathSync } from "node:fs";
 import { resolve, toNamespacedPath } from "node:path";
 
-import { plainPath } from "./paths.js";
+import { plainPath } from "./paths.ts";
 
 /**
  * One path's on-disk identity, beside the error the resolving leg threw when

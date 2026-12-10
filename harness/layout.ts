@@ -32,10 +32,10 @@
  * folding a path this module already joined back at its fs call.
  */
 
-import { gitPath, resolvePendingDir } from "../src/paths.js";
-import { ENTRY_FILE_EXT } from "../src/PendingSchema.js";
+import { gitPath, resolvePendingDir } from "../src/paths.ts";
+import { ENTRY_FILE_EXT } from "../src/PendingSchema.ts";
 
-import type { PlanSlice } from "./declaration.js";
+import type { PlanSlice } from "./declaration.ts";
 
 /**
  * A path under a state root, in git's alphabet — the join every name spelled

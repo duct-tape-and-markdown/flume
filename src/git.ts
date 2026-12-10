@@ -13,20 +13,20 @@ import { rm } from "node:fs/promises";
 import { basename, join, resolve, toNamespacedPath } from "node:path";
 import { promisify } from "node:util";
 
-import { existsLoud } from "./fsProbe.js";
-import { consoleLogger, type Logger } from "./log.js";
-import { boundedName, gitPath, shortHash, slugify } from "./paths.js";
+import { existsLoud } from "./fsProbe.ts";
+import { consoleLogger, type Logger } from "./log.ts";
+import { boundedName, gitPath, shortHash, slugify } from "./paths.ts";
 import {
   livePidClaimAt,
   type PidClaim,
   stakePidClaim,
   type StakedPidClaim,
   statedStateRoot,
-} from "./pidClaim.js";
-import { underGateDeadline } from "./gateDeadline.js";
-import { endChildStdin } from "./spawnShim.js";
-import { acquireWaitLock, type WaitLock } from "./waitLock.js";
-import { thrownMessage } from "./thrown.js";
+} from "./pidClaim.ts";
+import { underGateDeadline } from "./gateDeadline.ts";
+import { endChildStdin } from "./spawnShim.ts";
+import { acquireWaitLock, type WaitLock } from "./waitLock.ts";
+import { thrownMessage } from "./thrown.ts";
 
 const exec = promisify(execFile);
 
@@ -189,18 +189,22 @@ export async function gitToplevel(cwd: string): Promise<string | undefined> {
  * git composed.
  */
 export class FastForwardRefusedError extends Error {
-  constructor(
-    public readonly cwd: string,
-    public readonly targetSha: string,
-    public readonly gitMessage: string,
-    /** The tip the branch stands at, read at the refusal — the discriminant above. */
-    public readonly tipSha: string,
-  ) {
+  readonly cwd: string;
+  readonly targetSha: string;
+  readonly gitMessage: string;
+  /** The tip the branch stands at, read at the refusal — the discriminant above. */
+  readonly tipSha: string;
+
+  constructor(cwd: string, targetSha: string, gitMessage: string, tipSha: string) {
     super(
       `fast-forward to ${targetSha} refused in ${cwd}: ${gitMessage} — ` +
         `the branch has not moved and the candidate at ${targetSha} is ` +
         `unreachable from it`,
     );
+    this.cwd = cwd;
+    this.targetSha = targetSha;
+    this.gitMessage = gitMessage;
+    this.tipSha = tipSha;
   }
 }
 
@@ -1394,20 +1398,31 @@ export async function liveTipClaim(
  * is said to have stated none, never given one this class picked.
  */
 export class TipClaimHeldError extends Error {
+  readonly refPath: string;
+  readonly holderPid: number;
+  readonly claimPath: string;
+  /** The state root the refused effort resolved. */
+  readonly stateRoot: string;
+  /** The state root the holder stated, absent where it stated none. */
+  readonly holderStateRoot: string | undefined;
+
   constructor(
-    public readonly refPath: string,
-    public readonly holderPid: number,
-    public readonly claimPath: string,
-    /** The state root the refused effort resolved. */
-    public readonly stateRoot: string,
-    /** The state root the holder stated, absent where it stated none. */
-    public readonly holderStateRoot?: string,
+    refPath: string,
+    holderPid: number,
+    claimPath: string,
+    stateRoot: string,
+    holderStateRoot?: string,
   ) {
     super(
       `tip ${refPath} claimed by pid ${holderPid} for ` +
         `${statedStateRoot(holderStateRoot)} (${claimPath}); ` +
         `this effort resolved ${stateRoot}`,
     );
+    this.refPath = refPath;
+    this.holderPid = holderPid;
+    this.claimPath = claimPath;
+    this.stateRoot = stateRoot;
+    this.holderStateRoot = holderStateRoot;
   }
 }
 

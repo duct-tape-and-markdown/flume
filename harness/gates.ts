@@ -80,22 +80,22 @@
 
 import { relative, resolve } from "node:path";
 
-import type { PendingGateOptions } from "../src/builtinGates.js";
-import type { Gate, GateContext, GateResult } from "../src/Gate.js";
-import type { GitStatusRecord } from "../src/git.js";
-import { gitPath, matchesAny } from "../src/paths.js";
-import type { GatedQueue, GatedQueueContext } from "../src/pendingLedger.js";
-import { isGoal } from "../src/PendingSchema.js";
+import type { PendingGateOptions } from "../src/builtinGates.ts";
+import type { Gate, GateContext, GateResult } from "../src/Gate.ts";
+import type { GitStatusRecord } from "../src/git.ts";
+import { gitPath, matchesAny } from "../src/paths.ts";
+import type { GatedQueue, GatedQueueContext } from "../src/pendingLedger.ts";
+import { isGoal } from "../src/PendingSchema.ts";
 import type {
   EntryExtension,
   ParseResult,
   PendingEntry,
   QueueFile,
-} from "../src/PendingSchema.js";
-import type { Phase } from "../src/Phase.js";
-import { thrownMessage } from "../src/thrown.js";
+} from "../src/PendingSchema.ts";
+import type { Phase } from "../src/Phase.ts";
+import { thrownMessage } from "../src/thrown.ts";
 
-import { citeLocus, resolveCite, type AtRefReader } from "./citeResolver.js";
+import { citeLocus, resolveCite, type AtRefReader } from "./citeResolver.ts";
 import {
   BUILD_PHASE,
   INBOX_PHASE,
@@ -105,27 +105,27 @@ import {
   RAILS,
   type Declaration,
   type RailMove,
-} from "./declaration.js";
+} from "./declaration.ts";
 import {
   entryExtension,
   GOAL_RANK_FIELD,
   PerSchema,
-} from "./entryExtension.js";
-import { JUDGED_SET_EMPTY } from "./gateVerdict.js";
+} from "./entryExtension.ts";
+import { JUDGED_SET_EMPTY } from "./gateVerdict.ts";
 import {
   continuingNotePath,
   DECLARATION_REL,
   notePaths,
   planStatePath,
   recordOrNoteGlobs,
-} from "./layout.js";
+} from "./layout.ts";
 import {
   JUDGED_SLICES,
   cursorSlice,
   judgeSliceState,
   type CursorField,
-} from "./planState.js";
-import { namedSteps, type PutDownPredicate } from "./putDown.js";
+} from "./planState.ts";
+import { namedSteps, type PutDownPredicate } from "./putDown.ts";
 
 /**
  * The engine values the package's gates run through, named by the shape they

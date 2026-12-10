@@ -36,27 +36,27 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { existsLoud } from "../src/fsProbe.js";
+import { existsLoud } from "../src/fsProbe.ts";
 import {
   CHAIN_MODULE_NAME,
   namespacedJoin,
   resolvePendingDir,
   STATE_ROOT_DIRNAME,
-} from "../src/paths.js";
-import { mergeIgnoreLines } from "../src/runtimeIgnores.js";
-import { readSelfPackage } from "../src/selfPackage.js";
-import { installPlan } from "../src/setupWorktree.js";
+} from "../src/paths.ts";
+import { mergeIgnoreLines } from "../src/runtimeIgnores.ts";
+import { readSelfPackage } from "../src/selfPackage.ts";
+import { installPlan } from "../src/setupWorktree.ts";
 
-import { detailOf } from "./exec.js";
-import { resolvesInTree, tipOf } from "./gitRange.js";
-import { consumerIgnores } from "./ignores.js";
+import { detailOf } from "./exec.ts";
+import { resolvesInTree, tipOf } from "./gitRange.ts";
+import { consumerIgnores } from "./ignores.ts";
 import {
   DECLARATION_REL,
   planStatePath,
   PROTOCOL_REL,
   queueDir,
-} from "./layout.js";
-import { seedPlanState } from "./planState.js";
+} from "./layout.ts";
+import { seedPlanState } from "./planState.ts";
 
 /** The directory holding this module, in whichever layout it is running from. */
 const HERE = dirname(fileURLToPath(import.meta.url));

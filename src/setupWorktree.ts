@@ -13,9 +13,9 @@
  * agent, not as a pass/fail check after it.
  */
 
-import { existsLoud } from "./fsProbe.js";
-import { namespacedJoin } from "./paths.js";
-import { execFileWithShimRetry } from "./spawnShim.js";
+import { existsLoud } from "./fsProbe.ts";
+import { namespacedJoin } from "./paths.ts";
+import { execFileWithShimRetry } from "./spawnShim.ts";
 
 /**
  * How much of an install's output one run of this hook holds, in bytes.

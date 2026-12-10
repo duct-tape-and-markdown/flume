@@ -17,12 +17,12 @@
 import { copyFile, mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
-import { existsLoud } from "../src/fsProbe.js";
-import { escapesRoot, namespacedJoin } from "../src/paths.js";
-import { execFileWithShimRetry } from "../src/spawnShim.js";
+import { existsLoud } from "../src/fsProbe.ts";
+import { escapesRoot, namespacedJoin } from "../src/paths.ts";
+import { execFileWithShimRetry } from "../src/spawnShim.ts";
 
-import { MAX_OUTPUT_BYTES } from "./exec.js";
-import type { RunnerContext } from "./runner.js";
+import { MAX_OUTPUT_BYTES } from "./exec.ts";
+import type { RunnerContext } from "./runner.ts";
 
 /** What one spawn of a consumer's tool left behind. */
 export interface CapturedRun {

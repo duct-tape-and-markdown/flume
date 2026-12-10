@@ -3,8 +3,8 @@ engine = "0.0.36"
 [[memory]]
 name = "CLAUDE"
 source_path = "CLAUDE.md"
-source_hash = "db1d4a2906a9aa3e796c95912d12eff063dee95c16a79b03051eec8a4b82f4af"
-emit_hash = "db1d4a2906a9aa3e796c95912d12eff063dee95c16a79b03051eec8a4b82f4af"
+source_hash = "8d6db2a8b59df921970959792453d451533c2360ec2f61e017c61f19336db238"
+emit_hash = "8d6db2a8b59df921970959792453d451533c2360ec2f61e017c61f19336db238"
 
 [[rule]]
 name = "code-navigation"
@@ -1148,10 +1148,10 @@ rendered_chars = 607
 host = "memory:CLAUDE"
 kind = "directive"
 key = "8"
-leaves = { says = "Four autonomous phases — three plan slices (`plan-inbox`, `plan-derive`, `plan-sweep`, one job each) and build — all from the harness package (`harness/`): its prompts, judges, gates, records and plan state. This repo declares its environment in `.flume/declaration.ts`; `.flume/chain.ts` applies the factory to it. Runtime is local (`src/`, not a pnpm dep). Run via `pnpm flume` (a script that runs `src/cli.ts` under tsx; the `bin/` entries exec the published `dist/` build and are not for this repo) (subcommands: `tick`, `loop`, `status`, `wake`, `sleep`). Plan output is structured JSON at `.flume/plan/pending.json`; plan state at `.flume/plan/state/<slice>.json`; prose at `.flume/plan/questions/`. State on disk; each tick is a fresh `claude -p`. Loops are autonomous — no slash command invokes them.", serves = ["root/requirement/project-orientation"] }
+leaves = { says = "Four autonomous phases — three plan slices (`plan-inbox`, `plan-derive`, `plan-sweep`, one job each) and build — all from the harness package (`harness/`): its prompts, judges, gates, records and plan state. This repo declares its environment in `.flume/declaration.ts`; `.flume/chain.ts` applies the factory to it. Runtime is local (`src/`, not a pnpm dep). Run via `pnpm flume` (a script that runs `src/cli.ts` directly, as TypeScript node strips natively; the `bin/` entries exec the published `dist/` build and are not for this repo) (subcommands: `tick`, `loop`, `status`, `wake`, `sleep`). Plan output is structured JSON at `.flume/plan/pending.json`; plan state at `.flume/plan/state/<slice>.json`; prose at `.flume/plan/questions/`. State on disk; each tick is a fresh `claude -p`. Loops are autonomous — no slash command invokes them.", serves = ["root/requirement/project-orientation"] }
 placed_edges = []
 rendered_lines = 1
-rendered_chars = 808
+rendered_chars = 843
 
 [[declaration.nested_member]]
 host = "memory:CLAUDE"
@@ -6041,7 +6041,7 @@ import_hash = "52b8d97e291d7781bebb82c97af7bc6aa3452516ff8df85c8660cbc4da78b8d6"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
-import_hash = "fec3d93bc916cd900137d2462618e15fe936192eab2c73a5541d30e8f381e226"
+import_hash = "fa464cf5911bcc2e2f3834de0334572cbf9fd4571f8692c7443dc4b021818093"
 
 [[declaration.module]]
 member = "root"

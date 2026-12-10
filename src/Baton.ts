@@ -15,14 +15,14 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { existsLoud, isDirectoryOrAbsentUnder } from "./fsProbe.js";
-import { awakeDir, heldDir, namespacedJoin } from "./paths.js";
+import { existsLoud, isDirectoryOrAbsentUnder } from "./fsProbe.ts";
+import { awakeDir, heldDir, namespacedJoin } from "./paths.ts";
 import {
   mkdirUnderStateRoot,
   readUnderStateRoot,
   removeUnderStateRoot,
   writeFileUnderStateRoot,
-} from "./stateRootAccess.js";
+} from "./stateRootAccess.ts";
 
 /**
  * What a flag carries: the opaque mark {@link Baton.wake} wrote into it, read

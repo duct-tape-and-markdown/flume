@@ -448,20 +448,20 @@ describe("Baton — win32 MAX_PATH fix (.claude/rules/platform-facts.md)", () =>
   const imports = fsImports(src);
   const scan = scanFsCalls("src/Baton.ts", src);
 
-  it("imports namespacedJoin from ./paths.js", () => {
-    // Named alongside whatever else Baton takes from paths.js (the state-root
+  it("imports namespacedJoin from ./paths.ts", () => {
+    // Named alongside whatever else Baton takes from paths.ts (the state-root
     // layout accessors) — the pin is that namespacedJoin comes from the shared
     // home, not that it arrives alone.
-    expect(src).toMatch(/import\s*\{[^}]*\bnamespacedJoin\b[^}]*\}\s*from\s*"\.\/paths\.js"/);
+    expect(src).toMatch(/import\s*\{[^}]*\bnamespacedJoin\b[^}]*\}\s*from\s*"\.\/paths\.ts"/);
   });
 
-  it("the scanned fs-symbol set is non-empty and covers Baton.ts's node:fs and ./fsProbe.js imports", () => {
+  it("the scanned fs-symbol set is non-empty and covers Baton.ts's node:fs and ./fsProbe.ts imports", () => {
     // Vacuity pin for the scan below: an import clause the scan stopped
     // matching, or a call-site regex that stopped matching, would leave it
     // green over zero subjects.
     expect(scan.judged).toBeGreaterThan(0);
     expect(imports.get("node:fs")?.length ?? 0).toBeGreaterThan(0);
-    expect(imports.get("./fsProbe.js")?.length ?? 0).toBeGreaterThan(0);
+    expect(imports.get("./fsProbe.ts")?.length ?? 0).toBeGreaterThan(0);
   });
 
   it("every fs symbol src/Baton.ts imports is called on a namespacedJoin argument", () => {

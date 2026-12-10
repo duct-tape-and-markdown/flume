@@ -18,20 +18,20 @@
  * taken with that context.
  */
 
-import type { Agent } from "./Agent.js";
-import * as git from "./git.js";
-import { carryMergeSpan } from "./mergeSpan.js";
+import type { Agent } from "./Agent.ts";
+import * as git from "./git.ts";
+import { carryMergeSpan } from "./mergeSpan.ts";
 import {
   readLedgerFilingTimes,
   readPendingForDecision,
   readPendingTolerant,
-} from "./pendingLedger.js";
-import type { Chain, Phase, TickContext, TickResult } from "./Phase.js";
-import type { NoCommitMode } from "./Prompt.js";
-import { priorAttemptRecordedAt, priorAttemptRef } from "./priorAttempts.js";
-import { bindEntryRefusal, pickableSelection } from "./selection.js";
-import { consultShouldRun, runAttempt } from "./tickAttempt.js";
-import type { PhaseTickOutcome, TickLegContext } from "./tickLeg.js";
+} from "./pendingLedger.ts";
+import type { Chain, Phase, TickContext, TickResult } from "./Phase.ts";
+import type { NoCommitMode } from "./Prompt.ts";
+import { priorAttemptRecordedAt, priorAttemptRef } from "./priorAttempts.ts";
+import { bindEntryRefusal, pickableSelection } from "./selection.ts";
+import { consultShouldRun, runAttempt } from "./tickAttempt.ts";
+import type { PhaseTickOutcome, TickLegContext } from "./tickLeg.ts";
 import {
   appendInvocationRow,
   stageFailureFacts,
@@ -42,13 +42,13 @@ import {
   type ReportedGateResult,
   type TickVerdictMergeOutcome,
   type TickVerdictTiming,
-} from "./tickVerdict.js";
+} from "./tickVerdict.ts";
 import {
   createWorktree,
   teardownWorktreeInstance,
   warnSurvivingWorktrees,
-} from "./worktrees.js";
-import { thrownMessage } from "./thrown.js";
+} from "./worktrees.ts";
+import { thrownMessage } from "./thrown.ts";
 
 export async function runSingleton(
   leg: TickLegContext,

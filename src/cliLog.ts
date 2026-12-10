@@ -21,7 +21,7 @@
  * value either way.
  */
 
-import type { Logger } from "./log.js";
+import type { Logger } from "./log.ts";
 
 /**
  * Open every line of `message` with `at` as an ISO-8601 UTC timestamp — the

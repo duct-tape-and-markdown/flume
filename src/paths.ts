@@ -31,9 +31,9 @@ import {
   toNamespacedPath,
 } from "node:path";
 
-import { blockLineHolds } from "./blockLine.js";
-import type { Phase } from "./Phase.js";
-import { declaredPaths, type PendingEntry } from "./PendingSchema.js";
+import { blockLineHolds } from "./blockLine.ts";
+import type { Phase } from "./Phase.ts";
+import { declaredPaths, type PendingEntry } from "./PendingSchema.ts";
 
 /** `join(...paths)`, then `toNamespacedPath` — the win32 MAX_PATH fix idiom. */
 export function namespacedJoin(...paths: string[]): string {

@@ -10,19 +10,19 @@
  * operator instead of failing a tick.
  */
 
-import { loadChainOrRefuse } from "./cliChainLoad.js";
-import { usageRefusal } from "./cliArgs.js";
-import { operatorLog } from "./cliLog.js";
-import { EX_DATAERR, EX_IOERR } from "./exitCodes.js";
-import type { FlumePaths } from "./flumeApi.js";
+import { loadChainOrRefuse } from "./cliChainLoad.ts";
+import { usageRefusal } from "./cliArgs.ts";
+import { operatorLog } from "./cliLog.ts";
+import { EX_DATAERR, EX_IOERR } from "./exitCodes.ts";
+import type { FlumePaths } from "./flumeApi.ts";
 import {
   DEFAULT_PENDING_REL,
   queueFenceViolations,
   resolvePendingDir,
-} from "./paths.js";
-import { parsePendingQueue, type QueueFile } from "./PendingSchema.js";
-import { readQueueOnDisk } from "./pendingLedger.js";
-import { thrownMessage } from "./thrown.js";
+} from "./paths.ts";
+import { parsePendingQueue, type QueueFile } from "./PendingSchema.ts";
+import { readQueueOnDisk } from "./pendingLedger.ts";
+import { thrownMessage } from "./thrown.ts";
 
 export async function checkVerb(
   paths: FlumePaths,

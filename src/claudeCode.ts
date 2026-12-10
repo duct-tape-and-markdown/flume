@@ -14,27 +14,27 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 
-import { namespacedJoin } from "./paths.js";
+import { namespacedJoin } from "./paths.ts";
 
 import {
   assistantTurnText,
   isAssistantEvent,
   isResultEvent,
   parseNdjsonLine,
-} from "./streamJson.js";
+} from "./streamJson.ts";
 import {
   budgetHookCommand,
   HOOK_EVENT_NAME,
   type BudgetDeclaration,
-} from "./budgetHook.js";
-import { spawnProcessTree, terminateProcessTree } from "./processTree.js";
-import { hostShellCommand } from "./shellWord.js";
+} from "./budgetHook.ts";
+import { spawnProcessTree, terminateProcessTree } from "./processTree.ts";
+import { hostShellCommand } from "./shellWord.ts";
 import {
   isWin32ShimSpawnFailure,
   shimRetryRefusal,
   wordShimRetryWouldRewrite,
-} from "./spawnShim.js";
-import type { Agent, AgentEnding } from "./Agent.js";
+} from "./spawnShim.ts";
+import type { Agent, AgentEnding } from "./Agent.ts";
 
 /**
  * One hook a caller arms on the provider's own hook surface, as

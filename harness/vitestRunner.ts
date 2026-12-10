@@ -29,12 +29,12 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
-import { existsLoud, readFileLoudUnder } from "../src/fsProbe.js";
-import { gitPath, namespacedJoin, plainPath } from "../src/paths.js";
+import { existsLoud, readFileLoudUnder } from "../src/fsProbe.ts";
+import { gitPath, namespacedJoin, plainPath } from "../src/paths.ts";
 
-import { captureSync, detailOf } from "./exec.js";
-import { statesConfiguration } from "./railStatement.js";
-import { resolveLanes } from "./runner.js";
+import { captureSync, detailOf } from "./exec.ts";
+import { statesConfiguration } from "./railStatement.ts";
+import { resolveLanes } from "./runner.ts";
 import type {
   Lane,
   LaneCoverage,
@@ -44,9 +44,9 @@ import type {
   RunnerContext,
   RunnerFactory,
   TestFailure,
-} from "./runner.js";
-import { baseTree, captureRun, lastOutput, type CapturedRun } from "./toolRun.js";
-import { thrownMessage } from "../src/thrown.js";
+} from "./runner.ts";
+import { baseTree, captureRun, lastOutput, type CapturedRun } from "./toolRun.ts";
+import { thrownMessage } from "../src/thrown.ts";
 
 /**
  * One run of vitest in `cwd`, through the spawn every shipped runner makes

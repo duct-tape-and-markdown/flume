@@ -10,19 +10,19 @@
  * logs.
  */
 
-import { installSignalledTeardown } from "./cliTeardown.js";
-import { takeFlagValue, usageRefusal } from "./cliArgs.js";
-import { describeRefFailure, tickExitCode } from "./cliVerdict.js";
-import type { CliVerbRun } from "./cliRunContext.js";
-import { type TickOutcome } from "./Dispatcher.js";
-import { EX_IOERR } from "./exitCodes.js";
-import { acquireTipClaim, currentRefPath, TipClaimHeldError } from "./git.js";
-import { STATE_ROOT_NAMES } from "./paths.js";
+import { installSignalledTeardown } from "./cliTeardown.ts";
+import { takeFlagValue, usageRefusal } from "./cliArgs.ts";
+import { describeRefFailure, tickExitCode } from "./cliVerdict.ts";
+import type { CliVerbRun } from "./cliRunContext.ts";
+import { type TickOutcome } from "./Dispatcher.ts";
+import { EX_IOERR } from "./exitCodes.ts";
+import { acquireTipClaim, currentRefPath, TipClaimHeldError } from "./git.ts";
+import { STATE_ROOT_NAMES } from "./paths.ts";
 import {
   clearTickVerdict,
   VerdictHistoryUnreadableError,
   writeTickVerdict,
-} from "./tickVerdict.js";
+} from "./tickVerdict.ts";
 
 export async function tickVerb(run: CliVerbRun): Promise<number> {
   const {

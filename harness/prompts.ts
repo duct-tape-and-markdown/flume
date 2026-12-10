@@ -58,21 +58,21 @@ import {
   subtreeOf,
   type EntryExtension,
   type PendingEntry,
-} from "../src/PendingSchema.js";
-import { readFileLoudUnder } from "../src/fsProbe.js";
-import { inlineExecSpan } from "../src/inlineExecSpan.js";
-import { resolvePendingDir } from "../src/paths.js";
-import { shellWord } from "../src/shellWord.js";
-import { NO_COMMIT_MODES } from "../src/Prompt.js";
+} from "../src/PendingSchema.ts";
+import { readFileLoudUnder } from "../src/fsProbe.ts";
+import { inlineExecSpan } from "../src/inlineExecSpan.ts";
+import { resolvePendingDir } from "../src/paths.ts";
+import { shellWord } from "../src/shellWord.ts";
+import { NO_COMMIT_MODES } from "../src/Prompt.ts";
 
-import { admittedPaths, citeLocus, resolveCiteSync } from "./citeResolver.js";
+import { admittedPaths, citeLocus, resolveCiteSync } from "./citeResolver.ts";
 import {
   PHASES,
   type Declaration,
   type HarnessPhase,
   type PlanSlice,
-} from "./declaration.js";
-import { PerSchema } from "./entryExtension.js";
+} from "./declaration.ts";
+import { PerSchema } from "./entryExtension.ts";
 import {
   continuingNotePath,
   notePath,
@@ -81,11 +81,11 @@ import {
   protocolPath,
   questionsDir,
   recordDirs,
-} from "./layout.js";
-import { PLAN_STATE_SHAPES } from "./planState.js";
-import { FINISHED_STEPS_LEAD } from "./putDown.js";
-import { renderQuestions } from "./questions.js";
-import { RECORD_MAX_BYTES } from "./records.js";
+} from "./layout.ts";
+import { PLAN_STATE_SHAPES } from "./planState.ts";
+import { FINISHED_STEPS_LEAD } from "./putDown.ts";
+import { renderQuestions } from "./questions.ts";
+import { RECORD_MAX_BYTES } from "./records.ts";
 
 /**
  * The discipline page the plan slices point at. Not a phase's prompt: no

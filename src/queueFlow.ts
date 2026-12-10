@@ -25,10 +25,10 @@
  * never have.
  */
 
-import type { PendingEntry } from "./PendingSchema.js";
-import type { FilingTimes } from "./filingOrder.js";
-import { formatSpan, spanFrom } from "./queueSpan.js";
-import type { MergeOutcome, TickVerdict } from "./tickVerdict.js";
+import type { PendingEntry } from "./PendingSchema.ts";
+import type { FilingTimes } from "./filingOrder.ts";
+import { formatSpan, spanFrom } from "./queueSpan.ts";
+import type { MergeOutcome, TickVerdict } from "./tickVerdict.ts";
 
 /**
  * The merge outcomes this line counts as a failed merge: the cherry-pick that

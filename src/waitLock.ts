@@ -35,8 +35,8 @@ import { mkdir, readdir, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import type { Logger } from "./log.js";
-import { namespacedJoin } from "./paths.js";
+import type { Logger } from "./log.ts";
+import { namespacedJoin } from "./paths.ts";
 import {
   atMostOnceDrop,
   contendedCreateRefusal,
@@ -46,7 +46,7 @@ import {
   probeHolder,
   readRefusedCreate,
   renderPidClaim,
-} from "./pidClaim.js";
+} from "./pidClaim.ts";
 
 /**
  * Where the acquirers waiting for the lock file at `path` state their turns:

@@ -17,12 +17,12 @@
 
 import { relative } from "node:path";
 
-import { wantsHelp } from "../src/cliHelp.js";
+import { wantsHelp } from "../src/cliHelp.ts";
 
-import { checkReport, harnessCheck } from "./check.js";
-import { HARNESS_HELP } from "./cliHelp.js";
-import { detailOf } from "./exec.js";
-import { harnessInit } from "./init.js";
+import { checkReport, harnessCheck } from "./check.ts";
+import { HARNESS_HELP } from "./cliHelp.ts";
+import { detailOf } from "./exec.ts";
+import { harnessInit } from "./init.ts";
 
 /**
  * sysexits.h `EX_USAGE` — the caller's command line, not the repository's

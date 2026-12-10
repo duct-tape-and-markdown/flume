@@ -56,8 +56,8 @@
 
 import { z } from "zod";
 
-import type { Declaration } from "./declaration.js";
-import { captureSync, detailOf, exitStatusOf } from "./exec.js";
+import type { Declaration } from "./declaration.ts";
+import { captureSync, detailOf, exitStatusOf } from "./exec.ts";
 
 /**
  * One CI lane as the declaration carries it — read off the declaration's own

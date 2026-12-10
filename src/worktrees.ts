@@ -23,24 +23,24 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, toNamespacedPath } from "node:path";
 
-import type { Logger } from "./log.js";
-import { harvestFriction } from "./friction.js";
+import type { Logger } from "./log.ts";
+import { harvestFriction } from "./friction.ts";
 import {
   existsLoud,
   isDirectoryOrAbsent,
   isDirectoryOrAbsentUnder,
-} from "./fsProbe.js";
-import * as git from "./git.js";
-import { canonicalDir } from "./pathIdentity.js";
+} from "./fsProbe.ts";
+import * as git from "./git.ts";
+import { canonicalDir } from "./pathIdentity.ts";
 import {
   boundedName,
   escapesRoot,
   namespacedJoin,
   slugify,
   worktreesBase,
-} from "./paths.js";
-import type { Chain, Phase } from "./Phase.js";
-import { thrownMessage } from "./thrown.js";
+} from "./paths.ts";
+import type { Chain, Phase } from "./Phase.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * What the worktree lifecycle needs from the dispatcher that drives it: the

@@ -3,16 +3,16 @@
  * `src/cli.ts` (`.claude/rules/engineering.md`, *A module is one job*).
  */
 
-import { type TickOutcome } from "./Dispatcher.js";
-import { clauseOf, type ExitCauseLabel } from "./exitCauses.js";
-import { EX_TERMINAL_MISCONFIG, EX_MOUNT_DEAD } from "./exitCodes.js";
-import { type PhaseAgentUsage } from "./agentSpend.js";
+import { type TickOutcome } from "./Dispatcher.ts";
+import { clauseOf, type ExitCauseLabel } from "./exitCauses.ts";
+import { EX_TERMINAL_MISCONFIG, EX_MOUNT_DEAD } from "./exitCodes.ts";
+import { type PhaseAgentUsage } from "./agentSpend.ts";
 import {
   type TickVerdict,
   type TickVerdictInvocation,
-} from "./tickVerdict.js";
-import type { SuperviseResult } from "./loopSupervisor.js";
-import type { CurrentRef } from "./git.js";
+} from "./tickVerdict.ts";
+import type { SuperviseResult } from "./loopSupervisor.ts";
+import type { CurrentRef } from "./git.ts";
 
 /**
  * A `flume tick` exit code and why the process took it — the cause phrase

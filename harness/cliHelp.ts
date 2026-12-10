@@ -11,10 +11,10 @@
  * this one on the same terms as the engine's.
  */
 
-import { CHAIN_MODULE_NAME } from "../src/paths.js";
+import { CHAIN_MODULE_NAME } from "../src/paths.ts";
 
-import { DEFAULT_STATE_ROOT } from "./init.js";
-import { DECLARATION_REL, protocolPath } from "./layout.js";
+import { DEFAULT_STATE_ROOT } from "./init.ts";
+import { DECLARATION_REL, protocolPath } from "./layout.ts";
 
 /**
  * The whole page `flume-harness --help` prints, and the trailer both of the

@@ -29,16 +29,16 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 
-import { isDirectoryOrAbsentUnder } from "./fsProbe.js";
-import { checkoutAddress } from "./git.js";
-import type { Logger } from "./log.js";
-import { namespacedJoin, slugify } from "./paths.js";
+import { isDirectoryOrAbsentUnder } from "./fsProbe.ts";
+import { checkoutAddress } from "./git.ts";
+import type { Logger } from "./log.ts";
+import { namespacedJoin, slugify } from "./paths.ts";
 import {
   livePidClaimAt,
   stakePidClaim,
   type PidClaim,
   type PidClaimStake,
-} from "./pidClaim.js";
+} from "./pidClaim.ts";
 
 /**
  * The entry-claim directory for one checkout under a git common dir:
@@ -106,7 +106,11 @@ export function entryClaimSlug(tag: string): string {
  * for a repository whose git directory moved under it.
  */
 export class EntryClaimStore {
-  constructor(private readonly repoRoot: string) {}
+  private readonly repoRoot: string;
+
+  constructor(repoRoot: string) {
+    this.repoRoot = repoRoot;
+  }
 
   /**
    * Every entry slug a live process holds a claim on, right now, each paired

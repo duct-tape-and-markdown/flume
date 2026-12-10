@@ -29,22 +29,22 @@
 
 import { relative, resolve } from "node:path";
 
-import { loadModuleDefault } from "../src/chainLoad.js";
-import { gitPath } from "../src/paths.js";
+import { loadModuleDefault } from "../src/chainLoad.ts";
+import { gitPath } from "../src/paths.ts";
 
 import {
   PLAN_SLICES,
   parseDeclaration,
   type Declaration,
-} from "./declaration.js";
+} from "./declaration.ts";
 import {
   resolvesInTree,
   tipOf,
   unmatchedAtTip,
   type NamedGlobs,
-} from "./gitRange.js";
-import { DEFAULT_STATE_ROOT } from "./init.js";
-import { DECLARATION_REL } from "./layout.js";
+} from "./gitRange.ts";
+import { DEFAULT_STATE_ROOT } from "./init.ts";
+import { DECLARATION_REL } from "./layout.ts";
 
 /** What reading a declaration against a tree needs. */
 export interface HarnessCheckOptions {

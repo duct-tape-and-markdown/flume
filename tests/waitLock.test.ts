@@ -49,7 +49,7 @@ import { deadPid } from "./helpers/deadPid.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
 import { makeScratchRepo, type ScratchRepo } from "./helpers/scratchRepo.ts";
-import { CLI, SPAWN_BUDGET_MS, TSX_CLI, exec } from "./helpers/subprocess.ts";
+import { CLI, SPAWN_BUDGET_MS, exec } from "./helpers/subprocess.ts";
 import { pidClaimIn, waitFor } from "./helpers/waitFor.ts";
 
 // This file starts processes (`git worktree` and the scratch repo's seed), so
@@ -1230,7 +1230,6 @@ describe("flume exclusive behind a held ship lock", () => {
     const run = exec(
       process.execPath,
       [
-        TSX_CLI,
         CLI,
         "exclusive",
         "--",

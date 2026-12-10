@@ -22,10 +22,10 @@
  * (`spec/harness.md`, *A tick puts work down*).
  */
 
-import { readBudgetLine, type BudgetReading } from "./budgetLine.js";
-import { selfScript } from "./selfScript.js";
-import { hostShellCommand } from "./shellWord.js";
-import { thrownMessage } from "./thrown.js";
+import { readBudgetLine, type BudgetReading } from "./budgetLine.ts";
+import { selfScript } from "./selfScript.ts";
+import { hostShellCommand } from "./shellWord.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * What a chain declares as `ClaudeCodeOptions.budget` — the facts about the
@@ -186,8 +186,7 @@ export function parseBudgetArgs(argv: string[]): BudgetDeclaration {
 /**
  * The command the provider runs after a tool call: this module as a script,
  * with the chain's declaration on its argv ({@link selfScript},
- * `src/selfScript.ts` — which owns the interpreter, the loader and the
- * extension that decides between them).
+ * `src/selfScript.ts` — which owns the interpreter that runs it).
  *
  * Every word of it is fenced for the shell the *provider* will run the
  * command through, not for the engine's own `sh`: this string is handed to

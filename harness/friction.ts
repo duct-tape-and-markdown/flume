@@ -37,7 +37,7 @@
 
 import { join } from "node:path";
 
-import { frictionNotes } from "../src/friction.js";
+import { frictionNotes } from "../src/friction.ts";
 
 /**
  * Every note waiting in the declared friction channel under `stateRoot`,

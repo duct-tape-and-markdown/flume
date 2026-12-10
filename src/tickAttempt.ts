@@ -29,28 +29,28 @@ import {
   type Agent,
   type AgentEnding,
   type AgentUsage,
-} from "./Agent.js";
-import { bound } from "./bounds.js";
-import { writablePathsGate } from "./builtinGates.js";
-import type { Gate, GateAssignment } from "./Gate.js";
-import type { GateBounds } from "./gateDeadline.js";
-import { runGate } from "./gateRun.js";
-import * as git from "./git.js";
-import type { Logger } from "./log.js";
+} from "./Agent.ts";
+import { bound } from "./bounds.ts";
+import { writablePathsGate } from "./builtinGates.ts";
+import type { Gate, GateAssignment } from "./Gate.ts";
+import type { GateBounds } from "./gateDeadline.ts";
+import { runGate } from "./gateRun.ts";
+import * as git from "./git.ts";
+import type { Logger } from "./log.ts";
 import {
   entryWriteScope,
   fsStamp,
   namespacedJoin,
   rebaseOntoTree,
   renderedPromptsDir,
-} from "./paths.js";
-import type { PendingEntry } from "./PendingSchema.js";
-import type { Chain, Phase, TickContext } from "./Phase.js";
+} from "./paths.ts";
+import type { PendingEntry } from "./PendingSchema.ts";
+import type { Chain, Phase, TickContext } from "./Phase.ts";
 import {
   RENDERED_PROMPT_PREFIX,
   renderedPromptFileName,
-} from "./renderedPrompts.js";
-import { blamedOn } from "./selection.js";
+} from "./renderedPrompts.ts";
+import { blamedOn } from "./selection.ts";
 import {
   buildCleanExit,
   buildGateRevert,
@@ -60,9 +60,9 @@ import {
   priorAttemptRecordedAt,
   PriorAttemptStore,
   type PriorAttemptRef,
-} from "./priorAttempts.js";
-import { renderPrompt, RenderRefusal } from "./Prompt.js";
-import type { NoCommitMode } from "./Prompt.js";
+} from "./priorAttempts.ts";
+import { renderPrompt, RenderRefusal } from "./Prompt.ts";
+import type { NoCommitMode } from "./Prompt.ts";
 import {
   gateFailureSignature,
   MAX_FAILURE_SIGNATURE,
@@ -74,9 +74,9 @@ import {
   type RenderFailure,
   type ReportedGateResult,
   type TickVerdictTiming,
-} from "./tickVerdict.js";
-import type { WorktreeContext } from "./worktrees.js";
-import { throwFacts, thrownMessage } from "./thrown.js";
+} from "./tickVerdict.ts";
+import type { WorktreeContext } from "./worktrees.ts";
+import { throwFacts, thrownMessage } from "./thrown.ts";
 
 /**
  * The runtime state one attempt reads — the roots it resolves paths against,

@@ -92,7 +92,7 @@ const PROBE_STEM = "fsProbe";
  * `node:fs` one.
  */
 const FS_MODULE = new RegExp(
-  `^(?:node:)?fs(?:/promises)?$|(?:^|/)${PROBE_STEM}\\.js$`,
+  `^(?:node:)?fs(?:/promises)?$|(?:^|/)${PROBE_STEM}\\.ts$`,
 );
 
 /**

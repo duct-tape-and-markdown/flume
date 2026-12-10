@@ -23,19 +23,19 @@ import { readdirSync } from "node:fs";
 import { copyFile, mkdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { Logger } from "./log.js";
-import { isDirectoryOrAbsentUnder } from "./fsProbe.js";
-import * as git from "./git.js";
+import type { Logger } from "./log.ts";
+import { isDirectoryOrAbsentUnder } from "./fsProbe.ts";
+import * as git from "./git.ts";
 import {
   assertStateRootRelative,
   boundedName,
   fsStamp,
   isDotName,
   namespacedJoin,
-} from "./paths.js";
-import { NAME_MAX } from "./PendingSchema.js";
-import type { Chain } from "./Phase.js";
-import { thrownMessage } from "./thrown.js";
+} from "./paths.ts";
+import { NAME_MAX } from "./PendingSchema.ts";
+import type { Chain } from "./Phase.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * What the channel's refusal calls the thing it could not read — the noun

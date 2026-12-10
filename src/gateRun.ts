@@ -14,12 +14,12 @@ import type {
   Gate,
   GateContext,
   GateResult,
-} from "./Gate.js";
-import { withGateDeadline, type GateBounds } from "./gateDeadline.js";
-import type { Logger } from "./log.js";
-import { startTiming, type TickVerdictTiming } from "./tickVerdict.js";
-import { throwFacts } from "./thrown.js";
-import { withGateCheckouts, type WorktreeContext } from "./worktrees.js";
+} from "./Gate.ts";
+import { withGateDeadline, type GateBounds } from "./gateDeadline.ts";
+import type { Logger } from "./log.ts";
+import { startTiming, type TickVerdictTiming } from "./tickVerdict.ts";
+import { throwFacts } from "./thrown.ts";
+import { withGateCheckouts, type WorktreeContext } from "./worktrees.ts";
 
 /**
  * What a gate run needs from whoever is running it: the worktree context its

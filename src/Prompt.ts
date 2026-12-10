@@ -38,13 +38,13 @@
 import { readFile } from "node:fs/promises";
 import { toNamespacedPath } from "node:path";
 
-import { agentEndingWords, type AgentEnding } from "./Agent.js";
-import { INLINE_EXEC_RE } from "./inlineExecSpan.js";
-import type { Phase } from "./Phase.js";
-import { entryWriteScope, oneLinePath, phasePromptPath } from "./paths.js";
-import type { PendingEntry } from "./PendingSchema.js";
-import { spawnProcessTree, terminateProcessTree } from "./processTree.js";
-import { thrownMessage } from "./thrown.js";
+import { agentEndingWords, type AgentEnding } from "./Agent.ts";
+import { INLINE_EXEC_RE } from "./inlineExecSpan.ts";
+import type { Phase } from "./Phase.ts";
+import { entryWriteScope, oneLinePath, phasePromptPath } from "./paths.ts";
+import type { PendingEntry } from "./PendingSchema.ts";
+import { spawnProcessTree, terminateProcessTree } from "./processTree.ts";
+import { thrownMessage } from "./thrown.ts";
 
 const PLACEHOLDER_RE = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;
 

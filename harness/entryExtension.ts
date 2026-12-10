@@ -30,9 +30,9 @@
 
 import { z } from "zod";
 
-import type { EntryExtension, EntryExtensionField } from "../src/PendingSchema.js";
-import { INBOX_PHASE, type Declaration } from "./declaration.js";
-import type { Lane, LaneCoverage } from "./runner.js";
+import type { EntryExtension, EntryExtensionField } from "../src/PendingSchema.ts";
+import { INBOX_PHASE, type Declaration } from "./declaration.ts";
+import type { Lane, LaneCoverage } from "./runner.ts";
 
 /**
  * The caps the package enforces, in characters. Public because they are the
@@ -501,12 +501,15 @@ function packageFields(context: ExtensionContext) {
 
 /** Thrown when a consumer's extension would displace a package field. */
 export class EntryFieldRemovalError extends Error {
-  constructor(readonly field: string) {
+  readonly field: string;
+
+  constructor(field: string) {
     super(
       `entry extension field "${field}" is the harness package's own and ` +
         `cannot be redeclared or removed (spec/harness.md, The entry ` +
         `extension). Add fields under other names.`,
     );
+    this.field = field;
     this.name = "EntryFieldRemovalError";
   }
 }

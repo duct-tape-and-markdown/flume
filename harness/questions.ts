@@ -18,8 +18,8 @@
  * anything from it.
  */
 
-import { listUnderStateRoot } from "./dirListing.js";
-import { QUESTION_EXT, QUESTIONS_DIR_REL } from "./layout.js";
+import { listUnderStateRoot } from "./dirListing.ts";
+import { QUESTION_EXT, QUESTIONS_DIR_REL } from "./layout.ts";
 
 /**
  * What the questions block says when nothing is open — the whole of it, so a

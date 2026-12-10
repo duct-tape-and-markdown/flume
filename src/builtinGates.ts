@@ -16,29 +16,29 @@ import type {
   GatePhase,
   GateSite,
   SingleSpanGate,
-} from "./Gate.js";
-import type { Phase } from "./Phase.js";
-import { EntryClaimStore, entryClaimSlug } from "./entryClaims.js";
+} from "./Gate.ts";
+import type { Phase } from "./Phase.ts";
+import { EntryClaimStore, entryClaimSlug } from "./entryClaims.ts";
 // `chainLoadGate` validates through the exact load path the runtime uses, so
 // the gate's verdict can never disagree with what the next tick's resolution
 // would do.
-import { loadChainModule } from "./chainLoad.js";
+import { loadChainModule } from "./chainLoad.ts";
 import {
   chainModulePath,
   gitPath,
   matchesAny,
   oneLinePath,
   queueFenceViolations,
-} from "./paths.js";
-import { readGatedQueue } from "./pendingLedger.js";
-import { execFileWithShimRetry } from "./spawnShim.js";
+} from "./paths.ts";
+import { readGatedQueue } from "./pendingLedger.ts";
+import { execFileWithShimRetry } from "./spawnShim.ts";
 import {
   entryTagFromFileName,
   parsePendingQueue,
   type EntryExtension,
   type PendingEntry,
-} from "./PendingSchema.js";
-import { thrownMessage } from "./thrown.js";
+} from "./PendingSchema.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * What one run of a `shellGate` command produced, as that gate's declared

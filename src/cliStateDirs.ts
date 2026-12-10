@@ -12,15 +12,15 @@
 import { readdirSync } from "node:fs";
 import { resolve, dirname, basename } from "node:path";
 
-import { blockLineOffender } from "./blockLine.js";
-import { existsLoud, statLoud } from "./fsProbe.js";
-import { canonicalDir } from "./pathIdentity.js";
+import { blockLineOffender } from "./blockLine.ts";
+import { existsLoud, statLoud } from "./fsProbe.ts";
+import { canonicalDir } from "./pathIdentity.ts";
 import {
   defaultStateRoot,
   namespacedJoin,
   STATE_ROOT_DIRNAME,
   STATE_ROOT_NAMES,
-} from "./paths.js";
+} from "./paths.ts";
 
 /**
  * The family this module's refusals take: roots that resolved fine and are

@@ -14,8 +14,8 @@
  * the span is the caller's.
  */
 
-import type { AgentUsage } from "./Agent.js";
-import type { TickVerdictInvocation } from "./tickVerdict.js";
+import type { AgentUsage } from "./Agent.ts";
+import type { TickVerdictInvocation } from "./tickVerdict.ts";
 
 /**
  * Every {@link AgentUsage} fact that is a number, and so summable across

@@ -26,9 +26,9 @@
  * (`.claude/rules/engineering.md`, *Loud or nothing*).
  */
 
-import { byFilingThenTag, type FilingTimes } from "./filingOrder.js";
-import { descendantsOf, isGoal, type PendingEntry } from "./PendingSchema.js";
-import { formatSpan, spanFrom } from "./queueSpan.js";
+import { byFilingThenTag, type FilingTimes } from "./filingOrder.ts";
+import { descendantsOf, isGoal, type PendingEntry } from "./PendingSchema.ts";
+import { formatSpan, spanFrom } from "./queueSpan.ts";
 
 /** What a row says in place of a position, for a goal with no ready work. */
 const NOTHING_READY = "nothing ready";

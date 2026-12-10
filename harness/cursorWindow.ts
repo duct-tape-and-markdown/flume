@@ -33,7 +33,7 @@
  * to the slice windows that drive this.
  */
 
-import { detailOf } from "./exec.js";
+import { detailOf } from "./exec.ts";
 import {
   commitsPast,
   filesMatching,
@@ -42,15 +42,15 @@ import {
   tipOf,
   type DeclaredGlobs,
   type RangeCommit,
-} from "./gitRange.js";
-import { planStatePath } from "./layout.js";
-import { cursorSlice, readCursor, type CursorField } from "./planState.js";
+} from "./gitRange.ts";
+import { planStatePath } from "./layout.ts";
+import { cursorSlice, readCursor, type CursorField } from "./planState.ts";
 import {
   unmatchedGlobBlock,
   windowRefusal,
   type RenderedWindow,
   type WindowContext,
-} from "./sliceWindow.js";
+} from "./sliceWindow.ts";
 
 /**
  * The window a slice drawn past this cursor opens: the commits past it handed

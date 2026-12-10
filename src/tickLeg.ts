@@ -19,14 +19,14 @@
  * its chain.
  */
 
-import type { EntryClaimStore } from "./entryClaims.js";
-import type { GateRunScope } from "./gateRun.js";
-import type { PendingLedgerContext } from "./pendingLedger.js";
-import type { TickResult } from "./Phase.js";
-import type { NoCommitMode } from "./Prompt.js";
-import type { PriorAttemptStore } from "./priorAttempts.js";
-import type { BatchSelection, SelectionRequest } from "./selection.js";
-import type { AttemptContext } from "./tickAttempt.js";
+import type { EntryClaimStore } from "./entryClaims.ts";
+import type { GateRunScope } from "./gateRun.ts";
+import type { PendingLedgerContext } from "./pendingLedger.ts";
+import type { TickResult } from "./Phase.ts";
+import type { NoCommitMode } from "./Prompt.ts";
+import type { PriorAttemptStore } from "./priorAttempts.ts";
+import type { BatchSelection, SelectionRequest } from "./selection.ts";
+import type { AttemptContext } from "./tickAttempt.ts";
 import type {
   GateFailure,
   MergeFailure,
@@ -39,8 +39,8 @@ import type {
   TickVerdict,
   TickVerdictTiming,
   TickVerdictMergeOutcome,
-} from "./tickVerdict.js";
-import type { WorktreeContext } from "./worktrees.js";
+} from "./tickVerdict.ts";
+import type { WorktreeContext } from "./worktrees.ts";
 
 /** Shared return shape for `runSingleton` and `runFanout` — the facts `tick()` folds into its verdict. */
 export type PhaseTickOutcome = {

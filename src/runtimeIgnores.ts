@@ -19,7 +19,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { toNamespacedPath } from "node:path";
 
-import { gitPath, namespacedJoin, STATE_ROOT_NAMES } from "./paths.js";
+import { gitPath, namespacedJoin, STATE_ROOT_NAMES } from "./paths.ts";
 
 /**
  * Runtime-owned entries ensured in every state root's `.gitignore`. The

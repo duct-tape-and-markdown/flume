@@ -14,14 +14,14 @@ import { readFileSync, statSync } from "node:fs";
 import type { Stats } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 
-import { loadChainOrRefuse } from "./cliChainLoad.js";
-import { usageRefusal } from "./cliArgs.js";
-import { operatorLog } from "./cliLog.js";
-import { EX_IOERR } from "./exitCodes.js";
-import type { FlumePaths } from "./flumeApi.js";
-import { frictionNotes } from "./friction.js";
-import { namespacedJoin } from "./paths.js";
-import { thrownMessage } from "./thrown.js";
+import { loadChainOrRefuse } from "./cliChainLoad.ts";
+import { usageRefusal } from "./cliArgs.ts";
+import { operatorLog } from "./cliLog.ts";
+import { EX_IOERR } from "./exitCodes.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import { frictionNotes } from "./friction.ts";
+import { namespacedJoin } from "./paths.ts";
+import { thrownMessage } from "./thrown.ts";
 
 export async function frictionVerb(
   paths: FlumePaths,

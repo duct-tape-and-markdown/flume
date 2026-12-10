@@ -32,10 +32,10 @@
  * holds the slice set it stands or falls with (`chain.ts`).
  */
 
-import type { RefillContext } from "../src/Phase.js";
-import { matchesAny } from "../src/paths.js";
+import type { RefillContext } from "../src/Phase.ts";
+import { matchesAny } from "../src/paths.ts";
 
-import { inboxGlob } from "./layout.js";
+import { inboxGlob } from "./layout.ts";
 
 /**
  * Whether a wave goes on pulling: `false` once the span trunk gained since

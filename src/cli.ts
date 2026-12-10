@@ -32,33 +32,33 @@
 import { dirname, toNamespacedPath } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { splitAtSeparator } from "./cliArgs.js";
-import { batonVerb, stopVerb } from "./cliBaton.js";
-import { checkVerb } from "./cliCheck.js";
-import { exclusiveVerb } from "./cliExclusive.js";
-import { frictionVerb } from "./cliFriction.js";
-import { HELP_TOP, helpPageFor, wantsHelp } from "./cliHelp.js";
-import { logVerb } from "./cliHistory.js";
-import { operatorLog } from "./cliLog.js";
-import { loopVerb } from "./cliLoop.js";
-import { quietOnClosedOutput } from "./cliOutput.js";
-import { renderVerb } from "./cliRender.js";
-import { resolveRunContext } from "./cliRunContext.js";
+import { splitAtSeparator } from "./cliArgs.ts";
+import { batonVerb, stopVerb } from "./cliBaton.ts";
+import { checkVerb } from "./cliCheck.ts";
+import { exclusiveVerb } from "./cliExclusive.ts";
+import { frictionVerb } from "./cliFriction.ts";
+import { HELP_TOP, helpPageFor, wantsHelp } from "./cliHelp.ts";
+import { logVerb } from "./cliHistory.ts";
+import { operatorLog } from "./cliLog.ts";
+import { loopVerb } from "./cliLoop.ts";
+import { quietOnClosedOutput } from "./cliOutput.ts";
+import { renderVerb } from "./cliRender.ts";
+import { resolveRunContext } from "./cliRunContext.ts";
 import {
   resolveRepoRoot,
   resolveStateDirs,
   StateRootResolutionError,
-} from "./cliStateDirs.js";
-import { statusVerb } from "./cliStatus.js";
-import { tickVerb } from "./cliTick.js";
-import { EX_IOERR } from "./exitCodes.js";
-import type { FlumePaths } from "./flumeApi.js";
-import { statLoud } from "./fsProbe.js";
-import { gitToplevel } from "./git.js";
-import { canonicalDir, onDiskIdentity } from "./pathIdentity.js";
-import { readPackageVersion } from "./selfPackage.js";
-import { StateRootAccessError } from "./stateRootAccess.js";
-import { thrownMessage } from "./thrown.js";
+} from "./cliStateDirs.ts";
+import { statusVerb } from "./cliStatus.ts";
+import { tickVerb } from "./cliTick.ts";
+import { EX_IOERR } from "./exitCodes.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import { statLoud } from "./fsProbe.ts";
+import { gitToplevel } from "./git.ts";
+import { canonicalDir, onDiskIdentity } from "./pathIdentity.ts";
+import { readPackageVersion } from "./selfPackage.ts";
+import { StateRootAccessError } from "./stateRootAccess.ts";
+import { thrownMessage } from "./thrown.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 

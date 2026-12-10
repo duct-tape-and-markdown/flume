@@ -6,7 +6,7 @@
  * fan out, and which sibling phases to wake.
  */
 
-import type { Agent } from "./Agent.js";
+import type { Agent } from "./Agent.ts";
 import type {
   GateFailure,
   MergeFailure,
@@ -18,16 +18,16 @@ import type {
   ShipFailure,
   ReportedGateResult,
   StakeLoss,
-} from "./tickVerdict.js";
-import type { FilingTimes } from "./filingOrder.js";
-import type { FlumePaths } from "./flumeApi.js";
-import type { Gate } from "./Gate.js";
+} from "./tickVerdict.ts";
+import type { FilingTimes } from "./filingOrder.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import type { Gate } from "./Gate.ts";
 import type {
   EntryExtension,
   PendingEntry,
   QueueParseFailure,
-} from "./PendingSchema.js";
-import type { NoCommitMode, PriorAttempt } from "./Prompt.js";
+} from "./PendingSchema.ts";
+import type { NoCommitMode, PriorAttempt } from "./Prompt.ts";
 
 /**
  * Concurrency model for a phase — how many ticks of it the dispatcher runs at

@@ -47,14 +47,14 @@ import { dirname } from "node:path";
 
 import { z } from "zod";
 
-import { isDirectoryOrAbsentUnder } from "../src/fsProbe.js";
-import { namespacedJoin } from "../src/paths.js";
+import { isDirectoryOrAbsentUnder } from "../src/fsProbe.ts";
+import { namespacedJoin } from "../src/paths.ts";
 
-import { INBOX_PHASE, PLAN_SLICES, type PlanSlice } from "./declaration.js";
-import { detailOf } from "./exec.js";
-import { planStatePath } from "./layout.js";
-import { parseOrThrow, strict } from "./refusal.js";
-import { thrownMessage } from "../src/thrown.js";
+import { INBOX_PHASE, PLAN_SLICES, type PlanSlice } from "./declaration.ts";
+import { detailOf } from "./exec.ts";
+import { planStatePath } from "./layout.ts";
+import { parseOrThrow, strict } from "./refusal.ts";
+import { thrownMessage } from "../src/thrown.ts";
 
 /**
  * A git object name, abbreviated or full. Shape-checked because the package

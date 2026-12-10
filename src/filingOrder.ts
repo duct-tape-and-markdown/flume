@@ -18,8 +18,8 @@
  * done to it.
  */
 
-import { addedPathTimes } from "./git.js";
-import { entryTagFromFileName, type PendingEntry } from "./PendingSchema.js";
+import { addedPathTimes } from "./git.ts";
+import { entryTagFromFileName, type PendingEntry } from "./PendingSchema.ts";
 
 /**
  * Each tag this history has filed → the unix second it was filed at. Keyed by

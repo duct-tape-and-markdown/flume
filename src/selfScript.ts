@@ -17,11 +17,10 @@
  * — nothing here quotes anything.
  */
 
-import { createRequire } from "node:module";
 import { toNamespacedPath } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
-import { existsLoud } from "./fsProbe.js";
+import { existsLoud } from "./fsProbe.ts";
 
 /**
  * One of this package's modules, as something a child process can run.
@@ -45,41 +44,23 @@ interface SelfScript {
  * The script a module's own `import.meta.url` names.
  *
  * The interpreter is spelled out rather than inherited from
- * `process.execArgv`, and the TypeScript loader is resolved here rather than
- * named as a bare specifier, because a composed command runs in whatever
- * directory its runner gives it: `--import tsx` resolves against the child's
- * cwd, so a worktree without the package installed under it would fail every
- * invocation. Resolved from this module, the loader is the one the running
- * process already loaded.
+ * `process.execArgv`: a composed command runs in whatever directory its
+ * runner gives it, and the node running this module runs the script again
+ * there, whether a checkout runs it as TypeScript (node strips the types
+ * itself) or a published build runs the emitted JavaScript beside it.
  *
- * A checkout runs the module as TypeScript and a published build runs the
- * emitted JavaScript beside it; the extension is what decides, because it is
- * what node can and cannot execute on its own.
- *
- * Resolved through `createRequire` rather than the loader's own
- * `import.meta` resolver, which the suite's transform does not supply
- * (`.claude/rules/platform-facts.md`, *vitest's transform leaves
- * `import.meta.resolve` undefined*); the package exports one entry for both
- * conditions, so the two answer the same file. The answer is handed over as a
- * URL because an absolute win32 path on that flag reads as a specifier with a
- * drive-letter scheme.
- *
- * The URL is taken apart from its query before either half reads it: a
- * module the TypeScript loader resolved can arrive decorated with a
- * namespace (`.claude/rules/platform-facts.md`, *`tsx` decorates
+ * The URL is taken apart from its query before the path is read: a module
+ * tsx resolved — a chain's, loaded through `tsImport` — can arrive decorated
+ * with a namespace (`.claude/rules/platform-facts.md`, *`tsx` decorates
  * `import.meta.url` with a namespace query*), which is not a path a child's
- * `process.argv[1]` could ever equal and not a specifier `createRequire`
- * accepts.
+ * `process.argv[1]` could ever equal.
  */
 export function selfScript(moduleUrl: string): SelfScript {
   const plain = moduleUrl.split("?")[0] ?? moduleUrl;
   const path = fileURLToPath(plain);
-  const loader = path.endsWith(".ts")
-    ? ["--import", pathToFileURL(createRequire(plain).resolve("tsx")).href]
-    : [];
   return {
     path,
-    argv: (args) => [process.execPath, ...loader, path, ...args],
+    argv: (args) => [process.execPath, path, ...args],
   };
 }
 

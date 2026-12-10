@@ -1,6 +1,6 @@
 /**
- * Starting a child process from a suite: the tsx/src/cli.ts entry paths the
- * spawns go through, the `exec`/`runCli`/`runNodeStreams`/`gitOut` wrappers
+ * Starting a child process from a suite: the entry paths the spawns go
+ * through (the CLI and harness sources, and tsx's own CLI), the `exec`/`runCli`/`runNodeStreams`/`gitOut` wrappers
  * that cli.test.ts, job.test.ts, job.integration.test.ts and
  * loop-process-boundary.integration.test.ts each hand-rolled a copy of, their
  * blocking siblings (`gitOutSync`/`spawnCaptureSync`) that the harness suites
@@ -137,18 +137,15 @@ export const SPAWN_BUDGET_MS = 120_000;
  * Refuse when a spawned-CLI entry point is not on disk, naming the path and
  * the provisioning that supplies it.
  *
- * Both entry points below are repo-root-adjacent absolute paths with no
- * upward walk, so either can miss while Node's own resolution — which does
- * walk up — still finds a parent checkout's copy and starts vitest. `node
- * <missing>.mjs` then exits 1 without ever reaching flume, and that 1 is
+ * `node <missing>` exits 1 without ever reaching flume, and that 1 is
  * indistinguishable from the exit code the suite's `code).toBe(1)`
  * assertions exist to check: a whole CLI suite passes over a CLI that never
  * started (`.claude/rules/engineering.md`, "A green verdict is proven
  * non-vacuous").
  *
- * The guard wraps the constants rather than `runCli`, because the two
- * integration suites spawn `[TSX_CLI, CLI, ...]` themselves; an unresolvable
- * entry point cannot be exported past this point by any caller.
+ * The guard wraps the constants rather than `runCli`, because callers also
+ * spawn `[CLI, ...]` themselves; an unresolvable entry point cannot be
+ * exported past this point by any caller.
  */
 export function requireEntryPoint(path: string, remedy: string): string {
   if (existsSync(path)) return path;
@@ -159,39 +156,29 @@ export function requireEntryPoint(path: string, remedy: string): string {
   );
 }
 
-// The source CLI under the project's own `tsx`, for the sites that spawn it
-// that way by name — via `node <tsx cli.mjs>`, not the `.bin/tsx` shim: the
-// shim is a shell script (`.cmd` on win32) that `execFile` cannot spawn
-// without a shell (spawn discipline). Absolute paths so cwd can be any
-// caller's temp repo; tsx resolves cli.ts's own imports relative to cli.ts,
-// independent of cwd.
+// The two package entry points, run as source: node strips their types on its
+// own (`tests/helpers/vitestSetup.ts` refuses a node that will not). Absolute
+// so cwd can be any caller's temp repo.
 export const CLI = requireEntryPoint(
   fileURLToPath(new URL("../../src/cli.ts", import.meta.url)),
   "restore src/cli.ts — this checkout is missing the CLI source",
 );
+export const HARNESS_CLI = requireEntryPoint(
+  fileURLToPath(new URL("../../harness/cli.ts", import.meta.url)),
+  "restore harness/cli.ts — this checkout is missing the harness bin's entry",
+);
+
+// The project's own tsx, for the probes that load a module the way tsx's
+// loader does — via `node <tsx cli.mjs>`, not the `.bin/tsx` shim: the shim is
+// a shell script (`.cmd` on win32) that `execFile` cannot spawn without a
+// shell (spawn discipline). The path has no upward walk, so it can miss while
+// node's own resolution still finds a parent checkout's copy.
 export const TSX_CLI = requireEntryPoint(
   fileURLToPath(
     new URL("../../node_modules/tsx/dist/cli.mjs", import.meta.url),
   ),
   "run `pnpm install --frozen-lockfile` in this worktree — a parent " +
     "checkout's node_modules does not satisfy this path",
-);
-
-/**
- * The compiled tree `tests/helpers/compileCli.ts` emits once per run, before
- * any worker starts. `runCli` and its siblings spawn the CLI from here rather
- * than through tsx: the same JavaScript the published `bin` runs, without
- * tsx's transform paid per spawn. A fixture chain that imports an engine
- * module imports it from this tree, so the chain and the CLI that loads it
- * run one build; a site that is about tsx's loader spawns {@link TSX_CLI}
- * with {@link CLI} by name.
- */
-export const CLI_BUILD = new URL("../../.test-dist/", import.meta.url);
-
-const CLI_JS = requireEntryPoint(
-  fileURLToPath(new URL("src/cli.js", CLI_BUILD)),
-  "run the suite through vitest, whose globalSetup compiles it " +
-    "(`tests/helpers/compileCli.ts`)",
 );
 
 /**
@@ -282,7 +269,7 @@ export function runCliStreams(
   args: string[],
   env: NodeJS.ProcessEnv = hermeticEnv(),
 ): Promise<{ stdout: string; stderr: string; code: number }> {
-  return runNodeStreams(cwd, [CLI_JS, ...args], env);
+  return runNodeStreams(cwd, [CLI, ...args], env);
 }
 
 /** Spawn one real `flume <args>`; collect combined output + exit code. */
@@ -319,7 +306,7 @@ export async function runCliClosedStdout(
   args: string[],
   env: NodeJS.ProcessEnv = hermeticEnv(),
 ): Promise<{ stderr: string; code: number }> {
-  const child = spawn(process.execPath, [CLI_JS, ...args], {
+  const child = spawn(process.execPath, [CLI, ...args], {
     cwd,
     env,
     stdio: ["ignore", "pipe", "pipe"],

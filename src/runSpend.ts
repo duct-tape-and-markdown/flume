@@ -24,13 +24,13 @@ import {
   renderedPromptNames,
   runWindowStamp,
   withinRunWindow,
-} from "./renderedPrompts.js";
+} from "./renderedPrompts.ts";
 import {
   totalAgentUsageByPhase,
   type PhaseAgentUsage,
   type PhaseInvocations,
-} from "./agentSpend.js";
-import { readAllInvocationRows, readTickVerdicts } from "./tickVerdict.js";
+} from "./agentSpend.ts";
+import { readAllInvocationRows, readTickVerdicts } from "./tickVerdict.ts";
 
 /** What a live run has paid for so far, and what it is still waiting on. */
 export interface RunSpend {

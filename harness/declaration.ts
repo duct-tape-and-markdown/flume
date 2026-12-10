@@ -23,17 +23,17 @@
 
 import { z } from "zod";
 
-import type { ShellGateReader } from "../src/builtinGates.js";
-import type { GatePhase } from "../src/Gate.js";
-import { foreignGlobRefusal } from "../src/paths.js";
-import type { Chain } from "../src/Phase.js";
+import type { ShellGateReader } from "../src/builtinGates.ts";
+import type { GatePhase } from "../src/Gate.ts";
+import { foreignGlobRefusal } from "../src/paths.ts";
+import type { Chain } from "../src/Phase.ts";
 
-import type { CiTitleReader } from "./ci.js";
-import type { SectionResolver } from "./citeResolver.js";
-import type { Handoff } from "./handoff.js";
-import { statedConfiguration } from "./railStatement.js";
-import { parseOrThrow, strict } from "./refusal.js";
-import type { RunnerFactory } from "./runner.js";
+import type { CiTitleReader } from "./ci.ts";
+import type { SectionResolver } from "./citeResolver.ts";
+import type { Handoff } from "./handoff.ts";
+import { statedConfiguration } from "./railStatement.ts";
+import { parseOrThrow, strict } from "./refusal.ts";
+import type { RunnerFactory } from "./runner.ts";
 
 /**
  * A non-empty list of path globs, in the engine's `matchesAny` dialect — and

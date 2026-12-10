@@ -12,8 +12,8 @@
  * forge or a state root.
  */
 
-import { INBOX_PHASE, type Declaration, type PlanSlice } from "./declaration.js";
-import type { HandoffSlice, SliceWindow } from "./handoff.js";
+import { INBOX_PHASE, type Declaration, type PlanSlice } from "./declaration.ts";
+import type { HandoffSlice, SliceWindow } from "./handoff.ts";
 
 /**
  * How many lines of diff one window renders before deferring the rest to the

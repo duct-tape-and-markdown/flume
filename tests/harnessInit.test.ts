@@ -52,6 +52,7 @@ import { installPlan } from "../src/setupWorktree.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { commitInto } from "./helpers/scratchRepo.ts";
 import {
+  HARNESS_CLI,
   SPAWN_BUDGET_MS,
   TSX_CLI,
   exec,
@@ -82,8 +83,6 @@ const CHAIN_LOAD = new URL("../src/chainLoad.ts", import.meta.url).href;
  * argv of its own. The argv half is only reachable as a process, so the
  * cases that judge it start one.
  */
-const HARNESS_CLI = fileURLToPath(new URL("../harness/cli.ts", import.meta.url));
-
 let repoRoot: string;
 
 beforeEach(async () => {
@@ -399,7 +398,7 @@ it("a derive window over the state init seeded opens on no commits rather than t
 it("flume-harness init over a repository with no commit reports the plan state it left unseeded", async () => {
   await exec("git", ["init", "-q", "-b", "main"], { cwd: repoRoot });
 
-  const adopted = await runNodeStreams(repoRoot, [TSX_CLI, HARNESS_CLI, "init"]);
+  const adopted = await runNodeStreams(repoRoot, [HARNESS_CLI, "init"]);
   expect({ code: adopted.code, stderr: adopted.stderr }).toEqual({
     code: 0,
     stderr: "",
@@ -858,7 +857,7 @@ it("flume-harness init reports a dependency the consumer's manifest already decl
  * repository they have not decided to adopt yet.
  */
 it("flume-harness init --help prints usage and exits 0 without writing a state root", async () => {
-  const help = await runNodeStreams(repoRoot, [TSX_CLI, HARNESS_CLI, "init", "--help"]);
+  const help = await runNodeStreams(repoRoot, [HARNESS_CLI, "init", "--help"]);
 
   expect({ code: help.code, stderr: help.stderr }).toEqual({ code: 0, stderr: "" });
   expect(help.stdout).toContain("Usage: flume-harness");
@@ -872,7 +871,7 @@ it("flume-harness init --help prints usage and exits 0 without writing a state r
   // repository, so the absence above is the flag's doing rather than a child
   // that never reached the verb — which is the shape a stdout assertion and
   // an absence assertion agree on for free.
-  const adopted = await runNodeStreams(repoRoot, [TSX_CLI, HARNESS_CLI, "init"]);
+  const adopted = await runNodeStreams(repoRoot, [HARNESS_CLI, "init"]);
   expect({ code: adopted.code, stderr: adopted.stderr }).toEqual({ code: 0, stderr: "" });
   expect(existsSync(join(repoRoot, DEFAULT_STATE_ROOT))).toBe(true);
 }, SPAWN_BUDGET_MS);
@@ -1153,7 +1152,7 @@ it("init over a repo with no lockfile the installer reads names `setup` as what 
   // state: one line naming `setup` and every lockfile the engine named.
   const sibling = join(repoRoot, "adopter");
   await mkdir(sibling, { recursive: true });
-  const adopted = await runNodeStreams(sibling, [TSX_CLI, HARNESS_CLI, "init"]);
+  const adopted = await runNodeStreams(sibling, [HARNESS_CLI, "init"]);
   expect({ code: adopted.code, stderr: adopted.stderr }).toEqual({
     code: 0,
     stderr: "",

@@ -11,10 +11,10 @@
 
 import { randomUUID } from "node:crypto";
 
-import { claudeCode } from "./claudeCode.js";
-import { Dispatcher } from "./Dispatcher.js";
-import type { FlumePaths } from "./flumeApi.js";
-import type { Logger } from "./log.js";
+import { claudeCode } from "./claudeCode.ts";
+import { Dispatcher } from "./Dispatcher.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import type { Logger } from "./log.ts";
 
 /**
  * The supervisor's tip-claim handoff, as one decoded value.

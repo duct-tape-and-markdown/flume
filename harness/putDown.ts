@@ -32,11 +32,11 @@
 
 import { join } from "node:path";
 
-import { existsLoud, readFileLoudUnder } from "../src/fsProbe.js";
-import { namespacedJoin } from "../src/paths.js";
-import type { PendingEntry } from "../src/PendingSchema.js";
+import { existsLoud, readFileLoudUnder } from "../src/fsProbe.ts";
+import { namespacedJoin } from "../src/paths.ts";
+import type { PendingEntry } from "../src/PendingSchema.ts";
 
-import { continuingNotePath, notePath, parkedNotePath } from "./layout.js";
+import { continuingNotePath, notePath, parkedNotePath } from "./layout.ts";
 
 /**
  * Which note a build tick put its work down with — the two kinds whose

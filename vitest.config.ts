@@ -23,9 +23,6 @@ export default defineConfig(({ mode }) => {
       // that plants it is the one a per-suite guard would be missing
       // (`installStateRootLeakGuard`, tests/helpers/fixtureRoot.ts).
       setupFiles: ["./tests/helpers/vitestSetup.ts"],
-      // Both lanes spawn the CLI, and both spawn it compiled: one emit before
-      // any worker starts (`tests/helpers/compileCli.ts`).
-      globalSetup: ["./tests/helpers/compileCli.ts"],
       // Four, bounded well below the core count, because this is the price
       // of one suite and one suite is what runs: the ship lock serializes the
       // judge whatever the wave's width (`spec/loop.md`, *The ship lock and

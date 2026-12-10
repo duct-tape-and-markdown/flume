@@ -40,12 +40,12 @@
  * where every consumer gets it.
  */
 
-import type { FlumeApi } from "../src/flumeApi.js";
-import type { Gate } from "../src/Gate.js";
-import type { EntryExtension } from "../src/PendingSchema.js";
-import type { Chain, Phase, TickContext } from "../src/Phase.js";
+import type { FlumeApi } from "../src/flumeApi.ts";
+import type { Gate } from "../src/Gate.ts";
+import type { EntryExtension } from "../src/PendingSchema.ts";
+import type { Chain, Phase, TickContext } from "../src/Phase.ts";
 
-import { agentFactory } from "./agent.js";
+import { agentFactory } from "./agent.ts";
 import {
   BUILD_PHASE,
   INBOX_PHASE,
@@ -53,22 +53,22 @@ import {
   type Declaration,
   type HarnessPhase,
   type PlanSlice,
-} from "./declaration.js";
-import { constructGate } from "./declaredGates.js";
-import { entryExtension } from "./entryExtension.js";
-import { harnessGates, type GateEngine } from "./gates.js";
-import { stopAfterContractTouchingShip } from "./contractStop.js";
+} from "./declaration.ts";
+import { constructGate } from "./declaredGates.ts";
+import { entryExtension } from "./entryExtension.ts";
+import { harnessGates, type GateEngine } from "./gates.ts";
+import { stopAfterContractTouchingShip } from "./contractStop.ts";
 import {
   defaultRefusesEntry,
   resolveHandoff,
   type InboxOnTip,
-} from "./handoff.js";
-import { namedLinesGate } from "./judgeGate.js";
-import { noteGlobs, planArtifacts } from "./layout.js";
-import { queueOrder } from "./order.js";
-import { drainFirstRefill } from "./refill.js";
-import { inboxPending, tipRecords } from "./records.js";
-import { provisioning, worktreeSetup } from "./provisioning.js";
+} from "./handoff.ts";
+import { namedLinesGate } from "./judgeGate.ts";
+import { noteGlobs, planArtifacts } from "./layout.ts";
+import { queueOrder } from "./order.ts";
+import { drainFirstRefill } from "./refill.ts";
+import { inboxPending, tipRecords } from "./records.ts";
+import { provisioning, worktreeSetup } from "./provisioning.ts";
 import {
   BUILD_PROMPT_DATA_KEYS,
   PLAN_SLICE_PROMPT_DATA_KEYS,
@@ -77,14 +77,14 @@ import {
   planSlicePromptArgs,
   promptPath,
   sharedPromptArgs,
-} from "./prompts.js";
+} from "./prompts.ts";
 import {
   finishedSteps,
   putDownPredicate,
   type PutDownPredicate,
-} from "./putDown.js";
-import type { PlanSliceWindow } from "./sliceWindow.js";
-import { planSliceWindows } from "./windows.js";
+} from "./putDown.ts";
+import type { PlanSliceWindow } from "./sliceWindow.ts";
+import { planSliceWindows } from "./windows.ts";
 
 /**
  * One line per phase, as `flume status` and the dispatcher's log print it.

@@ -93,16 +93,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { namespacedJoin } from "../src/paths.js";
-import { recordAttemptKey } from "../src/priorAttempts.js";
-import type { PriorAttempt } from "../src/Prompt.js";
+import { namespacedJoin } from "../src/paths.ts";
+import { recordAttemptKey } from "../src/priorAttempts.ts";
+import type { PriorAttempt } from "../src/Prompt.ts";
 
-import { laneLeg } from "./ciLane.js";
-import { INBOX_PHASE } from "./declaration.js";
-import { detailOf } from "./exec.js";
-import { frictionFiles, frictionPending } from "./friction.js";
-import { goalsBlock } from "./goals.js";
-import { readCursorBounded } from "./planState.js";
+import { laneLeg } from "./ciLane.ts";
+import { INBOX_PHASE } from "./declaration.ts";
+import { detailOf } from "./exec.ts";
+import { frictionFiles, frictionPending } from "./friction.ts";
+import { goalsBlock } from "./goals.ts";
+import { readCursorBounded } from "./planState.ts";
 import {
   RECORD_MAX_BYTES,
   checkoutRecords,
@@ -111,7 +111,7 @@ import {
   recordsPending,
   tipRecords,
   type RecordTree,
-} from "./records.js";
+} from "./records.ts";
 import {
   SLICE_DATA_KEYS,
   budgetOf,
@@ -121,8 +121,8 @@ import {
   type PlanSliceWindowsOptions,
   type SliceArgs,
   type WindowContext,
-} from "./sliceWindow.js";
-import { standingRefusals } from "./standingRefusal.js";
+} from "./sliceWindow.ts";
+import { standingRefusals } from "./standingRefusal.ts";
 
 /**
  * The inbox slice's window.

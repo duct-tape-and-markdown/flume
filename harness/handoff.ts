@@ -61,16 +61,16 @@
 import type {
   PendingEntry,
   QueueParseFailure,
-} from "../src/PendingSchema.js";
-import type { EntryRefusalContext, Phase, TickResult } from "../src/Phase.js";
-import type { PriorAttempt } from "../src/Prompt.js";
+} from "../src/PendingSchema.ts";
+import type { EntryRefusalContext, Phase, TickResult } from "../src/Phase.ts";
+import type { PriorAttempt } from "../src/Prompt.ts";
 
 import {
   BUILD_PHASE,
   type HarnessPhase,
   type PlanSlice,
-} from "./declaration.js";
-import { isStandingRefusal } from "./standingRefusal.js";
+} from "./declaration.ts";
+import { isStandingRefusal } from "./standingRefusal.ts";
 
 /**
  * A phase's `handoff` as the engine declares it, aliased so the declaration

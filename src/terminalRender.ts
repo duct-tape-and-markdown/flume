@@ -18,8 +18,8 @@ import {
   isResultEvent,
   parseNdjsonLine,
   type NdjsonEvent,
-} from "./streamJson.js";
-import type { Agent, AgentInvocation, AgentResult, AgentUsage } from "./Agent.js";
+} from "./streamJson.ts";
+import type { Agent, AgentInvocation, AgentResult, AgentUsage } from "./Agent.ts";
 
 /**
  * Options for `withTerminalRenderer`. The default `tag` prefixes each

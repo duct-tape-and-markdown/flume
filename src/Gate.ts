@@ -7,7 +7,7 @@
  * gates; the harness runs them; the prompt never reminds the agent to.
  */
 
-import type { PendingEntry } from "./PendingSchema.js";
+import type { PendingEntry } from "./PendingSchema.ts";
 
 /**
  * When in the tick lifecycle a gate runs. `afterCommit` is the common case

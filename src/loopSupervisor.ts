@@ -10,29 +10,29 @@
 
 import { randomUUID } from "node:crypto";
 
-import { Baton } from "./Baton.js";
-import { diskChainLoader, type LoadedChain } from "./chainLoad.js";
-import { type TerminalMisconfiguration } from "./Dispatcher.js";
-import { EX_MOUNT_DEAD, EX_TERMINAL_MISCONFIG } from "./exitCodes.js";
-import { consoleLogger, type Logger } from "./log.js";
-import { readPhaseTemplate } from "./Prompt.js";
-import { totalAgentUsageByPhase, type PhaseAgentUsage } from "./agentSpend.js";
+import { Baton } from "./Baton.ts";
+import { diskChainLoader, type LoadedChain } from "./chainLoad.ts";
+import { type TerminalMisconfiguration } from "./Dispatcher.ts";
+import { EX_MOUNT_DEAD, EX_TERMINAL_MISCONFIG } from "./exitCodes.ts";
+import { consoleLogger, type Logger } from "./log.ts";
+import { readPhaseTemplate } from "./Prompt.ts";
+import { totalAgentUsageByPhase, type PhaseAgentUsage } from "./agentSpend.ts";
 import {
   readTickVerdict,
   type StageFailureEntry,
   type TickVerdict,
-} from "./tickVerdict.js";
-import { frictionCountLine } from "./friction.js";
-import { existsLoudUnder } from "./fsProbe.js";
+} from "./tickVerdict.ts";
+import { frictionCountLine } from "./friction.ts";
+import { existsLoudUnder } from "./fsProbe.ts";
 import {
   defaultStateRoot,
   resolvePendingDir,
   stopFlagPath,
-} from "./paths.js";
-import { readPending } from "./pendingLedger.js";
-import { signalOfStop, writeRunEnd, type RunEndCause } from "./runEnd.js";
-import { signalProcessTree, spawnProcessTree } from "./processTree.js";
-import { thrownMessage } from "./thrown.js";
+} from "./paths.ts";
+import { readPending } from "./pendingLedger.ts";
+import { signalOfStop, writeRunEnd, type RunEndCause } from "./runEnd.ts";
+import { signalProcessTree, spawnProcessTree } from "./processTree.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * Engine default for the run-scoped quarantine — the scope `superviseLoop`
@@ -257,7 +257,7 @@ interface SuperviseLoopOptions {
    * names; resolves with its exit code when it exits. Defaults to re-execing
    * the running flume entrypoint (mirrors `process.execArgv`/`argv[1]`, so
    * it works whether launched from the built `dist/src/cli.js` or from
-   * source under tsx). Injected by tests — the stubbed-spawn seam.
+   * source). Injected by tests — the stubbed-spawn seam.
    *
    * Called once per child the supervisor holds, so several calls may be
    * outstanding at a `maxTicks` above one; each gets its own
@@ -1417,7 +1417,7 @@ export async function superviseLoop(
 /**
  * Default {@link SuperviseLoopOptions.runTick}: spawn `flume tick` as a fresh
  * process mirroring however the supervisor itself was launched. `execArgv`
- * carries node flags (e.g. `--import tsx` when run from source); `argv[1]` is
+ * carries whatever node flags the supervisor was started with; `argv[1]` is
  * the cli entrypoint (`dist/src/cli.js` built, `src/cli.ts` from source).
  * The phase the request names crosses as the child's own `--phase <name>`
  * argument (spec/loop.md, *Baton — presence wakes, absence hibernates*): the

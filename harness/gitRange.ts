@@ -27,11 +27,11 @@
  * *Loud or nothing*).
  */
 
-import { literalPathspecEnv, nameOnlyPaths } from "../src/git.js";
-import { matchesAny } from "../src/paths.js";
+import { literalPathspecEnv, nameOnlyPaths } from "../src/git.ts";
+import { matchesAny } from "../src/paths.ts";
 
-import { captureSync, exitStatusOf } from "./exec.js";
-import { foldedSentences } from "./sentences.js";
+import { captureSync, exitStatusOf } from "./exec.ts";
+import { foldedSentences } from "./sentences.ts";
 
 /** One commit in a window's range, with the paths it touched. */
 export interface RangeCommit {

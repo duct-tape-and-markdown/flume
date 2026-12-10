@@ -19,13 +19,13 @@
 
 import { readFileSync } from "node:fs";
 
-import { existsLoudUnder } from "./fsProbe.js";
-import { namespacedJoin, runEndPath } from "./paths.js";
+import { existsLoudUnder } from "./fsProbe.ts";
+import { namespacedJoin, runEndPath } from "./paths.ts";
 import {
   mkdirUnderStateRoot,
   readUnderStateRoot,
   writeFileUnderStateRoot,
-} from "./stateRootAccess.js";
+} from "./stateRootAccess.ts";
 
 /**
  * Every reason a supervised run ends under, as the end site names it — the

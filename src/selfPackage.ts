@@ -21,7 +21,7 @@
 import { readFileSync } from "node:fs";
 import { resolve, toNamespacedPath } from "node:path";
 
-import { existsLoud } from "./fsProbe.js";
+import { existsLoud } from "./fsProbe.ts";
 
 /**
  * The hops from the directory holding a shipped module to flume's own

@@ -46,9 +46,9 @@ import {
   subtreeOf,
   type PendingEntry,
   type SubtreeEntry,
-} from "../src/PendingSchema.js";
+} from "../src/PendingSchema.ts";
 
-import { GOAL_RANK_FIELD } from "./entryExtension.js";
+import { GOAL_RANK_FIELD } from "./entryExtension.ts";
 
 /**
  * One goal standing in the queue: the root `group` itself, the rank it

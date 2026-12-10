@@ -11,8 +11,8 @@
 import { mkdir } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
 import { basename, toNamespacedPath } from "node:path";
-import { fsStamp, namespacedJoin, plainPath } from "./paths.js";
-import type { Agent, AgentInvocation } from "./Agent.js";
+import { fsStamp, namespacedJoin, plainPath } from "./paths.ts";
+import type { Agent, AgentInvocation } from "./Agent.ts";
 
 /**
  * Options for `withSessionCapture`. `dir` is created on demand; `filename`

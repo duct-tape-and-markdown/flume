@@ -15,10 +15,10 @@
  * module state at equal versions with nothing reporting it.
  */
 
-import { claudeCode } from "./claudeCode.js";
-import { withSessionCapture } from "./sessionCapture.js";
-import { withTerminalRenderer } from "./terminalRender.js";
-import { Baton } from "./Baton.js";
+import { claudeCode } from "./claudeCode.ts";
+import { withSessionCapture } from "./sessionCapture.ts";
+import { withTerminalRenderer } from "./terminalRender.ts";
+import { Baton } from "./Baton.ts";
 import {
   shellGate,
   tscGate,
@@ -27,20 +27,20 @@ import {
   chainLoadGate,
   writablePathsGate,
   pendingGate,
-} from "./builtinGates.js";
-import { CjsContextLoadError, loadModuleDefault } from "./chainLoad.js";
-import { isDirectoryOrAbsent, isDirectoryOrAbsentUnder } from "./fsProbe.js";
-import { PendingParseFailure } from "./PendingSchema.js";
-import { readGatedQueue } from "./pendingLedger.js";
-import { readTickVerdicts, readLatestVerdictsSync } from "./tickVerdict.js";
+} from "./builtinGates.ts";
+import { CjsContextLoadError, loadModuleDefault } from "./chainLoad.ts";
+import { isDirectoryOrAbsent, isDirectoryOrAbsentUnder } from "./fsProbe.ts";
+import { PendingParseFailure } from "./PendingSchema.ts";
+import { readGatedQueue } from "./pendingLedger.ts";
+import { readTickVerdicts, readLatestVerdictsSync } from "./tickVerdict.ts";
 import {
   isAncestor,
   readFileAtRef,
   showNameOnly,
   statusRecords,
   TipClaimHeldError,
-} from "./git.js";
-import { partitionByFileOverlap } from "./partition.js";
+} from "./git.ts";
+import { partitionByFileOverlap } from "./partition.ts";
 import {
   computeStateRootRel,
   gitPath,
@@ -48,14 +48,14 @@ import {
   namespacedJoin,
   slugify,
   stopFlagPath,
-} from "./paths.js";
+} from "./paths.ts";
 import {
   entryAttemptKey,
   phaseAttemptKey,
   priorAttemptPath,
   priorAttemptsDir,
   recordAttemptKey,
-} from "./priorAttempts.js";
+} from "./priorAttempts.ts";
 import {
   composePendingEntry,
   parsePendingQueue,
@@ -63,7 +63,7 @@ import {
   renderSchemaForPrompt,
   touchedPaths,
   isPickableNow,
-} from "./PendingSchema.js";
+} from "./PendingSchema.ts";
 import {
   InlineExecRenderError,
   MissingPlaceholderRenderError,
@@ -71,11 +71,11 @@ import {
   readPhaseTemplate,
   renderPrompt,
   RenderRefusal,
-} from "./Prompt.js";
-import { inlineExecSpan } from "./inlineExecSpan.js";
-import { shellWord } from "./shellWord.js";
-import { setupWorktree } from "./setupWorktree.js";
-import { checkoutAt, readWorktreeRegistry } from "./worktrees.js";
+} from "./Prompt.ts";
+import { inlineExecSpan } from "./inlineExecSpan.ts";
+import { shellWord } from "./shellWord.ts";
+import { setupWorktree } from "./setupWorktree.ts";
+import { checkoutAt, readWorktreeRegistry } from "./worktrees.ts";
 
 /**
  * The three roots the runtime resolved for this run, handed to the chain

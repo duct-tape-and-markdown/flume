@@ -62,29 +62,29 @@
  * inside it too.
  */
 
-import { batchGateContext } from "./gateBatch.js";
+import { batchGateContext } from "./gateBatch.ts";
 import type {
   BatchGateContext,
   GateAssignment,
   GateBatchSpan,
   GateContext,
   GateSite,
-} from "./Gate.js";
-import { runGate } from "./gateRun.js";
-import * as git from "./git.js";
-import type { Phase } from "./Phase.js";
-import { rebaseOntoTree } from "./paths.js";
-import { buildGateRevert, type PriorAttemptRef } from "./priorAttempts.js";
-import { thrownMessage } from "./thrown.js";
-import type { TickLegContext } from "./tickLeg.js";
-import { liveForeignClaimPid } from "./tipVerify.js";
+} from "./Gate.ts";
+import { runGate } from "./gateRun.ts";
+import * as git from "./git.ts";
+import type { Phase } from "./Phase.ts";
+import { rebaseOntoTree } from "./paths.ts";
+import { buildGateRevert, type PriorAttemptRef } from "./priorAttempts.ts";
+import { thrownMessage } from "./thrown.ts";
+import type { TickLegContext } from "./tickLeg.ts";
+import { liveForeignClaimPid } from "./tipVerify.ts";
 import {
   gateFailureSignature,
   reportedGateRow,
   stageFailureFacts,
   type ReportedGateResult,
-} from "./tickVerdict.js";
-import { withMergeCandidate } from "./worktrees.js";
+} from "./tickVerdict.ts";
+import { withMergeCandidate } from "./worktrees.ts";
 
 /**
  * The two facts a stage failure reports, as {@link carryMergeSpan} hands them

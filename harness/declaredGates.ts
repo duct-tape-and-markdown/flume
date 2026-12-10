@@ -17,20 +17,20 @@
  * discipline demands regardless of any declaration is `gates.ts`.
  */
 
-import type { ShellGateReader } from "../src/builtinGates.js";
-import type { FlumeApi } from "../src/flumeApi.js";
+import type { ShellGateReader } from "../src/builtinGates.ts";
+import type { FlumeApi } from "../src/flumeApi.ts";
 import type {
   Gate,
   GateContext,
   GatePhase,
   GateResult,
   SingleSpanGate,
-} from "../src/Gate.js";
-import { blockLineHolds } from "../src/blockLine.js";
-import { oneLinePath } from "../src/paths.js";
+} from "../src/Gate.ts";
+import { blockLineHolds } from "../src/blockLine.ts";
+import { oneLinePath } from "../src/paths.ts";
 
-import { BUILD_PHASE, type Declaration } from "./declaration.js";
-import { runnableShell, shellArgs } from "./declaredShell.js";
+import { BUILD_PHASE, type Declaration } from "./declaration.ts";
+import { runnableShell, shellArgs } from "./declaredShell.ts";
 
 /**
  * One gate a consumer declared, as the declaration's own union — read off

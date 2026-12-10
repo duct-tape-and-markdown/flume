@@ -14,14 +14,14 @@
 
 import { resolve } from "node:path";
 
-import type { FlumeApi } from "../src/flumeApi.js";
-import type { Phase } from "../src/Phase.js";
-import { installPlan } from "../src/setupWorktree.js";
-import { execFileWithShimRetry } from "../src/spawnShim.js";
+import type { FlumeApi } from "../src/flumeApi.ts";
+import type { Phase } from "../src/Phase.ts";
+import { installPlan } from "../src/setupWorktree.ts";
+import { execFileWithShimRetry } from "../src/spawnShim.ts";
 
-import type { Declaration } from "./declaration.js";
-import { runnableShell, shellArgs } from "./declaredShell.js";
-import { MAX_OUTPUT_BYTES } from "./exec.js";
+import type { Declaration } from "./declaration.ts";
+import { runnableShell, shellArgs } from "./declaredShell.ts";
+import { MAX_OUTPUT_BYTES } from "./exec.ts";
 
 /**
  * The declared `setup`, reduced to provisioning one checkout at its root.

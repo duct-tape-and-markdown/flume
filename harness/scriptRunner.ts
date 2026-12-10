@@ -109,10 +109,10 @@
 
 import { isAbsolute, resolve, sep } from "node:path";
 
-import { escapesRoot, gitPath } from "../src/paths.js";
+import { escapesRoot, gitPath } from "../src/paths.ts";
 
-import { statesConfiguration } from "./railStatement.js";
-import { resolveLanes } from "./runner.js";
+import { statesConfiguration } from "./railStatement.ts";
+import { resolveLanes } from "./runner.ts";
 import type {
   Lane,
   LaneCoverage,
@@ -122,8 +122,8 @@ import type {
   RunnerContext,
   RunnerFactory,
   TestFailure,
-} from "./runner.js";
-import { baseTree, captureRun, lastOutput, type CapturedRun } from "./toolRun.js";
+} from "./runner.ts";
+import { baseTree, captureRun, lastOutput, type CapturedRun } from "./toolRun.ts";
 
 /** The first field of a verdict line, and nothing else on stdout. */
 const MARKER = "flume";

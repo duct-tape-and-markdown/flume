@@ -16,8 +16,8 @@
  * `afterMerge` revert isolation*).
  */
 
-import { existsLoudUnder } from "./fsProbe.js";
-import * as git from "./git.js";
+import { existsLoudUnder } from "./fsProbe.ts";
+import * as git from "./git.ts";
 
 /**
  * spec/loop.md "Tip verify — one writer per branch, absorption at the

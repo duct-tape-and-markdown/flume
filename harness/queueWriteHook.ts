@@ -37,13 +37,13 @@
 
 import { relative, resolve } from "node:path";
 
-import { loadChainModule } from "../src/chainLoad.js";
-import type { ProviderHook } from "../src/claudeCode.js";
-import type { FlumePaths } from "../src/flumeApi.js";
-import { escapesRoot, gitPath, resolvePendingDir } from "../src/paths.js";
-import { parsePendingQueue, type ParseError } from "../src/PendingSchema.js";
-import { readQueueOnDisk } from "../src/pendingLedger.js";
-import { siblingScript } from "../src/selfScript.js";
+import { loadChainModule } from "../src/chainLoad.ts";
+import type { ProviderHook } from "../src/claudeCode.ts";
+import type { FlumePaths } from "../src/flumeApi.ts";
+import { escapesRoot, gitPath, resolvePendingDir } from "../src/paths.ts";
+import { parsePendingQueue, type ParseError } from "../src/PendingSchema.ts";
+import { readQueueOnDisk } from "../src/pendingLedger.ts";
+import { siblingScript } from "../src/selfScript.ts";
 
 /** The script the armed command invokes, beside this module. */
 const CHECK_SCRIPT = "queueWriteCheck";

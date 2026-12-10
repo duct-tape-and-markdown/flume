@@ -58,7 +58,7 @@ import {
   DEFAULT_KILL_GRACE_MS,
   terminateProcessTree,
   type SignalReach,
-} from "./processTree.js";
+} from "./processTree.ts";
 
 /**
  * How far the termination of a gate's child reaches: the child itself.
@@ -129,11 +129,12 @@ class GateDeadline {
   private breach: ((err: Error) => void) | undefined;
   /** Rejects with {@link deadlineRefusal} when an arming of this gate reaches the deadline. */
   readonly breached: Promise<never>;
+  private readonly timeoutMs: number;
+  private readonly graceMs: number;
 
-  constructor(
-    private readonly timeoutMs: number,
-    private readonly graceMs: number,
-  ) {
+  constructor(timeoutMs: number, graceMs: number) {
+    this.timeoutMs = timeoutMs;
+    this.graceMs = graceMs;
     this.breached = new Promise<never>((_resolve, reject) => {
       this.breach = reject;
     });

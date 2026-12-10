@@ -17,7 +17,7 @@
  * enforced here, beside the type that states it.
  */
 
-import type { FlumeApi } from "../src/flumeApi.js";
+import type { FlumeApi } from "../src/flumeApi.ts";
 
 /**
  * One selection of the consumer's suite, run as a unit. Lanes exist because

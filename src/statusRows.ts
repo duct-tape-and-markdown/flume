@@ -22,17 +22,17 @@
  * `src/statusReport.ts`).
  */
 
-import { agentUsageLine } from "./cliVerdict.js";
-import { renderFrictionCount } from "./friction.js";
-import { statedStateRoot } from "./pidClaim.js";
-import { flowLine } from "./queueFlow.js";
-import { goalRows } from "./queueGoals.js";
+import { agentUsageLine } from "./cliVerdict.ts";
+import { renderFrictionCount } from "./friction.ts";
+import { statedStateRoot } from "./pidClaim.ts";
+import { flowLine } from "./queueFlow.ts";
+import { goalRows } from "./queueGoals.ts";
 import {
   runEndLine,
   RUN_DIED_UNRECORDED_LINE,
   RUN_END_UNREADABLE_LINE,
-} from "./runEnd.js";
-import type { ClaimRead, StatusReport } from "./statusReport.js";
+} from "./runEnd.ts";
+import type { ClaimRead, StatusReport } from "./statusReport.ts";
 
 /**
  * How the stop-flag row names what happens next. The two phrasings are the

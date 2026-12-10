@@ -13,20 +13,20 @@ export type {
   RunnerContext,
   RunnerFactory,
   TestFailure,
-} from "./runner.js";
+} from "./runner.ts";
 
 export {
   statesConfiguration,
   type RailStatement,
   type RailStatementValue,
-} from "./railStatement.js";
+} from "./railStatement.ts";
 
 export {
   resolveVitest,
   vitestRunner,
   type VitestInvocation,
   type VitestRunnerOptions,
-} from "./vitestRunner.js";
+} from "./vitestRunner.ts";
 
 export {
   scriptRunner,
@@ -34,7 +34,7 @@ export {
   type ScriptReport,
   type ScriptRunnerOptions,
   type ScriptVerdicts,
-} from "./scriptRunner.js";
+} from "./scriptRunner.ts";
 
 export {
   judgeNamedLines,
@@ -45,9 +45,9 @@ export {
   type LineLane,
   type LineState,
   type LineVerdict,
-} from "./judge.js";
+} from "./judge.ts";
 
-export { consumerIgnores } from "./ignores.js";
+export { consumerIgnores } from "./ignores.ts";
 
 
 export {
@@ -56,7 +56,7 @@ export {
   type CheckedGlobList,
   type HarnessCheckOptions,
   type HarnessCheckResult,
-} from "./check.js";
+} from "./check.ts";
 
 export {
   DEFAULT_STATE_ROOT,
@@ -67,14 +67,14 @@ export {
   type HarnessInitResult,
   type PlanStateOutcome,
   type ProvisioningOutcome,
-} from "./init.js";
+} from "./init.ts";
 
 export {
   harnessChain,
   type HarnessChainOptions,
-} from "./chain.js";
+} from "./chain.ts";
 
-export { type CiTitleReader } from "./ci.js";
+export { type CiTitleReader } from "./ci.ts";
 
 export {
   DeclarationSchema,
@@ -83,7 +83,7 @@ export {
   type DeclarationInput,
   type HarnessPhase,
   type PlanSlice,
-} from "./declaration.js";
+} from "./declaration.ts";
 
 export {
   defaultHandoff,
@@ -94,7 +94,7 @@ export {
   type InboxOnTip,
   type ResolveHandoffOptions,
   type SliceWindow,
-} from "./handoff.js";
+} from "./handoff.ts";
 
 export {
   CONTRACT_TOUCHING_FIELD,
@@ -104,7 +104,7 @@ export {
   entryExtension,
   type ExtensionContext,
   type LaneTest,
-} from "./entryExtension.js";
+} from "./entryExtension.ts";
 
 export {
   citeLocus,
@@ -115,7 +115,7 @@ export {
   type CiteLocus,
   type CiteVerdict,
   type SectionResolver,
-} from "./citeResolver.js";
+} from "./citeResolver.ts";
 
 export {
   continuingNotePath,
@@ -127,7 +127,7 @@ export {
   parkedNotePath,
   planStatePath,
   recordDirs,
-} from "./layout.js";
+} from "./layout.ts";
 
 export {
   PLAN_STATE_SCHEMAS,
@@ -135,20 +135,20 @@ export {
   writePlanState,
   type PlanStateOf,
   type PlanStateWriteOf,
-} from "./planState.js";
+} from "./planState.ts";
 
 export {
   harnessGates,
   type GateEngine,
   type HarnessGatesOptions,
-} from "./gates.js";
+} from "./gates.ts";
 
 export {
   putDownPredicate,
   type PutDownKind,
   type PutDownPredicate,
   type PutDownSpan,
-} from "./putDown.js";
+} from "./putDown.ts";
 
 export {
   BUILD_PROMPT_DATA_KEYS,
@@ -168,7 +168,7 @@ export {
   type PromptName,
   type SharedPromptArg,
   type SharedPromptArgsInput,
-} from "./prompts.js";
+} from "./prompts.ts";
 
 export {
   RECORD_MAX_BYTES,
@@ -178,13 +178,13 @@ export {
   recordsPending,
   tipRecords,
   type RecordTree,
-} from "./records.js";
+} from "./records.ts";
 
 export {
   WINDOW_LINE_BUDGET,
   type PlanSliceWindow,
   type PlanSliceWindowsOptions,
   type WindowContext,
-} from "./sliceWindow.js";
+} from "./sliceWindow.ts";
 
-export { planSliceWindows } from "./windows.js";
+export { planSliceWindows } from "./windows.ts";

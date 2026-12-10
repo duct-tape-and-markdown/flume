@@ -24,13 +24,13 @@
 import { spawn } from "node:child_process";
 import { constants } from "node:os";
 
-import { splitAtSeparator, usageRefusal } from "./cliArgs.js";
-import { operatorLog } from "./cliLog.js";
-import { EX_MOUNT_DEAD } from "./exitCodes.js";
-import type { FlumePaths } from "./flumeApi.js";
-import { acquireShipLock } from "./git.js";
-import { thrownMessage } from "./thrown.js";
-import type { WaitLock } from "./waitLock.js";
+import { splitAtSeparator, usageRefusal } from "./cliArgs.ts";
+import { operatorLog } from "./cliLog.ts";
+import { EX_MOUNT_DEAD } from "./exitCodes.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import { acquireShipLock } from "./git.ts";
+import { thrownMessage } from "./thrown.ts";
+import type { WaitLock } from "./waitLock.ts";
 
 /** What this verb refuses an argv it cannot honor as typed with. */
 const USAGE = "usage: flume exclusive -- <command> [args...]";

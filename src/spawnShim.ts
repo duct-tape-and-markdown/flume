@@ -23,8 +23,8 @@ import {
 } from "node:child_process";
 import { promisify } from "node:util";
 
-import { underGateDeadline } from "./gateDeadline.js";
-import { UNSUSPENDED_BY_CMD_FENCE } from "./shellWord.js";
+import { underGateDeadline } from "./gateDeadline.ts";
+import { UNSUSPENDED_BY_CMD_FENCE } from "./shellWord.ts";
 
 const execFileP = promisify(execFile);
 

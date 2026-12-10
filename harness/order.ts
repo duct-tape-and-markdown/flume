@@ -24,11 +24,11 @@
  * urgency the operator never opened.
  */
 
-import { byFilingThenTag } from "../src/filingOrder.js";
-import type { PendingEntry } from "../src/PendingSchema.js";
-import type { OrderContext } from "../src/Phase.js";
+import { byFilingThenTag } from "../src/filingOrder.ts";
+import type { PendingEntry } from "../src/PendingSchema.ts";
+import type { OrderContext } from "../src/Phase.ts";
 
-import { standingGoals } from "./goals.js";
+import { standingGoals } from "./goals.ts";
 
 /**
  * Where work under no goal sorts: behind every entry under one.

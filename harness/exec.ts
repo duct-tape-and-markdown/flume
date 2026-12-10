@@ -35,8 +35,8 @@ import {
   isWin32ShimSpawnFailure,
   shimRetryRefusal,
   wordShimRetryWouldRewrite,
-} from "../src/spawnShim.js";
-import { thrownMessage } from "../src/thrown.js";
+} from "../src/spawnShim.ts";
+import { thrownMessage } from "../src/thrown.ts";
 
 /**
  * How much of one child's stdout is readable: a window-sized diff, a failing

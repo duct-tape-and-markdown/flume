@@ -9,13 +9,13 @@
  * reading logs (spec/loop.md, *Exit codes — the run never lies to CI*).
  */
 
-import { takeCountValue, usageRefusal } from "./cliArgs.js";
-import type { CliVerbRun } from "./cliRunContext.js";
-import { readStopFlag } from "./cliStopFlag.js";
-import { installSignalledTeardown } from "./cliTeardown.js";
-import { describeRefFailure, loopCompletionSummary, loopExitCode } from "./cliVerdict.js";
-import { diskChainLoader } from "./chainLoad.js";
-import { EX_IOERR } from "./exitCodes.js";
+import { takeCountValue, usageRefusal } from "./cliArgs.ts";
+import type { CliVerbRun } from "./cliRunContext.ts";
+import { readStopFlag } from "./cliStopFlag.ts";
+import { installSignalledTeardown } from "./cliTeardown.ts";
+import { describeRefFailure, loopCompletionSummary, loopExitCode } from "./cliVerdict.ts";
+import { diskChainLoader } from "./chainLoad.ts";
+import { EX_IOERR } from "./exitCodes.ts";
 import {
   acquireTipClaim,
   currentRefPath,
@@ -23,18 +23,18 @@ import {
   TipClaimHeldError,
   WORKTREE_LIST_Z_FLOOR,
   type GitVersion,
-} from "./git.js";
+} from "./git.ts";
 import {
   DEFAULT_TICK_BUDGET,
   superviseLoop,
   type SuperviseResult,
-} from "./loopSupervisor.js";
-import { loopLockPath } from "./paths.js";
-import type { Chain } from "./Phase.js";
-import { stakePidClaim, type StakedPidClaim } from "./pidClaim.js";
-import { DEFAULT_KILL_GRACE_MS } from "./processTree.js";
-import { ensureRuntimeIgnores, frictionIgnoreEntry } from "./runtimeIgnores.js";
-import { thrownMessage } from "./thrown.js";
+} from "./loopSupervisor.ts";
+import { loopLockPath } from "./paths.ts";
+import type { Chain } from "./Phase.ts";
+import { stakePidClaim, type StakedPidClaim } from "./pidClaim.ts";
+import { DEFAULT_KILL_GRACE_MS } from "./processTree.ts";
+import { ensureRuntimeIgnores, frictionIgnoreEntry } from "./runtimeIgnores.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * What a run has to say about the git it found, or nothing when that git

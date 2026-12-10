@@ -11,12 +11,12 @@
 
 import { resolve } from "node:path";
 
-import type { Agent } from "../src/Agent.js";
-import type { FlumeApi } from "../src/flumeApi.js";
+import type { Agent } from "../src/Agent.ts";
+import type { FlumeApi } from "../src/flumeApi.ts";
 
-import { PLAN_SLICES, type Declaration, type HarnessPhase } from "./declaration.js";
-import { SESSIONS_REL } from "./ignores.js";
-import { queueWriteHook } from "./queueWriteHook.js";
+import { PLAN_SLICES, type Declaration, type HarnessPhase } from "./declaration.ts";
+import { SESSIONS_REL } from "./ignores.ts";
+import { queueWriteHook } from "./queueWriteHook.ts";
 
 /**
  * The package's agent for one phase: `claude -p` streaming structured

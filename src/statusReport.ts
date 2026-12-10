@@ -20,11 +20,11 @@
  * one of them would make the other a translation of prose.
  */
 
-import type { GoalListing } from "./queueGoals.js";
-import type { PidClaim } from "./pidClaim.js";
-import type { FlowMeasures } from "./queueFlow.js";
-import type { RunEndRead } from "./runEnd.js";
-import type { RunSpend } from "./runSpend.js";
+import type { GoalListing } from "./queueGoals.ts";
+import type { PidClaim } from "./pidClaim.ts";
+import type { FlowMeasures } from "./queueFlow.ts";
+import type { RunEndRead } from "./runEnd.ts";
+import type { RunSpend } from "./runSpend.ts";
 
 /**
  * What one guard file this listing reports said: the holder it states, and

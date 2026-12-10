@@ -14,8 +14,8 @@ import type {
   BatchGateContext,
   GateBatchSpan,
   GateSite,
-} from "./Gate.js";
-import type { Chain, Phase } from "./Phase.js";
+} from "./Gate.ts";
+import type { Chain, Phase } from "./Phase.ts";
 
 /**
  * The engine's own merge width — one span per merge, the serial carry a chain

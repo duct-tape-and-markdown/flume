@@ -20,13 +20,13 @@ import { pathToFileURL } from "node:url";
 
 import { tsImport } from "tsx/esm/api";
 
-import type { Agent } from "./Agent.js";
-import { blockLineHolds } from "./blockLine.js";
+import type { Agent } from "./Agent.ts";
+import { blockLineHolds } from "./blockLine.ts";
 import {
   assertPositiveCount,
   type CountedValue,
   WAVE_WIDTH_FLOOR_REASON,
-} from "./counted.js";
+} from "./counted.ts";
 // `buildFlumeApi` is a function, not a constant, precisely so this
 // import participates safely in the flumeApi cycle — see its docstring.
 // flumeApi takes `CjsContextLoadError` back out of this module, and both
@@ -36,17 +36,17 @@ import {
   buildFlumeApi,
   type FlumeApi,
   type FlumePaths,
-} from "./flumeApi.js";
-import { validateFrictionDeclaration } from "./friction.js";
-import { existsLoud } from "./fsProbe.js";
-import { DEFAULT_MAX_ENTRY_DEPTH } from "./PendingSchema.js";
-import type { Chain, Phase } from "./Phase.js";
+} from "./flumeApi.ts";
+import { validateFrictionDeclaration } from "./friction.ts";
+import { existsLoud } from "./fsProbe.ts";
+import { DEFAULT_MAX_ENTRY_DEPTH } from "./PendingSchema.ts";
+import type { Chain, Phase } from "./Phase.ts";
 import {
   assertStateRootRelative,
   chainModulePath,
   foreignGlobRefusal,
   namespacedJoin,
-} from "./paths.js";
+} from "./paths.ts";
 
 /**
  * What a chain factory returns: the `Chain` plus an optional `agent`

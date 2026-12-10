@@ -43,12 +43,12 @@
  * the engine holds is reported, never rediscovered").
  */
 
-import { CjsContextLoadError, diskChainLoader } from "./chainLoad.js";
-import { operatorLog } from "./cliLog.js";
-import { EX_MOUNT_DEAD } from "./exitCodes.js";
-import type { Chain } from "./Phase.js";
-import type { FlumePaths } from "./flumeApi.js";
-import { thrownMessage } from "./thrown.js";
+import { CjsContextLoadError, diskChainLoader } from "./chainLoad.ts";
+import { operatorLog } from "./cliLog.ts";
+import { EX_MOUNT_DEAD } from "./exitCodes.ts";
+import type { Chain } from "./Phase.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * The shared CJS-context arm, for a `catch` that owns an exit code: prints

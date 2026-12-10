@@ -7,18 +7,18 @@
  * opens the wrong one (`.claude/rules/engineering.md`, *A module is one job*).
  */
 
-import { takeCountValue, usageRefusal } from "./cliArgs.js";
-import { operatorLog } from "./cliLog.js";
-import { formatTickVerdictLine } from "./cliVerdict.js";
-import { EX_IOERR } from "./exitCodes.js";
-import type { FlumePaths } from "./flumeApi.js";
-import { STATE_ROOT_NAMES } from "./paths.js";
-import { thrownMessage } from "./thrown.js";
+import { takeCountValue, usageRefusal } from "./cliArgs.ts";
+import { operatorLog } from "./cliLog.ts";
+import { formatTickVerdictLine } from "./cliVerdict.ts";
+import { EX_IOERR } from "./exitCodes.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import { STATE_ROOT_NAMES } from "./paths.ts";
+import { thrownMessage } from "./thrown.ts";
 import {
   DEFAULT_LOG_VERDICTS,
   readTickVerdicts,
   type TickVerdict,
-} from "./tickVerdict.js";
+} from "./tickVerdict.ts";
 
 export async function logVerb(
   paths: FlumePaths,

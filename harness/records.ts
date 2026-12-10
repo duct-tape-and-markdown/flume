@@ -35,15 +35,15 @@ import {
   fileUnderStateRoot,
   filesCarrying,
   pathsUnderStateRoot,
-} from "./dirListing.js";
-import { detailOf } from "./exec.js";
-import { tipPathsUnder } from "./gitRange.js";
+} from "./dirListing.ts";
+import { detailOf } from "./exec.ts";
+import { tipPathsUnder } from "./gitRange.ts";
 import {
   INBOX_DIR_REL,
   NOTE_DIR_RELS,
   RECORD_DIR_NAMES,
   RECORD_EXT,
-} from "./layout.js";
+} from "./layout.ts";
 
 /**
  * The cap a record fits, in bytes — what was observed, where, and why it

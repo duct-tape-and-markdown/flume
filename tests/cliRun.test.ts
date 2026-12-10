@@ -95,7 +95,6 @@ import { makeScratchRepo, type ScratchRepo } from "./helpers/scratchRepo.ts";
 import {
   CLI,
   SPAWN_BUDGET_MS,
-  TSX_CLI,
   exec,
   processAlive,
   runCli,
@@ -1129,9 +1128,9 @@ async function reapAll(pids: readonly (number | undefined)[]): Promise<void> {
  * reach and only the tick child's own escalation can end.
  *
  * The signal targets the pid in `loop.pid` rather than the spawned process's
- * own: tsx re-execs itself into a second node process, so the spawned handle
- * is the bootstrapper's, and the process that took the locks is the one an
- * operator's SIGTERM finds in production.
+ * own: the process that took the locks is the one an operator's SIGTERM finds
+ * in production, whatever launcher started it, and reading it off disk keeps
+ * the case true if a launcher ever stands between this suite and the CLI.
  */
 async function signalledLoopRun(opts: {
   agent?: "in-process" | "spawned";
@@ -1218,7 +1217,7 @@ async function signalledLoopRun(opts: {
     );
     new Baton(join(repo.dir, ".flume")).wake("probe");
 
-    loop = spawn(process.execPath, [TSX_CLI, CLI, "loop", "--max", "1"], {
+    loop = spawn(process.execPath, [CLI, "loop", "--max", "1"], {
       cwd: repo.dir,
       env: hermeticEnv(),
       stdio: ["ignore", "pipe", "pipe"],
@@ -1244,9 +1243,9 @@ async function signalledLoopRun(opts: {
       grandchildPid = record(Number(readFileSync(grandchildPidPath, "utf8")));
     }
     const loopPidPath = join(repo.dir, ".flume", "loop.pid");
-    // Recorded as well as the spawned handle's: tsx re-execs itself, so the
-    // process that took the locks is not the one this suite spawned, and a
-    // teardown that only knows the handle leaves the supervisor standing.
+    // Recorded as well as the spawned handle's: the process that took the
+    // locks is the one a teardown must reach, and a teardown that only knows
+    // the handle leaves the supervisor standing if a launcher stands between.
     const supervisorPid = record(
       (
         await waitFor(
@@ -1858,10 +1857,9 @@ function bareTickAgentChainSrc(
  * reads.
  *
  * The signal targets the pid recorded in the tip claim rather than the
- * spawned process's own: tsx re-execs itself into a second node process, so
- * the spawned handle is the bootstrapper's, and the process that took the
- * claim — and installed the handlers — is the one an operator's SIGTERM finds
- * in production. That file is also the readiness event for the claim half:
+ * spawned process's own: the process that took the claim — and installed the
+ * handlers — is the one an operator's SIGTERM finds in production, whatever
+ * launcher started it. That file is also the readiness event for the claim half:
  * its content proves the claim is held at the moment the signal lands, which
  * is what makes its absence afterwards a release.
  */
@@ -1888,7 +1886,7 @@ async function signalledBareTickRun(opts: {
   // Recorded lazily as each pid is learned, as the loop driver above records
   // its own, and for the same two reasons: the hook can finish a teardown
   // this function never reached, and this run's cleanup reaps the tick
-  // process the tsx handle is not rather than a hand-kept second list.
+  // process by the pid it recorded rather than a hand-kept second list.
   const mine: (number | undefined)[] = [];
   const record = <T extends number | undefined>(pid: T): T => {
     signalledPids.push(pid);
@@ -1915,7 +1913,7 @@ async function signalledBareTickRun(opts: {
     );
     new Baton(join(repo.dir, ".flume")).wake("probe");
 
-    tick = spawn(process.execPath, [TSX_CLI, CLI, "tick"], {
+    tick = spawn(process.execPath, [CLI, "tick"], {
       cwd: repo.dir,
       env: hermeticEnv(),
       stdio: ["ignore", "pipe", "pipe"],

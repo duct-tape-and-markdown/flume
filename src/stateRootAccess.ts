@@ -18,9 +18,9 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-import { isDirectoryOrAbsentUnder } from "./fsProbe.js";
-import { namespacedJoin } from "./paths.js";
-import { thrownMessage } from "./thrown.js";
+import { isDirectoryOrAbsentUnder } from "./fsProbe.ts";
+import { namespacedJoin } from "./paths.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * An access under the state root that failed, named with **the root the

@@ -20,35 +20,35 @@
  * (`goalListing`, `src/queueGoals.ts`; `flowMeasures`, `src/queueFlow.ts`).
  */
 
-import { Baton } from "./Baton.js";
-import { loadChainForObservation } from "./cliChainLoad.js";
-import { operatorLog } from "./cliLog.js";
-import { readStopFlag } from "./cliStopFlag.js";
-import { EX_IOERR } from "./exitCodes.js";
-import type { FilingTimes } from "./filingOrder.js";
-import type { FlumePaths } from "./flumeApi.js";
-import { frictionCount } from "./friction.js";
-import { existsLoudUnder } from "./fsProbe.js";
-import { currentRefPath, gitCommonDir, tipClaimPath } from "./git.js";
-import { loopLockPath, resolvePendingDir } from "./paths.js";
-import { readLooseFilingTimes, readPendingLoose } from "./pendingLedger.js";
-import type { ParseResult, PendingEntry } from "./PendingSchema.js";
-import { readPidClaimAt, type PidClaimRead } from "./pidClaim.js";
-import { flowMeasures } from "./queueFlow.js";
-import { goalListing } from "./queueGoals.js";
-import { readRunEnd, type RunEndRead } from "./runEnd.js";
-import { readRunSpend, type RunSpend } from "./runSpend.js";
-import { gateReadyEntries, servedReadyEntries } from "./selection.js";
-import { statusObject } from "./statusJson.js";
+import { Baton } from "./Baton.ts";
+import { loadChainForObservation } from "./cliChainLoad.ts";
+import { operatorLog } from "./cliLog.ts";
+import { readStopFlag } from "./cliStopFlag.ts";
+import { EX_IOERR } from "./exitCodes.ts";
+import type { FilingTimes } from "./filingOrder.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import { frictionCount } from "./friction.ts";
+import { existsLoudUnder } from "./fsProbe.ts";
+import { currentRefPath, gitCommonDir, tipClaimPath } from "./git.ts";
+import { loopLockPath, resolvePendingDir } from "./paths.ts";
+import { readLooseFilingTimes, readPendingLoose } from "./pendingLedger.ts";
+import type { ParseResult, PendingEntry } from "./PendingSchema.ts";
+import { readPidClaimAt, type PidClaimRead } from "./pidClaim.ts";
+import { flowMeasures } from "./queueFlow.ts";
+import { goalListing } from "./queueGoals.ts";
+import { readRunEnd, type RunEndRead } from "./runEnd.ts";
+import { readRunSpend, type RunSpend } from "./runSpend.ts";
+import { gateReadyEntries, servedReadyEntries } from "./selection.ts";
+import { statusObject } from "./statusJson.ts";
 import type {
   BlockedEntry,
   ClaimRead,
   StatusRead,
   StatusReport,
-} from "./statusReport.js";
-import { statusRows } from "./statusRows.js";
-import { readTickVerdicts, type TickVerdict } from "./tickVerdict.js";
-import { thrownMessage } from "./thrown.js";
+} from "./statusReport.ts";
+import { statusRows } from "./statusRows.ts";
+import { readTickVerdicts, type TickVerdict } from "./tickVerdict.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /** The flag that asks for the object instead of the rows. */
 const JSON_FLAG = "--json";

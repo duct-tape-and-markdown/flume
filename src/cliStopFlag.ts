@@ -18,10 +18,10 @@
  * refusal arrives as a value with its sentence attached.
  */
 
-import { operatorLog } from "./cliLog.js";
-import { existsLoudUnder } from "./fsProbe.js";
-import { stopFlagPath } from "./paths.js";
-import { thrownMessage } from "./thrown.js";
+import { operatorLog } from "./cliLog.ts";
+import { existsLoudUnder } from "./fsProbe.ts";
+import { stopFlagPath } from "./paths.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * What a surface learns about the stop flag: that it stands, that it is

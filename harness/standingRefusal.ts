@@ -39,13 +39,13 @@
  * `includes` here.
  */
 
-import { entryDeclaredKey } from "../src/entryKey.js";
-import type { PendingEntry } from "../src/PendingSchema.js";
-import { entryAttemptKey } from "../src/priorAttempts.js";
-import type { PriorAttempt } from "../src/Prompt.js";
+import { entryDeclaredKey } from "../src/entryKey.ts";
+import type { PendingEntry } from "../src/PendingSchema.ts";
+import { entryAttemptKey } from "../src/priorAttempts.ts";
+import type { PriorAttempt } from "../src/Prompt.ts";
 
-import type { SliceWindow } from "./handoff.js";
-import { declaredPutDown } from "./putDown.js";
+import type { SliceWindow } from "./handoff.ts";
+import { declaredPutDown } from "./putDown.ts";
 
 /**
  * Which prior-attempt modes are refusals a producer resolves — the modes the

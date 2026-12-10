@@ -31,8 +31,8 @@
  * see which line it was can say so.
  */
 
-import type { LaneTest } from "./entryExtension.js";
-import type { NamedResult, RunResult, Runner, TestFailure } from "./runner.js";
+import type { LaneTest } from "./entryExtension.ts";
+import type { NamedResult, RunResult, Runner, TestFailure } from "./runner.ts";
 
 /**
  * Which of the entry's three lists a line came from, and so which bar it

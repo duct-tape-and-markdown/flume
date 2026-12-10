@@ -36,50 +36,50 @@
  * preview (`render`) of the tick that would run.
  */
 
-import type { Agent } from "./Agent.js";
-import { Baton } from "./Baton.js";
+import type { Agent } from "./Agent.ts";
+import { Baton } from "./Baton.ts";
 import {
   CjsContextLoadError,
   diskChainLoader,
   type LoadedChain,
-} from "./chainLoad.js";
+} from "./chainLoad.ts";
 import {
   assertPositiveCount,
   WAVE_WIDTH_FLOOR_REASON,
-} from "./counted.js";
-import { EntryClaimStore } from "./entryClaims.js";
-import type { FlumePaths } from "./flumeApi.js";
-import type { GateBounds } from "./gateDeadline.js";
-import type { GateRunScope } from "./gateRun.js";
-import { consoleLogger, type Logger } from "./log.js";
+} from "./counted.ts";
+import { EntryClaimStore } from "./entryClaims.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import type { GateBounds } from "./gateDeadline.ts";
+import type { GateRunScope } from "./gateRun.ts";
+import { consoleLogger, type Logger } from "./log.ts";
 import {
   computeStateRootRel,
   defaultStateRoot,
   resolvePendingDir,
-} from "./paths.js";
+} from "./paths.ts";
 import {
   readPendingForDecision,
   type PendingLedgerContext,
-} from "./pendingLedger.js";
-import { DEFAULT_KILL_GRACE_MS } from "./processTree.js";
-import { PriorAttemptStore } from "./priorAttempts.js";
-import { PendingParseFailure, descendantsOf } from "./PendingSchema.js";
-import type { EntryExtension, PendingEntry } from "./PendingSchema.js";
-import type { Chain, TickContext, TickResult } from "./Phase.js";
+} from "./pendingLedger.ts";
+import { DEFAULT_KILL_GRACE_MS } from "./processTree.ts";
+import { PriorAttemptStore } from "./priorAttempts.ts";
+import { PendingParseFailure, descendantsOf } from "./PendingSchema.ts";
+import type { EntryExtension, PendingEntry } from "./PendingSchema.ts";
+import type { Chain, TickContext, TickResult } from "./Phase.ts";
 import {
   PromptTemplateUnreadableError,
   readPhaseTemplate,
   renderPrompt,
-} from "./Prompt.js";
-import type { NoCommitMode } from "./Prompt.js";
+} from "./Prompt.ts";
+import type { NoCommitMode } from "./Prompt.ts";
 import {
   type BatchSelection,
   type SelectionRequest,
   selectBatch,
-} from "./selection.js";
-import { runSingleton } from "./singletonTick.js";
-import type { AgentBounds, AttemptContext } from "./tickAttempt.js";
-import type { PhaseTickOutcome, TickLegContext } from "./tickLeg.js";
+} from "./selection.ts";
+import { runSingleton } from "./singletonTick.ts";
+import type { AgentBounds, AttemptContext } from "./tickAttempt.ts";
+import type { PhaseTickOutcome, TickLegContext } from "./tickLeg.ts";
 import {
   buildTickVerdict,
   clearInvocationRows,
@@ -94,19 +94,19 @@ import {
   type TickVerdict,
   type UnclassedWall,
   type WakeDeclineReason,
-} from "./tickVerdict.js";
-import * as git from "./git.js";
+} from "./tickVerdict.ts";
+import * as git from "./git.ts";
 import {
   WaveCarriedThrow,
   WaveLedgerRefusal,
   type LedgerRefusalClass,
-} from "./waveMerge.js";
-import { runFanout } from "./waveTick.js";
+} from "./waveMerge.ts";
+import { runFanout } from "./waveTick.ts";
 import {
   sweepStaleWorktrees,
   type WorktreeContext,
-} from "./worktrees.js";
-import { throwFacts, thrownMessage } from "./thrown.js";
+} from "./worktrees.ts";
+import { throwFacts, thrownMessage } from "./thrown.ts";
 
 /**
  * The one name this module still re-exports rather than holds, and a
@@ -121,7 +121,7 @@ import { throwFacts, thrownMessage } from "./thrown.js";
  * `.flume/chain.ts` at `../src/index.ts` — the spelling every other consumer
  * already uses; this line goes with it.
  */
-export type { ChainFactory } from "./chainLoad.js";
+export type { ChainFactory } from "./chainLoad.ts";
 
 /**
  * Derive {@link AgentBounds} from a chain's declaration, the embedder's

@@ -55,8 +55,8 @@
  * the verb that adopts the package.
  */
 
-import { RUNTIME_IGNORES } from "../src/runtimeIgnores.js";
-import { STATE_ROOT_NAMES } from "../src/paths.js";
+import { RUNTIME_IGNORES } from "../src/runtimeIgnores.ts";
+import { STATE_ROOT_NAMES } from "../src/paths.ts";
 
 /** The engine's path record, as a membership test over its bare names. */
 const ENGINE_OWNED: ReadonlySet<string> = new Set<string>(

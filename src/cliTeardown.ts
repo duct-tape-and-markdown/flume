@@ -19,8 +19,8 @@
  * deleting a claim a later process has since taken.
  */
 
-import type { Logger } from "./log.js";
-import { signalledStop } from "./runEnd.js";
+import type { Logger } from "./log.ts";
+import { signalledStop } from "./runEnd.ts";
 
 /**
  * The signals this teardown runs on, each with the exit code convention gives

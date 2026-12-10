@@ -31,36 +31,36 @@
  * dispatched it arrives as a {@link TickLegContext} (`src/tickLeg.ts`).
  */
 
-import type { Agent } from "./Agent.js";
-import { byFilingThenTag, type FilingTimes } from "./filingOrder.js";
-import { existsLoudUnder } from "./fsProbe.js";
-import * as git from "./git.js";
-import { stopFlagPath } from "./paths.js";
-import type { StakedPidClaim } from "./pidClaim.js";
+import type { Agent } from "./Agent.ts";
+import { byFilingThenTag, type FilingTimes } from "./filingOrder.ts";
+import { existsLoudUnder } from "./fsProbe.ts";
+import * as git from "./git.ts";
+import { stopFlagPath } from "./paths.ts";
+import type { StakedPidClaim } from "./pidClaim.ts";
 import {
   readLedgerFilingTimes,
   readPendingForDecision,
   readPendingTolerant,
-} from "./pendingLedger.js";
+} from "./pendingLedger.ts";
 import {
   descendantsOf,
   entryExtensionPayload,
   type PendingEntry,
   type QueueParseFailure,
-} from "./PendingSchema.js";
+} from "./PendingSchema.ts";
 import type {
   Chain,
   FanoutEntryOutcome,
   Phase,
   RefillContext,
   TickContext,
-} from "./Phase.js";
-import type { PriorAttempt } from "./Prompt.js";
-import { priorAttemptRef } from "./priorAttempts.js";
-import { mergeBatchWidth } from "./gateBatch.js";
-import { blamedOn, nextDisjointPick } from "./selection.js";
-import { consultShouldRun, runAttempt } from "./tickAttempt.js";
-import type { PhaseTickOutcome, TickLegContext } from "./tickLeg.js";
+} from "./Phase.ts";
+import type { PriorAttempt } from "./Prompt.ts";
+import { priorAttemptRef } from "./priorAttempts.ts";
+import { mergeBatchWidth } from "./gateBatch.ts";
+import { blamedOn, nextDisjointPick } from "./selection.ts";
+import { consultShouldRun, runAttempt } from "./tickAttempt.ts";
+import type { PhaseTickOutcome, TickLegContext } from "./tickLeg.ts";
 import {
   stageFailureFacts,
   type PlatformFailure,
@@ -68,7 +68,7 @@ import {
   type RefillsClosed,
   type RenderFailure,
   type StakeLoss,
-} from "./tickVerdict.js";
+} from "./tickVerdict.ts";
 import {
   abandonWaiting,
   closeWaveMerge,
@@ -77,13 +77,13 @@ import {
   openWaveMerge,
   waveWallThrow,
   type EntryAttempt,
-} from "./waveMerge.js";
+} from "./waveMerge.ts";
 import {
   createWorktree,
   teardownWorktreeInstance,
   warnSurvivingWorktrees,
-} from "./worktrees.js";
-import { thrownMessage } from "./thrown.js";
+} from "./worktrees.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * The world one slot's entry was pulled from, as `TickContext` spells it:

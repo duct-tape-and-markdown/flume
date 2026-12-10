@@ -24,9 +24,9 @@
 
 import { z } from "zod";
 
-import { blockLineHolds } from "./blockLine.js";
-import type { StandardSchemaV1 } from "./standardSchema.js";
-import { thrownMessage } from "./thrown.js";
+import { blockLineHolds } from "./blockLine.ts";
+import type { StandardSchemaV1 } from "./standardSchema.ts";
+import { thrownMessage } from "./thrown.ts";
 
 // ---------- atoms ----------
 

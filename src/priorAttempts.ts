@@ -19,25 +19,25 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join, toNamespacedPath } from "node:path";
 
-import type { AgentEnding } from "./Agent.js";
-import { bound, headTailBound, tailBound } from "./bounds.js";
-import { entryDeclaredKey } from "./entryKey.js";
-import type { Logger } from "./log.js";
+import type { AgentEnding } from "./Agent.ts";
+import { bound, headTailBound, tailBound } from "./bounds.ts";
+import { entryDeclaredKey } from "./entryKey.ts";
+import type { Logger } from "./log.ts";
 import {
   existsLoudUnder,
   isDirectoryOrAbsent,
   isDirectoryOrAbsentUnder,
-} from "./fsProbe.js";
-import * as git from "./git.js";
-import { priorAttemptsDir, slugify } from "./paths.js";
-import type { PendingEntry } from "./PendingSchema.js";
-import type { Phase } from "./Phase.js";
+} from "./fsProbe.ts";
+import * as git from "./git.ts";
+import { priorAttemptsDir, slugify } from "./paths.ts";
+import type { PendingEntry } from "./PendingSchema.ts";
+import type { Phase } from "./Phase.ts";
 import type {
   InlineExecRenderError,
   MissingPlaceholderRenderError,
   RenderRefusal,
-} from "./Prompt.js";
-import { isPriorAttemptMode } from "./Prompt.js";
+} from "./Prompt.ts";
+import { isPriorAttemptMode } from "./Prompt.ts";
 import type {
   PriorAttempt,
   PriorAttemptKeyspace,
@@ -47,8 +47,8 @@ import type {
   RenderRefusedAttempt,
   TipMovedAttempt,
   NotShippedAttempt,
-} from "./Prompt.js";
-import { thrownMessage } from "./thrown.js";
+} from "./Prompt.ts";
+import { thrownMessage } from "./thrown.ts";
 
 /**
  * One `PriorAttempt` variant as a builder produces it: before
@@ -388,26 +388,31 @@ export function priorAttemptRef(
  * *trunk* tip, whichever worktree produced the record).
  */
 export class PriorAttemptStore {
-  constructor(
-    /** The flume state root every record path below is derived from. */
-    private readonly flumeDir: string,
-    /** The *trunk* repo root — the tip {@link write} anchors a record on. */
-    private readonly repoRoot: string,
-    private readonly log: Logger,
-    /**
-     * Who this store's writer is — the identity the invocation holding it was
-     * handed or minted (`FLUME_TICK_ID`, `src/cliRunContext.ts`), stamped onto
-     * every record {@link write} produces. Told, never read from the
-     * environment here: a bare tick mints its own identity, so the env holds
-     * nothing on that run and a store reading it would name a different
-     * invocation from the verdict beside it
-     * (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
-     *
-     * Absent for a store nobody named — a helper's, a chain's — whose records
-     * then carry no `tickId`, which the reader and the renderer both accept.
-     */
-    private readonly tickId?: string,
-  ) {}
+  /** The flume state root every record path below is derived from. */
+  private readonly flumeDir: string;
+  /** The *trunk* repo root — the tip {@link write} anchors a record on. */
+  private readonly repoRoot: string;
+  private readonly log: Logger;
+  /**
+   * Who this store's writer is — the identity the invocation holding it was
+   * handed or minted (`FLUME_TICK_ID`, `src/cliRunContext.ts`), stamped onto
+   * every record {@link write} produces. Told, never read from the
+   * environment here: a bare tick mints its own identity, so the env holds
+   * nothing on that run and a store reading it would name a different
+   * invocation from the verdict beside it
+   * (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+   *
+   * Absent for a store nobody named — a helper's, a chain's — whose records
+   * then carry no `tickId`, which the reader and the renderer both accept.
+   */
+  private readonly tickId: string | undefined;
+
+  constructor(flumeDir: string, repoRoot: string, log: Logger, tickId?: string) {
+    this.flumeDir = flumeDir;
+    this.repoRoot = repoRoot;
+    this.log = log;
+    this.tickId = tickId;
+  }
 
   /**
    * Read a persisted prior-attempt record, if any. Corrupt, carrying a

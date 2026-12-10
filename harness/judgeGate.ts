@@ -19,18 +19,18 @@ import type {
   GateAssignment,
   GateContext,
   GateResult,
-} from "../src/Gate.js";
+} from "../src/Gate.ts";
 
-import { LaneTestsSchema, NamedLinesSchema } from "./entryExtension.js";
-import { JUDGED_SET_EMPTY } from "./gateVerdict.js";
+import { LaneTestsSchema, NamedLinesSchema } from "./entryExtension.ts";
+import { JUDGED_SET_EMPTY } from "./gateVerdict.ts";
 import {
   judgeNamedLines,
   type JudgeOutcome,
   type JudgeSpan,
   type JudgeVerdict,
-} from "./judge.js";
-import type { PutDownKind, PutDownPredicate } from "./putDown.js";
-import type { Runner, TestFailure } from "./runner.js";
+} from "./judge.ts";
+import type { PutDownKind, PutDownPredicate } from "./putDown.ts";
+import type { Runner, TestFailure } from "./runner.ts";
 
 /**
  * How each put-down reads on the verdict: what the commit said, and why the

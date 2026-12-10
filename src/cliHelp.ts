@@ -4,21 +4,21 @@
  * (`.claude/rules/engineering.md`, *A module is one job*).
  */
 
-import { tickExitCauses } from "./cliVerdict.js";
-import { clauseOf, type ExitCauseLabel } from "./exitCauses.js";
+import { tickExitCauses } from "./cliVerdict.ts";
+import { clauseOf, type ExitCauseLabel } from "./exitCauses.ts";
 import {
   DEFAULT_ABORT_THRESHOLD,
   DEFAULT_MAX_TICKS,
   DEFAULT_TICK_BUDGET,
   MOUNT_DEAD_RE_READ_LEGS,
-} from "./loopSupervisor.js";
+} from "./loopSupervisor.ts";
 import {
   CHAIN_MODULE_NAME,
   DEFAULT_PENDING_REL,
   STATE_ROOT_DIRNAME,
   STATE_ROOT_NAMES,
-} from "./paths.js";
-import { DEFAULT_LOG_VERDICTS } from "./tickVerdict.js";
+} from "./paths.ts";
+import { DEFAULT_LOG_VERDICTS } from "./tickVerdict.ts";
 
 const SUBCOMMANDS = [
   "status",

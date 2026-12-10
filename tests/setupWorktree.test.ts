@@ -18,7 +18,7 @@ vi.mock("node:child_process", async () => {
   return { execFile };
 });
 
-import { setupWorktree } from "../src/setupWorktree.js";
+import { setupWorktree } from "../src/setupWorktree.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { withPlatform } from "./helpers/platform.ts";
 import { SPAWN_BUDGET_MS } from "./helpers/subprocess.ts";

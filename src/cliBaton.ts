@@ -18,17 +18,17 @@
  * printed statement.
  */
 
-import { Baton } from "./Baton.js";
-import { usageRefusal } from "./cliArgs.js";
-import { loadChainForObservation } from "./cliChainLoad.js";
-import { operatorLog } from "./cliLog.js";
-import { standingStopClause } from "./cliStopFlag.js";
-import type { FlumePaths } from "./flumeApi.js";
-import { stopFlagPath } from "./paths.js";
+import { Baton } from "./Baton.ts";
+import { usageRefusal } from "./cliArgs.ts";
+import { loadChainForObservation } from "./cliChainLoad.ts";
+import { operatorLog } from "./cliLog.ts";
+import { standingStopClause } from "./cliStopFlag.ts";
+import type { FlumePaths } from "./flumeApi.ts";
+import { stopFlagPath } from "./paths.ts";
 import {
   mkdirUnderStateRoot,
   writeFileUnderStateRoot,
-} from "./stateRootAccess.js";
+} from "./stateRootAccess.ts";
 
 /**
  * The mutating verbs' best-effort chain load: a missing or broken chain must

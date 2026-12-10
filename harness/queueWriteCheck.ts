@@ -19,8 +19,8 @@
  * *Loud or nothing*).
  */
 
-import { queueWriteOutcome } from "./queueWriteHook.js";
-import { thrownMessage } from "../src/thrown.js";
+import { queueWriteOutcome } from "./queueWriteHook.ts";
+import { thrownMessage } from "../src/thrown.ts";
 
 /** Everything on a readable stream, as one string. */
 async function readAll(stream: NodeJS.ReadStream): Promise<string> {

@@ -36,10 +36,10 @@
 
 import type { z } from "zod";
 
-import { matchesAny } from "../src/paths.js";
+import { matchesAny } from "../src/paths.ts";
 
-import type { Declaration } from "./declaration.js";
-import { PerSchema } from "./entryExtension.js";
+import type { Declaration } from "./declaration.ts";
+import { PerSchema } from "./entryExtension.ts";
 
 /**
  * A cite, as the entry extension declares it — `{ path, section }`. Inferred

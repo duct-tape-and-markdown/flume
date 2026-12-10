@@ -23,9 +23,9 @@ import {
   cursorStateFile,
   cursorWindow,
   offLineCursorRefusal,
-} from "./cursorWindow.js";
-import { diffPrefix, touchedPast, touches } from "./gitRange.js";
-import { readCursorBounded } from "./planState.js";
+} from "./cursorWindow.ts";
+import { diffPrefix, touchedPast, touches } from "./gitRange.ts";
+import { readCursorBounded } from "./planState.ts";
 import {
   SLICE_DATA_KEYS,
   budgetOf,
@@ -34,7 +34,7 @@ import {
   type PlanSliceWindowsOptions,
   type SliceArgs,
   type WindowContext,
-} from "./sliceWindow.js";
+} from "./sliceWindow.ts";
 
 /**
  * The derive slice's window.

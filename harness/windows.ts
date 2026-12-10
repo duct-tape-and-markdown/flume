@@ -19,14 +19,14 @@
  * reads this.
  */
 
-import { INBOX_PHASE, PLAN_SLICES, type PlanSlice } from "./declaration.js";
-import { deriveWindow } from "./deriveWindow.js";
-import { inboxWindow } from "./inboxWindow.js";
+import { INBOX_PHASE, PLAN_SLICES, type PlanSlice } from "./declaration.ts";
+import { deriveWindow } from "./deriveWindow.ts";
+import { inboxWindow } from "./inboxWindow.ts";
 import type {
   PlanSliceWindow,
   PlanSliceWindowsOptions,
-} from "./sliceWindow.js";
-import { sweepWindow } from "./sweepWindow.js";
+} from "./sliceWindow.ts";
+import { sweepWindow } from "./sweepWindow.ts";
 
 /**
  * The windows for the plan slices this declaration enables, in the order

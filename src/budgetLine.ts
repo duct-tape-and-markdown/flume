@@ -33,7 +33,7 @@ import {
   contentBlocksOfType,
   isAssistantEvent,
   parseNdjsonLine,
-} from "./streamJson.js";
+} from "./streamJson.ts";
 
 /** What the chain declared, plus the clock the elapsed reading is taken on. */
 export interface BudgetLineOptions {

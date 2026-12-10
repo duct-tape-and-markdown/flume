@@ -31,8 +31,8 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { isDirectoryOrAbsentUnder } from "../src/fsProbe.js";
-import { namespacedJoin } from "../src/paths.js";
+import { isDirectoryOrAbsentUnder } from "../src/fsProbe.ts";
+import { namespacedJoin } from "../src/paths.ts";
 
 /**
  * Every file under `stateRoot`'s `rel` directory carrying `ext`, as
