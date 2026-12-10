@@ -1,0 +1,22 @@
+{
+  "tag": "THE-FILING-BAR-COUNTS-A-SHAPE-A-DECLARED-POSTURE-PAGE-RULES-IS-NOT-DEBT-SO-THE-PAGES-OWN-ALLOWANCE-FILES-ON-ITS-THIRD-NOTING",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/prompts/plan-discipline.md",
+        "description": "the filing-bar bullet and the three-notes bullet, which the ruling puts behind the pages"
+      }
+    ]
+  },
+  "summary": "the discipline's bar makes every non-correctness shape a debt line and counts it, so a shape a declared posture page allows files on its third noting",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "The sweep procedure"
+  },
+  "home": "the harness package",
+  "acceptance": "the filing-bar and three-notes bullets read the declared posture pages before the bar's own shape list, and a shape a page rules is not debt is neither a debt line nor counted toward the three",
+  "notes": "Per *Routing* and *The phases*, both reworded in the window. The sweep prompt already defers the standard ('The pages hold the standard'); the drain's route and the count do not, and the two discipline bullets are where every slice reads them. The page carries no rendered key (pinned in tests/harnessPrompts.test.ts), so it speaks of 'a declared posture page' generically. Harness prose, held by its authors \u2014 no suite arm, hence no claimed property."
+}

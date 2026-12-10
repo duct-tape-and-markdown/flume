@@ -1,0 +1,32 @@
+{
+  "tag": "THE-DRAINS-PROMPT-NAMES-THE-CITE-LOCUS-WHOLE-AND-NO-POSTURE-PAGE-SO-THE-BAR-IT-DEFERS-TO-NAMES-A-SET-THE-TICK-CANNOT-PICK-OUT",
+  "gate": {
+    "kind": "blockedBy",
+    "tags": [
+      "THE-FILING-BAR-COUNTS-A-SHAPE-A-DECLARED-POSTURE-PAGE-RULES-IS-NOT-DEBT-SO-THE-PAGES-OWN-ALLOWANCE-FILES-ON-ITS-THIRD-NOTING"
+    ]
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/prompts/plan-inbox.md",
+        "description": "the observation-bar paragraph, which routes by a bar that now reads the pages"
+      },
+      {
+        "path": "tests/harnessPrompts.test.ts",
+        "description": "beside the sweep's own declared-posture-pages case"
+      }
+    ]
+  },
+  "summary": "the drain's prompt names the admitted cite locus whole and no posture page, so the bar it defers to rules on a set the tick cannot pick out of it",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "The phases"
+  },
+  "home": "the harness package",
+  "acceptance": "the inbox render names every declared posture page on the line whose subject is the bar's deferral, as the sweep's apply line already names them",
+  "tests": [
+    "the inbox prompt renders the declared posture pages its filing bar defers to"
+  ],
+  "notes": "The drain's sentence gains 'a shape a declared posture page rules is not debt is neither noted nor counted', and the pages reach plan-inbox.md nowhere: its one locus line renders CITE_LOCUS, the spec locus and the pages unioned with no way to tell them apart. POSTURE_PAGES is already a shared rendered key (harness/prompts.ts), used by the sweep alone. Derive's prompt is left alone: its window is the spec locus and its bar never gates a ruling."
+}
