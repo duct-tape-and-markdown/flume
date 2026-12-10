@@ -1,0 +1,53 @@
+{
+  "tag": "THE-CLAIM-CHECK-READS-THE-CLAIMS-OF-THE-TREE-THE-GATE-RUNS-IN-WHICH-IS-NEVER-THE-CHECKOUT-ONE-WAS-STAKED-UNDER",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "src/builtinGates.ts",
+        "description": "the claim check's holder read, addressed off the tree the gate runs in"
+      },
+      {
+        "path": "src/Gate.ts",
+        "description": "the gate site's reported roots, where the checkout's own belongs beside the state root already declared as that checkout's"
+      },
+      {
+        "path": "src/tickAttempt.ts",
+        "description": "the afterCommit gate context built in the tick's worktree"
+      },
+      {
+        "path": "src/mergeSpan.ts",
+        "description": "the afterMerge gate site built over the merge candidate"
+      },
+      {
+        "path": "tests/builtinGates.test.ts",
+        "description": "the claim-check cases, whose fixture collapses the two roots a real tick keeps apart"
+      },
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the reported-fact case over a gate run in a provisioned tree"
+      }
+    ]
+  },
+  "summary": "the claim check addresses its claims directory from the tree the gate runs in, which is never the checkout a claim is staked under, so it finds none and never refuses",
+  "per": {
+    "path": "spec/pending.md",
+    "section": "Claims — an entry in flight is left alone"
+  },
+  "home": "the engine",
+  "acceptance": "the claim check reads the claims of the checkout whose queue it judges, so a commit gated inside a tick's worktree or over a merge candidate is refused for a claim that checkout holds, naming the entry and the holder's pid as it does now; the read stays at the gate point, so a claim staked between the commit and its cherry-pick still bites, and a commit touching no entry file or record still pays for no claims walk",
+  "tests": [
+    "pendingGate's claim check refuses a commit gated inside a linked worktree of the checkout whose claim stands",
+    "a gate is told the working-tree root of the checkout whose queue it is judging"
+  ],
+  "pins": [
+    "a commit that touches no entry file is judged against the claims of no checkout"
+  ],
+  "interface": {
+    "changes": "a gate is told the working-tree root of the checkout whose queue, claims and state root it judges, beside the state root it is already told is that checkout's",
+    "hides": "which tree a gate happens to run in from every per-checkout read — no gate composes a claims address out of the worktree it was handed",
+    "rejected": "recovering the checkout by walking up from `flumeDir` through `stateRootRel` — a composition over two fields that answers only while the state root sits inside the repo, and a relocated root leaves it nothing to walk"
+  },
+  "notes": "Probed on this tree: from the plan-sweep worktree `checkoutAddress` answers segment `plan-sweep-33c120d643`, whose claims dir is absent, while the primary checkout's holds 43 files. Both gate points pass `repoRoot: <tree>` (src/tickAttempt.ts:795, src/mergeSpan.ts:1252); the dispatcher stakes under its own (src/Dispatcher.ts:828). `readGatedQueue` already documents this hazard for the same field. The standing cases run the gate from the root they staked in."
+}
