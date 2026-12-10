@@ -14,11 +14,13 @@ and the install smoke and the type-resolution gate are two separate steps that
 Verified on disk this tick. The spec locus retired the `spec/cli.md` wording
 in the window a8c074b6c; the `spec/chain.md` sentence was not swept with it.
 
-**Why it matters.** The queue already carries
-`THE-ATTW-STEP-IS-NON-BLOCKING-OVER-A-FLOATING-RELEASE-SO-A-WORKING-EXPORTS-CHECK-IS-DISCARDED`,
-whose `per` is `spec/cli.md`, *Distribution*. When it ships, `spec/chain.md`
-states the reverse of the tree, and a later tick deriving against that section
-re-argues for `continue-on-error`.
+**Why it matters — and it is now live, not anticipatory.**
+`THE-ATTW-STEP-IS-NON-BLOCKING-OVER-A-FLOATING-RELEASE-SO-A-WORKING-EXPORTS-CHECK-IS-DISCARDED`
+shipped at `12f08f8e6`: the step lost `continue-on-error` and installs
+`@arethetypeswrong/cli@0.18.5` exactly, probed green on this host before the
+edit. So `spec/chain.md` now states the reverse of what `.github/workflows/`
+holds, and a later tick deriving against that section re-argues for
+`continue-on-error` off a sentence the tree has already contradicted.
 
 **The fork.** Which section owns the ruling?
 
