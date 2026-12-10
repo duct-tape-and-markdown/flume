@@ -1,0 +1,25 @@
+{
+  "tag": "STOP-IS-THE-BATON-VERB-TABLES-FOURTH-ROW-AND-NOTHING-DRIVES-THE-CODES-ITS-OWN-ARMS-RETURN",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "tests/cliHelp.test.ts",
+        "description": "the baton-verb exit-row describe, whose verb list and per-verb arm tables stop at three"
+      }
+    ]
+  },
+  "summary": "stop's own 0 and 2 exit rows stand in two prose copies with nothing driving the codes its arms return, while its three table-mates are read set-equal",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A seam gate reads what the real writer wrote"
+  },
+  "home": "the test",
+  "acceptance": "stop joins the baton-verb table as its fourth member — its own arms (a bare run, a stray positional, and the denied-root arm its page's 74 row names) drive the codes its real process returns, and both prose copies, the `--help` block and the `docs/CLI.md` section, are read set-equal to that driven set the way the other three are; the three standing verbs keep their coverage and the default lane stays green",
+  "pins": [
+    "each of wake, sleep, hold and stop's --help exit rows names exactly the codes that verb returns over its input space",
+    "docs/CLI.md's wake, sleep, hold and stop sections name exactly the codes those verbs return over their input space"
+  ],
+  "notes": "Verified on this tip. `stopVerb` (src/cliBaton.ts) returns 0 always, 2 on any positional, 74 through the under-root writers; its help page and docs section name 0, 2 and 74 as the other three do, so both copies agree today and this is pins-only. The describe's verb list holds three names and its two cases loop it, so a fourth member gets both copies' equality from the same shape."
+}
