@@ -7,6 +7,7 @@ import { rule_collaboration } from "./rules/collaboration.ts";
 import { rule_engine_boundary } from "./rules/engine-boundary.ts";
 import { flume, playbook_engineering, vitest } from "./playbooks/engineering.ts";
 import { rule_memory } from "./rules/memory.ts";
+import { playbook_engineering_patterns } from "./playbooks/engineering-patterns.ts";
 import { playbook_platform_facts } from "./playbooks/platform-facts.ts";
 import { rule_posture_sweep } from "./rules/posture-sweep.ts";
 import { rule_spec_plan_build } from "./rules/spec-plan-build.ts";
@@ -88,5 +89,5 @@ export default harness({
       required: false,
     }),
   },
-  members: [...base.members, vitest, flume, installed_plugin_typescript_lsp_claude_plugins_official, memory_CLAUDE, rule_code_navigation, rule_collaboration, rule_engine_boundary, ...playbook_engineering.members, rule_memory, ...playbook_platform_facts.members, rule_posture_sweep, rule_spec_plan_build, rule_spec_writing, settings_settings],
+  members: [...base.members, vitest, flume, installed_plugin_typescript_lsp_claude_plugins_official, memory_CLAUDE, rule_code_navigation, rule_collaboration, rule_engine_boundary, ...playbook_engineering.members, ...playbook_engineering_patterns.members, rule_memory, ...playbook_platform_facts.members, rule_posture_sweep, rule_spec_plan_build, rule_spec_writing, settings_settings],
 });

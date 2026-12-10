@@ -31,6 +31,12 @@ source_hash = "aadb71548bf92a01da41b631c9cd22a04e1140b7b282d00a9878806b4e8cd29c"
 emit_hash = "aadb71548bf92a01da41b631c9cd22a04e1140b7b282d00a9878806b4e8cd29c"
 
 [[rule]]
+name = "engineering-patterns"
+source_path = ".claude/rules/engineering-patterns.md"
+source_hash = "1d8d8f8a1019cb520690b97cc36286772d407d79722e50fdbbd1e8a2a0e3b73a"
+emit_hash = "1d8d8f8a1019cb520690b97cc36286772d407d79722e50fdbbd1e8a2a0e3b73a"
+
+[[rule]]
 name = "memory"
 source_path = ".claude/rules/memory.md"
 source_hash = "8372b3224280c9b4a51b464acf52491381ecf93064ec4084a94a95828111cfc0"
@@ -81,8 +87,8 @@ emit_hash = "379ed83f1cf7bb538be2a4936b23f888b83fec9c233bc8c4d6cc89fc211c6cf8"
 [[rule]]
 name = "temper-guidance-rule"
 source_path = ".claude/rules/temper-guidance-rule.md"
-source_hash = "a57871c040d1aa981e9f69cd4524c5d34b15d74b9c58542ec9947c989b890d14"
-emit_hash = "a57871c040d1aa981e9f69cd4524c5d34b15d74b9c58542ec9947c989b890d14"
+source_hash = "02ef0350c11469e8079d1cd92bd2482351248e5f7e9c934a76b6086ca53a204d"
+emit_hash = "02ef0350c11469e8079d1cd92bd2482351248e5f7e9c934a76b6086ca53a204d"
 
 [[rule]]
 name = "temper-guidance-settings"
@@ -93,8 +99,8 @@ emit_hash = "22f829d24e44fba34199a8d7ec47b78b7c06f0fb8f380727c72c357e68a119a2"
 [[rule]]
 name = "temper-guidance-skill"
 source_path = ".claude/rules/temper-guidance-skill.md"
-source_hash = "7bcdf99e27ade62f9ce7f1e1fea3655976bb76a0baa95e8b47bbc078bda3a20f"
-emit_hash = "7bcdf99e27ade62f9ce7f1e1fea3655976bb76a0baa95e8b47bbc078bda3a20f"
+source_hash = "629718a520b5d0d427f7ad645f29f03c201ca8218147165947c974ecdd557d7f"
+emit_hash = "629718a520b5d0d427f7ad645f29f03c201ca8218147165947c974ecdd557d7f"
 
 [[rule]]
 name = "temper-sdk"
@@ -109,6 +115,12 @@ source_hash = "e6644b1101ae5f93c0c5e9528372a228c6cbc9935a54a9139d0b1d8f8f4c010f"
 emit_hash = "e6644b1101ae5f93c0c5e9528372a228c6cbc9935a54a9139d0b1d8f8f4c010f"
 
 [[skill]]
+name = "engineering-patterns"
+source_path = ".claude/skills/engineering-patterns/SKILL.md"
+source_hash = "793470478a03b741bbf49411e57d81b6944249faca2b5db445837230900419d5"
+emit_hash = "793470478a03b741bbf49411e57d81b6944249faca2b5db445837230900419d5"
+
+[[skill]]
 name = "platform-facts"
 source_path = ".claude/skills/platform-facts/SKILL.md"
 source_hash = "aac5e400f9bf8eccc08103fb661524b556e1c2e16dab84eca5b93991f45d6261"
@@ -119,6 +131,13 @@ name = "temper"
 source_path = ".claude/skills/temper/SKILL.md"
 source_hash = "caed00d45748a8c7cea574032e2fc516a40fa72ea129436248c3868948725509"
 emit_hash = "caed00d45748a8c7cea574032e2fc516a40fa72ea129436248c3868948725509"
+
+[[supporting-doc]]
+name = "caps-and-counts"
+host = "skill:engineering-patterns"
+source_path = ".claude/skills/engineering-patterns/caps-and-counts.md"
+source_hash = "b0d73e12278adb17c42240d15b0713dea7a6e3c6f716fd5dd8d2dfc9b4fd456c"
+emit_hash = "b0d73e12278adb17c42240d15b0713dea7a6e3c6f716fd5dd8d2dfc9b4fd456c"
 
 [[supporting-doc]]
 name = "captured-stream-cap"
@@ -147,6 +166,13 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/claude-p-plugin-override.md"
 source_hash = "62d40e9d76ed1813d786968e12345a1857e3ed9ab54d7c3f022e0e20d48fb144"
 emit_hash = "62d40e9d76ed1813d786968e12345a1857e3ed9ab54d7c3f022e0e20d48fb144"
+
+[[supporting-doc]]
+name = "comments"
+host = "skill:engineering-patterns"
+source_path = ".claude/skills/engineering-patterns/comments.md"
+source_hash = "5f24eb368cf7638558de6393b81fd1c535ec0de391c0692125de065865c5b9ff"
+emit_hash = "5f24eb368cf7638558de6393b81fd1c535ec0de391c0692125de065865c5b9ff"
 
 [[supporting-doc]]
 name = "commonjs-chain-ts"
@@ -182,6 +208,13 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/git-worktree-realpath.md"
 source_hash = "39b179cf71830e099af97091060f2f59fed3f6bb8b7219db3e0fcaeb01df8cd3"
 emit_hash = "39b179cf71830e099af97091060f2f59fed3f6bb8b7219db3e0fcaeb01df8cd3"
+
+[[supporting-doc]]
+name = "guards-and-gates"
+host = "skill:engineering-patterns"
+source_path = ".claude/skills/engineering-patterns/guards-and-gates.md"
+source_hash = "f19c76c5869d31838e55e025873c35914d2e0e33f22bcecc9f24db1afd446d03"
+emit_hash = "f19c76c5869d31838e55e025873c35914d2e0e33f22bcecc9f24db1afd446d03"
 
 [[supporting-doc]]
 name = "import-is-pinned"
@@ -282,6 +315,13 @@ source_hash = "3270c05aa2b838575a7d1e96f5bcdcd769ae2608cc632338505414aa7c14645d"
 emit_hash = "3270c05aa2b838575a7d1e96f5bcdcd769ae2608cc632338505414aa7c14645d"
 
 [[supporting-doc]]
+name = "read-modify-write"
+host = "skill:engineering-patterns"
+source_path = ".claude/skills/engineering-patterns/read-modify-write.md"
+source_hash = "84007953ef6f43eb63b645b251ab0e6a72d955e107c751bcc1de54a16fe330f9"
+emit_hash = "84007953ef6f43eb63b645b251ab0e6a72d955e107c751bcc1de54a16fe330f9"
+
+[[supporting-doc]]
 name = "realpath-namespace-prefix"
 host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/realpath-namespace-prefix.md"
@@ -308,6 +348,13 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/sysexits.md"
 source_hash = "75720a5c5e0ab379ef0421c8d5110176bbf95224f50fe4c04b1158f9891cc8b1"
 emit_hash = "75720a5c5e0ab379ef0421c8d5110176bbf95224f50fe4c04b1158f9891cc8b1"
+
+[[supporting-doc]]
+name = "tests"
+host = "skill:engineering-patterns"
+source_path = ".claude/skills/engineering-patterns/tests.md"
+source_hash = "301ed1a6e0ac2925dfdedd318013e79cfe713c2ec3305d5a5da2bc4cd610e369"
+emit_hash = "301ed1a6e0ac2925dfdedd318013e79cfe713c2ec3305d5a5da2bc4cd610e369"
 
 [[supporting-doc]]
 name = "tmpdir-short-path"
@@ -406,6 +453,13 @@ host = "skill:platform-facts"
 source_path = ".claude/skills/platform-facts/worktree-add-long-paths.md"
 source_hash = "3d047d9036209a857a340eca0afcbd52c89035b83d5adf5b46c42d8dbb0e44a9"
 emit_hash = "3d047d9036209a857a340eca0afcbd52c89035b83d5adf5b46c42d8dbb0e44a9"
+
+[[supporting-doc]]
+name = "zod-optionality"
+host = "skill:engineering-patterns"
+source_path = ".claude/skills/engineering-patterns/zod-optionality.md"
+source_hash = "b8c4e2ecc02a2439eb22e1a6f0e21e9861f1f74afd75b668ee0813c1c1dee544"
+emit_hash = "b8c4e2ecc02a2439eb22e1a6f0e21e9861f1f74afd75b668ee0813c1c1dee544"
 
 [[declaration.kind]]
 name = "directive"
@@ -844,8 +898,16 @@ member = "settings:settings"
 requirement = "artifact-homes"
 
 [[declaration.satisfies]]
+member = "skill:engineering-patterns"
+requirement = "engineering-posture"
+
+[[declaration.satisfies]]
 member = "skill:platform-facts"
 requirement = "platform-knowledge"
+
+[[declaration.mention]]
+member = "rule:engineering-patterns/directive/pointer/says"
+target = "skill:engineering-patterns"
 
 [[declaration.mention]]
 member = "rule:platform-facts/directive/pointer/says"
@@ -2824,6 +2886,32 @@ rendered_lines = 10
 rendered_chars = 2050
 
 [[declaration.nested_member]]
+host = "rule:engineering-patterns"
+kind = "directive"
+key = "pointer"
+leaves = { says = "For a topic in this area, use the `engineering-patterns` skill: it routes to one file per topic." }
+rendered_lines = 1
+rendered_chars = 96
+
+[[declaration.nested_member]]
+host = "rule:engineering-patterns"
+kind = "orientation"
+key = "about"
+leaves = { says = """
+The practices beneath the standards in `engineering.md`, which stay the
+rule. Each topic adds only what that page does not say.""" }
+rendered_lines = 2
+rendered_chars = 127
+
+[[declaration.nested_member]]
+host = "rule:engineering-patterns"
+kind = "section"
+key = "engineering-patterns"
+leaves = { level = "1", title = "Engineering patterns" }
+rendered_lines = 1
+rendered_chars = 22
+
+[[declaration.nested_member]]
 host = "rule:memory"
 kind = "directive"
 key = "1"
@@ -3648,6 +3736,429 @@ key = "what-holds-this-page-above-prose"
 leaves = { level = "2", title = "What holds this page above prose" }
 rendered_lines = 1
 rendered_chars = 35
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns"
+kind = "route"
+key = "route-caps-and-counts"
+leaves = { topic = "skill:engineering-patterns/supporting-doc/caps-and-counts", when = "capping a list, or reporting the first N of something" }
+placed_edges = ["topic"]
+rendered_lines = 1
+rendered_chars = 105
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns"
+kind = "route"
+key = "route-comments"
+leaves = { topic = "skill:engineering-patterns/supporting-doc/comments", when = "writing a code comment, or trimming existing ones" }
+placed_edges = ["topic"]
+rendered_lines = 1
+rendered_chars = 87
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns"
+kind = "route"
+key = "route-guards-and-gates"
+leaves = { topic = "skill:engineering-patterns/supporting-doc/guards-and-gates", when = "enabling a new gate or guard, or declaring an answer over an enum" }
+placed_edges = ["topic"]
+rendered_lines = 1
+rendered_chars = 119
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns"
+kind = "route"
+key = "route-read-modify-write"
+leaves = { topic = "skill:engineering-patterns/supporting-doc/read-modify-write", when = "reading a JSON file on disk, changing it, and writing it back" }
+placed_edges = ["topic"]
+rendered_lines = 1
+rendered_chars = 117
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns"
+kind = "route"
+key = "route-tests"
+leaves = { topic = "skill:engineering-patterns/supporting-doc/tests", when = "writing or reviewing a vitest test" }
+placed_edges = ["topic"]
+rendered_lines = 1
+rendered_chars = 66
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns"
+kind = "route"
+key = "route-zod-optionality"
+leaves = { topic = "skill:engineering-patterns/supporting-doc/zod-optionality", when = "declaring a Zod field optional, nullable or nullish" }
+placed_edges = ["topic"]
+rendered_lines = 1
+rendered_chars = 103
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns"
+kind = "section"
+key = "engineering-patterns"
+leaves = { level = "1", title = "engineering-patterns" }
+rendered_lines = 1
+rendered_chars = 22
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/caps-and-counts"
+kind = "directive"
+key = "caps-length"
+leaves = { says = """
+- A capped array's `.length` is "how many I kept", never "how many there
+  are". Carry the total beside the slice.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 114
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/caps-and-counts"
+kind = "directive"
+key = "caps-overfetch"
+leaves = { says = """
+- When the total is not otherwise known, over-fetch by one (`limit + 1`) and
+  report saturation as "at least N", never as N.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 125
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/caps-and-counts"
+kind = "directive"
+key = "caps-prose"
+leaves = { says = """
+- **This governs prose output too.** A log line, verdict, or rendered prompt
+  that names the first N of something says `+K more` for the rest; an
+  audit or sweep that walked less than it claims names what it skipped.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 218
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/caps-and-counts"
+kind = "orientation"
+key = "caps-about"
+leaves = { says = """
+A cap is fine; a cap that reads as the whole set is a lie (`engineering.md`,
+*Loud or nothing*).""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 96
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/caps-and-counts"
+kind = "section"
+key = "caps-and-counts"
+leaves = { level = "1", title = "Caps and counts" }
+rendered_lines = 1
+rendered_chars = 17
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/comments"
+kind = "directive"
+key = "comments-cut"
+leaves = { says = """
+- **Cut** restatement of the code; change history; an `Extracted from
+  <file>` note; divider banners (a section label stays, as a plain label);
+  `@param` / `@returns` lines that only repeat the TypeScript type. Git holds
+  the story.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 235
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/comments"
+kind = "directive"
+key = "comments-dates"
+leaves = { says = """
+- **Keep a date or version that belongs to another system's contract**
+  (a minimum git version, a Node API landing); cut one that narrates history.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 148
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/comments"
+kind = "directive"
+key = "comments-directives"
+leaves = { says = """
+- **Never touch a directive comment**: `@ts-*`, `/// <reference …>`,
+  `eslint` / `prettier-ignore`, `c8` / `istanbul` hints, a `#!` line.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 138
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/comments"
+kind = "directive"
+key = "comments-keep"
+leaves = { says = """
+- **Keep** what the code cannot show: an invariant the types cannot express;
+  a rule set by another system (git, pnpm, Node, the Claude CLI; a
+  platform fact's home is `platform-facts.md`); a workaround with its
+  removal trigger; a deliberate trade-off, in one line.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 269
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/comments"
+kind = "directive"
+key = "comments-new"
+leaves = { says = "Writing new code: one line of why, never a paragraph of what.", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 1
+rendered_chars = 61
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/comments"
+kind = "directive"
+key = "comments-trim"
+leaves = { says = """
+When **trimming** existing comments:
+
+- Delete whole sentences; never reword or shorten a sentence that stays. A
+  sentence that fuses history with a constraint stays whole.
+- A comment stays on the code it sat on.
+- Words are removed, never added.
+- A constraint a type or test could enforce is handed back as a finding
+  (quoted, with the rung it belongs on), never converted inside a comment-only
+  trim.
+- Unsure? Keep it.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 10
+rendered_chars = 426
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/comments"
+kind = "orientation"
+key = "comments-about"
+leaves = { says = """
+The reader is the next agent, very likely a fresh `claude -p` tick with no
+memory. Test every line: would that agent make a mistake without it? Yes,
+keep it. No, cut it. Expiry predicates, counts and citation tokens are the
+rule's (`engineering.md`, *Narration is the ladder's bottom rung*).""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 291
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/comments"
+kind = "section"
+key = "comments"
+leaves = { level = "1", title = "Comments" }
+rendered_lines = 1
+rendered_chars = 10
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/guards-and-gates"
+kind = "directive"
+key = "guards-allowlist"
+leaves = { says = """
+- **Declare an answer over an enum as an allowlist**, never a denylist. A
+  denylist admits every variant that does not exist yet from the moment it
+  lands; an allowlist refuses the new one until someone decides.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 213
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/guards-and-gates"
+kind = "directive"
+key = "guards-bypass"
+leaves = { says = """
+- **Before enabling a guard, write its bypass and watch it refused.** A gate
+  that reads as covering a shape it never sees is worse than none: nobody
+  re-checks a file the gate blessed. Ship the bypass as the gate's test.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 223
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/guards-and-gates"
+kind = "section"
+key = "guards-and-gates"
+leaves = { level = "1", title = "Guards and gates" }
+rendered_lines = 1
+rendered_chars = 18
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/read-modify-write"
+kind = "directive"
+key = "rmw-raw"
+leaves = { says = """
+- **The base of a write is the raw stored object, never a parsed view.** A
+  schema strips keys it does not declare and fills defaults for keys that
+  were absent. Writing a parsed view back silently drops a field another
+  writer owns and persists a default as if someone chose it. Lay the
+  caller's change over the raw object, then validate the result.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 355
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/read-modify-write"
+kind = "fact"
+key = "json-round-trip"
+leaves = { claim = "What crosses disk is a JSON round trip", detail = """
+A `Date` comes back a string, a `Set` or `Map` comes back `{}`, and an
+`undefined` field comes back absent. Declare the on-disk shape in those
+terms; never hand an in-memory type to `JSON.stringify` and assume the
+reader gets it back.""", level = "2", serves = ["root/requirement/engineering-posture"], source = 'MDN, `JSON.stringify()` (retrieved 2026-12-10): https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify; probe on node 24.21.0, 2026-12-10: `{ d: new Date(0), s: new Set([1]), m: new Map([[1, 2]]), u: undefined }` stringified to `{"d":"1970-01-01T00:00:00.000Z","s":{},"m":{}}`.', sourced = "cited" }
+placed_edges = []
+rendered_lines = 8
+rendered_chars = 609
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/read-modify-write"
+kind = "orientation"
+key = "rmw-about"
+leaves = { says = "Disk is truth, and every state file is JSON a parser reads back.", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 1
+rendered_chars = 64
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/read-modify-write"
+kind = "section"
+key = "read-modify-write-of-a-file-on-disk"
+leaves = { level = "1", title = "Read-modify-write of a file on disk" }
+rendered_lines = 1
+rendered_chars = 37
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/tests"
+kind = "directive"
+key = "tests-interface"
+leaves = { says = """
+- **Assert through the interface.** An internal is asserted only when it is
+  the contract, and the test's title says so. A behavior-preserving rewrite
+  leaves the test green, or the test is mirroring the implementation.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 3
+rendered_chars = 221
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/tests"
+kind = "directive"
+key = "tests-not"
+leaves = { says = """
+- **Not a test's job:** a speed promise (measure it), model output (that is
+  what judges are for), a library's own behavior, glue.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 131
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/tests"
+kind = "directive"
+key = "tests-red"
+leaves = { says = "- **A red is always real.** Never retry it or argue with it.", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 1
+rendered_chars = 60
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/tests"
+kind = "directive"
+key = "tests-tunings"
+leaves = { says = """
+- **Pin rules, not tunings.** A tuned value (a budget, a retry count, a
+  threshold) is passed in or derived from its constant, never written as a
+  literal in the assertion. Otherwise the test breaks the day someone
+  retunes, while the rule still holds.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 4
+rendered_chars = 255
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/tests"
+kind = "directive"
+key = "tests-twin"
+leaves = { says = """
+- **Refusal beside its twin.** Every refusal case sits beside the input that
+  must keep working, so a check that refuses everything fails. This is the
+  refusal-side twin of the vacuity pin (`engineering.md`, *A green verdict is
+  proven non-vacuous*).
+
+  ```typescript
+  // WRONG — passes for a parser that refuses everything
+  expect(parseEntry({ tga: "X" }).ok).toBe(false);
+
+  // RIGHT — the misspelling is refused and the right spelling keeps its data
+  expect(parseEntry({ tga: "X" }).ok).toBe(false);
+  expect(parseEntry({ tag: "X" })).toMatchObject({ ok: true });
+  ```""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 13
+rendered_chars = 578
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/tests"
+kind = "directive"
+key = "tests-unit"
+leaves = { says = """
+- **A unit test touches no network, model, real clock, or live `claude`
+  process.** A function that needs one is not the unit; inject the seam.
+  A real git repo in a temp dir is fine: git is the substrate flume
+  decides from, and a mocked git would re-author its behavior by hand
+  (`engineering.md`, *A seam gate reads what the real writer wrote*).""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 5
+rendered_chars = 352
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/tests"
+kind = "orientation"
+key = "tests-about"
+leaves = { says = """
+The ladder and a fix shipping its test are the rule's (`engineering.md`).
+These are the practices beneath them.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 2
+rendered_chars = 111
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/tests"
+kind = "section"
+key = "tests"
+leaves = { level = "1", title = "Tests" }
+rendered_lines = 1
+rendered_chars = 7
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/zod-optionality"
+kind = "directive"
+key = "zod-shapes"
+leaves = { says = """
+Three shapes with distinct meanings. Under `exactOptionalPropertyTypes`
+the type side tells them apart too:
+
+- `.optional()`: may be absent, never null.
+- `.nullable()`: always present, may be null.
+- `.nullish()`: absent or null.""", serves = ["root/requirement/engineering-posture"] }
+placed_edges = []
+rendered_lines = 6
+rendered_chars = 230
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/zod-optionality"
+kind = "fact"
+key = "zod-nullable-optional"
+leaves = { claim = "`.nullable().optional()` parses exactly as `.nullish()` does", detail = """
+Chained in either order, the pair accepts and rejects the same inputs as
+`.nullish()` and returns the same data, while reading as if it meant
+something else. Never chain them; write `.nullish()`.""", level = "2", serves = ["root/requirement/engineering-posture"], source = 'probe on this host, zod 4.4.3 under node 24.21.0, 2026-12-10: `{}`, `{ v: null }`, `{ v: undefined }`, `{ v: "x" }` and `{ v: 1 }` parsed identically through `.nullable().optional()`, `.optional().nullable()` and `.nullish()`.', sourced = "cited" }
+placed_edges = []
+rendered_lines = 7
+rendered_chars = 500
+
+[[declaration.nested_member]]
+host = "skill:engineering-patterns/supporting-doc/zod-optionality"
+kind = "section"
+key = "zod-optionality"
+leaves = { level = "1", title = "Zod optionality" }
+rendered_lines = 1
+rendered_chars = 17
 
 [[declaration.nested_member]]
 host = "skill:platform-facts"
@@ -4953,6 +5464,43 @@ member = "rule:engineering"
 surface = "the rule — the area's standing facts and its standards"
 
 [[declaration.pattern]]
+id = "playbook-engineering-patterns"
+title = "the `engineering-patterns` playbook"
+area = ["Its rule loads on a read of `src/**`, `harness/**`, `tests/**`, `bin/**`, `scripts/**`, `examples/**`, `.flume/chain.ts`; its skill is listed always.", "Both the model and the user may invoke its skill."]
+
+[[declaration.pattern.members]]
+member = "rule:engineering-patterns"
+surface = "the rule — the area's standing facts"
+
+[[declaration.pattern.members]]
+member = "skill:engineering-patterns"
+surface = "the skill — the router to its procedures"
+
+[[declaration.pattern.members]]
+member = "skill:engineering-patterns/supporting-doc/tests"
+surface = "the procedure for when writing or reviewing a vitest test"
+
+[[declaration.pattern.members]]
+member = "skill:engineering-patterns/supporting-doc/comments"
+surface = "the procedure for when writing a code comment, or trimming existing ones"
+
+[[declaration.pattern.members]]
+member = "skill:engineering-patterns/supporting-doc/zod-optionality"
+surface = "the procedure for when declaring a Zod field optional, nullable or nullish"
+
+[[declaration.pattern.members]]
+member = "skill:engineering-patterns/supporting-doc/read-modify-write"
+surface = "the procedure for when reading a JSON file on disk, changing it, and writing it back"
+
+[[declaration.pattern.members]]
+member = "skill:engineering-patterns/supporting-doc/caps-and-counts"
+surface = "the procedure for when capping a list, or reporting the first N of something"
+
+[[declaration.pattern.members]]
+member = "skill:engineering-patterns/supporting-doc/guards-and-gates"
+surface = "the procedure for when enabling a new gate or guard, or declaring an answer over an enum"
+
+[[declaration.pattern]]
 id = "playbook-platform-facts"
 title = "the `platform-facts` playbook"
 area = ["Its rule loads on a read of `src/**`, `harness/**`, `tests/**`, `bin/**`, `scripts/**`, `examples/**`, `.flume/chain.ts`; its skill is listed always.", "Both the model and the user may invoke its skill."]
@@ -5190,6 +5738,10 @@ member = "rule:engineering"
 source_path = ".temper/playbooks/engineering.ts"
 
 [[declaration.member_source]]
+member = "rule:engineering-patterns"
+source_path = ".temper/playbooks/engineering-patterns.ts"
+
+[[declaration.member_source]]
 member = "rule:memory"
 source_path = ".temper/rules/memory.ts"
 
@@ -5216,6 +5768,34 @@ source_path = ".temper/harness.ts"
 [[declaration.member_source]]
 member = "settings:settings"
 source_path = ".temper/settings/settings.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering-patterns"
+source_path = ".temper/playbooks/engineering-patterns.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering-patterns/supporting-doc/caps-and-counts"
+source_path = ".temper/playbooks/engineering-patterns.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering-patterns/supporting-doc/comments"
+source_path = ".temper/playbooks/engineering-patterns.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering-patterns/supporting-doc/guards-and-gates"
+source_path = ".temper/playbooks/engineering-patterns.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering-patterns/supporting-doc/read-modify-write"
+source_path = ".temper/playbooks/engineering-patterns.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering-patterns/supporting-doc/tests"
+source_path = ".temper/playbooks/engineering-patterns.ts"
+
+[[declaration.member_source]]
+member = "skill:engineering-patterns/supporting-doc/zod-optionality"
+source_path = ".temper/playbooks/engineering-patterns.ts"
 
 [[declaration.member_source]]
 member = "skill:platform-facts"
@@ -5401,7 +5981,7 @@ import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "026a7771422ecf91d9e7abbe35fd9eaa3ef5f4a58f218fcf3908a82d9d84dec2"
+import_hash = "3f8717fc829984bbf684337757a67e86c8ad2442119dc55b334c012769e56949"
 
 [[declaration.module]]
 member = "root"
@@ -5412,6 +5992,11 @@ import_hash = "52b8d97e291d7781bebb82c97af7bc6aa3452516ff8df85c8660cbc4da78b8d6"
 member = "root"
 source_path = ".temper/memory/CLAUDE.ts"
 import_hash = "fec3d93bc916cd900137d2462618e15fe936192eab2c73a5541d30e8f381e226"
+
+[[declaration.module]]
+member = "root"
+source_path = ".temper/playbooks/engineering-patterns.ts"
+import_hash = "9575aaaceb7dab4a9fa575d4c51cbb6e7da1cac9d61be5b009975853760918f5"
 
 [[declaration.module]]
 member = "root"
