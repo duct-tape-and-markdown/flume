@@ -62,10 +62,17 @@ with work nothing asked for.
 `shouldRefill` closes a wave's refills once trunk has gained a record under
 the inbox directory since the wave began (`spec/worktrees.md`, *A refill asks
 the chain*). The entries in flight settle, so the record waits for the
-longest of them and never for the rest of the queue. A build tick's handoff
-then wakes the inbox slice and not build while an inbox record stands on the
-tip (*The default `handoff`*). Otherwise the declared order would start the
-next wave first, cut from a queue the record may re-plan. The rule keys on the
+longest of them and never for the rest of the queue. The handoff wakes the
+inbox slice and not build while an inbox record stands on the tip, whichever
+phase just ran (*The default `handoff`*), so no wave opens over a standing
+record: the declared order runs build ahead of every slice, and a wave opened
+there would be cut from a queue the record may re-plan. A record the drain
+cannot route therefore holds build back until the operator acts on it, and
+the run hibernates with the record standing rather than building past it. A
+run's first tick follows no handoff, so a baton that already has build awake
+opens one wave over a record that was standing at launch. That wave is the
+bound. An operator who files a record before launching wakes the drain, not
+build. The rule keys on the
 inbox directory alone. Build notes and the friction channel are written by
 build's own ticks, so keying on them would close every wave at its first ship,
 and they drain after the wave as before. The policy holds while the inbox
@@ -538,9 +545,10 @@ no-commit facts, writes nothing, and wakes every slice whose window is live and 
 is pickable — all of them in one answer, since which of them run at once is
 the budget's decision and not the handoff's. There are two exceptions. The
 slice that just ran and committed nothing is not re-woken into the same wall.
-And after a build tick, build is not re-woken while an inbox record stands on
-the tip, so the drain runs before the next wave (*The phases*). Each exclusion
-is one tick deep. A wall that records a failure fact outlasting
+And build is not woken while an inbox record stands on the tip, whichever
+phase just ran, so the drain runs before any wave opens (*The phases*). The
+handoff holds no state, so the first exclusion is one tick deep and the second
+lasts exactly as long as the record stands. A wall that records a failure fact outlasting
 it is the repeated-failure backstop's (`spec/loop.md`, *Repeated identical
 failures — quarantine, then abort*); a slice that exits clean every tick
 records none, since a clean exit is not a failure, and the run's budget is its
