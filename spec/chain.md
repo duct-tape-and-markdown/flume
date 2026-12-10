@@ -91,6 +91,9 @@ required:
   fraction of a window (*The agent seam*); with no window declared there is
   nothing to cross, and the arm can never fire. Refused where the adapter's
   budget is assembled, and again where the hook parses its own argv.
+- **`phase.shouldRefill` on a `singleton` phase.** Only a fanout wave refills
+  (`spec/worktrees.md`, *A refill asks the chain*), so on a singleton the
+  predicate is never asked.
 The bar is static deadness, never disuse: an empty `entryChannelPaths: []` on
 a scoped phase and an `afterMerge` gate on any phase both load — singleton
 ticks merge through the same loop a wave does (`spec/worktrees.md`, *Singleton
@@ -650,8 +653,8 @@ skipped?, verdict?, blamesSpan? }`.
 
 ## What a hook receives
 
-`shouldRun`, `promptArgs`, `handoff`, and `shipped` are the chain's four
-interpretation points. Each receives one read-only object carrying the facts
+`shouldRun`, `promptArgs`, `handoff`, `shipped` and `shouldRefill` are the
+chain's five interpretation points. Each receives one read-only object carrying the facts
 the engine holds at that moment (`.claude/rules/engine-boundary.md`, *Surface,
 not prescription*: a hook receives facts, never re-derives them). The test for
 adding a field: a chain that reads `process.env`, scans a directory under
@@ -745,6 +748,9 @@ must state; a field the type carries and no bullet names is not absent
 - **`ShipContext`** (`shipped`; `spec/pending.md`, *Ship detection trusts the
   agent's own account*) — entry, merged sha, touched paths, gate results,
   worktree path before teardown, and the same `baseSha`.
+- **`RefillContext`** (`shouldRefill`; `spec/worktrees.md`, *A refill asks the
+  chain*): the tip the wave started on, trunk's tip as the refill read it, the
+  paths trunk gained between them, and the state root's repo-relative offset.
 
 Every addition is a fact the dispatcher already computed for its own use. None
 is an interpretation: the engine says which entries it *would* pick and which

@@ -8,7 +8,7 @@ turns at git*). A freed slot reads the queue as it
 stands, in queue order (`spec/pending.md`, *The entry core*), so work filed mid-wave
 that the order puts first is pulled ahead of work the wave has not reached; it skips every entry this wave has already
 attempted, so a wave never re-picks one, and it ends when nothing it has not attempted is
-pickable or the run is torn down. Each entry's ledger commit lands with its own merge, under the
+pickable, the run is torn down, or the chain closes its refills (*A refill asks the chain*). Each entry's ledger commit lands with its own merge, under the
 same hold of the ship lock, never at the wave's end: a wave can now outlast many merges, and
 a queue that went on listing entries already on the trunk would be read as current by every
 producer beside it. An agent's put-down bounds its entry, never the wave (`spec/harness.md`,
@@ -42,6 +42,43 @@ condition are exercised — these are the details:
 The refs involved are engine-created, engine-consumed, and engine-deleted within one wave. No
 ref the operator chose is created, moved, or checked out. `flume/**` is the only grammar the
 engine ships, and it exists solely because `git worktree add` requires a branch to attach.
+
+## A refill asks the chain
+
+A wave pulls until one of the engine's own closures fires: the run's teardown, the stop flag
+(`spec/loop.md`, *Graceful stop — the stop flag*), a refill read that did not resolve
+(`spec/pending.md`, *Queue reads are strict*), or a wall. Past those, it pulls until the
+phase's `shouldRefill` declines. `Phase.shouldRefill?: (ctx: RefillContext) => boolean` is
+consulted at every refill read, after the engine's own closures and before an entry is
+selected, and answers whether the wave keeps pulling. Undeclared, the wave pulls as it always
+has. The engine holds the mechanism, and the chain holds the reason. This hook is a chain's only
+voice at the refill boundary: `Chain.order` is pure over the queue and sees no trunk commit,
+and `shouldRun` is consulted per provisioned entry, never per refill.
+
+`RefillContext` carries what the engine holds at that read:
+
+- **`baseSha`**: the tip the wave started on, which is its initial fill's base.
+- **`tipSha`**: trunk as this refill read it, the tip the next entry would be cut from.
+- **`gainedPaths`**: the repo-relative paths, in git's spelling, that `tipSha` holds with
+  content `baseSha` did not, whether added or modified, never deleted. The wave's own landed
+  spans are among them. They come from a two-tree diff, so a path added and removed again
+  between the two tips is not among them.
+- **`stateRootRel`**: as `TickContext` carries it (`spec/chain.md`, *What a hook receives*),
+  so a chain naming a path under its state root composes it from the engine's value.
+
+- **Declining closes refills for the rest of the wave.** This is the stop flag's effect,
+  scoped to one wave: nothing more is pulled, every entry in flight finishes, merges and is
+  recorded exactly as it would have been, and the run goes on. The predicate is not asked
+  again in that wave.
+- **Synchronous and pure over its context**, like `shouldRun`. The engine resolves the tip
+  and the paths before the call, so the hook reads facts and runs no git.
+- **A throw closes refills, as a wall does.** A predicate that cannot decide has not decided
+  to pull. The entries in flight settle, and the throw is logged.
+- **Reported as a fact.** The tick verdict and `TickResult` carry `refillsClosed`: the tip
+  the chain closed the wave's refills at and, when the predicate threw, the throw's message.
+  It is absent when the chain never closed them. Why it closed them is the chain's business.
+- **Declared on a singleton phase, it is dead.** A singleton never refills, so the loader
+  refuses the declaration (`spec/chain.md`, *A dead declaration is refused at load*).
 
 ## Singleton runs in a worktree
 
