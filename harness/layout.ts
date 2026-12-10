@@ -156,6 +156,19 @@ export const NOTE_DIR_RELS = [
 ] as const;
 
 /**
+ * The inbox queue's name under a state root — where a finding from the field
+ * is left, and the one record queue no tick of this package writes to.
+ *
+ * Spelled here rather than inline in the roster below because two readers
+ * want it alone: the roster, which names every queue a drain lists, and the
+ * wake's build hold-back, which asks after this queue and no other — a build
+ * note is material build's own ticks wrote, and holding a wave back for one
+ * would hold it back for itself (`spec/harness.md`, *The default `handoff`*;
+ * `inboxPending`, `harness/records.ts`).
+ */
+export const INBOX_DIR_REL = "inbox";
+
+/**
  * The record directories' names under a state root, in the order
  * `docs/CHAIN-AUTHORING.md`, *Records: one file each* lists them: findings
  * from the field, then build ticks' notes, one directory per kind — the page
@@ -174,7 +187,11 @@ export const NOTE_DIR_RELS = [
  * one note home that does not ride it, because a continuation is addressed
  * to build's own next tick on the entry and never to the drain.
  */
-export const RECORD_DIR_NAMES = ["inbox", NOTES_REL, PARKED_NOTES_REL] as const;
+export const RECORD_DIR_NAMES = [
+  INBOX_DIR_REL,
+  NOTES_REL,
+  PARKED_NOTES_REL,
+] as const;
 
 /**
  * The extension a record carries. A record is markdown a human reads; a

@@ -49,6 +49,7 @@ import { CONTRACT_TOUCHING_FIELD } from "../harness/entryExtension.ts";
 import { defaultHandoff, type Handoff } from "../harness/handoff.ts";
 import { consumerIgnores } from "../harness/ignores.ts";
 import { queueOrder } from "../harness/order.ts";
+import { inboxPending, tipRecords } from "../harness/records.ts";
 import {
   PLAN_SLICE_PROMPT_SPAN_KEYS,
   promptPath,
@@ -1537,6 +1538,10 @@ it("each returned phase runs the handoff the declaration names for it, else the 
       repoRoot: repo,
       stateRootRel: STATE_ROOT,
     }),
+    // The same tip read the factory composes (`harness/chain.ts`), so the
+    // control is the package's answer for this fixture and not one built
+    // beside it.
+    () => inboxPending(tipRecords(repo, STATE_ROOT)),
   );
   expect(phaseNamed(chainFor(), BUILD_PHASE).handoff(result)).toEqual(
     fallback(result),

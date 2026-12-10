@@ -55,7 +55,12 @@ import {
 } from "../harness/declaration.ts";
 import { entryExtension } from "../harness/entryExtension.ts";
 import { readPlanState } from "../harness/planState.ts";
-import { checkoutRecords, listRecords } from "../harness/records.ts";
+import {
+  checkoutRecords,
+  inboxPending,
+  listRecords,
+  tipRecords,
+} from "../harness/records.ts";
 import { entryDeclaredKey } from "../src/entryKey.ts";
 import { isAncestor } from "../src/git.ts";
 import type { EntryRefusalContext, TickResult } from "../src/Phase.ts";
@@ -1542,6 +1547,10 @@ it("the inbox window and the build handoff agree on every prior-attempt mode", (
       repoRoot: repo,
       stateRootRel: STATE_ROOT_REL,
     }),
+    // The package's own tip read, composed as the chain factory composes it
+    // (`harness/chain.ts`): this fixture's inbox queue is empty, so build
+    // stays the live alternative every case below reads it as.
+    () => inboxPending(tipRecords(repo, STATE_ROOT_REL)),
   );
 
   /** One build tick reporting that same store, with the same queue behind it. */
@@ -4788,6 +4797,10 @@ it("the default handoff names the inbox slice over a queue that did not parse", 
       repoRoot: repo,
       stateRootRel: STATE_ROOT_REL,
     }),
+    // The package's own tip read, composed as the chain factory composes it
+    // (`harness/chain.ts`): this fixture's inbox queue is empty, so build
+    // stays the live alternative every case below reads it as.
+    () => inboxPending(tipRecords(repo, STATE_ROOT_REL)),
   );
 
   const base: TickResult = {

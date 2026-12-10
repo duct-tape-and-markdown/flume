@@ -24,6 +24,12 @@
  * inferred*). What the engine reports, this module reads; what it does not,
  * this module does not invent.
  *
+ * **The one fact no `TickResult` carries is handed in too.** Whether an inbox
+ * record stands on the tip is a read of git, not of the tick, and it arrives
+ * as a thunk the chain factory composed over the roots it holds
+ * ({@link InboxOnTip}) — so the wake set stays pure over its own inputs and
+ * reaches for no state root of its own.
+ *
  * **No slice is named here.** A standing build refusal is a window the inbox
  * slice opens on, over the records it already reads at its own `shouldRun`
  * consult (`inboxWindow.ts`, `standingRefusal.ts`). This module's job is to
@@ -43,8 +49,8 @@
  * handed when it does. Both are "what does the next tick get", and both read
  * only facts the engine reported.
  *
- * **The wake set, and nothing on disk.** Routing is the whole of what this
- * module does: it reads the facts a tick reported and names phases. The one
+ * **The wake set, and no write to disk.** Routing is the whole of what this
+ * module does: it reads the facts it is handed and names phases. The one
  * write the package makes from a build tick's outcome — the stop flag a
  * contract-touching ship leaves (`contractStop.ts`) — rides the per-span ship
  * consult instead, because it has to beat the wave's next refill and not the
@@ -218,10 +224,28 @@ export function defaultRefusesEntry(
 }
 
 /**
+ * Whether an inbox record stands on the tip a build worktree would be cut
+ * from — the one fact the wake set reads that no `TickResult` carries
+ * (`inboxPending`, `harness/records.ts`).
+ *
+ * A thunk, not a value: a handoff is built once per chain load and answers
+ * once per tick, and what the tip holds is a fact of the moment the answer is
+ * given. Asked, and only where the answer is consumed — a build tick with
+ * something pickable — so no plan slice's handoff pays a git read for a leg
+ * it does not have (the wake set below).
+ *
+ * Handed in rather than read here, because the wake set is pure over the
+ * facts it is given and holds no root of its own: where the inbox sits is the
+ * consumer's layout, and the chain factory is what holds the repo root and
+ * the state root's offset to compose it (`chain.ts`).
+ */
+export type InboxOnTip = () => boolean;
+
+/**
  * The set itself: every slice whose window is live, plus build while
  * anything is pickable. An empty answer is hibernation.
  *
- * **The one exception is the slice that just ran and committed nothing.** It
+ * **The first exception is the slice that just ran and committed nothing.** It
  * made no progress, so its window is open for exactly the reason it was open
  * last tick, and naming itself would spend the next tick on the same wall —
  * an unroutable record, a refused render. Excluded, it yields that tick to a
@@ -247,26 +271,46 @@ export function defaultRefusesEntry(
  * A slice that *did* commit and is still live re-wakes itself: that window is
  * larger than one tick's budget, which is progress.
  *
- * The exception is read off the phase the engine says produced this result,
+ * That exclusion is read off the phase the engine says produced this result,
  * so it lands on a slice and never on build: a wave's repeat is held back
  * per entry instead ({@link defaultRefusesEntry}), and a wave that committed
  * nothing because a gate reverted it is exactly the one the next tick should
  * carry from its new base.
+ *
+ * **The second exception is build, after a build tick, while an inbox record
+ * stands on the tip.** The drain runs before the next wave, so that wave is
+ * cut from the queue the record may have replanned rather than from the one
+ * it was already overtaking. It lands on build and on no slice: a plan tick's
+ * answer is what *wakes* the drain, and withholding build there would stall
+ * the queue over a record the very next tick is about to route. One tick deep
+ * like the exclusion above it, and for the same reason — this handoff is
+ * stateless and per-tick, so nothing here holds build out past the one answer
+ * it is read from, and the tick that drains the record lifts it by draining.
+ *
+ * An unreadable queue reads as a record standing, which is a wall the same
+ * answer wakes the drain into ({@link InboxOnTip}).
  */
 function wakeSet(
   slices: readonly HandoffSlice[],
   window: SliceWindow,
   result: TickResult,
+  inboxOnTip: InboxOnTip,
 ): string[] {
   const walled = result.committed ? undefined : result.phaseName;
   const woken = slices
     .filter((slice) => slice.name !== walled && slice.live(window))
     .map((slice) => slice.name);
-  return window.pickable ? [...woken, BUILD_PHASE] : woken;
+  if (!window.pickable) return woken;
+  // The tip is asked last and only here: nothing pickable already settles
+  // build's name out of the set, and a plan slice's answer never reads this
+  // leg at all.
+  const drainFirst = result.phaseName === BUILD_PHASE && inboxOnTip();
+  return drainFirst ? woken : [...woken, BUILD_PHASE];
 }
 
 /**
- * The package's default handoff, over the plan slices a consumer enabled.
+ * The package's default handoff, over the plan slices a consumer enabled and
+ * the tip read that holds a wave back behind the drain ({@link InboxOnTip}).
  *
  * One value serves every phase the package constructs: which phase a result
  * came from is on the result, so a plan slice takes the no-self-rewake leg
@@ -277,7 +321,10 @@ function wakeSet(
  * — gets this same answer over the windows it declared, and no phase is
  * required to be present for the set to be computable.
  */
-export function defaultHandoff(slices: readonly HandoffSlice[]): Handoff {
+export function defaultHandoff(
+  slices: readonly HandoffSlice[],
+  inboxOnTip: InboxOnTip,
+): Handoff {
   return (result: TickResult): string[] => {
     // The parse failure is the decide-read's fact, so a tick that *repaired*
     // the queue still reports it and the set names the inbox once more. That
@@ -306,7 +353,7 @@ export function defaultHandoff(slices: readonly HandoffSlice[]): Handoff {
         : {}),
     };
 
-    return wakeSet(slices, window, result);
+    return wakeSet(slices, window, result, inboxOnTip);
   };
 }
 
@@ -327,6 +374,17 @@ export interface ResolveHandoffOptions {
     | undefined;
   /** The plan slices the wake set may name, in order. */
   readonly slices: readonly HandoffSlice[];
+  /**
+   * Whether an inbox record stands on the tip, asked per answer
+   * ({@link InboxOnTip}).
+   *
+   * Taken for every phase, and read by none but build's: which phase a result
+   * came from is on the result, so one value serves every phase the package
+   * constructs here as it does for the slices beside it. A consumer that
+   * declared its own handoff for a phase leaves this unread there, like the
+   * slice set.
+   */
+  readonly inboxOnTip: InboxOnTip;
 }
 
 /**
@@ -358,5 +416,5 @@ export interface ResolveHandoffOptions {
  */
 export function resolveHandoff(options: ResolveHandoffOptions): Handoff {
   const declared = options.declared?.[options.phase];
-  return declared ?? defaultHandoff(options.slices);
+  return declared ?? defaultHandoff(options.slices, options.inboxOnTip);
 }

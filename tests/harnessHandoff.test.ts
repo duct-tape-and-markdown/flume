@@ -33,17 +33,22 @@
  * and the control for every absence here is that suite's own write.
  */
 
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   CONTRACT_TOUCHING_FIELD,
   defaultHandoff,
   defaultRefusesEntry,
+  inboxPending,
+  recordFiles,
   resolveHandoff,
+  tipRecords,
   type Handoff,
   type HandoffSlice,
+  type InboxOnTip,
   type SliceWindow,
 } from "../harness/index.ts";
 import {
@@ -51,7 +56,13 @@ import {
   INBOX_PHASE,
   type PlanSlice,
 } from "../harness/declaration.ts";
-import { continuingNotePath, parkedNotePath } from "../harness/layout.ts";
+import {
+  INBOX_DIR_REL,
+  RECORD_EXT,
+  continuingNotePath,
+  notePath,
+  parkedNotePath,
+} from "../harness/layout.ts";
 import { standingRefusals } from "../harness/standingRefusal.ts";
 import { entryDeclaredKey } from "../src/entryKey.ts";
 import {
@@ -69,6 +80,13 @@ import type { PendingEntry } from "../src/PendingSchema.ts";
 import { PRIOR_ATTEMPT_MODES, type PriorAttempt } from "../src/Prompt.ts";
 
 import { mkTempDirSync } from "./helpers/fixtureRoot.ts";
+import { SPAWN_BUDGET_MS, gitOutSync } from "./helpers/subprocess.ts";
+
+// The hold-back cases drive real repositories, and a git spawn is a spawn
+// like any other: the lane's one budget, for its cases and its hooks alike,
+// declared once for the file rather than inherited from the runner
+// (`SPAWN_BUDGET_MS`, `tests/helpers/subprocess.ts`).
+vi.setConfig({ testTimeout: SPAWN_BUDGET_MS, hookTimeout: SPAWN_BUDGET_MS });
 
 const DERIVE = "plan-derive" as const satisfies PlanSlice;
 const SWEEP = "plan-sweep" as const satisfies PlanSlice;
@@ -89,6 +107,17 @@ const STATE_ROOT_REL = ".flume";
  * reaches the predicate through a root the package would not have handed it.
  */
 const refuses = defaultRefusesEntry(STATE_ROOT_REL);
+
+/**
+ * A drained inbox on the tip — what every case but the hold-back's below
+ * reports, so build's name in a wake set is the pickable fact's doing and
+ * never a record queue a fixture left unstated (`InboxOnTip`,
+ * `harness/handoff.ts`).
+ *
+ * The cases that *are* about the hold-back hand over the package's own read
+ * of a real repository instead ({@link tipHolding}).
+ */
+const NO_INBOX: InboxOnTip = () => false;
 
 /** One queue entry — the handoff reads only whether the set is non-empty. */
 const entry = (tag: string): PendingEntry => ({
@@ -273,7 +302,10 @@ const sliceSet = (
 
 describe("the harness package's default handoff", () => {
   it("the default handoff names every live slice and build in one answer", () => {
-    const handoff = defaultHandoff(sliceSet(slice(INBOX_PHASE, true), slice(SWEEP, true)));
+    const handoff = defaultHandoff(
+      sliceSet(slice(INBOX_PHASE, true), slice(SWEEP, true)),
+      NO_INBOX,
+    );
 
     // Two open windows and a pickable queue: three phases the next tick may
     // run, and nothing here to choose between them — which of them run at
@@ -285,7 +317,7 @@ describe("the harness package's default handoff", () => {
 
     // The control, one fact at a time: each name in that answer is the leg
     // that put it there, not a set this handoff returns for any fixture.
-    const noSweep = defaultHandoff(sliceSet(slice(INBOX_PHASE, true)));
+    const noSweep = defaultHandoff(sliceSet(slice(INBOX_PHASE, true)), NO_INBOX);
     expect(noSweep(result)).toEqual([INBOX_PHASE, BUILD_PHASE]);
     expect(handoff(tickResult({ pickableAfter: [] }))).toEqual([
       INBOX_PHASE,
@@ -294,7 +326,7 @@ describe("the harness package's default handoff", () => {
   });
 
   it("the default handoff names build when no slice is live and the engine reports a pickable entry", () => {
-    const handoff = defaultHandoff(sliceSet());
+    const handoff = defaultHandoff(sliceSet(), NO_INBOX);
 
     const result = tickResult({
       pendingAfter: [entry("READY"), entry("BLOCKED")],
@@ -308,7 +340,7 @@ describe("the harness package's default handoff", () => {
   });
 
   it("the default handoff hibernates when no slice is live and nothing is pickable", () => {
-    const handoff = defaultHandoff(sliceSet());
+    const handoff = defaultHandoff(sliceSet(), NO_INBOX);
 
     // A queue that still holds an entry the dispatcher did not report as
     // pickable is the case hibernation must survive: reading `pendingAfter`
@@ -322,7 +354,7 @@ describe("the harness package's default handoff", () => {
   });
 
   it("the default handoff routes a walled entry to the inbox off the reported record set", () => {
-    const handoff = defaultHandoff(sliceSet(refusalReader()));
+    const handoff = defaultHandoff(sliceSet(refusalReader()), NO_INBOX);
     const queued = {
       pendingAfter: [entry("PARKED")],
       pickableAfter: [entry("PARKED")],
@@ -367,7 +399,7 @@ describe("the harness package's default handoff", () => {
   });
 
   it("a build tick whose prompt never rendered wakes no producer", () => {
-    const handoff = defaultHandoff(sliceSet(refusalReader()));
+    const handoff = defaultHandoff(sliceSet(refusalReader()), NO_INBOX);
     const queued = {
       pendingAfter: [entry("UNRENDERABLE")],
       pickableAfter: [entry("UNRENDERABLE")],
@@ -405,7 +437,10 @@ describe("the harness package's default handoff", () => {
   });
 
   it("the slice that just ran and committed nothing is not re-woken", () => {
-    const handoff = defaultHandoff(sliceSet(slice(DERIVE, true), slice(SWEEP, true)));
+    const handoff = defaultHandoff(
+      sliceSet(slice(DERIVE, true), slice(SWEEP, true)),
+      NO_INBOX,
+    );
     const ran = { phaseName: DERIVE, pickableAfter: [entry("READY")] };
 
     // Committed nothing: its window is open for the reason it was open last
@@ -446,23 +481,35 @@ describe("the harness package's default handoff", () => {
 
     // The default would name the live inbox slice for either phase; the
     // declaration replaces that decision outright for the phase it names.
-    expect(defaultHandoff(slices)(tickResult())).toEqual([INBOX_PHASE]);
+    expect(defaultHandoff(slices, NO_INBOX)(tickResult())).toEqual([INBOX_PHASE]);
     expect(
-      resolveHandoff({ phase: BUILD_PHASE, declared, slices })(tickResult()),
+      resolveHandoff({
+        phase: BUILD_PHASE,
+        declared,
+        slices,
+        inboxOnTip: NO_INBOX,
+      })(tickResult()),
     ).toEqual([SWEEP]);
 
     // Per phase: a phase the declaration does not name keeps the package's
     // own answer rather than inheriting build's override.
     expect(
-      resolveHandoff({ phase: INBOX_PHASE, declared, slices })(
+      resolveHandoff({
+        phase: INBOX_PHASE,
+        declared,
+        slices,
+        inboxOnTip: NO_INBOX,
+      })(
         tickResult({ phaseName: INBOX_PHASE, committed: true }),
       ),
     ).toEqual([INBOX_PHASE]);
 
     // No declaration at all is the default, same as naming no phase.
-    expect(resolveHandoff({ phase: BUILD_PHASE, slices })(tickResult())).toEqual([
-      INBOX_PHASE,
-    ]);
+    expect(
+      resolveHandoff({ phase: BUILD_PHASE, slices, inboxOnTip: NO_INBOX })(
+        tickResult(),
+      ),
+    ).toEqual([INBOX_PHASE]);
   });
 
   it("a consumer's declared handoff replaces the wake set and still runs beneath the per-entry refusal", () => {
@@ -472,7 +519,7 @@ describe("the harness package's default handoff", () => {
 
     // What the declaration displaces, stated: the package's answer for this
     // same result names three phases, and the consumer's names one.
-    expect(defaultHandoff(slices)(result)).toEqual([
+    expect(defaultHandoff(slices, NO_INBOX)(result)).toEqual([
       INBOX_PHASE,
       SWEEP,
       BUILD_PHASE,
@@ -482,6 +529,7 @@ describe("the harness package's default handoff", () => {
         phase: BUILD_PHASE,
         declared: { [BUILD_PHASE]: declaredBuild },
         slices,
+        inboxOnTip: NO_INBOX,
       })(result),
     ).toEqual([SWEEP]);
 
@@ -516,7 +564,7 @@ describe("the harness package's default handoff", () => {
 
 describe("the default handoff's reading of the engine's facts", () => {
   it("a standing refusal left by a plan tick puts the inbox slice in the wake set", () => {
-    const handoff = defaultHandoff(sliceSet(refusalReader()));
+    const handoff = defaultHandoff(sliceSet(refusalReader()), NO_INBOX);
     const queued = {
       pendingAfter: [entry("PARKED")],
       pickableAfter: [entry("PARKED")],
@@ -548,7 +596,7 @@ describe("the default handoff's reading of the engine's facts", () => {
   });
 
   it("reads a refusal off one entry of a wave whose siblings shipped", () => {
-    const handoff = defaultHandoff(sliceSet(refusalReader()));
+    const handoff = defaultHandoff(sliceSet(refusalReader()), NO_INBOX);
 
     // A wave where anything shipped reports no wave-level `noCommit` at all,
     // and the shipped entry's own record is cleared — so the only thing left
@@ -569,7 +617,7 @@ describe("the default handoff's reading of the engine's facts", () => {
 
   it("asks each slice's window with every fact the tick reported and nothing else", () => {
     const inbox = slice(INBOX_PHASE, false);
-    const handoff = defaultHandoff(sliceSet(inbox));
+    const handoff = defaultHandoff(sliceSet(inbox), NO_INBOX);
     const queue = [entry("READY")];
     const records = store(record("READY", "not-shipped"));
 
@@ -633,7 +681,7 @@ describe("the default handoff after a contract-touching ship", () => {
     wave(outcome({ tag: "CONTRACT", extension: { [CONTRACT_TOUCHING_FIELD]: true } }));
 
   it("the default handoff writes no stop flag after a contract-touching ship", () => {
-    const handoff = defaultHandoff(sliceSet());
+    const handoff = defaultHandoff(sliceSet(), NO_INBOX);
     const shipped = marked();
 
     // The fact the old write keyed on is on this result and reads true, so
@@ -660,6 +708,7 @@ describe("the default handoff after a contract-touching ship", () => {
       phase: BUILD_PHASE,
       declared: { [BUILD_PHASE]: declared },
       slices: sliceSet(),
+      inboxOnTip: NO_INBOX,
     });
 
     // Handed back itself, not wrapped: the package composes nothing over a
@@ -671,7 +720,7 @@ describe("the default handoff after a contract-touching ship", () => {
   });
 
   it("a singleton slice's tick writes no stop flag", () => {
-    const handoff = defaultHandoff(sliceSet(slice(DERIVE, true)));
+    const handoff = defaultHandoff(sliceSet(slice(DERIVE, true)), NO_INBOX);
 
     // A plan slice reports no `entries` at all — and nothing here reads them
     // anyway, which is what the two cases above just established.
@@ -950,7 +999,7 @@ describe("the default handoff's per-entry refusal", () => {
  * carry either case.
  */
 it("a not-shipped record whose commit wrote a continuing note is not a standing refusal", () => {
-  const handoff = defaultHandoff(sliceSet(refusalReader()));
+  const handoff = defaultHandoff(sliceSet(refusalReader()), NO_INBOX);
   const tag = "CONTINUED";
   const queued = { pendingAfter: [entry(tag)], pickableAfter: [entry(tag)] };
 
@@ -989,7 +1038,7 @@ it("a not-shipped record whose commit wrote a continuing note is not a standing 
 });
 
 it("a not-shipped record whose commit wrote a park note is a standing refusal", () => {
-  const handoff = defaultHandoff(sliceSet(refusalReader()));
+  const handoff = defaultHandoff(sliceSet(refusalReader()), NO_INBOX);
   const tag = "PARKED-WITH-A-NOTE";
   const queued = { pendingAfter: [entry(tag)], pickableAfter: [entry(tag)] };
 
@@ -1066,7 +1115,7 @@ function elidedFootprint(tail: string): ReturnType<typeof buildNotShipped> {
 }
 
 it("a not-shipped record whose touchedPaths was elided stays a standing refusal", () => {
-  const handoff = defaultHandoff(sliceSet(refusalReader()));
+  const handoff = defaultHandoff(sliceSet(refusalReader()), NO_INBOX);
   const tag = "WIDE-CONTINUATION";
   const note = continuingNotePath(STATE_ROOT_REL, tag);
 
@@ -1101,4 +1150,151 @@ it("a not-shipped record whose touchedPaths was elided stays a standing refusal"
     // phase that can act on it.
     woke: handoff(wide),
   }).toEqual({ standing: [elided], woke: [INBOX_PHASE, BUILD_PHASE] });
+});
+
+/**
+ * The wake's other exception (`spec/harness.md`, *The default `handoff`*):
+ * after a build tick, build is not re-woken while an inbox record stands on
+ * the tip, so the drain runs before the next wave and that wave is cut from a
+ * queue the record may have replanned.
+ *
+ * Driven over **real repositories and the package's own read** of them
+ * ({@link tipHolding}) rather than a boolean a case hands the handoff: what
+ * these cases claim is which record queue the hold-back reads, and a stubbed
+ * answer would re-author that selection by the tester's hand
+ * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+ * wrote*).
+ *
+ * Top-level like the two cases above, because each asserts the tip read
+ * beside the wake set: a handoff that answered right over a tree holding
+ * nothing would carry neither.
+ */
+
+/** Every tip fixture a case minted, removed after it. */
+const tips: string[] = [];
+
+afterEach(() => {
+  while (tips.length > 0) rmSync(tips.pop()!, { recursive: true, force: true });
+});
+
+/** One operator's finding, under the inbox queue a build tick never writes to. */
+const INBOX_RECORD =
+  `${STATE_ROOT_REL}/${INBOX_DIR_REL}/2026-12-10-a-finding${RECORD_EXT}`;
+
+/**
+ * A repository whose tip holds exactly `records`, and the tip read the chain
+ * factory composes over one (`tipRecords`, `inboxPending`,
+ * `harness/records.ts`) — over the repo root git is asked at and the state
+ * root's own repo-relative offset, which is how `chain.ts` composes it.
+ *
+ * `asked` counts the times the wake set consulted the read, which is the only
+ * way a case can say the leg was *not* consulted; `records` is the whole
+ * queue listing, so a case asserting no inbox record stands can first prove
+ * the tip holds records at all.
+ */
+function tipHolding(records: readonly string[]): {
+  readonly onTip: InboxOnTip;
+  readonly asked: () => number;
+  readonly standing: () => boolean;
+  readonly records: () => readonly string[];
+  readonly drain: () => void;
+} {
+  const repo = mkTempDirSync("flume-handoff-tip-");
+  tips.push(repo);
+  const git = (...args: string[]): string => gitOutSync(repo, args);
+  git("init", "-q", "-b", "main");
+  git("config", "user.email", "handoff@example.test");
+  git("config", "user.name", "Handoff Fixture");
+  git("config", "commit.gpgsign", "false");
+  for (const rel of records) {
+    const file = join(repo, ...rel.split("/"));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, "# a record\n");
+  }
+  // One tracked path either way, so the empty-queue fixture is a tip a read
+  // can be made over rather than a repository with no commit at all.
+  writeFileSync(join(repo, "README.md"), "# tip fixture\n");
+  git("add", "-A");
+  git("commit", "-q", "-m", "records: the tip this wake reads");
+
+  const tip = tipRecords(repo, STATE_ROOT_REL);
+  let asks = 0;
+  return {
+    onTip: () => {
+      asks += 1;
+      return inboxPending(tip);
+    },
+    asked: () => asks,
+    standing: () => inboxPending(tip),
+    records: () => recordFiles(tip),
+    drain: () => {
+      for (const rel of records) git("rm", "-q", "--", rel);
+      git("commit", "-q", "-m", "plan: the drain routed it");
+    },
+  };
+}
+
+it("a build tick's handoff withholds build while an inbox record stands on the tip", () => {
+  const tip = tipHolding([INBOX_RECORD]);
+  const slices = sliceSet(slice(INBOX_PHASE, true));
+  const handoff = defaultHandoff(slices, tip.onTip);
+  const result = tickResult({ pickableAfter: [entry("READY")] });
+
+  // Vacuity: the queue really is pickable and the record really is on the
+  // tip, so build's absence below is the exception's doing and not a fixture
+  // with nothing in it.
+  expect(result.pickableAfter.length).toBeGreaterThan(0);
+  expect(tip.standing()).toBe(true);
+
+  // The drain is woken and the wave is not: build is held until the record is
+  // routed, so the next wave reads the queue the drain leaves.
+  expect(handoff(result)).toEqual([INBOX_PHASE]);
+  expect(tip.asked()).toBeGreaterThan(0);
+
+  // One tick deep, and read per answer: the same handoff over the same
+  // repository, once the drain has taken the record, names build again. So
+  // nothing here holds build out past the answer it was read from, and the
+  // tip is asked when the set is computed rather than when it was built.
+  tip.drain();
+  expect(tip.standing()).toBe(false);
+  expect(handoff(result)).toEqual([INBOX_PHASE, BUILD_PHASE]);
+});
+
+it("a build tick's handoff wakes build where the tip holds a build note and no inbox record", () => {
+  // Build's own channels, both of them: an observation it shipped beside an
+  // entry, and a park it left on one it could not. Material build's ticks
+  // wrote, so a wave held back for it would be holding itself back.
+  const tip = tipHolding([
+    notePath(STATE_ROOT_REL, "SOME-ENTRY"),
+    parkedNotePath(STATE_ROOT_REL, "OTHER-ENTRY"),
+  ]);
+  const handoff = defaultHandoff(sliceSet(slice(INBOX_PHASE, true)), tip.onTip);
+  const result = tickResult({ pickableAfter: [entry("READY")] });
+
+  // Vacuity: the tip really carries those two records, so "no inbox record"
+  // is the queue the read picked and not an empty tree.
+  expect(tip.records().length).toBe(2);
+  expect(tip.standing()).toBe(false);
+
+  expect(handoff(result)).toEqual([INBOX_PHASE, BUILD_PHASE]);
+});
+
+it("a plan slice's handoff wakes build while an inbox record stands on the tip", () => {
+  const tip = tipHolding([INBOX_RECORD]);
+  const handoff = defaultHandoff(sliceSet(slice(DERIVE, true)), tip.onTip);
+  const planned = tickResult({
+    phaseName: DERIVE,
+    committed: true,
+    pickableAfter: [entry("READY")],
+  });
+
+  // Vacuity: the record stands, so the answer below is the phase's doing.
+  expect(tip.standing()).toBe(true);
+
+  // A plan tick's answer is what wakes the drain in the first place, so
+  // withholding build here would stall the queue over a record the very next
+  // tick is about to route.
+  expect(handoff(planned)).toEqual([DERIVE, BUILD_PHASE]);
+  // And the leg is not merely answered past — it is never consulted.
+  expect(tip.asked()).toBe(0);
 });

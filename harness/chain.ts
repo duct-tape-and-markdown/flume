@@ -61,6 +61,7 @@ import { defaultRefusesEntry, resolveHandoff } from "./handoff.js";
 import { namedLinesGate } from "./judgeGate.js";
 import { noteGlobs, planArtifacts } from "./layout.js";
 import { queueOrder } from "./order.js";
+import { inboxPending, tipRecords } from "./records.js";
 import { provisioning, worktreeSetup } from "./provisioning.js";
 import {
   BUILD_PROMPT_DATA_KEYS,
@@ -256,11 +257,27 @@ export function harnessChain(options: HarnessChainOptions): Chain {
       ],
     });
 
+  /**
+   * The tip a build worktree would be cut from, as the record queues name it
+   * — the tree the wake's hold-back asks, because the handoff runs with no
+   * worktree of its own and a shared disk may hold a record no provisioned
+   * tick could see (`tipRecords`, `records.ts`).
+   *
+   * Composed once, over the roots this factory holds: the repo root git is
+   * asked at, and the state root's repo-relative offset the queue is spelled
+   * under. The read itself happens per answer, inside the thunk below.
+   */
+  const tip = tipRecords(api.paths.repoRoot, stateRoot);
+
   const handoffFor = (name: HarnessPhase): Phase["handoff"] =>
     resolveHandoff({
       phase: name,
       declared: declaration.handoff,
       slices: windows,
+      // Asked at the moment the wake set is computed, not at load: what the
+      // tip holds is a fact of that moment, and build's own exception is the
+      // only leg that reads it (`handoff.ts`).
+      inboxOnTip: () => inboxPending(tip),
     });
 
   const planPhase = (window: PlanSliceWindow): Phase => {

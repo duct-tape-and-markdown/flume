@@ -38,7 +38,12 @@ import {
 } from "./dirListing.js";
 import { detailOf } from "./exec.js";
 import { tipPathsUnder } from "./gitRange.js";
-import { NOTE_DIR_RELS, RECORD_DIR_NAMES, RECORD_EXT } from "./layout.js";
+import {
+  INBOX_DIR_REL,
+  NOTE_DIR_RELS,
+  RECORD_DIR_NAMES,
+  RECORD_EXT,
+} from "./layout.js";
 
 /**
  * The cap a record fits, in bytes — what was observed, where, and why it
@@ -98,6 +103,15 @@ export const RECORD_MAX_BYTES = 2000;
  * ends, and the next tick's listing carries the file again. Empty is the
  * reading for a caller with nothing in flight.
  *
+ * **Which queues is a parameter, and all of them is the default.** The drain
+ * reads every queue, and the wake's build hold-back reads the inbox alone
+ * ({@link inboxPending}) — one walk under both, so the two cannot come to
+ * disagree about what a record is, what a `.gitkeep` is, or which directory
+ * nested inside another names a file
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*). A name
+ * `queues` carries is a directory under the state root in git's alphabet, as
+ * `layout.ts` spells every one it holds.
+ *
  * One listing, two readers: the inbox slice's liveness predicate below asks
  * whether this is empty, and the slice's own window renders these files'
  * bytes. A second walk beside this one is a window that shows a record the
@@ -110,11 +124,12 @@ export const RECORD_MAX_BYTES = 2000;
 export function recordFiles(
   tree: RecordTree,
   claimed: readonly string[] = [],
+  queues: readonly string[] = RECORD_DIR_NAMES,
 ): string[] {
   const withheld = claimedNotes(tree, claimed);
-  return RECORD_DIR_NAMES.flatMap((name) =>
-    filesCarrying(tree.paths(name), RECORD_EXT),
-  ).filter((file) => !withheld.has(file));
+  return queues
+    .flatMap((name) => filesCarrying(tree.paths(name), RECORD_EXT))
+    .filter((file) => !withheld.has(file));
 }
 
 /**
@@ -235,9 +250,10 @@ function claimedNotes(
 export function listRecords(
   tree: RecordTree,
   claimed: readonly string[] = [],
+  queues: readonly string[] = RECORD_DIR_NAMES,
 ): { readonly files: readonly string[] } | { readonly failure: string } {
   try {
-    return { files: recordFiles(tree, claimed) };
+    return { files: recordFiles(tree, claimed, queues) };
   } catch (err) {
     return { failure: detailOf(err) };
   }
@@ -261,7 +277,35 @@ export function listRecords(
 export function recordsPending(
   tree: RecordTree,
   claimed: readonly string[] = [],
+  queues: readonly string[] = RECORD_DIR_NAMES,
 ): boolean {
-  const listing = listRecords(tree, claimed);
+  const listing = listRecords(tree, claimed, queues);
   return "failure" in listing || listing.files.length > 0;
+}
+
+/**
+ * Whether a record stands in `tree`'s **inbox** queue — the fact a build
+ * tick's wake set is handed, which holds the next wave back until the drain
+ * has run (`spec/harness.md`, *The default `handoff`*).
+ *
+ * The inbox alone, and not the queues around it: a note or a park is material
+ * build's own ticks wrote, so a wave held back for one would be holding
+ * itself back, and the standing refusal the drain also answers is already
+ * carried per entry (`defaultRefusesEntry`, `harness/handoff.ts`). The one
+ * queue a build tick never writes to is the one whose arrival means the next
+ * wave should be cut from a queue the record may have replanned.
+ *
+ * No claim is withheld, because none can be: a finding from the field is
+ * named by date and slug, never by an entry's tag, so no claimed tag ever
+ * composes a path under this queue ({@link claimedNotes}).
+ *
+ * Fails open to **standing**, which is {@link recordsPending}'s own direction
+ * read on this side: a queue that cannot be listed is a reason to drain
+ * before the next wave, never a reason to start one. The same failure wakes
+ * the slice that drains it, which refuses in its own window naming what could
+ * not be read (`inboxWindow.ts`), and the run's budget bounds a wall neither
+ * of them can clear.
+ */
+export function inboxPending(tree: RecordTree): boolean {
+  return recordsPending(tree, [], [INBOX_DIR_REL]);
 }

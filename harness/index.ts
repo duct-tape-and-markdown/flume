@@ -91,6 +91,7 @@ export {
   resolveHandoff,
   type Handoff,
   type HandoffSlice,
+  type InboxOnTip,
   type ResolveHandoffOptions,
   type SliceWindow,
 } from "./handoff.js";
@@ -172,6 +173,7 @@ export {
 export {
   RECORD_MAX_BYTES,
   checkoutRecords,
+  inboxPending,
   recordFiles,
   recordsPending,
   tipRecords,
