@@ -526,15 +526,27 @@ chain's install provisions per merge.
 
 `GateContext` is the whole input surface. The
 dispatcher builds one per gate invocation; a gate treats it as read-only and
-confines side effects to disk inside `cwd`.
+confines side effects to disk inside `cwd`. The type holds the field roster,
+and `docs/CHAIN-AUTHORING.md`, *What's on `ctx`* enumerates it for a chain
+author against that type. This section does not list the fields again. It
+states the rulings about them that a type cannot carry.
 
 - **`cwd` and `repoRoot` are the same value — the working tree the gate runs
-  in.** For an `afterCommit` gate that is the tick's ephemeral worktree, both
+  in.** That is the tree for object reads at a sha, and never the checkout
+  whose queue, claims and state root a gate judges (`checkoutRoot`, below).
+  For an `afterCommit` gate that is the tick's ephemeral worktree, both
   concurrencies alike (`spec/worktrees.md`, *Singleton runs in a worktree*);
   for an `afterMerge` gate it is the merge's candidate — the trunk tip with
   the span picked onto it, which trunk fast-forwards to when every gate is
   green (`spec/worktrees.md`, *Per-entry `afterMerge` revert isolation*). A
   gate that needs the tree trunk is about to become belongs at `afterMerge`.
+- **`checkoutRoot`** is the working-tree root of the checkout whose queue,
+  entry claims and state root the gate judges, set at both gate points. Every
+  per-checkout read goes through it: the claims a tick stakes, the branches it
+  names, the state root's checkout. Neither gate point runs in that checkout,
+  so a per-checkout answer read off `repoRoot` reads a tree nothing stakes
+  into and answers empty. An object read at a sha answers the same from any
+  worktree and keeps `repoRoot`.
 - **`flumeDir`** is the absolute, resolved state root — how a gate reaches
   state-relative paths without hardcoding `.flume/` or reading `process.env`.
   It is the **primary checkout's** state root at both gate points, never
