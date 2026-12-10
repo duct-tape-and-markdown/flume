@@ -1,0 +1,53 @@
+{
+  "tag": "A-WAVE-THE-CHAIN-CLOSED-THE-REFILLS-OF-REPORTS-THAT-NOWHERE-SO-NO-READER-TELLS-IT-FROM-A-DRAINED-QUEUE",
+  "gate": {
+    "kind": "blockedBy",
+    "tags": ["A-WAVES-REFILL-CONSULTS-NO-CHAIN-SO-THE-ONLY-VOICE-AT-THAT-BOUNDARY-IS-A-CLOSURE-THAT-ENDS-THE-WHOLE-RUN"]
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/Phase.ts",
+        "description": "the closure as a reported fact on the result the handoff reads"
+      },
+      {
+        "path": "src/waveTick.ts",
+        "description": "the fold that carries the closure out of the wave leg"
+      },
+      {
+        "path": "src/tickVerdict.ts",
+        "description": "the verdict's own field for the closure"
+      },
+      {
+        "path": "src/Dispatcher.ts",
+        "description": "the leg-result-to-result-and-verdict pass-through"
+      },
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the reported-fact cases over a closed and an unclosed wave"
+      },
+      {
+        "path": "tests/cliVerdict.test.ts",
+        "description": "the verdict read of the same fact"
+      }
+    ]
+  },
+  "summary": "a wave the chain closed the refills of reports that nowhere, so neither a handoff nor a disk reader tells it from a drained queue",
+  "per": { "path": "spec/worktrees.md", "section": "A refill asks the chain" },
+  "home": "the engine",
+  "acceptance": "the tick verdict and the tick result both carry the tip the chain closed the wave's refills at, and the predicate's throw message where it threw; both omit the fact on a wave the chain never closed",
+  "tests": [
+    "a tick verdict names the tip the chain closed the wave's refills at",
+    "a tick result reports the tip the chain closed the wave's refills at",
+    "a verdict over a shouldRefill that threw carries the throw's message beside the tip"
+  ],
+  "pins": [
+    "a wave the chain never closed the refills of reports no closure"
+  ],
+  "interface": {
+    "changes": "the tick result and the tick verdict carry the refill closure as a fact — the tip it was closed at, and the throw's message where the predicate threw",
+    "hides": "why a wave stopped pulling: a handoff no longer has to infer a chain's closure from the shipped set against the queue it left",
+    "rejected": "a boolean — which tip the chain closed on is the fact a reader acts from, and a flag would send it back to git for it"
+  },
+  "notes": "`queueParseFailure` is the shape to follow: held in the wave leg, folded onto the leg result, reported on the result and carried into the verdict's optional facts. Why the chain closed them stays the chain's business, so nothing here classifies the closure (`engine-boundary.md`, *Told, not inferred*)."
+}

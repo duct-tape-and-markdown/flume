@@ -1,0 +1,28 @@
+{
+  "tag": "FLUME-SLEEP-REFUSES-AN-UNDECLARED-PHASES-STANDING-FLAG-WHICH-IS-THE-ONE-REMEDY-THE-CORPUS-NAMES-FOR-AN-ORPHANED-BATON",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "src/cliBaton.ts",
+        "description": "the chain validation the three mutating verbs share, asked before any marker is read"
+      },
+      {
+        "path": "tests/cli.test.ts",
+        "description": "the undeclared-phase cases, with and without a flag standing"
+      }
+    ]
+  },
+  "summary": "flume sleep refuses an undeclared phase whatever stands on disk, so the orphaned-flag remedy the corpus names leaves only a hand rm under the state root",
+  "per": { "path": "spec/cli.md", "section": "Subcommand surface" },
+  "home": "the engine",
+  "acceptance": "`flume sleep <undeclared>` removes the phase's standing awake flag, says the phase is undeclared, and exits clean; with no such flag on disk it still refuses as an unknown phase, and `wake` and `hold` refuse an undeclared phase either way",
+  "tests": [
+    "flume sleep removes an undeclared phase's standing awake flag",
+    "flume sleep over an undeclared phase whose flag it removed says the phase is undeclared"
+  ],
+  "pins": [
+    "flume wake refuses an undeclared phase whose awake flag stands"
+  ],
+  "notes": "Probed: the three verbs share one chain-validation arm that refuses ahead of every marker read, so the sleep leg asks whether a flag stands before the refusal rather than after it. The existing no-flag refusal case in tests/cli.test.ts stays green — a typo'd sleep over a clean root is still exit 2. A hold marker is not what the ruling names."
+}

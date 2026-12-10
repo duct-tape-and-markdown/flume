@@ -1,0 +1,30 @@
+{
+  "tag": "A-SINGLETON-PHASE-DECLARING-A-REFILL-PREDICATE-LOADS-CLEAN-THOUGH-NO-REFILL-WILL-EVER-ASK-IT",
+  "gate": {
+    "kind": "blockedBy",
+    "tags": ["A-WAVES-REFILL-CONSULTS-NO-CHAIN-SO-THE-ONLY-VOICE-AT-THAT-BOUNDARY-IS-A-CLOSURE-THAT-ENDS-THE-WHOLE-RUN"]
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/chainLoad.ts",
+        "description": "the dead-declaration walk, which refuses one shape and not this one"
+      },
+      {
+        "path": "tests/chain.test.ts",
+        "description": "the load cases over the predicate on each concurrency"
+      }
+    ]
+  },
+  "summary": "a singleton phase declaring the refill predicate loads clean, though only a wave refills and nothing will ever ask it",
+  "per": { "path": "spec/chain.md", "section": "A dead declaration is refused at load" },
+  "home": "the engine",
+  "acceptance": "a chain declaring the refill predicate on a singleton phase is refused at load, naming the phase and what to do instead; the same declaration on a fanout phase loads",
+  "tests": [
+    "a chain declaring shouldRefill on a singleton phase is refused at load, naming the phase"
+  ],
+  "pins": [
+    "a chain declaring shouldRefill on a fanout phase loads"
+  ],
+  "notes": "The walk already refuses one row — `entryChannelPaths` without `scopeWritesToEntry` — so this is a second row beside it, keyed on the phase's declared concurrency. Static deadness, not disuse: the bar the section sets, and the same one that admits an empty channel-path list (`spec/chain.md`)."
+}

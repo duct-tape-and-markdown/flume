@@ -1,0 +1,43 @@
+{
+  "tag": "A-WAVES-REFILL-CONSULTS-NO-CHAIN-SO-THE-ONLY-VOICE-AT-THAT-BOUNDARY-IS-A-CLOSURE-THAT-ENDS-THE-WHOLE-RUN",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "src/Phase.ts",
+        "description": "the optional refill predicate and the context it is handed"
+      },
+      {
+        "path": "src/waveTick.ts",
+        "description": "the refill read's consult, behind the engine's own closures and ahead of the pick"
+      },
+      {
+        "path": "tests/Dispatcher.test.ts",
+        "description": "the wave cases over a declining, a pulling and a throwing predicate"
+      },
+      {
+        "path": "tests/examples.test.ts",
+        "description": "the interpretation-point count the fifth hook makes stale"
+      }
+    ]
+  },
+  "summary": "a wave's refill consults no chain predicate, so the only voice at that boundary is a closure that ends the whole run",
+  "per": { "path": "spec/worktrees.md", "section": "A refill asks the chain" },
+  "home": "the engine",
+  "acceptance": "a fanout phase may declare the refill predicate; it is asked at every refill read after the engine's own closures and before an entry is selected, a decline or a throw closes refills for that wave alone while every entry in flight settles and merges as it would have, and the context carries the wave's base, the tip as read, the paths trunk gained between them, and the state root's offset",
+  "tests": [
+    "a wave whose shouldRefill declines pulls nothing further and the entries in flight still merge",
+    "shouldRefill is handed the wave's base, the tip the refill read and the paths trunk gained between them",
+    "a path trunk deleted between the wave's base and the refill's tip is not among the gained paths",
+    "a shouldRefill that throws closes the wave's refills and the throw is logged"
+  ],
+  "pins": [
+    "a wave over a phase declaring no shouldRefill pulls every pickable entry it has not attempted"
+  ],
+  "interface": {
+    "changes": "a fanout phase may declare a refill predicate, handed the wave's base, the refill's tip, the paths trunk gained between the two, and the state root's offset",
+    "hides": "every git read the predicate would otherwise make — the engine resolves the tip and the gained set before the call, so the hook stays synchronous and pure over its context",
+    "rejected": "handing the two tips alone and letting the chain run git — every consumer would then copy a diff call and git's quoting rules into its declaration"
+  },
+  "notes": "Probed: `diffNameOnly` already answers a two-tree gained set under `excludeDeleted`; the refill read holds `leg.stateRootRel`, the wave's `preHead` base and a tip `revParse` already, and `wavePulls` is the closure fold this consult sits behind. tests/examples.test.ts carries a four-interpretation-points count the fifth point makes wrong (`engineering.md`, *Narration is the ladder's bottom rung*)."
+}

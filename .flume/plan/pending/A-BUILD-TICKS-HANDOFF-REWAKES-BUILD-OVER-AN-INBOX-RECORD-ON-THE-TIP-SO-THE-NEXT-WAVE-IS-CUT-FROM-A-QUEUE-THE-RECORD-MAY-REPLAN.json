@@ -1,0 +1,45 @@
+{
+  "tag": "A-BUILD-TICKS-HANDOFF-REWAKES-BUILD-OVER-AN-INBOX-RECORD-ON-THE-TIP-SO-THE-NEXT-WAVE-IS-CUT-FROM-A-QUEUE-THE-RECORD-MAY-REPLAN",
+  "gate": { "kind": "open" },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/handoff.ts",
+        "description": "the wake set's exceptions, which hold back a slice and never build"
+      },
+      {
+        "path": "harness/records.ts",
+        "description": "the tip listing, which answers over all three queues at once"
+      },
+      {
+        "path": "harness/layout.ts",
+        "description": "the inbox queue's own name, which only the roster spells today"
+      },
+      {
+        "path": "harness/chain.ts",
+        "description": "the handoff the factory builds, which holds the repo root and the state root offset"
+      },
+      {
+        "path": "tests/harnessHandoff.test.ts",
+        "description": "the wake-set cases over a tip carrying an inbox record, a build note, and neither"
+      }
+    ]
+  },
+  "summary": "a build tick's handoff re-wakes build over an inbox record standing on the tip, so the declared order starts the next wave before the drain",
+  "per": { "path": "spec/harness.md", "section": "The default `handoff`" },
+  "home": "the package",
+  "acceptance": "a build tick's wake set omits build while an inbox record stands on the tip and names it as before otherwise, the exception is one tick deep like the no-self-rewake one beside it, and no other phase's handoff reads it",
+  "tests": [
+    "a build tick's handoff withholds build while an inbox record stands on the tip"
+  ],
+  "pins": [
+    "a build tick's handoff wakes build where the tip holds a build note and no inbox record",
+    "a plan slice's handoff wakes build while an inbox record stands on the tip"
+  ],
+  "interface": {
+    "changes": "the package's default handoff is told whether an inbox record stands on the tip, beside the slices it already takes",
+    "hides": "the tip read itself from the wake set, which stays pure over the facts it is handed",
+    "rejected": "the inbox slice's own liveness standing in for the answer — it opens on all three record queues, a standing refusal and the lanes, so build would be held back by material build's own ticks wrote"
+  },
+  "notes": "The wake's tip listing exists (`tipRecords`) and covers the three queues together; this reads the inbox queue alone, and no claim withholds an inbox file. Pure over the handoff's own inputs is already the module's bar, so the tip answer reaches it from the factory, which holds the repo root and the offset. One tick deep by construction: the handoff is stateless and per-tick."
+}
