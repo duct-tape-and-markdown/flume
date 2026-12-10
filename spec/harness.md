@@ -49,8 +49,9 @@ slice again after every tick that could not. A
 tick that runs and files nothing is the shape this sentence exists to refuse.
 The drain files by the sweep's bar (*The sweep procedure*, *Routing*). An observation a build note carries becomes an entry when the
 defect can change behavior, hide a failure, or leave a vacuous verdict over
-load-bearing machinery; anything else is an accepted-debt line in the plan
-commit body, and a family noted three times files once — counted over
+load-bearing machinery; a shape a declared posture page rules is not debt is
+neither noted nor counted (*Routing*); anything else is an accepted-debt line
+in the plan commit body, and a family noted three times files once — counted over
 every plan commit body, unbounded, because the count self-terminates: a
 filed family stops being re-noted, and a bounded window is how a family
 re-noted twice per window never files. A blocker or a park is not an
@@ -151,7 +152,11 @@ the package's.
   change is to derive. A rewording that changes nothing a phrase requires
   changes no phrase. Any other shape is an accepted-debt line in the plan
   commit body, and a family noted in three plan commit bodies files once,
-  counted over every plan commit body. A fix that needs a design decision is an open question, and so
+  counted over every plan commit body. A shape a declared posture page rules
+  is not debt is neither a debt line nor counted: the page is the consumer's
+  statement of what its code may be, and a count over a shape it allows files
+  work nothing asked for. The harness package's plan discipline reads the
+  posture pages before its own bar, and where they speak, they rule. A fix that needs a design decision is an open question, and so
   is a defect no posture-page section covers, proposing the section that would
   have named it.
 
