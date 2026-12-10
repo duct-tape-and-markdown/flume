@@ -77,23 +77,24 @@ reads as live policy while governing nothing, and nobody is told.
 
 The loader is the rule's usual door, not its boundary: a value a chain
 composes per tick — an agent option assembled inside the factory the engine
-calls — is refused where it is first assembled, by the same bar. The
-decidable instances, each checkable from the declaration alone, no tick
-required:
+calls — is refused where it is first assembled, by the same bar. Every
+instance is decidable from the declaration alone, with no tick required. The
+loader's refusal names each one, and this section does not list them again.
+The shapes it covers:
 
-- **`phase.entryChannelPaths` without `phase.scopeWritesToEntry: true`.** The
-  channel allowance is only consulted on a scoped tick (`spec/pending.md`,
-  *The entry-scoped write guard is opt-in, and off by default*), so without
-  the flag the globs govern nothing. The field-traced shape is a chain
-  migrated across the narrowing-becomes-opt-in flip that kept its channel
-  paths and missed the new flag — quietly running under the wider fence the  old default would have narrowed.
-- **`budget.thresholds` without `budget.contextWindow`.** A threshold is a
-  fraction of a window (*The agent seam*); with no window declared there is
-  nothing to cross, and the arm can never fire. Refused where the adapter's
-  budget is assembled, and again where the hook parses its own argv.
-- **`phase.shouldRefill` on a `singleton` phase.** Only a fanout wave refills
-  (`spec/worktrees.md`, *A refill asks the chain*), so on a singleton the
-  predicate is never asked.
+- **A field consulted only under a flag the declaration leaves off**, such as
+  a scoped tick's channel allowance on a phase that does not scope its writes
+  (`spec/pending.md`, *The entry-scoped write guard is opt-in, and off by
+  default*), or a budget threshold with no context window to be a fraction of
+  (*The agent seam*). The budget arm is refused where the adapter's budget is
+  assembled, and again where the hook parses its own argv.
+- **A field consulted only by a concurrency the phase does not declare.** A
+  field only a fanout wave reads is refused on a `singleton` phase whenever it
+  is present, whatever its value. On a singleton the phase is what is dead, so
+  even a value spelling the engine's default governs nothing. A chain that
+  spreads one template across both concurrencies makes that spread
+  conditional.
+
 The bar is static deadness, never disuse: an empty `entryChannelPaths: []` on
 a scoped phase and an `afterMerge` gate on any phase both load — singleton
 ticks merge through the same loop a wave does (`spec/worktrees.md`, *Singleton
