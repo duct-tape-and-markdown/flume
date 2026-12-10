@@ -1,0 +1,29 @@
+{
+  "tag": "THE-SPENDS-ONE-COUNT-OF-A-DECLINED-VERDICTS-STILL-PRESENT-ROWS-IS-HELD-BY-A-COMMENT-AND-NO-PIN",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "tests/cliRun.test.ts",
+        "description": "the live-run spend block, where the pin drives the real verb"
+      },
+      {
+        "path": "src/runSpend.ts",
+        "description": "the two comments carrying the claim, which the pin lets shrink to a pointer"
+      }
+    ]
+  },
+  "summary": "a run whose verdict row the decode declined has its rows counted once off the live rows file, and only a comment at the site says so",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "Narration is the ladder's bottom rung"
+  },
+  "home": "the engine",
+  "acceptance": "a case drives the real status verb over a run whose history row the decode declines and reads the declined tick's usage in the total exactly once, and the site's prose points at that case rather than restating the arithmetic",
+  "pins": [
+    "the live run's spend counts a declined verdict row's still-present rows file rows once"
+  ],
+  "notes": "The decline shipped at 346c3febf; its case (tests/DispatcherVerdict.test.ts) pins the decode alone. Before it, `readRunSpend` built `settled` from the decoded log, so an undatable verdict's rows left the window and were suppressed from the live leg — dropped twice; they now arrive once. Nothing asserts the figure: the only test naming the shape narrates the old loss in a comment. Operator-facing money, so a silent regression reads as a cheap run."
+}
