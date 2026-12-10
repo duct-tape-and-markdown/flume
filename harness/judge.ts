@@ -142,7 +142,10 @@ export interface LineVerdict {
  * caller's policy, not the judge's.
  *
  * `base-red` and `suite-failed` are the same red suite told apart by one
- * observation: whether the failures were already there at the span's base.
+ * observation: whether a base run reported a failure in a file it got as far
+ * as a case in (`runner.ts`, `TestFailure.collected`). A base that failed only
+ * over a file it never collected answered nothing about whether that file was
+ * red there, so it rules `suite-failed` and the blame stays where it fell.
  * Both are refusals — an entry is unjudgeable on a red tree either way — and
  * which of them a caller blames the span for is the caller's
  * (`.claude/rules/engine-boundary.md`, *Routing rule (plan, build, and
@@ -208,13 +211,16 @@ export interface JudgeVerdict {
    * field restating it (`.claude/rules/engineering.md`, *Derived state is
    * computed, never restated beside its source*):
    *
-   * - `base-red` — the red-suite leg, where the bases are asked about
-   *   {@link failingFiles} under no name at all, so every failure there
-   *   answers none. Those runs happen exactly when the suite is red,
+   * - `base-red` and `suite-failed` — the red-suite leg, where the bases are
+   *   asked about {@link failingFiles} under no name at all, so every failure
+   *   there answers none. Those runs happen exactly when the suite is red,
    *   `failingFiles` is populated, and {@link ownFailingFiles} is empty. Over
-   *   a batch every distinct base is asked, and a failure at any one of them
-   *   is enough: a file red before one of these spans existed is not a red
-   *   the merge can be held to.
+   *   a batch every distinct base is asked, and a failure in a file any one of
+   *   them collected is enough to rule `base-red`: a file red before one of
+   *   these spans existed is not a red the merge can be held to. A run that
+   *   failed only over a file it never collected rules `suite-failed` and
+   *   reports those failures here — the one account of what would not load
+   *   against a base, and the reason the ruling could not be the base's.
    * - `green-on-base`, `base-uncollected`, `base-silent` and `proven` — the
    *   `tests[]` leg, where the bases are asked about the lines, and every
    *   outcome that leg rules reports what those runs said. A failure whose
@@ -344,6 +350,21 @@ const quoteUncollected = (lines: readonly LineVerdict[]): string =>
 const answersALine = ({ name }: TestFailure, asked: readonly string[]): boolean =>
   name !== undefined && asked.some((line) => name.includes(line));
 
+/**
+ * The files a base run says it never reached a case in (`runner.ts`,
+ * `TestFailure.collected`), deduplicated in report order: what would not load
+ * against that base.
+ *
+ * Both legs that ask a base read this one partition, because a collection red
+ * answers nothing whichever question was put to the run — whether a line's
+ * own case fails there, or whether a file the merge never touched was failing
+ * there already. A file that did not load ran none of its cases either way
+ * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*).
+ */
+const uncollectedFiles = (failures: readonly TestFailure[]): readonly string[] => [
+  ...new Set(failures.flatMap((f) => (f.collected ? [] : [f.file]))),
+];
+
 /** The clause a failure list contributes to a message: its first, or nothing. */
 const firstOf = (failures: readonly TestFailure[]): string => {
   const first = failures[0];
@@ -404,10 +425,17 @@ const shortBases = (shas: readonly string[]): string =>
  * when *no* failing file is in any span's footprint, and then over all of them
  * at every distinct base, through the same `runAtBase` — the overlay it lays
  * down is the working tree's copy of a file no span changed, so each base's
- * own verdict is what runs, and a failure at any one of them is a red the
- * merge did not make. One failing file a span *did* touch settles the blame
- * here and spends no base run: that overlay would carry the merge's own
- * breakage to a base and report it back as the base's.
+ * own verdict is what runs, and a failure in a file any one of them collected
+ * is a red the merge did not make. A base run that failed only over a file it
+ * never collected is not such a failure: it ran none of that file's cases, so
+ * it said nothing about whether they were red there, and exonerating the span
+ * on it would rule a base red over a run that answered nothing — the same
+ * reading `base-uncollected` refuses on the other leg
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ * The merge stays answerable, and what would not load rides the verdict. One
+ * failing file a span *did* touch settles the blame here and spends no base
+ * run: that overlay would carry the merge's own breakage to a base and report
+ * it back as the base's.
  */
 export async function judgeNamedLines(
   runner: Runner,
@@ -506,33 +534,66 @@ export async function judgeNamedLines(
       }
     }
 
-    if (baseFailures.length > 0) {
+    // Only a failure the base run reached a case in says the base was red.
+    // A collection red says the overlaid file would not load against that
+    // base — it ran none of the file's cases, so it reported nothing about
+    // whether they were failing there, and reading that silence as a red
+    // base exonerates the span over a run that answered nothing
+    // (`.claude/rules/engineering.md`, *A green verdict is proven
+    // non-vacuous*).
+    const redAtBase = baseFailures.filter((f) => f.collected);
+    const blindAtBase = uncollectedFiles(baseFailures);
+
+    if (redAtBase.length > 0) {
       return {
         outcome: "base-red",
         message:
-          `the suite was already red at ${at}: ${baseFailures.length} failure(s) there ` +
+          `the suite was already red at ${at}: ${redAtBase.length} failure(s) there ` +
           `across ${failingFiles.length} file(s) no span of this merge touched` +
-          firstOf(baseFailures),
+          firstOf(redAtBase),
         lines,
         ...observed,
         baseFailures,
       };
     }
 
+    /**
+     * What the base runs found, and nothing concluded from them. A green run
+     * over these files says the failure is not standing at that base; it does
+     * not say this merge caused it — a load-sensitive case is red on the
+     * merged tree and green at the base whichever span was merging, and a
+     * drain reading a standing prior-attempt record acts on the verdict
+     * either way. A file the base could not load is named as that and never
+     * reported as having run green there, which is the one thing it did not
+     * do.
+     */
+    const baseClause = (): string => {
+      if (!askBase) return "";
+      if (blindAtBase.length === 0)
+        return `; the same ${failingFiles.length} file(s) ran green at ${at}`;
+      const blind = new Set(blindAtBase);
+      const ranGreen = failingFiles.filter((file) => !blind.has(file));
+      return (
+        `; ${blindAtBase.length} of those file(s) would not load at ${at} ` +
+        `(${blindAtBase.join(", ")}), so nothing was reported about the cases in them` +
+        (ranGreen.length > 0 ? `; the other ${ranGreen.length} ran green there` : "")
+      );
+    };
+
     return {
       outcome: "suite-failed",
       message:
         `the suite is not green: ${run.failures.length} failure(s)` +
         firstOf(run.failures) +
-        // What the base runs found, and nothing concluded from them. A green
-        // run over these files says the failure is not standing at that base;
-        // it does not say this merge caused it — a load-sensitive case is red
-        // on the merged tree and green at the base whichever span was
-        // merging, and a drain reading a standing prior-attempt record acts
-        // on the verdict either way.
-        (askBase ? `; the same ${failingFiles.length} file(s) ran green at ${at}` : ""),
+        baseClause(),
       lines,
       ...observed,
+      // Whatever those runs did report, which here answered none of the
+      // question: the collection reds that silenced a base. It is the only
+      // account of a checkout the gate boundary reclaims
+      // (`.claude/rules/engineering.md`, *A fact the engine holds is
+      // reported, never rediscovered*).
+      baseFailures,
     };
   }
 
@@ -621,9 +682,7 @@ export async function judgeNamedLines(
     // answered nothing. Either way the tree that produced it is reclaimed
     // when this gate returns.
     unansweredAtBase.push(...atBase.failures.filter((f) => !answersALine(f, names)));
-    const uncollected = new Set(
-      atBase.failures.flatMap((f) => (f.collected ? [] : [f.file])),
-    );
+    const uncollected = new Set(uncollectedFiles(atBase.failures));
     for (const d of own) {
       d.lines = d.lines.map((l): LineVerdict => {
         if (l.lane !== "tests") return l;

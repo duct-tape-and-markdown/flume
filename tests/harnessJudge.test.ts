@@ -1009,6 +1009,175 @@ describe("the judge", () => {
     ]);
   });
 
+  /**
+   * The same inherited file as a base run that could not load it reports it:
+   * a failure over the file, under no test name, and `collected` false beside
+   * it — the runner's statement that no case in the file ran there
+   * (`harness/runner.ts`, `TestFailure.collected`). Reachable on the red-suite
+   * leg wherever a failing file is newer than one of a batch's distinct bases:
+   * the overlay carries the file to a base tree that has nothing it imports.
+   */
+  const UNLOADABLE_AT_BASE: TestFailure = {
+    file: INHERITED.file,
+    collected: false,
+    message: "Error: Cannot find module '../src/widget.ts'",
+  };
+
+  it("a base run whose only failure is over a file it never collected rules suite-failed rather than base-red", async () => {
+    const line = "the widget refuses a negative count";
+    const { runner, asked } = fakeRunner(
+      {
+        passing: [{ fullName: `widget > ${line}`, file: "tests/widget.test.ts" }],
+        failures: [INHERITED],
+      },
+      // The base run happened and failed — over a file it never got as far as
+      // a case in. It ran none of that file's cases, so it reported nothing
+      // about whether they were red there.
+      { passing: [], failures: [UNLOADABLE_AT_BASE] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the merged-tree run really failed outside the footprint, the
+    // base run really happened over exactly that file, and what it reported
+    // is one failure the runner states was never collected — the whole of the
+    // base's answer, and a populated one.
+    expect(verdict.failingFiles).toEqual([INHERITED.file]);
+    expect(FOOTPRINT).not.toContain(INHERITED.file);
+    expect(asked.runAtBase).toEqual([
+      { names: [], files: [INHERITED.file], baseSha: BASE_SHA, cwd: CWD },
+    ]);
+    expect(verdict.baseFailures).toHaveLength(1);
+    expect(verdict.baseFailures.every((f) => !f.collected)).toBe(true);
+
+    // So the base answered nothing, and the span is not exonerated on it.
+    expect(verdict.outcome).toBe("suite-failed");
+    // And the message says what the base could not load, never that the file
+    // ran green there — the one thing it did not do. The negative reads a
+    // one-sentence message this case composes end to end, so the vocabulary is
+    // the assertion's own subject rather than foreign text it quotes
+    // (`.claude/rules/posture-sweep.md`, *A negative assertion over a whole
+    // rendered artifact*).
+    expect(verdict.message).toContain(
+      `; 1 of those file(s) would not load at ${BASE_SHA.slice(0, 7)} (${INHERITED.file})`,
+    );
+    expect(verdict.message).not.toContain("ran green");
+  });
+
+  it("a suite-failed verdict carries the base failures over files the base never collected", async () => {
+    const line = "the widget refuses a negative count";
+    const second: TestFailure = {
+      file: "tests/anchors.test.ts",
+      collected: true,
+      name: "page anchors > every link fragment resolves",
+      message: "expected 0 unresolved fragments, got 2",
+    };
+    /** The second file, equally unloadable at the base, and its own account. */
+    const secondAtBase: TestFailure = {
+      file: second.file,
+      collected: false,
+      message: "Error: Cannot find module '../harness/widget.ts'",
+    };
+    const { runner, asked } = fakeRunner(
+      {
+        passing: [{ fullName: `widget > ${line}`, file: "tests/widget.test.ts" }],
+        failures: [INHERITED, second],
+      },
+      { passing: [], failures: [UNLOADABLE_AT_BASE, secondAtBase] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: two files failed, neither in the footprint, and the one base
+    // run was asked about both.
+    expect(verdict.failingFiles).toEqual([INHERITED.file, second.file]);
+    expect(verdict.ownFailingFiles).toEqual([]);
+    expect(asked.runAtBase).toHaveLength(1);
+    expect(verdict.outcome).toBe("suite-failed");
+
+    // The base checkout is reclaimed when the gate returns, so what it said
+    // about each file it could not load is on the verdict or is lost.
+    expect(verdict.baseFailures).toEqual([UNLOADABLE_AT_BASE, secondAtBase]);
+    // And the gate renders them, so a reader of the refusal sees why the base
+    // answered nothing rather than only that the suite is red — read off the
+    // base-marked detail lines rather than the whole block
+    // (`.claude/rules/posture-sweep.md`, *A negative assertion over a whole
+    // rendered artifact*).
+    const result = await namedLinesGate(runner, () => undefined).run(
+      gateContext({ entry: entryNaming(line), touchedPaths: FOOTPRINT }),
+    );
+    expect(result.ok).toBe(false);
+    expect(
+      (result.details ?? "").split("\n").filter((l) => l.startsWith("FAIL AT BASE")),
+    ).toEqual([
+      `FAIL AT BASE ${UNLOADABLE_AT_BASE.file}: ${UNLOADABLE_AT_BASE.message}`,
+      `FAIL AT BASE ${secondAtBase.file}: ${secondAtBase.message}`,
+    ]);
+  });
+
+  it("a base failure the runner reports as collected still rules base-red", async () => {
+    const line = "the widget refuses a negative count";
+    const { runner, asked } = fakeRunner(
+      {
+        passing: [{ fullName: `widget > ${line}`, file: "tests/widget.test.ts" }],
+        failures: [INHERITED],
+      },
+      // The mixed base run: one file it loaded and found red, one it could not
+      // load at all. The collected red is an answer, and one is enough.
+      { passing: [], failures: [UNLOADABLE_AT_BASE, INHERITED] },
+    );
+
+    const verdict = await judgeNamedLines(runner, {
+      spans: [
+        {
+          tests: [line],
+          pins: [],
+          laneTests: [],
+          baseSha: BASE_SHA,
+          footprint: FOOTPRINT,
+        },
+      ],
+      cwd: CWD,
+    });
+
+    // Vacuity: the base run happened and both arms of the partition it is
+    // read through are populated — one collected failure, one not.
+    expect(asked.runAtBase).toHaveLength(1);
+    expect(verdict.baseFailures.filter((f) => f.collected)).toEqual([INHERITED]);
+    expect(verdict.baseFailures.filter((f) => !f.collected)).toEqual([
+      UNLOADABLE_AT_BASE,
+    ]);
+
+    expect(verdict.outcome).toBe("base-red");
+    expect(verdict.message).toContain(`the suite was already red at ${BASE_SHA.slice(0, 7)}`);
+    // The whole base run rides the verdict either way — the red that ruled and
+    // the file that would not load beside it, since the checkout that produced
+    // both is reclaimed when the gate returns.
+    expect(verdict.baseFailures).toEqual([UNLOADABLE_AT_BASE, INHERITED]);
+  });
+
   it("a red suite whose failing file the span touched stays the span's own failure", async () => {
     const line = "the widget refuses a negative count";
     const own = "tests/widget.test.ts";
