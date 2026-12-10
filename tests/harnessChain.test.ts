@@ -28,7 +28,7 @@
 import { existsSync, rmSync } from "node:fs";
 import { chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, relative, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
@@ -44,6 +44,7 @@ import {
   PLAN_SLICES,
   parseDeclaration,
   type HarnessPhase,
+  type PlanSlice,
 } from "../harness/declaration.ts";
 import { CONTRACT_TOUCHING_FIELD } from "../harness/entryExtension.ts";
 import { defaultHandoff, type Handoff } from "../harness/handoff.ts";
@@ -1595,6 +1596,104 @@ it("the chain's default handoff wakes every live slice and build together", () =
   // The control: with nothing pickable the same open window answers alone,
   // so build's name above is the queue's doing.
   expect(build.handoff(tickResult())).toEqual(["plan-derive"]);
+});
+
+/** Every record-tip repository a case minted, removed with the suite. */
+const recordTips: string[] = [];
+
+afterAll(() => {
+  while (recordTips.length > 0)
+    rmSync(recordTips.pop()!, { recursive: true, force: true });
+});
+
+/**
+ * A consumer's repository whose tip holds one operator's record, and the
+ * chain the real factory builds over it for a declaration enabling `enabled`.
+ *
+ * A repository of its own rather than the shared fixture: the hold-back and
+ * the inbox window both read the tip, so a record committed there would open
+ * a window every case above reads as shut. The tip read handed back is the
+ * package's own (`inboxPending`, `tipRecords`), which is the only way a case
+ * can first say the record is standing.
+ */
+async function tipHoldingARecord(
+  enabled: readonly PlanSlice[],
+): Promise<{ readonly chain: Chain; readonly standing: () => boolean }> {
+  const root = await mkTempDir("flume-harness-chain-tip-");
+  recordTips.push(root);
+  const run = (args: string[]): string => gitOutSync(root, args);
+  run(["init", "-q", "-b", "main"]);
+  run(["config", "user.email", "fixture@example.invalid"]);
+  run(["config", "user.name", "Fixture"]);
+  run(["config", "commit.gpgsign", "false"]);
+
+  const record = join(
+    root,
+    STATE_ROOT,
+    ...INBOX_DIR_REL.split("/"),
+    `2026-12-10-a-finding${RECORD_EXT}`,
+  );
+  await mkdir(dirname(record), { recursive: true });
+  await writeFile(record, "# a finding\n\nContext.\n");
+  // The lockfile the engine's installer reads: this declaration names no
+  // `setup`, so a tree carrying none refuses the load
+  // (`harness/provisioning.ts`).
+  await writeFile(join(root, LOCKFILE), "lockfileVersion: '9.0'\n");
+  run(["add", "-A"]);
+  run(["commit", "-qm", "inbox: an operator's finding"]);
+
+  const stateRoot = join(root, STATE_ROOT);
+  return {
+    chain: harnessChain({
+      api: buildFlumeApi({
+        repoRoot: root,
+        configDir: stateRoot,
+        flumeDir: stateRoot,
+      }),
+      // The sweep's inputs are declared exactly while that slice is enabled,
+      // and no case here enables it, so the slices block is this list alone.
+      declaration: { ...DECLARATION, slices: { enabled } },
+    }),
+    standing: () => inboxPending(tipRecords(root, STATE_ROOT)),
+  };
+}
+
+it("a chain whose declaration enables no inbox slice wakes build after a build tick though an inbox record stands on the tip", async () => {
+  const { chain, standing } = await tipHoldingARecord([]);
+  const result = tickResult({
+    phaseName: BUILD_PHASE,
+    pickableAfter: [entry("READY")],
+  });
+
+  // Vacuity: the record really is on this tip and the queue really is
+  // pickable, so build's name below is the enabled set's doing rather than a
+  // tree with nothing in it.
+  expect(standing()).toBe(true);
+  expect(result.pickableAfter.length).toBeGreaterThan(0);
+  // And no phase of this chain's can route that record: a hold-back here
+  // would stand every tick, and the run would hibernate with the record
+  // standing.
+  expect(chain.phases.map((phase) => phase.name)).toEqual([BUILD_PHASE]);
+
+  expect(phaseNamed(chain, BUILD_PHASE).handoff(result)).toEqual([BUILD_PHASE]);
+});
+
+it("a chain enabling the inbox slice withholds build after a build tick while an inbox record stands on the tip", async () => {
+  const { chain, standing } = await tipHoldingARecord([INBOX_PHASE]);
+  const result = tickResult({
+    phaseName: BUILD_PHASE,
+    pickableAfter: [entry("READY")],
+  });
+
+  // Vacuity, as above: the same tip and the same pickable queue, so the one
+  // thing that changed between this case and the one before it is the slice
+  // the declaration enables.
+  expect(standing()).toBe(true);
+  expect(result.pickableAfter.length).toBeGreaterThan(0);
+
+  // The drain is woken and the wave is not, so the next wave is cut from the
+  // queue the drain leaves rather than from the one it was overtaking.
+  expect(phaseNamed(chain, BUILD_PHASE).handoff(result)).toEqual([INBOX_PHASE]);
 });
 
 it("the chain the factory builds declines a clean exit against the entry as declared", () => {

@@ -238,6 +238,14 @@ export function defaultRefusesEntry(
  * facts it is given and holds no root of its own: where the inbox sits is the
  * consumer's layout, and the chain factory is what holds the repo root and
  * the state root's offset to compose it (`chain.ts`).
+ *
+ * **What the composer answers is narrower than the question, and the wake
+ * set takes it whole.** The hold-back this feeds is lifted by the drain and
+ * by nothing else, so a consumer that enabled no drain gets `false` here
+ * whatever its tip holds — the composer is where the enabled slice set
+ * already is, and the switch reaches the policy through this one answer
+ * rather than through a slice this module names (`chain.ts`). Read as "is a
+ * wave worth holding back", never as "does the tip carry a record".
  */
 export type InboxOnTip = () => boolean;
 
@@ -288,7 +296,9 @@ export type InboxOnTip = () => boolean;
  * it is read from, and the tick that drains the record lifts it by draining.
  *
  * An unreadable queue reads as a record standing, which is a wall the same
- * answer wakes the drain into ({@link InboxOnTip}).
+ * answer wakes the drain into. Whether a record standing is one to hold a
+ * wave back for at all is that same thunk's answer and no condition read
+ * here, which is what keeps this set naming no slice ({@link InboxOnTip}).
  */
 function wakeSet(
   slices: readonly HandoffSlice[],
