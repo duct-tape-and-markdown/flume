@@ -398,22 +398,39 @@ it("the install smoke's chain-load fixture is verified by a CLI verb that exits 
 }, SPAWN_BUDGET_MS);
 
 /**
- * The lines a named `ci.yml` step owns: its own, up to the next sibling list
- * item, with blank and comment lines dropped. One reader, shared by every
- * case below that asks what a step runs, so a step's body is delimited the
- * same way whichever case is asking.
+ * The lines a named step owns in any workflow: its own, up to the next
+ * sibling list item, with blank and comment lines dropped; undefined when no
+ * step carries the name. One delimiter, so a step's body is bounded the same
+ * way whichever case — and whichever workflow — is asking.
  */
-function stepBody(lines: string[], name: string): string[] {
+function namedStep(lines: string[], name: string): string[] | undefined {
   const start = lines.findIndex((l) => l.trimEnd() === `      - name: ${name}`);
-  expect(
-    start,
-    `${CI_WORKFLOW} must carry a step named "${name}" — this case reads ` +
-      `what that step runs`,
-  ).toBeGreaterThanOrEqual(0);
+  if (start === -1) return undefined;
   const after = lines.findIndex((l, i) => i > start && /^      - /.test(l));
   return lines
     .slice(start + 1, after === -1 ? lines.length : after)
     .filter((l) => l.trim() !== "" && !/^\s*#/.test(l));
+}
+
+/** Every step name a workflow's jobs carry, in file order. */
+function stepNames(lines: string[]): string[] {
+  return lines
+    .map((l) => /^      - name: (.*)$/.exec(l.trimEnd())?.[1])
+    .filter((n): n is string => n !== undefined);
+}
+
+/**
+ * The body of a named `ci.yml` step, refusing loudly when the step is gone:
+ * every case below that asks what a `ci.yml` step runs reads it through here.
+ */
+function stepBody(lines: string[], name: string): string[] {
+  const body = namedStep(lines, name);
+  expect(
+    body,
+    `${CI_WORKFLOW} must carry a step named "${name}" — this case reads ` +
+      `what that step runs`,
+  ).toBeDefined();
+  return body!;
 }
 
 /**
@@ -1250,6 +1267,93 @@ it("the release lane's registry smoke runs scripts/smoke-install.mjs through fla
   // re-smokes a pack of the checked-out tree, which proves nothing about
   // what the tag published.
   expect(passed).toContain("--from-registry");
+});
+
+/**
+ * Every place the tree spells running the install smoke, each discovered by
+ * its own name — a `smoke:`-prefixed manifest script, a workflow step whose
+ * `name:` says install smoke — and never by what its body happens to
+ * mention, so a claim about those bodies cannot select for itself.
+ *
+ * The windows lane (a bare `pnpm run smoke:install` step) and the release cut
+ * by hand are not sites of their own: both reach the script through the
+ * manifest script, which is a site and is read here.
+ */
+async function installSmokeSites(): Promise<
+  { source: string; site: string; commands: string[] }[]
+> {
+  const sites: { source: string; site: string; commands: string[] }[] = [];
+
+  for (const [script, body] of Object.entries(await packageScripts())) {
+    if (!/^smoke:/.test(script)) continue;
+    sites.push({
+      source: "package.json",
+      site: `package.json's \`${script}\` script`,
+      commands: [body],
+    });
+  }
+
+  for (const workflow of [CI_WORKFLOW, RELEASE_WORKFLOW]) {
+    const lines = await workflowLines(workflow);
+    for (const name of stepNames(lines)) {
+      if (!/install smoke/i.test(name)) continue;
+      sites.push({
+        source: basename(workflow),
+        site: `${basename(workflow)}'s "${name}" step`,
+        commands: runCommands(namedStep(lines, name) ?? []),
+      });
+    }
+  }
+
+  return sites;
+}
+
+/**
+ * The install smoke is spelled in three places, and two of them were read:
+ * the consumer step in `.github/workflows/ci.yml` and the registry step in
+ * `.github/workflows/release.yml` each carry a case refusing a body that is
+ * anything but the shared script. The third —
+ * `package.json`'s `smoke:install`, which is what the windows lane runs and
+ * what the release cut runs by hand — was read by no case for what it
+ * invokes: the windows-lane case above resolves that script's body out of the
+ * manifest to learn how the lane may spell the step, and asserts nothing
+ * about the body itself. A `smoke:install` re-pointed at some other command,
+ * or at a re-inlined copy of the script's steps, left a case titled for that
+ * lane's install smoke green over a link nothing read
+ * (`.claude/rules/engineering.md`, *A green verdict is proven non-vacuous*).
+ *
+ * This case holds the one property all three sites share. Each keeps its own
+ * stronger arms where it has them — a single command only, the flags the
+ * script actually parses — and the roster is discovered from the names rather
+ * than listed here, so a fourth site named for the install smoke is held the
+ * moment it lands rather than when someone remembers to add it.
+ */
+it("every site that runs the install smoke invokes scripts/smoke-install.mjs", async () => {
+  const sites = await installSmokeSites();
+
+  // Non-vacuity on the roster: discovery found a site in every file that
+  // spells the invocation. A manifest script renamed out of the `smoke:`
+  // family, or a step renamed off "install smoke", drops out of the set here
+  // rather than quietly shrinking what the loop below judges.
+  const spellers = ["package.json", basename(CI_WORKFLOW), basename(RELEASE_WORKFLOW)].sort();
+  expect(
+    [...new Set(sites.map((s) => s.source))].sort(),
+    `each of ${spellers.join(", ")} must carry a site named for the install ` +
+      `smoke — found: ${sites.map((s) => s.site).join(" / ") || "none"}`,
+  ).toEqual(spellers);
+
+  for (const { site, commands } of sites) {
+    // Non-vacuity per site: the site runs something at all, so the membership
+    // claim below judges a command rather than an empty body.
+    expect(commands.length, `${site} must run a command`).toBeGreaterThan(0);
+
+    expect(
+      commands.some((c) => c.split(/\s+/).includes(SMOKE_SCRIPT)),
+      `${site} must invoke \`${SMOKE_SCRIPT}\` — a site that spells the install ` +
+        `smoke's steps itself drifts from the script its siblings run while ` +
+        `passing under the same name — found: ${commands.join(" / ")}`,
+    ).toBe(true);
+  }
 });
 
 /**
