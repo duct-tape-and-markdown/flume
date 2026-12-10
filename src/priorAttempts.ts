@@ -287,6 +287,21 @@ export function priorAttemptPath(
   return `${priorAttemptStem(flumeDir, ref)}.json`;
 }
 
+/**
+ * The clause a failure line ends on to name the record the retry will read —
+ * one spelling for every leg that writes one, because the operator reading a
+ * revert, a discard, a tip-moved refusal or a declined ship is asking the
+ * same question of each (`.claude/rules/engineering.md`, *A module is one
+ * job*).
+ *
+ * Takes the path {@link PriorAttemptStore.write} resolved to, never a ref:
+ * a clause that composed the path itself would be the second producer the
+ * write's own answer exists to retire.
+ */
+export function priorAttemptRecordedAt(recordPath: string): string {
+  return `prior attempt recorded at ${recordPath}`;
+}
+
 /** Telegraphic-prose bound on persisted gate details — a digest, not a transcript. */
 const MAX_PRIOR_DETAILS = 8 * 1024;
 /**
@@ -655,8 +670,17 @@ export class PriorAttemptStore {
    * sites that write a record is inside one tick, and a value threaded
    * through them is a dozen chances for two records of one run to name two
    * invocations.
+   *
+   * Resolves to the path the record landed at, so a caller narrating the
+   * failure it just recorded quotes this write's own answer rather than
+   * composing a second one beside it
+   * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
+   * never rediscovered*). The path rule stays private to this module:
+   * handing a narrating caller {@link priorAttemptPath} to call beside the
+   * write would make two producers of one path, which is the restatement
+   * that section files against.
    */
-  async write(ref: PriorAttemptRef, rec: PriorAttemptDraft): Promise<void> {
+  async write(ref: PriorAttemptRef, rec: PriorAttemptDraft): Promise<string> {
     const p = priorAttemptPath(this.flumeDir, ref);
     const anchored: PriorAttempt = {
       ...rec,
@@ -683,6 +707,7 @@ export class PriorAttemptStore {
       JSON.stringify(anchored, null, 2) + "\n",
       "utf8",
     );
+    return p;
   }
 
   /**

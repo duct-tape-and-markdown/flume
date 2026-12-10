@@ -57,6 +57,7 @@ import {
   buildPlatformPreempt,
   buildRenderRefused,
   buildTipMoved,
+  priorAttemptRecordedAt,
   PriorAttemptStore,
   type PriorAttemptRef,
 } from "./priorAttempts.js";
@@ -416,14 +417,14 @@ export async function runAttempt(
     // platform-preempt (not a defect in the work) — consulted here for the
     // empty span too, since a span that cannot ship is no reason to let a
     // platform failure masquerade as an agent's own exit.
-    const { mode, platformFailure } = await classifyNoCommit(
+    const { mode, platformFailure, recordPath } = await classifyNoCommit(
       ctx,
       ref,
       termination,
       { spanBase, spanHead: headSha },
     );
     ctx.log.warn(
-      `[flume] ${label}: ${mode} (${emptySpan ? "empty span" : "no commit"})`,
+      `[flume] ${label}: ${mode} (${emptySpan ? "empty span" : "no commit"}); ${priorAttemptRecordedAt(recordPath)}`,
     );
     return {
       committed: false,
@@ -583,9 +584,12 @@ async function checkTipMovedPerEntry(
   const ancestor = await git.isAncestor(cwd, preHead, postHead);
   if (ancestor) return false;
   await revertTipMovedCommit(cwd, postHead, preHead);
-  await ctx.attempts.write(ref, buildTipMoved(preHead, postHead));
+  const recordPath = await ctx.attempts.write(
+    ref,
+    buildTipMoved(preHead, postHead),
+  );
   ctx.log.warn(
-    `[flume] ${label}: tip moved (no commit) — expected ${preHead}, found ${postHead}`,
+    `[flume] ${label}: tip moved (no commit) — expected ${preHead}, found ${postHead}; ${priorAttemptRecordedAt(recordPath)}`,
   );
   return true;
 }
@@ -867,8 +871,10 @@ async function revertAfterCommitFailure(
   await writeRevertNote(ctx, chain, cwd, span.head, label, failure);
   await ctx.attempts.snapshotReverted(cwd, span, ref);
   await git.dropLastCommit(cwd, span.head);
-  await ctx.attempts.write(ref, record);
-  ctx.log.warn(`[flume] ${label}: commit reverted (${failure.message})`);
+  const recordPath = await ctx.attempts.write(ref, record);
+  ctx.log.warn(
+    `[flume] ${label}: commit reverted (${failure.message}); ${priorAttemptRecordedAt(recordPath)}`,
+  );
   return {
     footprint: touchedPaths,
     gateFailure: {
@@ -991,8 +997,11 @@ async function writeRevertNote(
  * about what the exit meant; a
  * **platform-preempt** otherwise — the non-work failure class, explicitly
  * not a defect in the work. Returns the mode for `TickOutcome` / the
- * logger record, and — on a preempt — the stage-failure record that class
- * becomes on every reporting surface: the retry's own prompt reads the
+ * logger record, the record path its write resolved to so the caller's line
+ * names the file rather than re-composing it
+ * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
+ * never rediscovered*), and — on a preempt — the stage-failure record that
+ * class becomes on every reporting surface: the retry's own prompt reads the
  * prior-attempt slot written here, and nothing else does, so the class
  * reaches a supervisor only by riding back out with the mode
  * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
@@ -1003,18 +1012,26 @@ async function classifyNoCommit(
   ref: PriorAttemptRef,
   termination: AgentTermination,
   span: { spanBase: string; spanHead: string },
-): Promise<{ mode: NoCommitMode; platformFailure?: PlatformFailure }> {
+): Promise<{
+  mode: NoCommitMode;
+  recordPath: string;
+  platformFailure?: PlatformFailure;
+}> {
   if (termination.kind === "clean") {
-    await ctx.attempts.write(
+    const recordPath = await ctx.attempts.write(
       ref,
       buildCleanExit(termination.finalMessage, span),
     );
-    return { mode: "clean-exit" };
+    return { mode: "clean-exit", recordPath };
   }
   const { failureClass, ending } = termination;
-  await ctx.attempts.write(ref, buildPlatformPreempt(failureClass, ending));
+  const recordPath = await ctx.attempts.write(
+    ref,
+    buildPlatformPreempt(failureClass, ending),
+  );
   return {
     mode: "platform-preempt",
+    recordPath,
     platformFailure: platformFailureFacts(failureClass, ending),
   };
 }
@@ -1071,9 +1088,12 @@ async function persistRenderRefused(
   entry: PendingEntry | undefined,
   err: RenderRefusal,
 ): Promise<RenderFailure> {
-  await ctx.attempts.write(ref, buildRenderRefused(err.message));
+  const recordPath = await ctx.attempts.write(
+    ref,
+    buildRenderRefused(err.message),
+  );
   ctx.log.warn(
-    `[flume] ${label}: render-refused (no commit): ${err.message}`,
+    `[flume] ${label}: render-refused (no commit): ${err.message}; ${priorAttemptRecordedAt(recordPath)}`,
   );
   return {
     // The wall the refusal itself names, whichever stage raised it — read off
@@ -1108,12 +1128,12 @@ async function persistHookRefusal(
 ): Promise<RenderFailure> {
   const { message, stack } = throwFacts(err);
   const wall = `${hook} hook threw: ${message}`;
-  await ctx.attempts.write(
+  const recordPath = await ctx.attempts.write(
     ref,
     buildRenderRefused(`${wall}${stack === undefined ? "" : `\n${stack}`}`),
   );
   ctx.log.warn(
-    `[flume] ${label}: ${hook} threw: ${message}; render-refused (no commit)`,
+    `[flume] ${label}: ${hook} threw: ${message}; render-refused (no commit); ${priorAttemptRecordedAt(recordPath)}`,
   );
   return {
     ...(entry ? blamedOn(entry) : {}),

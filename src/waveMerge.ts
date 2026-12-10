@@ -49,7 +49,11 @@ import {
 import { PendingParseFailure, type PendingEntry } from "./PendingSchema.js";
 import type { Phase } from "./Phase.js";
 import type { NoCommitMode } from "./Prompt.js";
-import { buildNotShipped, priorAttemptRef } from "./priorAttempts.js";
+import {
+  buildNotShipped,
+  priorAttemptRecordedAt,
+  priorAttemptRef,
+} from "./priorAttempts.js";
 import { blamedOn } from "./selection.js";
 import type { AttemptOutcome } from "./tickAttempt.js";
 import type { TickLegContext } from "./tickLeg.js";
@@ -1278,8 +1282,8 @@ async function carrySpan(
         `[flume] cherry-pick failed for ${r.entry.tag}: ${message}; entry stays in pending`,
       absorbed: (shas) =>
         `[flume] ${r.entry.tag}: trunk already held ${shas.map((sha) => sha.slice(0, 8)).join(", ")} of ${r.spanBase.slice(0, 8)}..${r.headSha.slice(0, 8)}; absorbed, not a conflict`,
-      gateFailed: (gate) =>
-        `[flume] afterMerge gate '${gate}' failed for ${r.entry.tag}; discarding only that entry's candidate (clean siblings stay shipped)`,
+      gateFailed: ({ gate, message, recordPath }) =>
+        `[flume] afterMerge gate '${gate}' failed for ${r.entry.tag} (${message}); discarding only that entry's candidate (clean siblings stay shipped); ${priorAttemptRecordedAt(recordPath)}`,
       // The bare refusal, with both shas short and named once each: the same
       // sentence a singleton's leg reads (`src/singletonTick.ts`), plus the
       // tail only a wave has to say — and the tail the carry's own answer
@@ -1495,15 +1499,6 @@ async function consultShipped(
       ? shippable.filter((e) => declared.includes(e.tag))
       : [];
   if (shipped.length === 0) {
-    leg.log.warn(
-      `[flume] ${r.entry.tag}: cherry-picked ${landed.mergedSha.slice(0, 8)} but ${phase.name}.shipped ${
-        threw !== undefined
-          ? `threw: ${threw}`
-          : unshippable !== undefined
-            ? `answered with a list this span cannot ship — ${unshippable}`
-            : "named no tag"
-      } — commit stays on trunk, entry stays pending`,
-    );
     // spec/loop.md "Prior-outcome feedback to the retrying tick": the
     // entry stays queued, so its next tick is a retry and gets the same
     // channel every other queue-unchanged outcome gets. Without it the
@@ -1519,11 +1514,28 @@ async function consultShipped(
     // This entry's own record in this entry's own slot, so a store that will
     // not take it ends this span and costs no sibling its carry
     // (`MergeWallScope`, `src/mergeSpan.ts`).
-    await declareMergeWall("span", "the not-shipped prior-attempt record", () =>
-      leg.attempts.write(
-        priorAttemptRef(phase, r.entry),
-        buildNotShipped(landed.mergedSha, landed.touchedPaths, broke),
-      ),
+    //
+    // The line below follows this write, not the other way round: it names
+    // the record, and a store that will not take it ends the span with a
+    // wall naming the step — the order every leg that records a failure
+    // reports in (`src/tickAttempt.ts`, `src/mergeSpan.ts`).
+    const recordPath = await declareMergeWall(
+      "span",
+      "the not-shipped prior-attempt record",
+      () =>
+        leg.attempts.write(
+          priorAttemptRef(phase, r.entry),
+          buildNotShipped(landed.mergedSha, landed.touchedPaths, broke),
+        ),
+    );
+    leg.log.warn(
+      `[flume] ${r.entry.tag}: cherry-picked ${landed.mergedSha.slice(0, 8)} but ${phase.name}.shipped ${
+        threw !== undefined
+          ? `threw: ${threw}`
+          : unshippable !== undefined
+            ? `answered with a list this span cannot ship — ${unshippable}`
+            : "named no tag"
+      } — commit stays on trunk, entry stays pending; ${priorAttemptRecordedAt(recordPath)}`,
     );
     // A broken hook is a stage failure; an empty list is not. The run's accounting
     // reads this list, never the `not-shipped` outcomes — the outcome

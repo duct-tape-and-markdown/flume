@@ -17623,12 +17623,14 @@ describe("Dispatcher tip-moved — singleton/fanout record+log shape agreement, 
       expect(JSON.parse(fanoutRecord).mode).toBe("tip-moved");
 
       // Both legs log through the same template —
-      // "[flume] <label>: tip moved (no commit) — expected <sha>, found <sha>"
-      // — with only the label (phase name vs. entry tag) differing.
+      // "[flume] <label>: tip moved (no commit) — expected <sha>, found
+      // <sha>; prior attempt recorded at <path>" — with only the label
+      // (phase name vs. entry tag) and the record each leg actually wrote
+      // differing, which is the same split the byte pin above normalizes.
       expect(singletonWarnings).toHaveLength(1);
       expect(fanoutWarnings).toHaveLength(1);
       const shape =
-        /^\[flume\] (.+): tip moved \(no commit\) — expected (\S+), found (\S+)$/;
+        /^\[flume\] (.+): tip moved \(no commit\) — expected (\S+), found (\S+); prior attempt recorded at (\S+)$/;
       const singletonMatch = singletonWarnings[0]!.match(shape);
       const fanoutMatch = fanoutWarnings[0]!.match(shape);
       expect(singletonMatch).not.toBeNull();
@@ -17639,6 +17641,16 @@ describe("Dispatcher tip-moved — singleton/fanout record+log shape agreement, 
       expect(singletonMatch![3]).toBe(singletonObservedHead);
       expect(fanoutMatch![2]).toBe(fanoutPreHead);
       expect(fanoutMatch![3]).toBe(fanoutObservedHead);
+      // Each leg's line names its own leg's record — the file whose bytes
+      // this case just read, not the sibling's
+      // (`.claude/rules/engineering.md`, *A fact the engine holds is
+      // reported, never rediscovered*).
+      expect(singletonMatch![4]).toBe(
+        join(fx.repo, ".flume", "prior-attempts", "phase", "plan.json"),
+      );
+      expect(fanoutMatch![4]).toBe(
+        join(fx2.repo, ".flume", "prior-attempts", "entry", "fanout-twin.json"),
+      );
     } finally {
       await fx2.cleanup();
     }
@@ -21180,12 +21192,14 @@ describe("Dispatcher render-refused — singleton/fanout agreement (DISPATCHER-R
     );
 
     // Both callsites log through the same template —
-    // "[flume] <label>: render-refused (no commit): <message>" — with only
-    // the label (phase name vs. entry tag) differing; the message text
+    // "[flume] <label>: render-refused (no commit): <message>; prior attempt
+    // recorded at <path>" — with only the label (phase name vs. entry tag)
+    // and the record each leg actually wrote differing; the message text
     // itself agrees for equivalent input.
     expect(singletonWarnings).toHaveLength(1);
     expect(fanoutWarnings).toHaveLength(1);
-    const shape = /^\[flume\] (.+): render-refused \(no commit\): ([\s\S]+)$/;
+    const shape =
+      /^\[flume\] (.+): render-refused \(no commit\): ([\s\S]+); prior attempt recorded at (\S+)$/;
     const singletonMatch = singletonWarnings[0]!.match(shape);
     const fanoutMatch = fanoutWarnings[0]!.match(shape);
     expect(singletonMatch).not.toBeNull();
@@ -21193,6 +21207,15 @@ describe("Dispatcher render-refused — singleton/fanout agreement (DISPATCHER-R
     expect(singletonMatch![1]).toBe("plan");
     expect(fanoutMatch![1]).toBe("FANOUT-TWIN");
     expect(fanoutMatch![2]).toBe(singletonMatch![2]);
+    // Each callsite's line names its own record — the file whose bytes this
+    // case read above, not the sibling's (`.claude/rules/engineering.md`, *A
+    // fact the engine holds is reported, never rediscovered*).
+    expect(singletonMatch![3]).toBe(
+      join(fx.repo, ".flume", "prior-attempts", "phase", "plan.json"),
+    );
+    expect(fanoutMatch![3]).toBe(
+      join(fx.repo, ".flume", "prior-attempts", "entry", "fanout-twin.json"),
+    );
   });
 });
 
@@ -30790,5 +30813,144 @@ describe("Dispatcher — selection reports a blocker no queue entry carries", ()
       "HELD",
       "WAITS",
     ]);
+  });
+});
+
+/**
+ * The two legs that revert for a red gate narrate the same three facts: the
+ * gate, the words it raised, and the prior-attempt record the retry reads
+ * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
+ * never rediscovered*). The record path is the one its writer resolved to —
+ * a line that re-composed it from a keyspace and a slug would be a second
+ * producer of one path, and would go quietly wrong the moment the keying
+ * rule moved.
+ *
+ * Each case pins the line against `priorAttemptPath` over the ref the leg
+ * keyed by, and pins first that a record really sits there: a line naming a
+ * file the tick never wrote is the failure these exist to catch.
+ */
+describe("Dispatcher — a failure line names the prior-attempt record it wrote", () => {
+  /** A singleton `plan` tick whose one `afterCommit` gate turns red. */
+  const afterCommitRevert = async (): Promise<string[]> => {
+    new Baton(join(fx.repo, ".flume")).wake("plan");
+    const warnings: string[] = [];
+    const veto: Gate = {
+      name: "ac-veto",
+      when: "afterCommit",
+      run: () =>
+        Promise.resolve({
+          ok: false,
+          message: "ac veto",
+          details: "the gate's whole captured output",
+        }),
+    };
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader({
+        phases: [
+          makePhase({ name: "plan", concurrency: "singleton", gates: [veto] }),
+        ],
+        humanOnly: [],
+      }),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent: singleAgent(async (cwd) => {
+        await writeAndCommit(cwd, "src/ac.ts", "x\n", "plan: derive");
+      }),
+      log: { info: () => {}, warn: (l) => warnings.push(l), error: () => {} },
+    });
+    const outcome = await dispatcher.tick();
+    // Vacuity (`.claude/rules/engineering.md`, *A green verdict is proven
+    // non-vacuous*): the gate really turned red over a commit, and the
+    // revert really wrote the record the line is about.
+    expect(outcome.verdict?.noCommit).toBe("gate-revert");
+    expect(
+      existsSync(priorAttemptPath(join(fx.repo, ".flume"), phaseRef("plan"))),
+    ).toBe(true);
+    return warnings;
+  };
+
+  /** One `build` entry whose span is judged red by an `afterMerge` gate. */
+  const afterMergeDiscard = async (): Promise<string[]> => {
+    await writePending(fx.repo, [makeEntry("AM-RED", ["src/am-red.ts"])]);
+    new Baton(join(fx.repo, ".flume")).wake("build");
+    const warnings: string[] = [];
+    const veto: Gate = {
+      name: "am-veto",
+      when: "afterMerge",
+      run: () =>
+        Promise.resolve({
+          ok: false,
+          message: "am veto",
+          details: "the gate's whole captured output",
+        }),
+    };
+    const dispatcher = new Dispatcher({
+      chainLoader: staticLoader({
+        phases: [
+          makePhase({ name: "build", concurrency: "fanout", gates: [veto] }),
+        ],
+        humanOnly: [],
+      }),
+      repoRoot: fx.repo,
+      configDir: fx.configDir,
+      agent: fanoutAgent({
+        "am-red": async (cwd) => {
+          await writeAndCommit(
+            cwd,
+            "src/am-red.ts",
+            "red\n",
+            "build(AM-RED): ship",
+          );
+        },
+      }),
+      log: { info: () => {}, warn: (l) => warnings.push(l), error: () => {} },
+      maxParallel: 4,
+    });
+    const outcome = await dispatcher.tick();
+    // Vacuity: a span really was carried and really was taken back off for
+    // this gate, and the discard really wrote the record the line is about.
+    expect(outcome.verdict?.mergeOutcomes ?? []).not.toHaveLength(0);
+    expect(outcome.verdict?.mergeOutcomes).toContainEqual(
+      expect.objectContaining({
+        entryTag: "AM-RED",
+        outcome: "afterMerge-reverted",
+      }),
+    );
+    expect(
+      existsSync(priorAttemptPath(join(fx.repo, ".flume"), entryRef("AM-RED"))),
+    ).toBe(true);
+    return warnings;
+  };
+
+  /** The one warn line a run spent on the named phrase, refusing a second. */
+  const soleLine = (warnings: readonly string[], phrase: string): string => {
+    const hits = warnings.filter((w) => w.includes(phrase));
+    expect(hits, phrase).toHaveLength(1);
+    return hits[0]!;
+  };
+
+  it("an afterCommit gate revert's line names the prior-attempt record it wrote", async () => {
+    const warnings = await afterCommitRevert();
+    const line = soleLine(warnings, "commit reverted");
+    expect(line).toContain(
+      priorAttemptPath(join(fx.repo, ".flume"), phaseRef("plan")),
+    );
+  });
+
+  it("an afterMerge gate failure's discard line names the prior-attempt record it wrote", async () => {
+    const warnings = await afterMergeDiscard();
+    const line = soleLine(warnings, "afterMerge gate 'am-veto' failed");
+    expect(line).toContain(
+      priorAttemptPath(join(fx.repo, ".flume"), entryRef("AM-RED")),
+    );
+  });
+
+  it("an afterMerge gate failure's discard line carries the failing gate's message", async () => {
+    const warnings = await afterMergeDiscard();
+    const line = soleLine(warnings, "afterMerge gate 'am-veto' failed");
+    // The gate's own `message`, the way the afterCommit revert's line carries
+    // it — never its `details`, which stay on the record the line points at.
+    expect(line).toContain("am veto");
+    expect(line).not.toContain("the gate's whole captured output");
   });
 });

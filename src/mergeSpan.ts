@@ -228,8 +228,25 @@ type SpanNarration = {
   pickFailed(message: string): string;
   /** The tip already held some of the span, in the order git stopped on them. */
   absorbed(shas: readonly string[]): string;
-  /** An `afterMerge` gate turned red over the candidate, by gate name. */
-  gateFailed(gate: string): string;
+  /**
+   * An `afterMerge` gate turned red over the candidate: the gate, the words
+   * it raised, and the prior-attempt record the span's retry reads.
+   *
+   * The same three facts the `afterCommit` revert's own line carries, so an
+   * operator reading one leg's red is asking the other no new question
+   * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
+   * never rediscovered*). The record path is the one the write resolved to,
+   * handed over rather than composed per leg, so no leg spells the record's
+   * keyspace-and-slug rule.
+   */
+  gateFailed(facts: {
+    /** The gate that turned red. */
+    gate: string;
+    /** The words the gate itself raised. */
+    message: string;
+    /** Where the span's prior-attempt record landed, as its writer reported. */
+    recordPath: string;
+  }): string;
   /**
    * Trunk declined the fast-forward to the judged candidate, so the candidate
    * is discarded and nothing of the span reached trunk.
@@ -740,7 +757,6 @@ async function carryOntoCandidate<L>(
       ),
   );
   if (failingGate) {
-    leg.log.warn(narrate.gateFailed(failingGate.gate));
     // Nothing to take back off: the candidate carries the span and trunk never
     // named it, so the whole cost of the red is one directory and the N−1
     // siblings trunk has already fast-forwarded to stay shipped.
@@ -756,7 +772,12 @@ async function carryOntoCandidate<L>(
     // This span's own record, in this span's own slot, so the step is the
     // span's: a store that will not take it costs the retry its prior-attempt
     // block and costs no sibling anything ({@link MergeWallScope}).
-    await declareMergeWall(
+    //
+    // The line follows the write rather than preceding it, because the line
+    // names the record: a store that will not take it walls this span, and
+    // the wall names the step instead — the same order the `afterCommit`
+    // revert's own leg reports in (`src/tickAttempt.ts`).
+    const recordPath = await declareMergeWall(
       "span",
       "the gate-revert prior-attempt record",
       async () => {
@@ -766,8 +787,15 @@ async function carryOntoCandidate<L>(
           repoRoot,
           { base: landedOnSha, head: mergedSha },
         );
-        await leg.attempts.write(carry.ref, record);
+        return leg.attempts.write(carry.ref, record);
       },
+    );
+    leg.log.warn(
+      narrate.gateFailed({
+        gate: failingGate.gate,
+        message: failingGate.message,
+        recordPath,
+      }),
     );
     return {
       fate: "afterMerge-reverted",
@@ -845,7 +873,14 @@ interface BatchSpanInput {
 type BatchNarration = Pick<SpanNarration, "fastForwardRefused"> & {
   /** A live foreign tip claim refused the whole batch, by the pid holding it. */
   tipClaimed(pid: number): string;
-  /** An `afterMerge` gate turned red over the batch's candidate, by gate name. */
+  /**
+   * An `afterMerge` gate turned red over the batch's candidate, by gate name.
+   *
+   * The gate alone, where the single-span line carries the gate's words and
+   * the record beside it: the batch writes no prior-attempt record — the
+   * serial pass below re-runs these gates per span — and the words the gate
+   * raised ride the discard this red returns ({@link BatchNarration.discarded}).
+   */
   gateFailed(gate: string): string;
   /** The candidate is discarded, and why — its spans merge one at a time instead. */
   discarded(why: string): string;

@@ -224,6 +224,73 @@ describe("priorAttempts — the record builders (spec/loop.md 'Prior-outcome fee
     );
   });
 
+  /**
+   * The writer's own answer about where it wrote
+   * (`.claude/rules/engineering.md`, *A fact the engine holds is reported,
+   * never rediscovered*). Every leg that narrates a failure it just recorded
+   * quotes this value, so a path that named anything but the file on disk
+   * would put a record an operator cannot open on the line
+   * (`priorAttemptRecordedAt`, `src/priorAttempts.ts`).
+   *
+   * Judged against the file, never against a second call of the path rule:
+   * the two keyspaces and a key the rule rewrites are both exercised, and in
+   * each the resolved path is opened and the bytes decoded back through the
+   * real `read`.
+   */
+  it("the prior-attempt store's write resolves to the path of the record file it wrote", async () => {
+    const flumeDir = join(fx.repo, ".flume");
+    const store = new PriorAttemptStore(flumeDir, fx.repo, silent);
+    const refs: PriorAttemptRef[] = [
+      { key: "build", keyspace: "phase" },
+      // A key the path rule rewrites, so a write resolving to its raw key
+      // rather than the slug it wrote is caught.
+      { key: "Odd Name", keyspace: "phase" },
+      priorAttemptRef({ name: "build" } as Phase, {
+        tag: "SOME-ENTRY-TAG",
+        gate: { kind: "open" },
+        dependsOnForks: [],
+        kind: "work",
+        files: { new: [], edit: [], retire: [] },
+      }),
+    ];
+
+    // Vacuity (`.claude/rules/engineering.md`, *A green verdict is proven
+    // non-vacuous*): both keyspaces are under judgement, and nothing sits in
+    // the store before the writes below.
+    expect(refs.length).toBeGreaterThan(0);
+    expect(new Set(refs.map((r) => r.keyspace))).toEqual(
+      new Set<PriorAttemptKeyspace>(["phase", "entry"]),
+    );
+    expect((await store.readAll()).size).toBe(0);
+
+    for (const ref of refs) {
+      const resolved = await store.write(
+        ref,
+        buildCleanExit("no commit", UNMOVED_SPAN()),
+      );
+      // The path the write answered with is a file, and it is the file this
+      // write produced: the bytes at it decode through the real reader as
+      // the record keyed by the ref just written.
+      expect(isAbsolute(resolved), ref.key).toBe(true);
+      expect(existsSync(resolved), ref.key).toBe(true);
+      const onDisk: unknown = JSON.parse(readFileSync(resolved, "utf8"));
+      expect(onDisk).toEqual(await store.read(ref));
+      expect((onDisk as PriorAttempt).keyedAs).toBe(ref.key);
+    }
+
+    // And the set the store can enumerate is exactly the set of paths the
+    // writes answered with — no record landed anywhere a write did not name.
+    const written = new Set(
+      await Promise.all(
+        refs.map(async (ref) =>
+          store.write(ref, buildCleanExit("no commit", UNMOVED_SPAN())),
+        ),
+      ),
+    );
+    expect(written.size).toBe(refs.length);
+    expect((await store.readAll()).size).toBe(refs.length);
+  });
+
   // spec/chain.md "What a gate returns": the gate's chain-authored `verdict`
   // is persisted onto the gate-revert record beside `message`. Same agreement
   // discipline as the round-trip above — real builder, real `write`, real

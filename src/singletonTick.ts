@@ -28,7 +28,7 @@ import {
 } from "./pendingLedger.js";
 import type { Chain, Phase, TickContext, TickResult } from "./Phase.js";
 import type { NoCommitMode } from "./Prompt.js";
-import { priorAttemptRef } from "./priorAttempts.js";
+import { priorAttemptRecordedAt, priorAttemptRef } from "./priorAttempts.js";
 import { bindEntryRefusal, pickableSelection } from "./selection.js";
 import { consultShouldRun, runAttempt } from "./tickAttempt.js";
 import type { PhaseTickOutcome, TickLegContext } from "./tickLeg.js";
@@ -424,8 +424,8 @@ export async function runSingleton(
             `[flume] cherry-pick failed for ${phase.name}: ${message}; commit stays on the worktree branch, retried next tick`,
           absorbed: (shas) =>
             `[flume] ${phase.name}: trunk already held ${shas.map((sha) => sha.slice(0, 8)).join(", ")} of ${spanBase.slice(0, 8)}..${spanHead.slice(0, 8)}; absorbed, not a conflict`,
-          gateFailed: (gate) =>
-            `[flume] afterMerge gate '${gate}' failed for ${phase.name}; discarding the candidate, trunk unchanged`,
+          gateFailed: ({ gate, message, recordPath }) =>
+            `[flume] afterMerge gate '${gate}' failed for ${phase.name} (${message}); discarding the candidate, trunk unchanged; ${priorAttemptRecordedAt(recordPath)}`,
           fastForwardRefused: ({
             candidateSha,
             landedOnSha,
