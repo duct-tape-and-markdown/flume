@@ -1,5 +1,17 @@
 /**
- * The mechanical form of the absence verdict `.claude/rules/engineering.md`
+ * The package's export surface, read from the shipped declarations: what the
+ * manifest's `exports` map publishes, what each subpath hands out, and the
+ * verdicts read off that reach.
+ *
+ * One job — *reading the `exports` map* — rather than the residue scan alone
+ * (`.claude/rules/engineering.md`, *A module is one job*). A suite site that
+ * walks the map itself, or builds its own program over an entry module to
+ * split that module's exports value from type, is spelling this walk again
+ * and returning differently; each such question is a reader here
+ * ({@link exportSubpaths}, {@link subpathExports}, {@link packageSurface}).
+ *
+ * The verdict the scan itself carries is the mechanical form of the absence
+ * verdict `.claude/rules/engineering.md`
  * *An export earns its consumer* describes: an export is residue when the
  * package's `exports` map cannot reach it **and** no module outside its own
  * references it.
@@ -47,13 +59,16 @@ import {
 } from "./repoProgram.ts";
 
 /**
- * The two config files a scan is drawn from, and the manifest whose `exports`
- * map supplies the roots. Every one is the artifact the real toolchain reads,
- * so a scan can never judge a surface the build does not actually ship.
+ * What reading a package's export surface takes: the manifest whose `exports`
+ * map publishes it, and the build config whose emit it is published from.
+ * Both are the artifact the real toolchain reads, so a reader can never
+ * report a surface the build does not actually ship.
  */
-export interface ExportScanRequest extends ProgramScanRequest {
+export interface SurfaceRequest {
+  /** Absolute path to the package root — the directory holding the manifest. */
+  readonly root: string;
   /**
-   * The tsconfig whose file list *is* the shipped surface. The scan runs its
+   * The tsconfig whose file list *is* the shipped surface. A scan runs its
    * declaration emit, so the walk reads what a consumer imports. Its `outDir`
    * and `rootDir` fold each emitted declaration back to the source it is built
    * from, which is how the export verdicts below reach source coordinates.
@@ -62,6 +77,36 @@ export interface ExportScanRequest extends ProgramScanRequest {
   /** Manifest filename, relative to the request's root. */
   readonly manifest?: string;
 }
+
+/**
+ * What the residue scan adds to that: the program its reference half resolves
+ * through. The shipped surface answers which exports the map reaches; the
+ * program answers which of the rest some other module names.
+ */
+export interface ExportScanRequest extends ProgramScanRequest, SurfaceRequest {}
+
+/** The manifest fields a surface is read out of. */
+interface Manifest {
+  /** The package name — the head of every specifier written against it. */
+  readonly name?: unknown;
+  /**
+   * The sole author of what the package resolves: one key per subpath a
+   * consumer may import, each naming the artifacts it resolves to.
+   */
+  readonly exports?: unknown;
+}
+
+/** The manifest a request names, parsed, with the filename it was read as. */
+const readManifest = (
+  root: string,
+  request: SurfaceRequest,
+): { readonly file: string; readonly manifest: Manifest } => {
+  const file = request.manifest ?? "package.json";
+  return {
+    file,
+    manifest: JSON.parse(readFileSync(join(root, file), "utf8")) as Manifest,
+  };
+};
 
 /**
  * One exported symbol of one shipped module, or one position it carries. Its
@@ -230,19 +275,172 @@ const declarationProgram = (
   });
 };
 
+/** One artifact an `exports` subtree names, and the condition that named it. */
+export interface ExportLeaf {
+  /** The innermost condition key above the leaf — `types`, `default`, … */
+  readonly condition: string;
+  /** The artifact, as the manifest spells it: relative to the package root. */
+  readonly target: string;
+}
+
 /**
  * Every string leaf of a conditional-`exports` subtree. Conditions nest
  * arbitrarily (`types`/`import`/`default`, and the sugar form where the value
- * is a bare string), and each leaf names an emitted artifact this scan holds.
+ * is a bare string), and each leaf names an artifact the build emits.
+ *
+ * The condition travels with the leaf, because the readers below ask
+ * different questions of the one walk. The shipped surface wants every
+ * artifact the map can resolve to; a subpath's declaration is the `types`
+ * leaf specifically — at any depth, since a `types` target nested under
+ * `import` is the same declaration a consumer resolves. The sugar form
+ * carries no condition of its own and is reported as `default`, which is what
+ * npm resolves it as.
+ *
+ * Public, because a reader outside this module asks the same question of the
+ * same manifest with a different verdict behind it: which artifacts the
+ * tarball must carry. A `main` or a `types` field is a bare string, which is
+ * the sugar form already, so the walk answers for those fields too.
  */
-const exportTargets = (node: unknown): string[] => {
+export const exportLeaves = (node: unknown, condition = "default"): ExportLeaf[] => {
   if (typeof node === "string") {
-    return [node];
+    return [{ condition, target: node }];
   }
   if (node === null || typeof node !== "object") {
     return [];
   }
-  return Object.values(node as Record<string, unknown>).flatMap(exportTargets);
+  return Object.entries(node as Record<string, unknown>).flatMap(([key, value]) =>
+    exportLeaves(value, key),
+  );
+};
+
+/**
+ * The map's subpath entries: one key per subpath a consumer may import, each
+ * paired with the condition subtree it resolves through.
+ *
+ * Two further legal spellings fold onto that one shape, both of them the root
+ * subpath written without its key: a bare string (`"exports":
+ * "./dist/index.js"`), and a map of conditions with no subpath key at all —
+ * npm forbids the two kinds of key in one map, so a first key that does not
+ * start with `.` settles which kind this is. Anything else refuses rather
+ * than reading as a package that publishes no subpath
+ * (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+const subpathEntries = (
+  file: string,
+  map: unknown,
+): ReadonlyMap<string, unknown> => {
+  if (typeof map === "string") return new Map([[".", map]]);
+  if (map === null || typeof map !== "object") {
+    throw new Error(`${file} declares no exports map`);
+  }
+  const entries = Object.entries(map as Record<string, unknown>);
+  if (entries.length === 0) {
+    throw new Error(`${file}'s exports map publishes no subpath`);
+  }
+  return entries[0]![0].startsWith(".")
+    ? new Map(entries)
+    : new Map([[".", map]]);
+};
+
+/** One subpath the manifest's `exports` map publishes. */
+export interface ExportSubpath {
+  /** The map key, as the manifest spells it. */
+  readonly subpath: string;
+  /** What a consumer imports from: the package name plus the subpath. */
+  readonly specifier: string;
+  /**
+   * Where the subpath's `types` condition resolves, absent where it publishes
+   * none — a subpath reachable by value alone, which no typecheck of a
+   * consumer's can read. Both halves of a published one, because the two
+   * alphabets this module names meet here: the declaration the map itself
+   * points at, and the source module it is emitted from.
+   */
+  readonly types?: {
+    /** The declaration target, absolute — the emit's alphabet. */
+    readonly declaration: string;
+    /** The module it is emitted from, repo-relative — the sources' alphabet. */
+    readonly source: string;
+  };
+}
+
+/** The `exports` map read as the import surface a consumer writes against. */
+export interface SubpathSurface {
+  /** The package name every specifier below starts with. */
+  readonly packageName: string;
+  /** Every subpath the map publishes, in the order the manifest spells them. */
+  readonly subpaths: readonly ExportSubpath[];
+}
+
+/**
+ * The subpaths the manifest publishes, each folded back to the module its
+ * declaration target is emitted from.
+ *
+ * The fold is the build config's own `outDir`/`rootDir`, the one `tsc`
+ * performs in reverse, rather than a second spelling of the emit layout
+ * (`.claude/rules/engineering.md`, *Derived state is computed, never restated
+ * beside its source*): a moved emit cannot leave a caller resolving against a
+ * path the build no longer writes.
+ *
+ * The manifest tier alone — no declaration emit runs here, so a caller asking
+ * only what the map publishes pays nothing for the surface behind it.
+ */
+export const exportSubpaths = (request: SurfaceRequest): SubpathSurface => {
+  const root = resolve(request.root);
+  const { file, manifest } = readManifest(root, request);
+  if (typeof manifest.name !== "string" || manifest.name === "") {
+    throw new Error(
+      `${file} names no package: every import specifier written against it starts with that name`,
+    );
+  }
+  const packageName = manifest.name;
+
+  const { outDir, rootDir } = parseConfig(join(root, request.buildConfig)).options;
+  if (outDir === undefined || rootDir === undefined) {
+    throw new Error(
+      `${request.buildConfig} must state both outDir and rootDir: a \`types\` target folds back to the module it is emitted from through them`,
+    );
+  }
+
+  const subpaths = [...subpathEntries(file, manifest.exports)].map(
+    ([subpath, condition]): ExportSubpath => {
+      const targets = [
+        ...new Set(
+          exportLeaves(condition)
+            .filter((leaf) => leaf.condition === "types")
+            .map((leaf) => leaf.target),
+        ),
+      ];
+      if (targets.length > 1) {
+        throw new Error(
+          `${file} publishes ${subpath} under declaration targets this reader cannot fold to one module: ${targets.join(", ")}`,
+        );
+      }
+      const target = targets[0];
+      return {
+        subpath,
+        // A specifier is npm's alphabet, so it is concatenated rather than
+        // joined: `node:path` would spell the host's separator into a module
+        // name on win32.
+        specifier: `${packageName}${subpath.replace(/^\./, "")}`,
+        ...(target === undefined
+          ? {}
+          : {
+              types: {
+                declaration: resolve(root, target),
+                source: relPath(
+                  root,
+                  resolve(
+                    rootDir,
+                    relative(outDir, resolve(root, target)),
+                  ).replace(/\.d\.ts$/, ".ts"),
+                ),
+              },
+            }),
+      };
+    },
+  );
+
+  return { packageName, subpaths };
 };
 
 /** Resolve an alias — a re-export — to the symbol it forwards. */
@@ -361,9 +559,7 @@ const shippedSurface = (request: ExportScanRequest): ShippedSurface => {
   const emit = declarationProgram(emitted, build.options);
   const emitChecker = emit.getTypeChecker();
 
-  const manifest = JSON.parse(
-    readFileSync(join(root, request.manifest ?? "package.json"), "utf8"),
-  ) as { readonly exports?: unknown };
+  const { file, manifest } = readManifest(root, request);
 
   /**
    * The map's declaration targets, which are the roots. A `default` condition
@@ -371,13 +567,13 @@ const shippedSurface = (request: ExportScanRequest): ShippedSurface => {
    * folds onto the same entry rather than adding one.
    */
   const entryFiles = new Set(
-    exportTargets(manifest.exports)
-      .map((target) => resolve(root, target).replace(/\.js$/, ".d.ts"))
+    exportLeaves(manifest.exports)
+      .map(({ target }) => resolve(root, target).replace(/\.js$/, ".d.ts"))
       .filter((path) => emitted.has(path)),
   );
   if (entryFiles.size === 0) {
     throw new Error(
-      `no exports-map target of ${request.manifest ?? "package.json"} names a declaration ${request.buildConfig} emits`,
+      `no exports-map target of ${file} names a declaration ${request.buildConfig} emits`,
     );
   }
 
@@ -549,6 +745,83 @@ export const packageSurface = (request: ExportScanRequest): PackageSurface => {
     ),
     names,
   };
+};
+
+/** What one published subpath hands a consumer, by name. */
+export interface SubpathExports {
+  /** The map key, as the manifest spells it. */
+  readonly subpath: string;
+  /** What a consumer imports from: the package name plus the subpath. */
+  readonly specifier: string;
+  /** The module the subpath's declaration is emitted from, repo-relative. */
+  readonly source: string;
+  /**
+   * Every name the subpath exports, mapped to whether it hands that name out
+   * as a **value**. A value import must name one; a type import may name any
+   * entry here, since every exported name is at least a type position.
+   */
+  readonly exported: ReadonlyMap<string, boolean>;
+}
+
+/**
+ * What each subpath of the `exports` map hands out, read off the declarations
+ * the subpath's own `types` condition names — the same resolution `tsc` gives
+ * a consumer importing from it (`.claude/rules/engineering.md`, *A seam gate
+ * reads what the real writer wrote*).
+ *
+ * An alias — a re-export — is unwrapped before the value verdict is read, so
+ * a name a barrel forwards is judged by what it forwards to rather than by
+ * the forwarding declaration.
+ *
+ * A subpath publishing no `types` condition is not here: it hands out nothing
+ * a consumer's typecheck can read, so a reader asking what one exports is
+ * asking about the `default` condition's values, which these declarations do
+ * not describe. {@link exportSubpaths} is where that subpath is visible, and
+ * where its absence from this list can be judged.
+ */
+export const subpathExports = (
+  request: ExportScanRequest,
+): readonly SubpathExports[] => {
+  const surface = shippedSurface(request);
+  const { subpaths } = exportSubpaths(request);
+
+  const published = subpaths.filter((s) => s.types !== undefined);
+  if (published.length === 0) {
+    throw new Error(
+      `no subpath of ${request.manifest ?? "package.json"} publishes a \`types\` condition: the map hands out no declarations to read`,
+    );
+  }
+
+  return published.map(({ subpath, specifier, types }) => {
+    const { declaration, source } = types!;
+    const sf = surface.emit.getSourceFile(declaration);
+    if (!sf) {
+      throw new Error(
+        `\`${specifier}\` resolves types to ${relPath(surface.root, declaration)}, which ${request.buildConfig} does not emit`,
+      );
+    }
+    const modSym = surface.emitChecker.getSymbolAtLocation(sf);
+    if (!modSym) {
+      throw new Error(
+        `\`${specifier}\` resolves types to ${relPath(surface.root, declaration)}, which the declaration program holds as no module`,
+      );
+    }
+    const exported = new Map(
+      surface.emitChecker.getExportsOfModule(modSym).map((sym) => {
+        const target = unalias(surface.emitChecker, sym);
+        return [
+          sym.getName(),
+          (target.flags & ts.SymbolFlags.Value) !== 0,
+        ] as const;
+      }),
+    );
+    if (exported.size === 0) {
+      throw new Error(
+        `\`${specifier}\` exports no name: a verdict over its surface would judge nothing`,
+      );
+    }
+    return { subpath, specifier, source, exported };
+  });
 };
 
 /**

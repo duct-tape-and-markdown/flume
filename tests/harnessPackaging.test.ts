@@ -36,6 +36,7 @@ import { planStatePath } from "../harness/layout.ts";
 import { PROMPT_NAMES, promptPath } from "../harness/prompts.ts";
 import { resolvePackageJson } from "../src/selfPackage.ts";
 import { fencedBlocks, sectionOf } from "./helpers/docSections.ts";
+import { exportLeaves } from "./helpers/exportGraph.ts";
 import { mkTempDir } from "./helpers/fixtureRoot.ts";
 import { hermeticEnv } from "./helpers/gitEnv.ts";
 import { markdownLinks } from "./helpers/pageAnchors.ts";
@@ -374,20 +375,20 @@ async function filesUnder(dir: string, prefix: string): Promise<string[]> {
  * without its emit following is caught by the same assertion
  * (`.claude/rules/engineering.md`, *Derived state is computed, never
  * restated beside its source*).
+ *
+ * The walk itself is the export surface's (`exportLeaves`,
+ * `tests/helpers/exportGraph.ts`), because the map's shape has one reader
+ * however many verdicts hang off it; what this case adds is the two fields
+ * beside the map and the emit the paths are resolved against.
  */
 function entryPathsOf(pkg: Manifest): string[] {
-  const out: string[] = [];
-  const walk = (node: unknown): void => {
-    if (typeof node === "string") {
-      out.push(node);
-    } else if (node !== null && typeof node === "object") {
-      for (const value of Object.values(node)) walk(value);
-    }
-  };
-  walk(pkg.exports);
-  walk(pkg.main);
-  walk(pkg.types);
-  return [...new Set(out)];
+  return [
+    ...new Set(
+      [pkg.exports, pkg.main, pkg.types].flatMap((field) =>
+        exportLeaves(field).map((leaf) => leaf.target),
+      ),
+    ),
+  ];
 }
 
 beforeAll(async () => {

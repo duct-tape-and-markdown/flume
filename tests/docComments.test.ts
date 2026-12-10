@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
 import ts from "typescript";
 import { expect, it } from "vitest";
 
@@ -25,6 +22,7 @@ import {
   srcPath,
   srcText,
 } from "./helpers/docComments.ts";
+import { exportSubpaths } from "./helpers/exportGraph.ts";
 import {
   expectNoFindings,
   modulesUnder,
@@ -39,23 +37,6 @@ import {
 // there ships one implementation's conventions with the engine's authority
 // (.claude/rules/engine-boundary.md § Capability vs convention): the option
 // describes only what the engine's mechanics consume.
-
-/**
- * The manifest's `exports` map, which is the sole author of what the package
- * resolves: one key per subpath a consumer may import, each naming the
- * declaration it resolves to.
- */
-const exportsMap = (): Readonly<Record<string, { readonly types?: string }>> => {
-  const manifest = JSON.parse(
-    readFileSync(fileURLToPath(new URL("../package.json", import.meta.url)), "utf8"),
-  ) as {
-    readonly exports?: Readonly<Record<string, { readonly types?: string }>>;
-  };
-  if (manifest.exports === undefined) {
-    throw new Error("package.json declares no exports map");
-  }
-  return manifest.exports;
-};
 
 /**
  * Every span a block backticks. A header names a subpath by writing it as the
@@ -498,7 +479,10 @@ it("the shipped chain-facing glob options' doc comments name no glob dialect the
  * instead of shipping beside a header that names the old set.
  */
 it("the src/ entry module's header names every subpath the package's exports map declares", () => {
-  const map = exportsMap();
+  const { subpaths } = exportSubpaths({
+    root: REPO_ROOT,
+    buildConfig: "tsconfig.build.json",
+  });
   const header = docCommentBefore(
     srcText("index.ts"),
     String.raw`export type \{`,
@@ -510,12 +494,13 @@ it("the src/ entry module's header names every subpath the package's exports map
   // map "every subpath" is a claim about the only entry the header cannot
   // omit — and the root key resolves to the module whose header was read, so
   // the block judged below is the one this pin is about.
-  const subpaths = Object.keys(map);
   expect(subpaths.length).toBeGreaterThan(1);
-  expect(map["."]?.types).toContain("/src/index.d.ts");
+  expect(subpaths.find((s) => s.subpath === ".")?.types?.source).toBe(
+    "src/index.ts",
+  );
   expect(named.size).toBeGreaterThan(0);
 
-  for (const subpath of subpaths) {
+  for (const { subpath } of subpaths) {
     expect(named, `the entry header names no ${subpath} subpath`).toContain(
       subpath,
     );
