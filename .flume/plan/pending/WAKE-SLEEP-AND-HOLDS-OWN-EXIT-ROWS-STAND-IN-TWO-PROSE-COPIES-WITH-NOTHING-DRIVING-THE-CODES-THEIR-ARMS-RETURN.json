@@ -1,0 +1,25 @@
+{
+  "tag": "WAKE-SLEEP-AND-HOLDS-OWN-EXIT-ROWS-STAND-IN-TWO-PROSE-COPIES-WITH-NOTHING-DRIVING-THE-CODES-THEIR-ARMS-RETURN",
+  "gate": { "kind": "open" },
+  "kind": "work",
+  "files": {
+    "edit": [
+      {
+        "path": "tests/cliHelp.test.ts",
+        "description": "the driven exit-row pins, which these three verbs' pages reach only through the shared root and 74 rows"
+      }
+    ]
+  },
+  "summary": "wake, sleep and hold's own exit rows — 0 and 2 — stand in two prose copies each with nothing driving the codes their arms really return",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A seam gate reads what the real writer wrote"
+  },
+  "home": "the test",
+  "acceptance": "each of wake, sleep and hold's own exit rows, in both shipped copies — the verb's `--help` page and its docs/CLI.md section — is read against the codes a real invocation of that verb returns over its input space, the undeclared-name split included, with non-vacuity asserted over the space driven; the shared root and 74 rows stay with the pins already holding them, and the spec ruling is not read",
+  "pins": [
+    "each of wake, sleep and hold's --help exit rows names exactly the codes that verb returns over its input space",
+    "docs/CLI.md's wake, sleep and hold sections name exactly the codes those verbs return over their input space"
+  ],
+  "notes": "Measured this tick: both copies agree today — sleep's 0/2 split is in the help text and in its docs section — so this pins, it does not fix. tick, loop, status, log, render and friction ranges are driven already; the shared 74 and root rows cover every verb section; these three verbs' own rows are held by nothing, and they now differ on exactly one input class. Readers stand: tests/helpers/cliHelpRows.ts, tests/helpers/docSections.ts, runCli in tests/helpers/subprocess.ts."
+}
