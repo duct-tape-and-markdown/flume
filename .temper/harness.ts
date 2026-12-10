@@ -1,4 +1,4 @@
-import { harness, input, requirement, telemetry } from "@dtmd/temper";
+import { clause, count, harness, input, requirement, telemetry } from "@dtmd/temper";
 import { admission, defaultPatterns, intentTrace, vocabularyContracts } from "@dtmd/temper/patterns";
 import { installed_plugin_typescript_lsp_claude_plugins_official } from "./installed-plugin/typescript-lsp@claude-plugins-official.ts";
 import { memory_CLAUDE } from "./memory/CLAUDE.ts";
@@ -54,9 +54,12 @@ export default harness({
       prose: "what belongs in the generic engine and what belongs to one chain's configuration, and how a finding is routed between them",
       required: true,
     },
+    // Exactly one: the standards are one rule, and the sweep reads that rule as its
+    // posture page. A second member filling this requirement is a second home for the
+    // standards, or a member claiming a job it does not do.
     "engineering-posture": {
       prose: "the shape code in this repository must take: each rule stated in one line, with its full reasoning reachable on demand",
-      required: true,
+      clauses: [clause(count({ min: 1, max: 1 }), { severity: "required" })],
     },
     "code-practice": {
       prose: "how a test, a code comment, a schema field, a write-back of a state file, a capped list or a new gate is actually written here: the practices beneath the engineering standards, each pointing at the standard it serves and restating none",

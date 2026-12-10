@@ -730,6 +730,12 @@ name = "engineering-posture"
 required = true
 prose = "the shape code in this repository must take: each rule stated in one line, with its full reasoning reachable on demand"
 
+[[declaration.requirement.clauses]]
+id = "requirement.engineering-posture.count"
+predicate = "count"
+severity = "required"
+count = { min = 1, max = 1 }
+
 [[declaration.requirement]]
 name = "platform-knowledge"
 required = true
@@ -5997,7 +6003,7 @@ import_hash = "d8c8ac6c8957c602ac0d9397c08e0d8667917cf7150c3ceaf51db66d7ce09835"
 [[declaration.module]]
 member = "root"
 source_path = ".temper/harness.ts"
-import_hash = "1cf6d3dc45182c3d69c8bccf3fd8154f7c62e82618cf8b43766dee247b57b879"
+import_hash = "357ac764dcaeb3ee482edc52771402337246356f4d43153bdbafe3290bd1efcb"
 
 [[declaration.module]]
 member = "root"
