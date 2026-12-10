@@ -1,0 +1,36 @@
+{
+  "tag": "THE-WAVE-HOLD-BACK-BEHIND-THE-DRAIN-STANDS-WHERE-A-CONSUMER-ENABLED-NO-DRAIN-SO-NO-PHASE-CAN-LIFT-IT",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "harness/chain.ts",
+        "description": "the tip thunk the factory composes, beside the enabled slice set it already reads"
+      },
+      {
+        "path": "harness/handoff.ts",
+        "description": "the thunk's stated contract, which the composer's answer narrows"
+      },
+      {
+        "path": "tests/harnessChain.test.ts",
+        "description": "the handoff cases over a declaration that enables no drain"
+      }
+    ]
+  },
+  "summary": "the hold-back behind the drain stands where a consumer enabled no inbox slice, so build is withheld every tick with no phase that can lift it",
+  "per": {
+    "path": "spec/harness.md",
+    "section": "The phases"
+  },
+  "home": "the package",
+  "acceptance": "the tip read the hold-back asks answers false where the declaration enables no inbox slice, so a build tick's handoff wakes build over a standing inbox record; with the slice enabled the hold-back is what it is now, and the wake set still names no slice",
+  "tests": [
+    "a chain whose declaration enables no inbox slice wakes build after a build tick though an inbox record stands on the tip"
+  ],
+  "pins": [
+    "a chain enabling the inbox slice withholds build after a build tick while an inbox record stands on the tip"
+  ],
+  "notes": "The section rules it: the policy holds while the inbox slice is enabled, and disabling the slice disables it. Nothing in the exception consults `slices.enabled`, so build's handoff withholds build every tick, and a declaration enabling build alone hibernates with the record standing. The fix sits at the composer, which already holds the enabled windows, so the wake set still names no slice. Sibling of BUILDS-WAVE-PULLS-ON-... over this section; `harness/chain.ts` is the seam both name."
+}
