@@ -292,6 +292,126 @@ describe("claudeCode — outputFormat flags", () => {
     expect(registered).toHaveLength(1);
     expect(registered[0]!.command).toContain("--context-window 200000");
   });
+
+  /**
+   * The capability the adapter's own budget hook was the only instance of
+   * (`spec/harness.md`, *The prompts and their discipline*): a caller with a
+   * check to arm declares it, and the adapter carries it onto the same word
+   * — the invocation's own settings, never a file anyone maintains.
+   *
+   * The event here is not the budget hook's, so this case is the arm that
+   * proves a declared hook reaches the word at all; the one after it is the
+   * collision.
+   *
+   * Driven with the platform declared, because the fence a word takes is the
+   * shell's and this case asserts the composed line byte for byte
+   * (`withPlatform`, `tests/helpers/platform.ts`). The win32 arm of that
+   * fence is `tests/shellWord.test.ts`'s subject.
+   */
+  it("a declared provider hook rides the invocation's own settings word", async () => {
+    await withPlatform("linux", async () => {
+      const args = await argvFor({
+        hooks: [
+          {
+            event: "PostToolUse",
+            matcher: "Write|Edit",
+            command: ["/opt/node runtime/bin/node", "check.mjs", "--strict"],
+          },
+          { event: "SessionStart", command: ["echo", "armed"] },
+        ],
+      });
+
+      expect(args.filter((word) => word === "--settings")).toHaveLength(1);
+      const settings = JSON.parse(args[args.indexOf("--settings") + 1]!) as {
+        hooks?: Record<
+          string,
+          { matcher?: string; hooks: { type: string; command: string }[] }[]
+        >;
+      };
+      const armed = settings.hooks;
+      expect(armed).toBeDefined();
+      expect(Object.keys(armed!)).toEqual(["PostToolUse", "SessionStart"]);
+
+      // The declared event's own group: the matcher as written, and the argv
+      // as one command line whose interpreter path a space did not split into
+      // two arguments (`hostShellCommand`, `src/shellWord.ts`).
+      const write = armed!["PostToolUse"]!;
+      expect(write).toHaveLength(1);
+      expect(write[0]!.matcher).toBe("Write|Edit");
+      expect(write[0]!.hooks).toEqual([
+        {
+          type: "command",
+          command: `'/opt/node runtime/bin/node' check.mjs --strict`,
+        },
+      ]);
+
+      // A declaration carrying no matcher is armed on the whole event, rather
+      // than under a matcher this adapter was never given
+      // (`.claude/rules/engine-boundary.md`, *Told, not inferred*).
+      const session = armed!["SessionStart"]!;
+      expect(session).toHaveLength(1);
+      expect(session[0]).not.toHaveProperty("matcher");
+      expect(session[0]!.hooks[0]!.command).toBe("echo armed");
+    });
+  });
+
+  /**
+   * `--settings` is one value and an event's value is one list, so the two
+   * halves collide on the key as well as on the flag: a chain hook on the
+   * budget hook's own event replaces it outright unless the adapter composes
+   * the lists. Every phase this repo declares carries a `contextWindow`, so
+   * the collision is the live arm rather than a corner.
+   */
+  it("a declared hook on the event the adapter's own budget hook uses is carried beside it, not in place of it", async () => {
+    const args = await argvFor({
+      budget: { contextWindow: 200_000 },
+      hooks: [
+        {
+          event: "PostToolUse",
+          matcher: "Write",
+          command: ["/usr/bin/cap-check", "--queue"],
+        },
+      ],
+    });
+
+    const settings = JSON.parse(args[args.indexOf("--settings") + 1]!) as {
+      hooks?: Record<
+        string,
+        { matcher?: string; hooks: { type: string; command: string }[] }[]
+      >;
+    };
+    const groups = settings.hooks?.["PostToolUse"] ?? [];
+    expect(groups).toHaveLength(2);
+    const commands = groups.flatMap((group) => group.hooks.map((h) => h.command));
+    expect(commands).toHaveLength(2);
+    // Both sides survive the merge: the budget's own hook, named by the
+    // window it was declared with, and the declared one.
+    expect(commands.some((c) => c.includes("--context-window 200000"))).toBe(true);
+    expect(commands).toContain("/usr/bin/cap-check --queue");
+    expect(groups.map((group) => group.matcher)).toEqual(["*", "Write"]);
+  });
+
+  /**
+   * An argv with no words renders to the empty string, which the provider
+   * registers and runs as nothing while reporting as the check that was
+   * declared (`.claude/rules/engineering.md`, *Loud or nothing*).
+   */
+  it("a declared hook with an empty command fails where the agent is built, naming its event", () => {
+    expect(() =>
+      claudeCode({ hooks: [{ event: "PostToolUse", command: [] }] }),
+    ).toThrow(/PostToolUse.*empty command/);
+  });
+
+  /**
+   * The empty string is a key no event the provider fires matches, so the
+   * hook is registered, never runs, and the declaration reads as satisfied
+   * (`.claude/rules/engineering.md`, *Loud or nothing*).
+   */
+  it("a declared hook naming no event fails where the agent is built", () => {
+    expect(() => claudeCode({ hooks: [{ event: "", command: ["echo"] }] })).toThrow(
+      /names no event/,
+    );
+  });
 });
 
 /**

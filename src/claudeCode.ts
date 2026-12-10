@@ -2,9 +2,9 @@
  * The `claude` CLI as an {@link Agent} — the one provider this tree ships.
  *
  * Everything here is Claude Code's own shape: the argv its flags spell, the
- * settings blob its budget hook, its memory exclusions and its plugin
- * disables are armed through, the repository settings file whose enabled
- * plugins those disables are read off, the rejection an aborted invocation
+ * settings blob its hooks, its memory exclusions and its plugin disables are
+ * armed through, the repository settings file whose enabled plugins those
+ * disables are read off, the rejection an aborted invocation
  * settles with, and the extraction that lifts its closing prose out of a
  * transcript. A second provider is a sibling module implementing the same
  * seam, not an edit here (`src/Agent.ts`).
@@ -28,12 +28,47 @@ import {
   type BudgetDeclaration,
 } from "./budgetHook.js";
 import { spawnProcessTree, terminateProcessTree } from "./processTree.js";
+import { hostShellCommand } from "./shellWord.js";
 import {
   isWin32ShimSpawnFailure,
   shimRetryRefusal,
   wordShimRetryWouldRewrite,
 } from "./spawnShim.js";
 import type { Agent, AgentEnding } from "./Agent.js";
+
+/**
+ * One hook a caller arms on the provider's own hook surface, as
+ * {@link ClaudeCodeOptions.hooks} takes it: the provider event it runs on,
+ * the matcher narrowing which occurrences of that event reach it, and the
+ * command to run.
+ *
+ * The event and the matcher are the provider's own vocabulary, and nothing
+ * here fills either in: a hook is armed on the event it was given, under the
+ * matcher it was given or none at all, because what an event narrows by is a
+ * fact this adapter was never told (`.claude/rules/engine-boundary.md`,
+ * *Told, not inferred*).
+ */
+export interface ProviderHook {
+  /** The provider event this hook runs on. */
+  event: string;
+  /**
+   * Which occurrences of that event reach the hook, in the provider's own
+   * matcher vocabulary. Undeclared, the registration carries no matcher, so
+   * the provider reads it as the whole event.
+   */
+  matcher?: string;
+  /**
+   * The command to run, as its argv: the interpreter or binary first, then
+   * each argument as its own word. It reaches the provider as the one string
+   * a registration takes, every word fenced for the shell whichever host the
+   * agent runs on offers — so a space in a composed path is one argument
+   * rather than two, and a word that shell has no fence for refuses where
+   * the agent is built rather than arming a command line the shell would
+   * rewrite. An empty argv is refused there too, as is an empty
+   * {@link ProviderHook.event}.
+   */
+  command: readonly string[];
+}
 
 /**
  * Options for the `claudeCode()` provider. All fields are optional; defaults
@@ -84,9 +119,10 @@ export interface ClaudeCodeOptions {
    * instructions, rules and hooks are input the repository cannot see, so a
    * tick that read them would behave differently on two hosts off the same
    * commit. Set to `true` to inherit anyway; the flag and the exclusions are
-   * then both omitted. A declared {@link ClaudeCodeOptions.budget} keeps its
-   * hook either way — the two halves reach the agent as one `--settings`
-   * value ({@link invocationSettings}).
+   * then both omitted. A declared {@link ClaudeCodeOptions.budget} and the
+   * hooks {@link ClaudeCodeOptions.hooks} arms keep theirs either way —
+   * every part reaches the agent as one `--settings` value
+   * ({@link invocationSettings}).
    */
   inheritUserSettings?: boolean;
   /**
@@ -130,6 +166,17 @@ export interface ClaudeCodeOptions {
    * unchanged.
    */
   budget?: BudgetDeclaration;
+  /**
+   * Hooks to arm on this invocation's own settings — never on the user's —
+   * so a check the caller wants run beside the agent's turns reaches it
+   * without a settings file anyone maintains by hand. Each is an event, an
+   * optional matcher and a command ({@link ProviderHook}).
+   *
+   * A hook on the event {@link ClaudeCodeOptions.budget}'s own hook uses
+   * joins it rather than replacing it: the registrations of one event are
+   * composed into one list, so neither side loses its hook to the other.
+   */
+  hooks?: readonly ProviderHook[];
   /** Extra flags appended to the `claude` argv (after the format flags). */
   extraArgs?: string[];
 }
@@ -159,9 +206,10 @@ export interface ClaudeCodeOptions {
  * so on win32 the two cannot both be had: a `claude` node reaches only
  * through the shell is told so and refused, and the remedy is a binary node
  * spawns directly — the native install rather than an npm `.cmd` shim — or
- * `inheritUserSettings: true` on an agent declaring no `budget`, invoked
- * where the repository enables no plugin {@link ClaudeCodeOptions.plugins}
- * leaves out, which gives up the exclusions to get the fallback.
+ * `inheritUserSettings: true` on an agent declaring neither a `budget` nor a
+ * hook of its own, invoked where the repository enables no plugin
+ * {@link ClaudeCodeOptions.plugins} leaves out, which gives up the
+ * exclusions to get the fallback.
  */
 export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
   const binary = opts.binary ?? "claude";
@@ -177,11 +225,10 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
   // Empty where the chain named none, which is the whole default: every
   // plugin the repository enables is then disabled by name.
   const allowedPlugins = new Set(opts.plugins ?? []);
-  // Rendered once, as the agent is built: a declaration the hook cannot be
-  // run on throws here, where a chain author is standing, rather than once
-  // per tool call into a hook's stderr.
-  const budgetHooks =
-    opts.budget === undefined ? undefined : budgetHookSettings(opts.budget);
+  // Rendered once, as the agent is built: a declaration no command can be
+  // composed from throws here, where a chain author is standing, rather than
+  // once per tool call into a hook's stderr.
+  const hooks = hookSettings(opts.budget, opts.hooks ?? []);
 
   return {
     name: "claude-code",
@@ -212,7 +259,7 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
           ...(opts.model !== undefined ? ["--model", opts.model] : []),
           ...invocationSettings(
             inheritUserSettings ? undefined : userMemoryExcludes(childEnv),
-            budgetHooks,
+            hooks,
             // Read at invocation, not at build: the settings file whose
             // enabled set is narrowed is the one in the directory this
             // invocation runs in, which only the caller knows.
@@ -394,9 +441,9 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
  * One word for every part, because the flag is one value: a second
  * `--settings` replaces the first rather than merging with it — probed on
  * Claude Code 2.1.332, where an exclusion passed ahead of a second `settings`
- * word stopped applying — so the memory exclusions, a declared budget's hook
- * and the plugin disables are composed here or one of them is silently the
- * only one that arrives.
+ * word stopped applying — so the memory exclusions, the hooks this
+ * invocation arms ({@link hookSettings}) and the plugin disables are composed
+ * here or one of them is silently the only one that arrives.
  *
  * Inline JSON rather than a settings file: the flag takes either, and a
  * value that never lands on disk cannot be read by a second invocation, left
@@ -410,13 +457,13 @@ export function claudeCode(opts: ClaudeCodeOptions = {}): Agent {
  * command in, which is not that shell. An invocation whose spawn needs the
  * shim fallback is told it cannot have both (`shimRetryRefusal`,
  * `src/spawnShim.ts`), and the remedy is a binary node can spawn directly or
- * an agent that inherits the operator's settings, declares no budget, and is
- * invoked over a repository enabling no plugin its allowlist leaves out —
- * the shape that puts no word here.
+ * an agent that inherits the operator's settings, arms no hook of its own or
+ * the chain's, and is invoked over a repository enabling no plugin its
+ * allowlist leaves out — the shape that puts no word here.
  */
 function invocationSettings(
   claudeMdExcludes: string[] | undefined,
-  hooks: BudgetHookSettings | undefined,
+  hooks: HookSettings | undefined,
   enabledPlugins: Record<string, false> | undefined,
 ): string[] {
   const settings = {
@@ -597,34 +644,111 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * The settings half a declared budget composes: its hook, on this
- * invocation's settings alone. The hook runs after every tool call — `"*"`
- * is the matcher that says so — and what it does with each one is the hook's
- * own (`budgetLineDue`, `src/budgetHook.ts`).
+ * The matcher that reads as every tool call, which is the cadence a declared
+ * budget's own hook runs on; what it does with each call is the hook's own
+ * (`budgetLineDue`, `src/budgetHook.ts`).
  */
-function budgetHookSettings(budget: BudgetDeclaration): BudgetHookSettings {
-  return {
-    hooks: {
-      [HOOK_EVENT_NAME]: [
-        {
-          matcher: "*",
-          hooks: [{ type: "command", command: budgetHookCommand(budget) }],
-        },
-      ],
-    },
+const EVERY_TOOL_CALL = "*";
+
+/**
+ * The hook half of the settings this invocation declares: a declared
+ * budget's own hook and every hook the chain armed, on this invocation's
+ * settings alone and never on the user's. `undefined` where there is
+ * neither, so an invocation with nothing else to declare carries no
+ * `--settings` word at all.
+ *
+ * **One list per event, so neither side displaces the other.** The provider
+ * reads an event's value as the registrations of that event, and this
+ * adapter composes one object: a chain hook sharing the budget hook's event
+ * is appended to it rather than overwriting the key, which is the whole
+ * reason the two halves are composed here instead of spread over one another
+ * ({@link invocationSettings}).
+ *
+ * Declaration order within an event, the budget's own hook first: the
+ * provider runs an event's registrations as it finds them, and a caller
+ * reading its hooks back off this word gets the order it wrote.
+ */
+function hookSettings(
+  budget: BudgetDeclaration | undefined,
+  declared: readonly ProviderHook[],
+): HookSettings | undefined {
+  const byEvent = new Map<string, HookRegistration[]>();
+  const arm = (event: string, registration: HookRegistration): void => {
+    const groups = byEvent.get(event);
+    if (groups === undefined) byEvent.set(event, [registration]);
+    else groups.push(registration);
   };
+
+  if (budget !== undefined) {
+    arm(HOOK_EVENT_NAME, {
+      matcher: EVERY_TOOL_CALL,
+      hooks: [{ type: "command", command: budgetHookCommand(budget) }],
+    });
+  }
+  for (const hook of declared) {
+    arm(declaredEvent(hook), {
+      ...(hook.matcher === undefined ? {} : { matcher: hook.matcher }),
+      hooks: [{ type: "command", command: declaredCommand(hook) }],
+    });
+  }
+
+  if (byEvent.size === 0) return undefined;
+  return { hooks: Object.fromEntries(byEvent) };
 }
 
 /**
- * The shape {@link budgetHookSettings} hands {@link invocationSettings} —
- * named so the composition's two halves are typed rather than spread as
- * anonymous objects.
+ * One declared hook's event, or a throw where the declaration named none.
+ *
+ * The empty string is a key the provider matches no event against, so a hook
+ * under it is armed and never fires while the declaration reads as satisfied
+ * (`.claude/rules/engineering.md`, *Loud or nothing*). The event is also the
+ * only name a declaration carries, which is why it is checked before the
+ * command below can be named by it.
  */
-interface BudgetHookSettings {
-  hooks: Record<
-    string,
-    { matcher: string; hooks: { type: string; command: string }[] }[]
-  >;
+function declaredEvent(hook: ProviderHook): string {
+  if (hook.event === "") {
+    throw new Error(
+      "a declared hook names no event: a hook is armed on the provider event it runs on, and there is nothing here to arm it under",
+    );
+  }
+  return hook.event;
+}
+
+/**
+ * One declared hook's command line, fenced for the shell the provider runs a
+ * hook's command through ({@link ProviderHook.command}).
+ *
+ * An empty argv is refused rather than composed: it renders to the empty
+ * string, which the provider would register as a hook and run as nothing,
+ * reporting as the check that was declared (`.claude/rules/engineering.md`,
+ * *Loud or nothing*). It surfaces where the agent is built, named by the
+ * event the hook was armed on.
+ */
+function declaredCommand(hook: ProviderHook): string {
+  if (hook.command.length === 0) {
+    throw new Error(
+      `the hook declared on ${hook.event} has an empty command: a hook is armed on the argv it runs, so there is nothing to compose`,
+    );
+  }
+  return hostShellCommand(hook.command);
+}
+
+/**
+ * One event's registration as the provider's settings spell it: the matcher
+ * narrowing the event, where the declaration carried one, and the commands
+ * to run.
+ */
+interface HookRegistration {
+  matcher?: string;
+  hooks: { type: string; command: string }[];
+}
+
+/**
+ * The shape {@link hookSettings} hands {@link invocationSettings} — named so
+ * the composition's parts are typed rather than spread as anonymous objects.
+ */
+interface HookSettings {
+  hooks: Record<string, HookRegistration[]>;
 }
 
 /**

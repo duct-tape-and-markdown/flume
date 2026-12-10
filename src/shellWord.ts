@@ -113,3 +113,26 @@ export function hostShellWord(value: string): string {
   if (live !== null) throw unfenceableForHostShell(value, live[0]);
   return `"${value}"`;
 }
+
+/**
+ * One argv as the single command line a host's own shell will run it from:
+ * every word fenced by {@link hostShellWord} and joined by the space that
+ * shell reads as a word break.
+ *
+ * The form a command takes when it is handed to something that runs it
+ * through the host's shell rather than spawning it as an argv — a hook
+ * registration takes one string, not a list. Each word is fenced rather than
+ * trusted, because an interpreter path and an install path are values the
+ * composer never chose and a space in one is two arguments unfenced.
+ *
+ * One home for the join, because the composers that reach it are siblings and
+ * the quoting rule is this module's to hold: the budget hook's own command
+ * line (`budgetHookCommand`, `src/budgetHook.ts`) and a declared hook's
+ * (`hookSettings`, `src/claudeCode.ts`) would otherwise spell the separator
+ * twice (`.claude/rules/engineering.md`, *The fix lands at the mechanism*). A word this host's shell has no fence for refuses out of here
+ * exactly as it does out of {@link hostShellWord}: there is no line to
+ * compose that the shell would run as written.
+ */
+export function hostShellCommand(words: readonly string[]): string {
+  return words.map((word) => hostShellWord(word)).join(" ");
+}

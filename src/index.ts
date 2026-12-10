@@ -17,7 +17,15 @@ export type {
 // from this entry point (`.claude/rules/engineering.md`, *An export earns its
 // consumer*).
 export type { BudgetDeclaration } from "./budgetHook.js";
-export { claudeCode, type ClaudeCodeOptions } from "./claudeCode.js";
+// `ProviderHook` is what `ClaudeCodeOptions.hooks` takes, so a chain
+// composing a hook's event, matcher and argv outside the factory call — in a
+// helper, or as a named constant — needs the name from this entry point
+// (`.claude/rules/engineering.md`, *An export earns its consumer*).
+export {
+  claudeCode,
+  type ClaudeCodeOptions,
+  type ProviderHook,
+} from "./claudeCode.js";
 export { withSessionCapture, type SessionCaptureOpts } from "./sessionCapture.js";
 export {
   withTerminalRenderer,

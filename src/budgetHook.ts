@@ -26,7 +26,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readBudgetLine, type BudgetReading } from "./budgetLine.js";
-import { hostShellWord } from "./shellWord.js";
+import { hostShellCommand } from "./shellWord.js";
 import { thrownMessage } from "./thrown.js";
 
 /**
@@ -77,7 +77,7 @@ const THRESHOLDS_FLAG = "--thresholds";
 /**
  * The provider's event this hook runs on. One declaration because both ends
  * of the registration spell it: the settings key the adapter arms the hook
- * under (`budgetHookSettings`, `src/claudeCode.ts`) and the `hookEventName`
+ * under (`hookSettings`, `src/claudeCode.ts`) and the `hookEventName`
  * the hook echoes back to claim its output. The provider matches the two, so an event
  * renamed on one side alone is a line the agent's next turn never sees, with
  * nothing failing to say so.
@@ -210,8 +210,8 @@ export function parseBudgetArgs(argv: string[]): BudgetDeclaration {
  * Every word of it is fenced for the shell the *provider* will run the
  * command through, not for the engine's own `sh`: this string is handed to
  * the provider's settings and never to `runInlineExec`
- * (`hostShellWord`, `src/shellWord.ts`). `HOOK_MODULE_PATH` is a path this
- * package never chose, so a space in it is two arguments unfenced.
+ * (`hostShellCommand`, `src/shellWord.ts`). `HOOK_MODULE_PATH` is a path
+ * this package never chose, so a space in it is two arguments unfenced.
  *
  * On a host whose shell has no fence for one of those words — a `%` or a `!`
  * in the interpreter's own path, which `cmd.exe` expands inside the quotes
@@ -231,14 +231,12 @@ export function budgetHookCommand(budget: BudgetDeclaration): string {
         pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href,
       ]
     : [];
-  return [
+  return hostShellCommand([
     process.execPath,
     ...loader,
     HOOK_MODULE_PATH,
     ...budgetHookArgs(budget),
-  ]
-    .map(hostShellWord)
-    .join(" ");
+  ]);
 }
 
 /**

@@ -2122,6 +2122,46 @@ Spawns `claude -p` with the rendered prompt on stdin. Options:
 
   Facts, never a verdict: the line says where the agent stands, and what to
   do at eighty percent is your prompt's to say.
+- `hooks` — hooks of your own to arm on this invocation's settings, so a
+  check you want run beside the agent's turns reaches it without touching a
+  settings file anyone maintains by hand. Undeclared, none is armed. Each
+  entry is three fields:
+  - `event` — the provider event the hook runs on, in the agent binary's own
+    vocabulary (`PostToolUse`, `SessionStart`, …). The empty string is
+    refused where you declared it: it is a key no event the binary fires
+    matches, so the hook would be armed, never run, and read as satisfied.
+  - `matcher` — which occurrences of that event reach it, again the binary's
+    own vocabulary (`"Write|Edit"`, `"*"`). Optional: left off, the
+    registration carries no matcher and the hook is armed on the whole event.
+    The adapter fills in no matcher of its own — what an event narrows by is
+    a fact it was never told.
+  - `command` — the command to run, as its argv: the interpreter or binary
+    first, then each argument as its own word. It reaches the provider as the
+    one string a registration takes, with every word fenced for the shell
+    whichever host the agent runs on offers, so a composed path carrying a
+    space stays one argument. An empty list is refused where you declared it.
+
+  A hook on `PostToolUse` joins a declared `budget`'s own hook rather than
+  replacing it: the registrations of one event are composed into one list,
+  the budget's first, so neither side loses its hook to the other.
+
+  The Windows refusal `budget` carries is this surface's too, and for the
+  same reason — the command line is fenced for `cmd.exe`, which still
+  expands `%VAR%` and `!VAR!` inside the double quotes that fence is made
+  of. So a command word carrying `%`, `!`, `^` or a quote is refused where
+  you declared it rather than armed as a line the shell would rewrite.
+
+  ```ts
+  claudeCode({
+    hooks: [
+      {
+        event: "PostToolUse",
+        matcher: "Write|Edit",
+        command: [process.execPath, "scripts/check-write.mjs"],
+      },
+    ],
+  });
+  ```
 - `extraArgs` — appended after the format flags.
 
 ### Decorators

@@ -82,7 +82,7 @@ it("a declared budget puts the adapter's hook on that invocation's own settings 
   // The event key is spelled by hand here and in the two reads below —
   // declared divergence from `.claude/rules/engineering.md`, *Derived state is
   // computed, never restated beside its source*, over `HOOK_EVENT_NAME`
-  // (`src/budgetHook.ts`), which is the key `budgetHookSettings`
+  // (`src/budgetHook.ts`), which is the key `hookSettings`
   // (`src/claudeCode.ts`) writes. The name is the provider's, not ours, so a
   // hand spelling is the only thing holding the key this adapter registers
   // under in agreement with the event the provider fires. Keying this reader
