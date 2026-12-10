@@ -176,6 +176,18 @@ engine cannot stop an agent from overriding git's config on its command line,
 and no commit records afterward whether its hooks ran. Prose is the only rung
 that holds it, so it is stated as the class, never as a list of spellings.
 
+**A cap overrun is caught at the write, not at the commit.** By the time the
+commit's schema gate reads an entry over a cap, the agent has already spent
+its tick, and an agent counting characters by eye is not a check. So the
+package arms a post-write check on the agent it constructs for every plan
+slice. After a write under the pending queue, the queue's own decode runs and
+its refusal reaches the agent in the same turn, while the tick can still fix
+it. The package declares the check. The engine's agent adapter carries it
+through the provider's hook surface, as it carries the budget hook, and where
+the adapter has no place for a declared hook, that place is the engine
+capability this ruling needs. The commit's gate stays. The hook is what keeps
+the gate from firing on a finished tick, never a replacement for it.
+
 Build's prompt bars a tick from changing the spec locus in the word *edit*,
 never a broader one. The locus also holds what a tick is meant to read — the
 section its `per` cites, a playbook's skill topics — and a bar on *touching*
