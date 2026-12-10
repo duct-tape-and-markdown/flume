@@ -32,5 +32,5 @@
   "pins": [
     "a chain enabling the inbox slice withholds build after a build tick while an inbox record stands on the tip"
   ],
-  "notes": "The section rules it: the policy holds while the inbox slice is enabled, and disabling the slice disables it. Nothing in the exception consults `slices.enabled`, so build's handoff withholds build every tick, and a declaration enabling build alone hibernates with the record standing. The fix sits at the composer, which already holds the enabled windows, so the wake set still names no slice. Sibling of BUILDS-WAVE-PULLS-ON-... over this section; `harness/chain.ts` is the seam both name."
+  "notes": "The section rules it: the policy holds while the inbox slice is enabled, and disabling it disables the policy. Nothing in the exception consults the enabled set, so build's handoff withholds build every tick, and a declaration enabling build alone hibernates with the record standing. BUILDS-WAVE-PULLS-ON-... shipped the fact at the same composer: `inboxEnabled` (harness/chain.ts:216), read off the window list. Gate the `inboxOnTip` thunk (:292) on it, never a second derivation."
 }
