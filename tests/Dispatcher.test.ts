@@ -24235,6 +24235,82 @@ describe("Dispatcher — dead declaration refused at load (DEADDECL-LOAD-REFUSAL
     }
   });
 
+  it("a singleton phase declaring shipped is refused at load, naming the field", async () => {
+    // `shipped` is read at the fanout merge stage (`src/waveMerge.ts`), which
+    // classifies an assigned entry's tags; a singleton tick is assigned none,
+    // so the predicate is never asked — the same deadness `shouldRefill`
+    // above is refused for, at the same door.
+    const cfg = await mkTempDir("flume-cfg-deaddecl-shipped-");
+    try {
+      await mkdir(cfg, { recursive: true });
+      await writeFile(join(cfg, "prompt.md"), "dummy\n", "utf8");
+      await writeFile(
+        join(cfg, "chain.ts"),
+        `export default () => ({ chain: { phases: [{ name: "plan", ` +
+          `description: "", promptPath: "prompt.md", concurrency: "singleton", ` +
+          `writablePaths: ["**"], gates: [], shipped: () => [], ` +
+          `handoff: () => [] }], humanOnly: [] } });\n`,
+        "utf8",
+      );
+
+      await expect(loadChainModule(chainPaths(cfg))).rejects.toThrow(
+        /'plan'.*shipped.*singleton/,
+      );
+    } finally {
+      await rm(cfg, { recursive: true, force: true });
+    }
+  });
+
+  it("a singleton phase declaring scopeWritesToEntry is refused at load, naming the field", async () => {
+    // `entryWriteScope` (`src/paths.ts`) answers `undefined` before it reads
+    // the flag when no entry is assigned, which is every singleton tick — so
+    // presence is what's dead here, whatever the value. Declared `true`, so
+    // the case cannot be read as a refusal of the default.
+    const cfg = await mkTempDir("flume-cfg-deaddecl-scopewrites-");
+    try {
+      await mkdir(cfg, { recursive: true });
+      await writeFile(join(cfg, "prompt.md"), "dummy\n", "utf8");
+      await writeFile(
+        join(cfg, "chain.ts"),
+        `export default () => ({ chain: { phases: [{ name: "plan", ` +
+          `description: "", promptPath: "prompt.md", concurrency: "singleton", ` +
+          `writablePaths: ["**"], gates: [], scopeWritesToEntry: true, ` +
+          `handoff: () => [] }], humanOnly: [] } });\n`,
+        "utf8",
+      );
+
+      await expect(loadChainModule(chainPaths(cfg))).rejects.toThrow(
+        /'plan'.*scopeWritesToEntry.*singleton/,
+      );
+    } finally {
+      await rm(cfg, { recursive: true, force: true });
+    }
+  });
+
+  it("a fanout phase declaring shipped and scopeWritesToEntry loads, which is where both are consulted", async () => {
+    const cfg = await mkTempDir("flume-cfg-deaddecl-fanout-live-");
+    try {
+      await mkdir(cfg, { recursive: true });
+      await writeFile(join(cfg, "prompt.md"), "dummy\n", "utf8");
+      await writeFile(
+        join(cfg, "chain.ts"),
+        `export default () => ({ chain: { phases: [{ name: "build", ` +
+          `description: "", promptPath: "prompt.md", concurrency: "fanout", ` +
+          `writablePaths: ["**"], gates: [], scopeWritesToEntry: true, ` +
+          `shipped: (ctx) => [ctx.entry.tag], handoff: () => [] }], ` +
+          `humanOnly: [] } });\n`,
+        "utf8",
+      );
+
+      const mod = await loadChainModule(chainPaths(cfg));
+
+      expect(mod.chain.phases[0]!.scopeWritesToEntry).toBe(true);
+      expect(mod.chain.phases[0]!.shipped).toBeTypeOf("function");
+    } finally {
+      await rm(cfg, { recursive: true, force: true });
+    }
+  });
+
   it("loads an afterMerge gate on a concurrency: singleton phase — no longer a dead declaration (spec/worktrees.md 'Singleton runs in a worktree')", async () => {
     const cfg = await mkTempDir("flume-cfg-deaddecl-aftermerge-");
     try {

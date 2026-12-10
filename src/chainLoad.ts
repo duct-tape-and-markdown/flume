@@ -40,7 +40,7 @@ import {
 import { validateFrictionDeclaration } from "./friction.js";
 import { existsLoud } from "./fsProbe.js";
 import { DEFAULT_MAX_ENTRY_DEPTH } from "./PendingSchema.js";
-import type { Chain } from "./Phase.js";
+import type { Chain, Phase } from "./Phase.js";
 import {
   assertStateRootRelative,
   chainModulePath,
@@ -240,37 +240,114 @@ function validateCountedDeclarations(chain: Chain): void {
 }
 
 /**
- * Refuse the decidable dead-declaration shapes a phase can carry
- * (spec/chain.md, *A dead declaration is refused at load*): a chain field
- * whose only consumer is statically unreachable from the rest of the same
- * declaration. Each is checkable from the declaration alone, no tick
- * required, so the loader — not a tick — refuses it.
- *
- * `phase.entryChannelPaths` is only consulted on a scoped tick
- * (`phase.scopeWritesToEntry === true`); declared without the flag it
- * governs nothing. Emptiness doesn't matter — `[]` on a scoped phase is
- * live (it just adds no extra globs); the field's *presence* without the
- * flag is what's dead.
- *
- * `phase.shouldRefill` is only consulted at a wave's refill read
- * (`spec/worktrees.md`, *A refill asks the chain*), and a singleton never
- * refills — one tick, one scope, nothing to pull — so on a singleton phase
- * the predicate is never asked.
+ * One decidable dead-declaration shape a phase can carry: a field, and the
+ * declaration on the same phase that arms it. Split so a roster line states
+ * the shape rather than spelling a branch per field — whether the field is
+ * there at all, whether what reaches it is, and the prose halves of the
+ * refusal.
  */
+interface DeadDeclaration {
+  /**
+   * Whether the phase declared the field — presence, never value. A field
+   * nothing on this phase can reach governs nothing whatever it is set to,
+   * so `false` is as dead as `true` and `[]` as dead as a glob.
+   */
+  readonly declared: (phase: Phase) => boolean;
+  /** Whether the declaration that makes the field reachable is present. */
+  readonly live: (phase: Phase) => boolean;
+  /** What disarms it and where it is consulted, after the phase name. */
+  readonly dead: (phase: Phase) => string;
+  /** The two ways out: arm the field, or drop it. */
+  readonly fix: (phase: Phase) => string;
+}
+
+/**
+ * A roster line for a field only a fanout wave consults, and so dead on a
+ * `singleton` phase. `consult` names where the engine reads it and why a
+ * singleton tick never reaches that read.
+ */
+function fanoutOnly(
+  field: string,
+  declared: (phase: Phase) => boolean,
+  consult: string,
+): DeadDeclaration {
+  return {
+    declared,
+    live: (phase) => phase.concurrency === "fanout",
+    dead: (phase) =>
+      `declares ${field} on a concurrency: ${phase.concurrency} phase; ` +
+      `${field} is ${consult}, so it governs nothing here`,
+    fix: (phase) =>
+      `Set concurrency: "fanout" on '${phase.name}', or remove ${field}.`,
+  };
+}
+
+/**
+ * The decidable dead-declaration shapes a phase can carry (spec/chain.md,
+ * *A dead declaration is refused at load*): a chain field whose only
+ * consumer is statically unreachable from the rest of the same declaration.
+ * Each is checkable from the declaration alone, no tick required, so the
+ * loader — not a tick — refuses it. One roster, so the deadness of a field
+ * is stated once, at the door that enforces it, rather than asserted in the
+ * field's own doc comment where nothing holds it
+ * (`.claude/rules/engineering.md`, *Narration is the ladder's bottom rung*).
+ *
+ * `phase.entryChannelPaths` is armed by a flag rather than by a
+ * concurrency: it is only consulted on a scoped tick
+ * (`phase.scopeWritesToEntry === true`), and declared without the flag it
+ * governs nothing. Emptiness doesn't matter there — `[]` on a scoped phase
+ * is live, it just adds no extra globs.
+ *
+ * Each remaining line names a field only a wave consults, with the consumer
+ * it is dead against on a singleton. `scopeWritesToEntry` reaches
+ * `entryWriteScope` (`src/paths.ts`), which answers `undefined` before it
+ * reads the flag when no entry is assigned, and a singleton tick is assigned
+ * none. `shouldRefill` reaches a wave's refill read (`spec/worktrees.md`,
+ * *A refill asks the chain*), and a singleton never refills. `shipped`
+ * reaches the merge stage (`src/waveMerge.ts`), which classifies an assigned
+ * entry's tags, and a singleton carries no entry to classify.
+ */
+const DEAD_PHASE_DECLARATIONS: readonly DeadDeclaration[] = [
+  {
+    declared: (phase) => phase.entryChannelPaths !== undefined,
+    live: (phase) => phase.scopeWritesToEntry === true,
+    dead: () =>
+      `declares entryChannelPaths without scopeWritesToEntry: true; ` +
+      `entryChannelPaths is only consulted on a scoped tick, so it governs ` +
+      `nothing here`,
+    fix: (phase) =>
+      `Set scopeWritesToEntry: true on '${phase.name}', or remove ` +
+      `entryChannelPaths.`,
+  },
+  fanoutOnly(
+    "scopeWritesToEntry",
+    (phase) => phase.scopeWritesToEntry !== undefined,
+    `only consulted where a tick's write allowance narrows to its assigned ` +
+      `entry, and a singleton tick is assigned none — its allowance is the ` +
+      `phase's writablePaths either way`,
+  ),
+  fanoutOnly(
+    "shouldRefill",
+    (phase) => phase.shouldRefill !== undefined,
+    `only consulted at a fanout wave's refill read, and a singleton never ` +
+      `refills — one tick, one scope, nothing to pull`,
+  ),
+  fanoutOnly(
+    "shipped",
+    (phase) => phase.shipped !== undefined,
+    `only consulted over a merged span, to name which of the assigned ` +
+      `entry's tags leave the queue, and a singleton carries no entry to ` +
+      `classify`,
+  ),
+];
+
+/** Refuse the first dead declaration any phase carries, by its roster line. */
 function validateNoDeadDeclarations(chain: Chain): void {
   for (const phase of chain.phases) {
-    if (phase.entryChannelPaths !== undefined && !phase.scopeWritesToEntry) {
+    for (const shape of DEAD_PHASE_DECLARATIONS) {
+      if (!shape.declared(phase) || shape.live(phase)) continue;
       throw new Error(
-        `phase '${phase.name}' declares entryChannelPaths without scopeWritesToEntry: true; ` +
-          `entryChannelPaths is only consulted on a scoped tick, so it governs nothing here. ` +
-          `Set scopeWritesToEntry: true on '${phase.name}', or remove entryChannelPaths.`,
-      );
-    }
-    if (phase.shouldRefill !== undefined && phase.concurrency !== "fanout") {
-      throw new Error(
-        `phase '${phase.name}' declares shouldRefill on a concurrency: ${phase.concurrency} phase; ` +
-          `shouldRefill is only consulted at a fanout wave's refill read, and a singleton never refills, ` +
-          `so it governs nothing here. Set concurrency: "fanout" on '${phase.name}', or remove shouldRefill.`,
+        `phase '${phase.name}' ${shape.dead(phase)}. ${shape.fix(phase)}`,
       );
     }
   }

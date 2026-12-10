@@ -1012,11 +1012,12 @@ export interface Phase {
    * artifacts an entry never declares (e.g. a phase that reports findings
    * into a shared file a later tick reads).
    *
-   * Only consulted when `scopeWritesToEntry` is `true`. On such a tick
-   * carrying an assignedEntry, the write guard narrows to the entry's
+   * Only consulted when `scopeWritesToEntry` is `true`; declared without
+   * it, these globs govern nothing and chain load refuses them
+   * (`spec/chain.md`, *A dead declaration is refused at load*). On a scoped
+   * tick carrying an assignedEntry, the write guard narrows to the entry's
    * `files.{new,edit,retire}` paths ∪ these globs, with `writablePaths` as
-   * the outer ceiling (both checks apply). Singleton ticks keep phase-wide
-   * scope and ignore this regardless. Default `[]`.
+   * the outer ceiling (both checks apply). Default `[]`.
    */
   entryChannelPaths?: string[];
 
@@ -1025,12 +1026,15 @@ export interface Phase {
    * entry and its steps (`declaredPaths(queue, entry) ∪ entryChannelPaths`,
    * `spec/pending.md`, *The queue is a forest*), with
    * `writablePaths` as the outer ceiling both checks apply against. Default
-   * `false`: a scoped tick's write allowance and rendered prompt fence are
-   * then byte-identical to a singleton tick's — `writablePaths` alone,
-   * unconditionally enforced either way. Declaring `true` makes the
-   * producer phase's `files` declaration a second, narrower permission on
+   * `false`: the tick's write allowance and rendered prompt fence are then
+   * `writablePaths` alone, unconditionally enforced. Declaring `true` makes
+   * the producer phase's `files` declaration a second, narrower permission on
    * top of that ceiling (spec/pending.md, *The entry-scoped write guard is
    * opt-in, and off by default*).
+   *
+   * Only a tick carrying an assigned entry narrows, so declaring this on a
+   * `singleton` phase is refused at chain load (`spec/chain.md`, *A dead
+   * declaration is refused at load*).
    */
   scopeWritesToEntry?: boolean;
 
@@ -1162,7 +1166,10 @@ export interface Phase {
    *
    * Synchronous, like `shouldRun` and `handoff`. It runs once per merged
    * entry, so a cheap `readFileSync` is fine and anything heavier is not.
-   * Singleton phases never call it — they carry no entry to classify.
+   *
+   * Only a wave classifies an entry's span, so declaring this on a
+   * `singleton` phase is refused at chain load (`spec/chain.md`, *A dead
+   * declaration is refused at load*).
    */
   shipped?: (ctx: ShipContext) => readonly string[];
 
