@@ -18010,9 +18010,11 @@ describe("Dispatcher tip-moved — singleton/fanout record+log shape agreement, 
  * directly, the way a real `flume tick` child process would). This suite
  * proves the primitives' own round-trip, clear behavior, and bounded
  * history — and that the shape carries no interpretation field (no
- * `errored`; the read site derives that instead). That last claim is
- * an agreement claim, so it alone drives real dispatcher ticks and persists
- * what they built through `writeTickVerdict`, standing in for the CLI
+ * `errored`; the read site derives that instead). The cases whose claim is
+ * the shape itself — that last one, and the two that drive a verdict's
+ * always-written and conditional halves through the history reader — are
+ * agreement claims, so each drives real dispatcher ticks and persists what
+ * they built through `writeTickVerdict`, standing in for the CLI
  * (`.claude/rules/engineering.md`, "A seam gate reads what the real writer
  * wrote"); the round-trip and history tests keep `verdictFixture`, whose
  * shape they are not the judge of.
@@ -18366,9 +18368,11 @@ describe("writeTickVerdict / clearTickVerdict / readTickVerdicts — the tick-ve
   it("the verdict history read declines a row missing any field buildTickVerdict always writes", async () => {
     const flumeDir = join(fx.repo, ".flume");
 
-    // The real producer. A quiet singleton tick carries no conditional fact
-    // worth naming, which is the point: the fields below are the ones every
-    // verdict has, whatever the tick did.
+    // The real producer. A quiet singleton tick carries one conditional fact
+    // — `noCommit`, the class of its own no-commit — and none of the rest,
+    // which is the point: the fields below are the ones every verdict has,
+    // whatever the tick did. What a verdict's conditional half survives this
+    // seam on is the case below.
     new Baton(flumeDir).wake("plan");
     const quiet = await new Dispatcher({
       chainLoader: staticLoader({
@@ -18424,6 +18428,154 @@ describe("writeTickVerdict / clearTickVerdict / readTickVerdicts — the tick-ve
     // field's doing rather than the log's.
     await writeFile(historyPath(), JSON.stringify(produced) + "\n", "utf8");
     expect(await readTickVerdicts(flumeDir)).toEqual([produced]);
+  });
+
+  /**
+   * The same seam, the other half of the shape. `isTickVerdict`
+   * (`src/tickVerdict.ts`) requires the roster above and is pass-through
+   * past it, so every fact `buildTickVerdict` spreads only when the tick hit
+   * it — an entry the chain declined, a gate revert, the prior-attempt
+   * records the wave retired, the tip its ship gated — crosses the
+   * write/read seam on nothing but that pass-through. The case above drives
+   * a quiet singleton tick, whose verdict carries none of them by design, so
+   * a decode tightened to its own roster, or an append that re-serialized
+   * the accepted record, would drop every conditional fact and stay green
+   * there.
+   *
+   * Both sides are the shipped ones: a real wave's verdict through
+   * `writeTickVerdict`, standing in for the CLI's `tick` command, read back
+   * out of the history log through `readTickVerdicts`
+   * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+   * wrote*).
+   */
+  it("the verdict history read hands back a dispatcher's own verdict with the conditional facts it carried intact", async () => {
+    const flumeDir = join(fx.repo, ".flume");
+
+    /**
+     * Every fact the builder omits when the tick did not hit it, keyed off
+     * `ConditionalTickVerdictFact` (`src/tickVerdict.ts`) rather than listed
+     * against it: a fact joining the shape's optional half joins this roster
+     * or the typecheck refuses the mapped type, so the set this case
+     * measures cannot fall behind the builder that writes it.
+     */
+    const CONDITIONAL: { [K in ConditionalTickVerdictFact]: true } = {
+      tickId: true,
+      noCommit: true,
+      tipMoved: true,
+      declined: true,
+      provisionFailures: true,
+      stakeLosses: true,
+      refillsClosed: true,
+      renderFailures: true,
+      mergeFailures: true,
+      gateFailures: true,
+      platformFailures: true,
+      shipFailures: true,
+      unclassedWalls: true,
+      clearedPriorAttempts: true,
+      declinedWakes: true,
+      gatedTip: true,
+    };
+
+    const fanoutBuild = (phase: Partial<Phase>, agent: Agent): Dispatcher =>
+      new Dispatcher({
+        chainLoader: staticLoader({
+          phases: [
+            makePhase({
+              name: "build",
+              concurrency: "fanout",
+              writablePaths: ["src/**"],
+              ...phase,
+            }),
+          ],
+          humanOnly: [],
+        }),
+        repoRoot: fx.repo,
+        configDir: fx.configDir,
+        agent,
+        log: silent,
+        maxParallel: 4,
+      });
+
+    // A prior attempt filed under a tag the judged wave's queue no longer
+    // carries, so that wave retires it and says which
+    // (`clearedPriorAttempts`).
+    await writePending(fx.repo, [makeEntry("STALE-ROW", ["src/stale-row.ts"])]);
+    new Baton(flumeDir).wake("build");
+    await fanoutBuild(
+      {},
+      fanoutAgent({
+        "stale-row": (cwd) =>
+          writeAndCommit(cwd, "stale.txt", "x\n", "build: STALE-ROW"),
+      }),
+    ).tick();
+    expect(existsSync(priorAttemptPath(flumeDir, entryRef("STALE-ROW")))).toBe(
+      true,
+    );
+
+    // The judged wave, shaped so the verdict carries conditional facts of
+    // every value shape a re-serialization would have to carry: a boolean
+    // (`declined`), a string (`gatedTip`), an array of strings
+    // (`clearedPriorAttempts`) and an array of objects (`gateFailures`).
+    await writePending(fx.repo, [
+      makeEntry("SHIP-ROW", ["src/ship-row.ts"]),
+      makeEntry("GATE-ROW", ["src/gate-row.ts"]),
+      makeEntry("DECLINE-ROW", ["src/decline-row.ts"]),
+    ]);
+    new Baton(flumeDir).wake("build");
+    const wave = await fanoutBuild(
+      { shouldRun: (ctx) => ctx.assignedEntry?.tag !== "DECLINE-ROW" },
+      // No action registered for `decline-row`: `fanoutAgent` throws if the
+      // declined entry ever reaches the agent.
+      fanoutAgent({
+        "ship-row": (cwd) =>
+          writeAndCommit(cwd, "src/ship-row.ts", "ok\n", "build: SHIP-ROW"),
+        "gate-row": (cwd) =>
+          writeAndCommit(cwd, "outside.txt", "no\n", "build: GATE-ROW"),
+      }),
+    ).tick();
+
+    const produced = wave.verdict;
+    expect(produced).toBeDefined();
+    const carried = (
+      Object.keys(CONDITIONAL) as ConditionalTickVerdictFact[]
+    ).filter((fact) => fact in produced!);
+
+    // Non-vacuity, and the fixture reaching the whole claim
+    // (`.claude/rules/engineering.md`, *A seam gate reads what the real
+    // writer wrote*): the producer really emitted conditional facts, the
+    // four value shapes above are among them, and the two array-valued ones
+    // are populated rather than present-and-empty — a row whose every
+    // conditional fact was `[]` would round-trip through a reader that
+    // dropped them all.
+    expect(carried.length).toBeGreaterThan(0);
+    expect(carried).toEqual(
+      expect.arrayContaining([
+        "declined",
+        "gatedTip",
+        "clearedPriorAttempts",
+        "gateFailures",
+      ]),
+    );
+    expect(produced!.clearedPriorAttempts?.length).toBeGreaterThan(0);
+    expect(produced!.gateFailures?.length).toBeGreaterThan(0);
+
+    // The real writer, over this phase's own log…
+    await writeTickVerdict(flumeDir, produced!);
+
+    // …and the real reader hands that row back whole. Named fact by fact
+    // first, so a dropped one says which, and then as the whole record: a
+    // decode that required its roster and re-serialized what it accepted
+    // reds here instead of serving a chain a verdict missing the facts the
+    // tick paid for.
+    const [row] = await readTickVerdicts(flumeDir);
+    for (const fact of carried) {
+      expect(row, `the row the reader served carries ${fact}`).toHaveProperty(
+        fact,
+        produced![fact],
+      );
+    }
+    expect(row).toEqual(produced);
   });
 
   /**
