@@ -1078,6 +1078,11 @@ export interface TickVerdict {
    * in a run's window by what the two say rather than by where the row sits
    * in the log or by what a backup tool last touched. Ambient context to
    * every other reader.
+   *
+   * Dating it is therefore part of reading it: `readTickVerdicts` declines a
+   * history row whose `at` names no instant, the way it declines a row
+   * missing the field, so no verdict a consumer holds is one that bounds
+   * nothing.
    */
   at: string;
 }
@@ -1327,8 +1332,27 @@ export const MAX_TICK_VERDICTS = 200;
  */
 export const DEFAULT_LOG_VERDICTS = 10;
 
-/** The check every `string`-typed field of the rosters below is read with. */
+/** The check every `string`-typed field of the rosters below is read with, bar the one a reader dates ({@link isInstant}). */
 const isString = (value: unknown): boolean => typeof value === "string";
+
+/**
+ * The check the one rostered field a reader does arithmetic over is read
+ * with: a string, and one that names an instant.
+ *
+ * Stricter than the field's declared type because `Date.parse` does not
+ * refuse — it answers `NaN`, every compare against which is false, so a
+ * reader bounding history by `at` drops the row rather than declining it.
+ * Dropped where this engine is the one doing the dropping is the silent
+ * degradation: `flume status` reports a paying run's spend as the rows the
+ * compare happened to admit, short by a whole wave and with nothing said
+ * (`readRunSpend`, `src/runSpend.ts`;
+ * `.claude/rules/engineering.md`, *Loud or nothing*). So the undatable row
+ * leaves at the decode, where every other row this version cannot read
+ * leaves — skipped by the readers, carried forward verbatim by
+ * {@link writeTickVerdict}, still naming its rendered prompts for the trim.
+ */
+const isInstant = (value: unknown): boolean =>
+  typeof value === "string" && !Number.isNaN(Date.parse(value));
 
 /**
  * What the decode requires of each field {@link buildTickVerdict} always
@@ -1340,8 +1364,9 @@ const isString = (value: unknown): boolean => typeof value === "string";
  * wrote*).
  *
  * Each value is the check that field's own type earns at decode time: a
- * declared `string` is read as a string, a declared array as an array. The
- * element types are not walked — a row's arrays are this engine version's
+ * declared `string` is read as a string, a declared array as an array — bar
+ * `at`, which a reader dates rather than prints, and so earns
+ * {@link isInstant}. The element types are not walked — a row's arrays are this engine version's
  * to read, and a stricter probe would decline a history line whose element
  * shape predates it, which is the truncation {@link writeTickVerdict}'s
  * line-preserving append exists to avoid.
@@ -1359,7 +1384,7 @@ const ALWAYS_WRITTEN: {
   timings: Array.isArray,
   summary: isString,
   headSha: isString,
-  at: isString,
+  at: isInstant,
 };
 
 /**

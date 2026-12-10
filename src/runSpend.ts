@@ -81,6 +81,13 @@ export async function readRunSpend(
     for (const row of verdict.invocations) settled.add(row.promptPath);
   }
   // Settled ticks of this run, bounded by the instant the supervisor stated.
+  // Both ends of the compare are an instant: the lock's own claim is one by
+  // the time this is called (`src/cliStatus.ts`), and every row the history
+  // hands back dates, because a verdict whose `at` names none is declined at
+  // the decode rather than served to be dropped here (`isInstant`,
+  // `src/tickVerdict.ts`). Without that, `Date.parse` would answer `NaN`,
+  // the compare would read false, and a paying tick's whole row set would
+  // leave this total in silence.
   const spans: PhaseInvocations[] = log.filter(
     (verdict) => Date.parse(verdict.at) >= startedAtMs,
   );

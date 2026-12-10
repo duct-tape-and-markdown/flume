@@ -3739,6 +3739,57 @@ describe("writeTickVerdict / clearTickVerdict / readTickVerdicts — the tick-ve
   });
 
   /**
+   * `at` is the one rostered field a reader does arithmetic over rather than
+   * print: the live run's spend keeps the settled ticks this field dates at
+   * or after the instant the supervisor's lock states (`readRunSpend`,
+   * `src/runSpend.ts`). `Date.parse` answers `NaN` for a string naming no
+   * instant and every compare against `NaN` is false, so a row the decode
+   * served undatable left a paying run's total short by that whole wave's
+   * usage rows, with no refusal and no line on stderr. The decode is where
+   * such a row stops — declined where a row missing the field is declined
+   * (`.claude/rules/engineering.md`, *Loud or nothing*).
+   *
+   * A refusal case, so the undatable row is hand-authored over a real
+   * writer's own record: `buildTickVerdict` (`src/tickVerdict.ts`) can only
+   * stamp `new Date().toISOString()`, and that it cannot produce this input
+   * is the defect's shape, not a gap in the fixture
+   * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
+   * wrote* — refusal and shape cases keep their hand-authored input).
+   */
+  it("a verdict history row whose `at` is not an instant is declined by the history decode", async () => {
+    const flumeDir = join(fx.repo, ".flume");
+
+    // The real writer first: what it stamps dates, so the declines below are
+    // the mutation's doing and the case is not vacuous.
+    const written = verdictFixture({ summary: "tick 0" });
+    await writeTickVerdict(flumeDir, written);
+    const served = await readTickVerdicts(flumeDir);
+    expect(served).toEqual([written]);
+    expect(Date.parse(served[0]!.at)).not.toBeNaN();
+
+    // What a hand-rolled, half-restored or truncated log carries where an ISO
+    // stamp belongs. Each is a string the roster's declared type admits and
+    // no reader can date.
+    const undatable = ["", "   ", "soon", "0000-13-45T99:99:99Z", "NaN"];
+    expect(undatable.length).toBeGreaterThan(0);
+    for (const at of undatable) {
+      expect(
+        Date.parse(at),
+        `${JSON.stringify(at)} names an instant`,
+      ).toBeNaN();
+      await writeFile(
+        historyPath(),
+        JSON.stringify({ ...written, at }) + "\n",
+        "utf8",
+      );
+      expect(
+        await readTickVerdicts(flumeDir),
+        `a row dated ${JSON.stringify(at)} is served`,
+      ).toEqual([]);
+    }
+  });
+
+  /**
    * The same seam, the other half of the shape. `isTickVerdict`
    * (`src/tickVerdict.ts`) requires the roster above and is pass-through
    * past it, so every fact `buildTickVerdict` spreads only when the tick hit
