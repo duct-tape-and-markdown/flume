@@ -69,14 +69,15 @@ location*). Nothing in the corpus ranks (a) against (b), which is why this is
 a question and not an entry: both satisfy every section checked, and a phase
 cannot write either.
 
-## Second, smaller ask: a lens with no instance yet
+## Second, smaller ask: a lens for a per-checkout answer
 
 The note proposes a sweep lens — **a per-checkout answer read off the tree a
 gate runs in** (git's common dir, a checkout's segment, a branch name) — and
 reports the audit that would justify it: every `ctx.repoRoot` in `harness/`
 and `examples/` is an object read at a sha (`readFileAtRef`, `isAncestor`,
-`diffNameOnly`, `checkoutAt`), all correctly keeping `repoRoot`. **Zero live
-instances**, and the distinction is invisible at the callsite.
+`diffNameOnly`, `checkoutAt`), all correctly keeping `repoRoot`. **Zero live instances in
+`harness/` and `examples/`** — `src/` carried one, below — and the
+distinction is invisible at the callsite.
 
 A lens lives on `.claude/rules/posture-sweep.md` through `.temper/`, which no
 phase writes — so it is yours either way. The trade is a page every tick loads
@@ -84,3 +85,28 @@ growing a lens with nothing to find, against leaving the family to recur and
 be counted. No recommendation; the page's own note says a lens edited there is
 cheap, which is the argument for adding it, and the counting rule is the
 argument for waiting.
+
+### The lens now has one instance, found without it
+
+Amended from
+`notes/THE-CHAIN-LOAD-GATE-COMPOSES-ITS-VALIDATION-ROOTS-OFF-THE-TREE-IT-RUNS-IN-SO-THE-FACTORY-IT-LOADS-IS-HANDED-A-STATE-ROOT-OUTSIDE-THE-REPO.md`
+(the tick that shipped `d244391`). The "zero live instances" above has moved:
+`chainLoadGate` was handing its validation load `ctx.repoRoot` where the
+checkout the state root belongs to was owed, so the factory it loaded was
+handed `stateRootRel: undefined` and refused by design. The sweep found it by
+reading the neighborhood, not by a lens; the fix pairs `flumeDir` with
+`ctx.checkoutRoot`, the address the sibling `pendingGate` already reads, and
+the declared divergence above the load is gone with it.
+
+So the trade you are ruling on has one live instance behind it, both ends
+measured: the distinction stayed invisible at the callsite, and a reader of
+the neighborhood caught it anyway.
+
+The same note adds the shape under the lens, which this file carries and no
+entry does: `FlumePaths.repoRoot` holds **two jobs** at a gate point — the
+tree the file being loaded lives in, and the checkout the state root belongs
+to. They are one tree for a tick and two for a gate, and the engine resolves
+the split today only because `configDir` names the loaded file independently.
+Any future caller loading a committed module off a worktree re-pairs that by
+hand. Accepted as debt at the drain (one caller), so if the lens is what you
+reach for, this is the shape it would read.
