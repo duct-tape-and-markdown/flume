@@ -50,8 +50,8 @@ Each line below is one fact. Its full section is a topic of the
 - **win32 refuses to spawn a process whose working directory exceeds MAX_PATH**
 - **chai truncates an inspected value in an assertion message at 40 characters**
 - **vitest's JSON reporter can claim success over a non-zero exit**
+- **vitest fails a case or hook that finished past its timeout, synchronous work included**
 - **stream-json assistant events carry per-message usage**
-- **vitest's transform leaves `import.meta.resolve` undefined**
 - **tsx decides a module's interop shape from the nearest `package.json` `type`**
 - **A read that fails after the open names no path**
 - **A registered tsx loader parses a `.ts` module as ESM whatever `type` says**

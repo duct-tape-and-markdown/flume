@@ -36,6 +36,16 @@ import { expect } from "vitest";
 /** Absolute path to this repo's root — the directory holding the manifest. */
 export const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
+/**
+ * The time a case or hook that scans this repository's whole program is
+ * allowed. The scan is synchronous and its cost grows with host load, and
+ * vitest fails a case or hook that finishes past its timeout however it got
+ * there (`.claude/rules/platform-facts.md`, *vitest fails a case or hook that
+ * finished past its timeout, synchronous work included*). The defaults stay
+ * where they are, since they time out a hung wait, which a scan never is.
+ */
+export const PROGRAM_SCAN_BUDGET_MS = 120_000;
+
 /** Repo-relative, posix-separated — the alphabet every reported path uses. */
 export const relPath = (root: string, path: string): string =>
   relative(root, path).split(/[\\/]/).join("/");

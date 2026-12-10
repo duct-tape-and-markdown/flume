@@ -377,6 +377,22 @@ function readRun(
 ): RunResult {
   const { status } = run;
   const report = loadReport(file, run, root);
+  // A report over no file is a run that answered nothing: no line can be
+  // carried, no failure read, and the red its `success` states names nothing
+  // a judge could rule on. Every run here has files to collect — a base run
+  // lays the merged tree's test files over the base first — so none collected
+  // is a filter or a config that missed, refused here rather than handed on
+  // as a red with no failures in it (`.claude/rules/engineering.md`, *Loud or
+  // nothing*).
+  if (report.testResults.length === 0) {
+    throw new Error(
+      `vitest collected no test file in ${root}: the report it was told to ` +
+        `write, ${file}, names none, so the run answered nothing and there ` +
+        `is nothing to rule on. A filter or a config that matched no file ` +
+        `is the usual cause. ` +
+        lastOutput(run),
+    );
+  }
 
   const rel = (p: string): string => gitPath(relative(root, p));
 

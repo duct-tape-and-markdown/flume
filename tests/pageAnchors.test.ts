@@ -50,6 +50,7 @@ import {
   expectNoFindings,
   filesUnder,
   relPath,
+  PROGRAM_SCAN_BUDGET_MS,
 } from "./helpers/repoProgram.ts";
 
 /**
@@ -269,7 +270,7 @@ beforeAll(async () => {
     surface: FIXTURE_SURFACE,
   });
   fixtureCites = scanPageSections({ root: fixtureRoot, domain: { trees: ["cites"] } });
-});
+}, PROGRAM_SCAN_BUDGET_MS);
 
 afterAll(async () => {
   if (fixtureRoot) await rm(fixtureRoot, { recursive: true, force: true });
@@ -541,7 +542,7 @@ it("every backticked identifier docs/CHAIN-AUTHORING.md, docs/CLI.md and README.
       .filter((site) => !excluded.includes(site.text))
       .map(formatSpan),
   );
-});
+}, PROGRAM_SCAN_BUDGET_MS);
 
 // --- an interface page's own prose, the fourth place a cite sits ----------
 
@@ -618,4 +619,4 @@ it("every section docs/CHAIN-AUTHORING.md, docs/CLI.md and README.md cite is a s
   expectNoFindings(
     scan.findings.map((site) => `${formatCitation(site)} -> ${site.page}`),
   );
-});
+}, PROGRAM_SCAN_BUDGET_MS);

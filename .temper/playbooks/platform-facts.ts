@@ -549,7 +549,7 @@ the retry nothing it can act on. The message argument is not truncated,
 so a verdict whose detail must name several sites passes its rendering
 twice — as the compared value and as the message; \`renderFindings\`
 (\`tests/helpers/repoProgram.ts\`) is the idiom.`,
-  source: `Measured on vitest 2.1.9.`,
+  source: `Measured on vitest 2.1.9, and again on 5.1.2 (2026-12-10).`,
 });
 
 const fact_vitestJsonSuccess = factOf({
@@ -577,7 +577,7 @@ Errors\` block, on stderr, writing no file of its own (\`dot\`). It is held by t
 writer. This half expires on its own trigger: a vitest that prints the block
 under the JSON reporter alone makes the appended reporter dead weight, and
 that case reds there.`,
-  source: `Measured on vitest 2.1.9: the \`success\` over a non-zero exit, and the unhandled-error account absent from the JSON report and both streams.`,
+  source: `Measured on vitest 2.1.9, and again on 5.1.2 (2026-12-10, the premise cases in \`tests/harnessRunner.test.ts\`): the \`success\` over a non-zero exit, and the unhandled-error account absent from the JSON report and both streams.`,
 });
 
 const fact_streamJsonUsage = factOf({
@@ -597,19 +597,20 @@ budget hook's transcript read returns nothing and the hook says so.`,
   source: `Measured on a captured session, 2026-09-24.`,
 });
 
-const fact_vitestImportMetaResolve = factOf({
-  key: "vitest-import-meta-resolve",
-  claim: `vitest's transform leaves \`import.meta.resolve\` undefined`,
-  detail: `Under vitest 2.1.9's SSR transform \`typeof import.meta.resolve\` is
-\`"undefined"\`, while plain node 22 ESM answers \`"function"\` and has since
-node 20.6. A \`src/\` module that resolves a dependency's path through it
-typechecks, runs under \`flume\`, and throws under the suite — the one lane
-that would catch the mistake is the lane it breaks. Resolve through
-\`createRequire(import.meta.url).resolve(...)\` instead, which the budget
-hook's loader lookup does. The fact expires when a vitest transform ships
-\`import.meta.resolve\`, at which point the workaround's cite here goes stale
-and the sweep's expired-narration lens retires it.`,
-  source: `Measured on a one-case suite against a scratch root, 2026-09-24 (vitest 2.1.9's SSR transform against plain node 22 ESM).`,
+const fact_vitestOverrunFails = factOf({
+  key: "vitest-overrun-fails",
+  claim: `vitest fails a case or hook that finished past its timeout, synchronous work included`,
+  detail: `A timeout timer cannot fire while synchronous work holds the thread, so
+vitest 2.1.9 passed a case or hook whose synchronous body ran past its
+timeout and settled before the timer got its turn. vitest 5.1.2 checks the
+deadline when the body settles and fails it with \`Test timed out\` or
+\`Hook timed out\` all the same. A whole-repository TypeScript program scan
+is synchronous and its cost grows with host load, so it fits the 5 s case and
+10 s hook defaults on a quiet host and fails beside a running loop. Give such
+work a budget of its own (\`PROGRAM_SCAN_BUDGET_MS\`,
+\`tests/helpers/repoProgram.ts\`) rather than raising the defaults that time
+out a hung wait.`,
+  source: `Read in vitest 5.1.2's bundled \`withTimeout\` (vitest-dev/vitest#2920), and measured 2026-12-10: an export scan at 6.3 s passed on 2.1.9 and failed on 5.1.2; a citation-scan hook failed at 10 s on 5.1.2 under a loop's load.`,
 });
 
 const fact_tsxInteropShape = factOf({
@@ -742,8 +743,8 @@ const facts = [
   fact_win32LongCwd,
   fact_chaiTruncation,
   fact_vitestJsonSuccess,
+  fact_vitestOverrunFails,
   fact_streamJsonUsage,
-  fact_vitestImportMetaResolve,
   fact_tsxInteropShape,
   fact_readErrorNoPath,
   fact_tsxLoaderEsm,
@@ -787,8 +788,8 @@ const when: Record<(typeof facts)[number]["value"]["key"], string> = {
   "win32-long-cwd": "spawning a process in a deep working directory",
   "chai-truncation": "asserting on a long value with chai",
   "vitest-json-success": "reading a vitest JSON report as a verdict",
+  "vitest-overrun-fails": "running slow synchronous work in a vitest case or hook",
   "stream-json-usage": "summing token usage from stream-json events",
-  "vitest-import-meta-resolve": "using `import.meta.resolve` in code vitest runs",
   "tsx-interop-shape": "importing CommonJS through tsx",
   "read-error-no-path": "reporting an fs read error",
   "tsx-loader-esm": "loading a `.ts` module through a registered tsx loader",

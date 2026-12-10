@@ -33,9 +33,7 @@ export default defineConfig(({ mode }) => {
       // costs in memory*), which also carries another project's loop. That
       // other load gone, and a merge's suite wall clock hurting more than its
       // headroom, is the condition for raising it; a measured ceiling, not a
-      // tuning. The floor rides with it, since vitest's default minimum is
-      // derived from the core count and refuses a lower ceiling.
-      minWorkers: 1,
+      // tuning.
       maxWorkers: 4,
     },
   };

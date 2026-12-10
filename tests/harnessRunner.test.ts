@@ -1367,6 +1367,34 @@ describe("the vitest runner", () => {
     expect(refusal!.message).toContain("No test files found, exiting with code 1");
   }, SPAWN_BUDGET_MS);
 
+  it("a report that collected no test file is refused rather than read as a red with no failures", async () => {
+    // The premise, off the real writer: a run whose filter matches no file
+    // still writes the report it was told to, and that report names no file
+    // at all. A vitest that stops writing one here reds the premise, and the
+    // refusal it then meets is the no-report arm pinned above.
+    const filter = "no-test-file-is-named-this";
+    const premiseReport = join(fixture, "premise.json");
+    const invocation = resolveVitest(fixture);
+    try {
+      await captureRun(
+        invocation.command,
+        [...invocation.args, "run", filter, "--reporter=json", `--outputFile=${premiseReport}`],
+        fixture,
+      );
+      const written = JSON.parse(await readFile(premiseReport, "utf8")) as {
+        testResults: unknown[];
+      };
+      expect(written.testResults).toEqual([]);
+    } finally {
+      await rm(premiseReport, { force: true });
+    }
+
+    const narrowedToNothing = vitestRunner({ scope: [filter] })(ctx);
+    await expect(narrowedToNothing.run(["anything"], fixture)).rejects.toThrow(
+      /collected no test file/,
+    );
+  }, SPAWN_BUDGET_MS);
+
   it("a report claiming success over a non-zero exit is still refused", async () => {
     // The report is computed from the files that reported; the status is the
     // whole process's. Here they disagree, and reading the report alone would
@@ -1478,14 +1506,18 @@ describe("the vitest runner", () => {
       // The premise, off the real writer and through the spawn the runner
       // itself makes: an ordinary red suite exits non-zero, and its report
       // accounts for why. That is the status the reader below was handed.
+      const premiseReport = join(solo, "premise.json");
       const invocation = resolveVitest(solo);
       const captured = await captureRun(
         invocation.command,
-        [...invocation.args, "run", "--reporter=json"],
+        [...invocation.args, "run", "--reporter=json", `--outputFile=${premiseReport}`],
         solo,
       );
       expect(captured.status).not.toBe(0);
-      expect(captured.stdout).toContain('"success":false');
+      const written = JSON.parse(await readFile(premiseReport, "utf8")) as {
+        success: boolean;
+      };
+      expect(written.success).toBe(false);
 
       const r = await runner.run(["fails the ordinary way"], solo);
 

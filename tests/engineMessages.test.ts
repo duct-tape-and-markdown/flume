@@ -41,7 +41,7 @@ import {
   scanLiteralSymbols,
   type LiteralSymbolScan,
 } from "./helpers/literalSymbols.ts";
-import { expectNoFindings } from "./helpers/repoProgram.ts";
+import { expectNoFindings, PROGRAM_SCAN_BUDGET_MS } from "./helpers/repoProgram.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -167,7 +167,7 @@ beforeAll(async () => {
     trees: ["src/", "harness/"],
     surface: repoSurface.names,
   });
-});
+}, PROGRAM_SCAN_BUDGET_MS);
 
 afterAll(async () => {
   if (fixtureRoot) await rm(fixtureRoot, { recursive: true, force: true });

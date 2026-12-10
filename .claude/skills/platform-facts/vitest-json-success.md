@@ -25,4 +25,4 @@ writer. This half expires on its own trigger: a vitest that prints the block
 under the JSON reporter alone makes the appended reporter dead weight, and
 that case reds there.
 
-**Source:** Measured on vitest 2.1.9: the `success` over a non-zero exit, and the unhandled-error account absent from the JSON report and both streams.
+**Source:** Measured on vitest 2.1.9, and again on 5.1.2 (2026-12-10, the premise cases in `tests/harnessRunner.test.ts`): the `success` over a non-zero exit, and the unhandled-error account absent from the JSON report and both streams.

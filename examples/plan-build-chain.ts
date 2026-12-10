@@ -24,7 +24,9 @@
  */
 
 import { readdirSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 
 import { z } from "zod";
 import type {
@@ -101,33 +103,27 @@ interface TestReport {
 }
 
 /**
- * The JSON report embedded in a gate's captured output, or `undefined` when
- * none parses. The reporter writes it to stdout alongside whatever else the
- * run prints, so the object is found rather than assumed to be the whole text
- * — located by the reporter's own leading key, which is the one piece of
- * vitest-payload knowledge this file carries.
- *
- * **A declared divergence from the package's own read**
- * (`.claude/rules/engineering.md`, *The fix lands at the mechanism*): the
- * shipped vitest runner *tells* vitest where to write its report and reads it
- * back from exactly there, so nothing the tool printed around it can decide
- * whether the run is readable (`spec/harness.md`, *The runner interface*). A
- * chain built from engine built-ins alone has no such file to read: a gate's
- * one channel out of the process it spawned is the captured output on
- * `GateResult.details`, and a `shellGate` has nowhere to put a temp report or
- * to take one away again. Scanning that text is therefore the right depth
- * here rather than a chain-local respelling of the runner's read — and it is
- * the price of the bare-engine shape, not a recommendation: a chain that wants
- * the told-file read adopts the runner and deletes this.
+ * The JSON report at the file the suite gate told vitest to write, or
+ * `undefined` when nothing readable is there. Told, never found: the gate's
+ * command names the file (`--outputFile`) and this reads it back from exactly
+ * there, so whatever the run printed around it cannot decide whether the run
+ * is readable — the same discipline the package's own vitest runner keeps
+ * (`spec/harness.md`, *The runner interface*). The file is the chain's own,
+ * outside every tree a run happens in, so a report never lands in the
+ * consumer's checkout.
  */
-function parseTestReport(details: string | undefined): TestReport | undefined {
-  if (!details) return undefined;
-  const start = details.indexOf('{"numTotalTestSuites"');
-  if (start === -1) return undefined;
+async function readTestReport(
+  namespacedJoin: FlumeApi["namespacedJoin"],
+  file: string,
+): Promise<TestReport | undefined> {
+  let raw: string;
   try {
-    return JSON.parse(
-      details.slice(start, details.lastIndexOf("}") + 1),
-    ) as TestReport;
+    raw = await readFile(namespacedJoin(file), "utf8");
+  } catch {
+    return undefined;
+  }
+  try {
+    return JSON.parse(raw) as TestReport;
   } catch {
     return undefined;
   }
@@ -177,11 +173,13 @@ function isDeclaredFile(
  * it, and the engine supplies the injection points this needs
  * (`GateContext.assignment`, `GateResult.details`) rather than the policy.
  *
- * Takes the suite gate as a parameter — any gate whose `details` carry a
- * vitest JSON report composes, and the wrapper is drivable over a report the
- * caller supplies — and the engine's path rule alongside it, for matching
- * the reporter's absolute filenames against the entry's declaration. The tree
- * those filenames are relative to is not a second parameter: it is
+ * Takes the suite gate as a parameter — any gate that tells vitest to write
+ * its JSON report to `reportFile` composes, and the wrapper is drivable over a
+ * report the caller writes there — and two of the engine's path rules
+ * alongside it: `gitPath`, for matching the reporter's absolute filenames
+ * against the entry's declaration, and `namespacedJoin`, which folds the
+ * report file for this chain's own fs calls while vitest is told its plain
+ * spelling. The tree those filenames are relative to is not a parameter: it is
  * `ctx.cwd`, which the engine reports to every gate as the tree it is running
  * in, so the wrapper never has to be told where the run it is reading
  * happened.
@@ -196,7 +194,8 @@ function isDeclaredFile(
  */
 export function judgedByEntryTests(
   suite: Gate,
-  gitPath: FlumeApi["gitPath"],
+  { gitPath, namespacedJoin }: Pick<FlumeApi, "gitPath" | "namespacedJoin">,
+  reportFile: string,
 ): SingleSpanGate {
   return {
     ...suite,
@@ -208,10 +207,18 @@ export function judgedByEntryTests(
       const named = entryExtension.tests.schema.parse(
         ctx.assignment?.entry.tests,
       );
-      const result = await suite.run(ctx);
-      if (!result.ok || named.length === 0) return result;
-
-      const report = parseTestReport(result.details);
+      // Cleared first, so a report a previous run left cannot answer this
+      // one, and taken away however the run ended.
+      await rm(namespacedJoin(reportFile), { force: true });
+      let result: GateResult;
+      let report: TestReport | undefined;
+      try {
+        result = await suite.run(ctx);
+        if (!result.ok || named.length === 0) return result;
+        report = await readTestReport(namespacedJoin, reportFile);
+      } finally {
+        await rm(namespacedJoin(reportFile), { force: true });
+      }
       if (!report) {
         // Green over an unreadable report would pass every named line
         // vacuously — the one failure that hides longest.
@@ -470,15 +477,20 @@ const factory: ChainFactory = (api) => {
    * suite relocated says `vitestGate({ when: "afterMerge" })` and stops
    * there.
    */
+  // One file per chain process: the ship lock runs one `afterMerge` judge at
+  // a time (`spec/loop.md`, *The ship lock and the worktree lock — sibling
+  // ticks take turns at git*), and the pid keeps two loops on one host apart.
+  const testReportFile = join(tmpdir(), `flume-plan-build-vitest-${process.pid}.json`);
   const vitestOnCandidate: Gate = judgedByEntryTests(
     shellGate({
       name: "vitest",
       when: "afterMerge",
       cmd: "pnpm",
-      args: ["vitest", "run", "--reporter=json"],
+      args: ["vitest", "run", "--reporter=json", `--outputFile=${testReportFile}`],
       failHint: "Tests failed — entry's candidate discarded",
     }),
-    api.gitPath,
+    api,
+    testReportFile,
   );
 
   /**

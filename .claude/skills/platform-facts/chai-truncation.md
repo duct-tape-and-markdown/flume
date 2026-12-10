@@ -10,4 +10,4 @@ so a verdict whose detail must name several sites passes its rendering
 twice — as the compared value and as the message; `renderFindings`
 (`tests/helpers/repoProgram.ts`) is the idiom.
 
-**Source:** Measured on vitest 2.1.9.
+**Source:** Measured on vitest 2.1.9, and again on 5.1.2 (2026-12-10).

@@ -60,6 +60,7 @@ import {
   relPath,
   renderFindings,
   type ScanDomain,
+  PROGRAM_SCAN_BUDGET_MS,
 } from "./helpers/repoProgram.ts";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -684,7 +685,7 @@ beforeAll(async () => {
     packed: repoPacked,
     surfaces: shippedProse,
   });
-});
+}, PROGRAM_SCAN_BUDGET_MS);
 
 afterAll(async () => {
   if (fixtureRoot) await rm(fixtureRoot, { recursive: true, force: true });

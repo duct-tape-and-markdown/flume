@@ -29,6 +29,7 @@ import {
   parseScopeless,
   relPath,
   REPO_ROOT,
+  PROGRAM_SCAN_BUDGET_MS,
 } from "./helpers/repoProgram.ts";
 
 // Declarations ship (tsconfig.build.json), so a doc comment on a chain-facing
@@ -505,7 +506,7 @@ it("the src/ entry module's header names every subpath the package's exports map
       subpath,
     );
   }
-});
+}, PROGRAM_SCAN_BUDGET_MS);
 
 /**
  * `FAILURE_STAGES` (`src/loopSupervisor.ts`) is the one home for the stages a

@@ -1910,8 +1910,8 @@ describe("plan-build-chain.ts — the entry's tests[] is judged on the merge can
    * The vitest gate plan-build ships to `build`, with the runner's spawn — and
    * nothing above it — replaced. The doctored `api.shellGate` still builds
    * the real gate from the real options the factory passed, then answers
-   * green with the report the caller supplies, standing in for the `pnpm
-   * vitest` process. Everything the chain composes on top (which wrapper,
+   * green having written the caller's report to the file those options told
+   * vitest to write, standing in for the `pnpm vitest` process. Everything the chain composes on top (which wrapper,
    * which placement, which command) comes from the factory, so unwrapping
    * `vitestOnCandidate` there fails every case below.
    */
@@ -1921,7 +1921,14 @@ describe("plan-build-chain.ts — the entry's tests[] is judged on the merge can
       ...api,
       shellGate: (opts) => ({
         ...api.shellGate(opts),
-        run: async () => ({ ok: true, message: `${opts.name} green`, details }),
+        run: async () => {
+          const told = opts.args.find((a) => a.startsWith("--outputFile="));
+          if (told === undefined) {
+            throw new Error(`plan-build's suite told vitest no report file: ${opts.args.join(" ")}`);
+          }
+          writeFileSync(told.slice("--outputFile=".length), details);
+          return { ok: true, message: `${opts.name} green` };
+        },
       }),
     };
     const gate = planBuildFactory(doctored)
@@ -2039,8 +2046,8 @@ describe("plan-build-chain.ts — the entry's tests[] is judged on the merge can
  * (`.claude/rules/engineering.md`, *A seam gate reads what the real writer
  * wrote*). The block above drives the refusal arms, whose inputs no real run
  * can be asked to produce; crediting a declared line is an agreement claim —
- * the reporter writes a payload, the chain's reader locates it in the captured
- * stdout and judges the line against it — and both sides of that coming from
+ * the reporter writes a payload to the file the chain told it to, the chain
+ * reads it back from there and judges the line against it — and both sides of that coming from
  * the tester's hand would pin this file's idea of the reporter's vocabulary,
  * leaving a one-sided change green.
  *
@@ -2127,28 +2134,29 @@ describe("plan-build-chain.ts — the entry's tests[] is judged over the reporte
     rmSync(project, { recursive: true, force: true });
   });
 
-  it("the plan-build example's report reader locates the payload in stdout a real vitest run wrote", async () => {
+  it("the plan-build example's report reader reads the report a real vitest run wrote to the file the gate told it", async () => {
     // Vacuity (.claude/rules/engineering.md, "A green verdict is proven
     // non-vacuous"): the gate driven below is the chain's own composition, and
     // it reaches vitest through the one shellGate whose tool the rewrite
     // replaced — its spawn is the chain's command with the launcher swapped,
-    // so the stdout the reader is handed is a real run's.
+    // so the report the reader is handed is a real run's.
     expect(relaunched, "plan-build routes its suite through one shellGate").toHaveLength(1);
     expect(gate.command).toBe(relaunched[0]!.join(" "));
 
     const credited = await gate.run(
       ctxJudging([{ path: JUDGED_FILE, asserts: titled }], project),
     );
-    // The payload the reader located is this run's own: the line it credited
-    // is carried by no report but the one vitest just wrote, and the captured
-    // output the verdict rides with carries that line too.
+    // The report the reader read is this run's own: the line it credited is
+    // carried by no report but the one vitest just wrote, at the file the
+    // gate's own command names — and taken away once it was read.
     expect(credited.ok, credited.message).toBe(true);
     expect(credited.message).toContain("1 named behavior(s) each have a passing test");
-    expect(credited.details).toContain(titled);
+    const told = relaunched[0]!.find((a) => a.startsWith("--outputFile="));
+    expect(told, "plan-build's suite tells vitest where to write its report").toBeDefined();
+    expect(existsSync(told!.slice("--outputFile=".length))).toBe(false);
 
-    // Located inside the captured output rather than assumed to be all of it:
-    // a line the report does not carry reaches the per-line refusal, which
-    // only a reader that found the payload can reach — the unreadable-report
+    // A line the report does not carry reaches the per-line refusal, which
+    // only a reader that found the report can reach — the unreadable-report
     // arm names no line at all.
     const missing = await gate.run(
       ctxJudging([{ path: JUDGED_FILE, asserts: "a behavior nobody titled" }], project),

@@ -73,9 +73,9 @@ description: "Invoke this skill first when you are about to write code that spaw
 
 - When reading a vitest JSON report as a verdict: read [vitest-json-success](vitest-json-success.md).
 
-- When summing token usage from stream-json events: read [stream-json-usage](stream-json-usage.md).
+- When running slow synchronous work in a vitest case or hook: read [vitest-overrun-fails](vitest-overrun-fails.md).
 
-- When using `import.meta.resolve` in code vitest runs: read [vitest-import-meta-resolve](vitest-import-meta-resolve.md).
+- When summing token usage from stream-json events: read [stream-json-usage](stream-json-usage.md).
 
 - When importing CommonJS through tsx: read [tsx-interop-shape](tsx-interop-shape.md).
 
