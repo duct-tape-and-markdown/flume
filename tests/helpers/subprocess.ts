@@ -159,11 +159,11 @@ export function requireEntryPoint(path: string, remedy: string): string {
   );
 }
 
-// Run the source CLI through the project's own `tsx` (no build step in this
-// repo) — via `node <tsx cli.mjs>`, not the `.bin/tsx` shim: the shim is a
-// shell script (`.cmd` on win32) that `execFile` cannot spawn without a
-// shell (spawn discipline). Absolute paths so cwd can be any caller's
-// temp repo; tsx resolves cli.ts's own imports relative to cli.ts,
+// The source CLI under the project's own `tsx`, for the sites that spawn it
+// that way by name — via `node <tsx cli.mjs>`, not the `.bin/tsx` shim: the
+// shim is a shell script (`.cmd` on win32) that `execFile` cannot spawn
+// without a shell (spawn discipline). Absolute paths so cwd can be any
+// caller's temp repo; tsx resolves cli.ts's own imports relative to cli.ts,
 // independent of cwd.
 export const CLI = requireEntryPoint(
   fileURLToPath(new URL("../../src/cli.ts", import.meta.url)),
@@ -175,6 +175,23 @@ export const TSX_CLI = requireEntryPoint(
   ),
   "run `pnpm install --frozen-lockfile` in this worktree — a parent " +
     "checkout's node_modules does not satisfy this path",
+);
+
+/**
+ * The compiled tree `tests/helpers/compileCli.ts` emits once per run, before
+ * any worker starts. `runCli` and its siblings spawn the CLI from here rather
+ * than through tsx: the same JavaScript the published `bin` runs, without
+ * tsx's transform paid per spawn. A fixture chain that imports an engine
+ * module imports it from this tree, so the chain and the CLI that loads it
+ * run one build; a site that is about tsx's loader spawns {@link TSX_CLI}
+ * with {@link CLI} by name.
+ */
+export const CLI_BUILD = new URL("../../.test-dist/", import.meta.url);
+
+const CLI_JS = requireEntryPoint(
+  fileURLToPath(new URL("src/cli.js", CLI_BUILD)),
+  "run the suite through vitest, whose globalSetup compiles it " +
+    "(`tests/helpers/compileCli.ts`)",
 );
 
 /**
@@ -265,7 +282,7 @@ export function runCliStreams(
   args: string[],
   env: NodeJS.ProcessEnv = hermeticEnv(),
 ): Promise<{ stdout: string; stderr: string; code: number }> {
-  return runNodeStreams(cwd, [TSX_CLI, CLI, ...args], env);
+  return runNodeStreams(cwd, [CLI_JS, ...args], env);
 }
 
 /** Spawn one real `flume <args>`; collect combined output + exit code. */
@@ -302,7 +319,7 @@ export async function runCliClosedStdout(
   args: string[],
   env: NodeJS.ProcessEnv = hermeticEnv(),
 ): Promise<{ stderr: string; code: number }> {
-  const child = spawn(process.execPath, [TSX_CLI, CLI, ...args], {
+  const child = spawn(process.execPath, [CLI_JS, ...args], {
     cwd,
     env,
     stdio: ["ignore", "pipe", "pipe"],

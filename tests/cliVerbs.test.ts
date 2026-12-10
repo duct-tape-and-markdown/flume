@@ -85,6 +85,7 @@ import {
   CLI,
   SPAWN_BUDGET_MS,
   TSX_CLI,
+  CLI_BUILD,
   exec,
   runCli,
   runCliStreams,
@@ -1834,7 +1835,7 @@ describe("state root layout — `flume stop` writes the flag every reader honors
  * that child: nothing here writes or names a pidfile.
  */
 function loopLockReaderChainSrc(phaseName: string, observedPath: string): string {
-  const pidClaimSrc = new URL("../src/pidClaim.ts", import.meta.url).href;
+  const pidClaimSrc = new URL("src/pidClaim.js", CLI_BUILD).href;
   return (
     `import { writeFileSync } from "node:fs";\n` +
     `import { liveLoopPid } from ${JSON.stringify(pidClaimSrc)};\n` +

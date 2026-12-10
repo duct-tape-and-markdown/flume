@@ -2286,15 +2286,11 @@ describe("flume check/friction — the refusing chain load", () => {
    * valid, so nothing downstream of the loader is what refuses.
    *
    * That signature rather than the import-statement one, which is the arm
-   * `tests/Dispatcher.test.ts` drives at the loader: this lane spawns the CLI
-   * *under* tsx's own registered loader (`TSX_CLI`,
-   * `tests/helpers/subprocess.ts`), and a chain resolved through that loader
-   * parses as a module whatever the manifest says
+   * `tests/Dispatcher.test.ts` drives at the loader: the transform arm reads
+   * the manifest itself, so it refuses through a real verb the way it
+   * refuses in production, whichever loader the spawned CLI runs under
    * (`.claude/rules/platform-facts.md`, *A registered tsx loader parses a
-   * `.ts` module as ESM whatever `type` says*), so the import-statement chain
-   * would load clean here and reach the factory-shape check instead. The
-   * transform arm reads the manifest itself, so it refuses through a real
-   * verb the way it refuses in production.
+   * `.ts` module as ESM whatever `type` says*).
    */
   const CJS_CONTEXT_CHAIN_SRC =
     `const awaited = await Promise.resolve(1);\n` +
