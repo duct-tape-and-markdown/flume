@@ -49,6 +49,7 @@ import {
 } from "../src/Prompt.ts";
 import { Baton } from "../src/Baton.ts";
 import * as builtinGates from "../src/builtinGates.ts";
+import { loadChainModule } from "../src/chainLoad.ts";
 import { Dispatcher, type TickOutcome } from "../src/Dispatcher.ts";
 import { FAILURE_STAGES } from "../src/loopSupervisor.ts";
 import { resolvePendingDir } from "../src/paths.ts";
@@ -63,6 +64,7 @@ import {
   bulletOf,
   restatementsOf,
   rowNamesOf,
+  rowOf,
   sectionOf,
   walkOf,
 } from "./helpers/docSections.ts";
@@ -3164,6 +3166,36 @@ describe("docs/CHAIN-AUTHORING.md — the gate section walks GateContext", () =>
 });
 
 /**
+ * §1's own cuts, at module scope because the walks below and the refusal read
+ * beneath them share the section: both tables sit under one heading, so each
+ * walk cuts §1 whole and finds its own table by that table's header cells
+ * (`rowNamesOf`, `tests/helpers/docSections.ts`) — armed by `docWalk`
+ * (`tests/helpers/docWalk.ts`), as the sibling walks over this page are. The
+ * anchor is each table's own claim of its interface, which is what proves the
+ * cut landed on the section making it.
+ */
+const AUTHORING_PHASE_SECTION = {
+  page: "docs/CHAIN-AUTHORING.md",
+  heading: /^## 1\. Declaring a Phase$/m,
+} as const;
+
+const PHASE_TABLE: DocWalkRequest = {
+  ...AUTHORING_PHASE_SECTION,
+  module: "src/Phase.ts",
+  interface: "Phase",
+  member: "promptDataKeys",
+  anchor: "The full interface lives in `src/Phase.ts`",
+};
+
+const TICK_CONTEXT_TABLE: DocWalkRequest = {
+  ...AUTHORING_PHASE_SECTION,
+  module: "src/Phase.ts",
+  interface: "TickContext",
+  member: "queueParseFailure",
+  anchor: "It too lives in `src/Phase.ts`",
+};
+
+/**
  * Agreement pin (.claude/rules/engineering.md, *Narration is the ladder's
  * bottom rung*: a `docs/` page stating what a shipped interface does — for a
  * declaration, down to each field the package ships — may be pinned against
@@ -3183,37 +3215,8 @@ describe("docs/CHAIN-AUTHORING.md — the gate section walks GateContext", () =>
  * checker, the rosters off the page's own tables.
  */
 describe("docs/CHAIN-AUTHORING.md — §1's tables walk Phase and TickContext", () => {
-  /**
-   * Both tables sit under one heading, so each walk cuts §1 whole and finds
-   * its own table by that table's header cells (`rowNamesOf`,
-   * `tests/helpers/docSections.ts`) — armed by `docWalk`
-   * (`tests/helpers/docWalk.ts`), as the sibling walks over this page are.
-   * The anchor is each table's own claim of its interface, which is what
-   * proves the cut landed on the section making it.
-   */
-  const SECTION = {
-    page: "docs/CHAIN-AUTHORING.md",
-    heading: /^## 1\. Declaring a Phase$/m,
-  } as const;
-
-  const PHASE: DocWalkRequest = {
-    ...SECTION,
-    module: "src/Phase.ts",
-    interface: "Phase",
-    member: "promptDataKeys",
-    anchor: "The full interface lives in `src/Phase.ts`",
-  };
-
-  const TICK: DocWalkRequest = {
-    ...SECTION,
-    module: "src/Phase.ts",
-    interface: "TickContext",
-    member: "queueParseFailure",
-    anchor: "It too lives in `src/Phase.ts`",
-  };
-
   it("docs/CHAIN-AUTHORING.md's phase-declaration section names every field Phase declares", () => {
-    const { members: fields, section } = docWalk(PHASE);
+    const { members: fields, section } = docWalk(PHASE_TABLE);
 
     expect(
       rowNamesOf(section, ["Field", "Role"]),
@@ -3222,12 +3225,148 @@ describe("docs/CHAIN-AUTHORING.md — §1's tables walk Phase and TickContext", 
   });
 
   it("docs/CHAIN-AUTHORING.md's phase-declaration section names every field TickContext declares", () => {
-    const { members: fields, section } = docWalk(TICK);
+    const { members: fields, section } = docWalk(TICK_CONTEXT_TABLE);
 
     expect(
       rowNamesOf(section, ["Field", "What it carries"]),
       "docs/CHAIN-AUTHORING.md's tick-context table rows exactly the fields `TickContext` declares, in declaration order",
     ).toEqual(fields);
+  });
+});
+
+/**
+ * Agreement pin (.claude/rules/engineering.md, *Narration is the ladder's
+ * bottom rung*: a `docs/` page stating what a shipped interface does — for a
+ * declaration, down to what an author types by hand — may be pinned against
+ * the interface it describes). The walk above proves §1's phase table rows
+ * every field; this proves each row the loader would refuse the author for
+ * says so (spec/chain.md, *A dead declaration is refused at load*). A row
+ * silent on its own refusal is an invitation the author takes up and a usage
+ * error is what they get, with the page's description of the field still
+ * reading as live policy — the rows paid for were `scopeWritesToEntry`,
+ * which spelled a default `false` while a singleton declaring exactly that
+ * is refused, and `shipped`, which named a fanout entry's tags and left the
+ * refusal to the loader.
+ *
+ * The refused set is driven off the loader rather than listed here (*Derived
+ * state is computed, never restated beside its source*): a real
+ * `loadChainModule` runs over a singleton phase declaring everything, and
+ * each refusal's named field is taken out and the load repeated until one is
+ * accepted. A roster line the engine adds therefore reaches this case with
+ * no edit, and the probe's own completeness is pinned against `Phase`'s
+ * declaration first, so a field the interface gains cannot go unprobed.
+ */
+describe("docs/CHAIN-AUTHORING.md — §1's phase rows name the loader's refusals", () => {
+  /**
+   * Every field `Phase` declares, with a value a chain could really declare,
+   * as chain-module source. Where a field has an inert spelling the engine
+   * would otherwise default to — `false`, `[]` — that is the one declared:
+   * what these refusals turn on is **presence**, so a probe declaring only
+   * live-looking values would leave the half of the rule that matters to a
+   * reader of a default unproven (spec/chain.md, *A dead declaration is
+   * refused at load*).
+   */
+  const DECLARED: Record<string, string> = {
+    name: `"probe"`,
+    description: `""`,
+    promptPath: `"prompt.md"`,
+    concurrency: `"singleton"`,
+    agent: `{ name: "probe-agent", invoke: async () => ({ exitCode: 0, stdout: "", stderr: "" }) }`,
+    writablePaths: `["**"]`,
+    entryChannelPaths: `[]`,
+    scopeWritesToEntry: `false`,
+    gates: `[]`,
+    promptArgs: `() => ({})`,
+    promptDataKeys: `[]`,
+    handoff: `() => []`,
+    shouldRun: `() => true`,
+    shouldRefill: `() => true`,
+    shipped: `() => []`,
+    setupWorktree: `async () => ({})`,
+    teardownWorktree: `async () => {}`,
+  };
+
+  /**
+   * The field a real chain load's refusal names, for a singleton phase
+   * declaring `fields` — or `undefined` where that declaration loads. The
+   * load reads a chain.ts off disk, because the refusal under test is the
+   * loader's and only the loader can say which field it names (*A seam gate
+   * reads what the real writer wrote*).
+   *
+   * A refusal naming no field reds here rather than ending the narrowing
+   * quietly: the probe's next act is removing the field it was handed, and a
+   * load refused for anything else — a glob, a count — would otherwise read
+   * as "nothing more is refused".
+   */
+  async function refusedField(
+    fields: readonly string[],
+  ): Promise<string | undefined> {
+    const cfg = mkTempDirSync("flume-cfg-singleton-rows-");
+    try {
+      writeFileSync(join(cfg, "prompt.md"), "probe prompt\n", "utf8");
+      writeFileSync(
+        join(cfg, "chain.ts"),
+        `export default () => ({ chain: { phases: [{ ` +
+          fields.map((field) => `${field}: ${DECLARED[field]!}`).join(", ") +
+          ` }], humanOnly: [] } });\n`,
+        "utf8",
+      );
+
+      await loadChainModule({ repoRoot: cfg, configDir: cfg, flumeDir: cfg });
+      return undefined;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const named = /\bdeclares (\w+)\b/.exec(message)?.[1];
+      expect(
+        named,
+        `the chain load's refusal names the field it refuses: ${message}`,
+      ).toBeDefined();
+      return named;
+    } finally {
+      rmSync(cfg, { recursive: true, force: true });
+    }
+  }
+
+  it("every phase field the loader refuses on a singleton names that refusal in its docs/CHAIN-AUTHORING.md row", async () => {
+    const { members: fields, section } = docWalk(PHASE_TABLE);
+
+    expect(
+      Object.keys(DECLARED),
+      "the probe declares every field `Phase` declares, in declaration order",
+    ).toEqual(fields);
+
+    const refused: string[] = [];
+    let declaring = [...fields];
+    let accepted = false;
+    for (let narrowed = 0; narrowed <= fields.length; narrowed++) {
+      const field = await refusedField(declaring);
+      if (field === undefined) {
+        accepted = true;
+        break;
+      }
+      expect(
+        declaring,
+        "the refusal names a field the probe declared",
+      ).toContain(field);
+      refused.push(field);
+      declaring = declaring.filter((declared) => declared !== field);
+    }
+
+    expect(
+      accepted,
+      "the probe narrowed to a singleton declaration the loader accepts",
+    ).toBe(true);
+    expect(
+      refused.length,
+      "the loader refuses a singleton phase for at least one declared field",
+    ).toBeGreaterThan(0);
+
+    for (const field of refused) {
+      expect(
+        rowOf(section, ["Field", "Role"], field),
+        `docs/CHAIN-AUTHORING.md's \`${field}\` row names the refusal a singleton declaring it earns`,
+      ).toContain("refused at chain load");
+    }
   });
 });
 

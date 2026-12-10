@@ -432,23 +432,70 @@ function cellsOf(row: string): string[] {
  * and on a row naming a field the declaration dropped, order included where
  * the table claims one.
  *
- * The table is cut by its own header cells, because a section carries more
- * than one: `docs/CHAIN-AUTHORING.md`'s phase-declaration section tables
- * `Phase` and `TickContext` under a single heading, and a read of the whole
- * span would walk both as one roster — green over either table skipping a
- * field the other happens to declare. The cells rather than the header line,
- * so re-padding a column is not a rewrite of the cut.
- *
  * The first cell only: a row's body names whatever it needs to explain itself
  * — a sibling field, the type it carries, the section documenting it — and
  * none of those is a claim about the roster.
- *
- * A header no block of the section opens, or one two blocks open, throws
- * rather than yielding an empty roster: the caller's next act is comparing
- * one, and an empty answer would red as "the table names nothing" when the
- * truth is that the cut missed.
  */
 export function rowNamesOf(section: string, header: readonly string[]): string[] {
+  return tableRowsOf(section, header).flatMap((row) =>
+    [...(cellsOf(row)[0] ?? "").matchAll(MENTION)].map((mention) => mention[1]!),
+  );
+}
+
+/**
+ * One row of such a table, verbatim and trimmed, by the member its first cell
+ * names — {@link bulletOf}'s read over a table, and cut by the same header
+ * cells {@link rowNamesOf} cuts its roster by, so the row a caller reads and
+ * the roster it read the member off cannot come from two different tables.
+ *
+ * A row is one source line: a page that wraps a long role across lines wraps
+ * it inside the cell, which the renderer shows as one row, and no read here
+ * folds a second line into it.
+ *
+ * No row for the member, or two, throws rather than yielding an empty string:
+ * the caller's next act is asserting what the row *says*, so an empty answer
+ * would red as the row saying nothing when the truth is that the page has no
+ * such row at all (`bulletOf`'s rule, over the same page).
+ */
+export function rowOf(
+  section: string,
+  header: readonly string[],
+  member: string,
+): string {
+  const rows = tableRowsOf(section, header).filter((row) =>
+    [...(cellsOf(row)[0] ?? "").matchAll(MENTION)].some(
+      (mention) => mention[1] === member,
+    ),
+  );
+  if (rows.length !== 1) {
+    throw new Error(
+      `the table headed ${JSON.stringify(header)} opens ${rows.length} rows ` +
+        `naming ${JSON.stringify(member)}`,
+    );
+  }
+
+  return rows[0]!.trim();
+}
+
+/**
+ * The lines of the one table a section opens under `header` — the cut both
+ * reads above share, so a roster read and a per-row read cannot disagree
+ * about which table they are reading (`.claude/rules/engineering.md`, *A
+ * module is one job*).
+ *
+ * Cut by the header's cells, because a section carries more than one table:
+ * `docs/CHAIN-AUTHORING.md`'s phase-declaration section tables `Phase` and
+ * `TickContext` under a single heading, and a read of the whole span would
+ * walk both as one roster — green over either table skipping a field the
+ * other happens to declare. The cells rather than the header line, so
+ * re-padding a column is not a rewrite of the cut.
+ *
+ * A header no block of the section opens, or one two blocks open, throws
+ * rather than yielding an empty table: every caller's next act is a claim
+ * about rows, and an empty answer would red as the table naming nothing when
+ * the truth is that the cut missed.
+ */
+function tableRowsOf(section: string, header: readonly string[]): string[] {
   const headed = section.split(BLOCK_BREAK).filter((block) => {
     const cells = cellsOf(block.split(/\r?\n/)[0] ?? "");
     return (
@@ -461,11 +508,7 @@ export function rowNamesOf(section: string, header: readonly string[]): string[]
     );
   }
 
-  return headed[0]!
-    .split(/\r?\n/)
-    .flatMap((row) =>
-      [...(cellsOf(row)[0] ?? "").matchAll(MENTION)].map((mention) => mention[1]!),
-    );
+  return headed[0]!.split(/\r?\n/);
 }
 
 /**
