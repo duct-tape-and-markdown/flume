@@ -797,13 +797,8 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
    * than racing it — node delivers the child's `exit` within a tick of the
    * SIGCHLD, so a writer that waits a whole second cannot cross the cap
    * first; `exitCode` below is what proves the order the case claims.
-   *
-   * Its own budget, well under the file's: the defect is a render that
-   * settles neither way, so a regression pays whatever timeout it is handed
-   * and `SPAWN_BUDGET_MS` would hand it two minutes.
    */
   const CAP_PAST_EXIT = "cd / ; { sleep 1 ; head -c 5000000 /dev/zero ; } &";
-  const CAP_PAST_EXIT_BUDGET_MS = 20_000;
 
   it("a cap overrun decided after `sh` has exited refuses rather than leaving the render unsettled", async () => {
     let caught: unknown;
@@ -832,7 +827,7 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
     expect(spawnMock.mock.results).toHaveLength(1);
     const child = spawnMock.mock.results[0]!.value as ReturnType<typeof spawn>;
     expect(child.exitCode).toBe(0);
-  }, CAP_PAST_EXIT_BUDGET_MS);
+  }, SPAWN_BUDGET_MS);
 
   /**
    * The grace this case declares, far enough under the engine's own that a
@@ -841,13 +836,6 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
    * SIGKILL after the SIGTERM rather than racing it.
    */
   const DECLARED_GRACE_MS = 250;
-  /**
-   * Its own budget, well under the file's: a teardown that waited out the
-   * engine's default instead of this chain's is what the case is about, so a
-   * regression must not be free to spend two minutes before the ceiling
-   * reads it.
-   */
-  const DECLARED_GRACE_BUDGET_MS = 30_000;
 
   // Skipped on win32 out loud rather than silently: SIGTERM maps to
   // TerminateProcess there, which runs no handler, so a tree cannot ignore
@@ -902,7 +890,7 @@ describe("renderPrompt — an unresolved inline-exec span aborts the render", ()
       expect(DECLARED_GRACE_MS).toBeLessThan(DEFAULT_KILL_GRACE_MS / 2);
       expect(elapsed).toBeLessThan(DEFAULT_KILL_GRACE_MS / 2);
     },
-    DECLARED_GRACE_BUDGET_MS,
+    SPAWN_BUDGET_MS,
   );
 
   // Skipped on win32 out loud rather than silently: there is no process group

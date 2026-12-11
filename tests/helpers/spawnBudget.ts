@@ -222,11 +222,13 @@ export interface SpawnSite extends Registrar {
    *
    * Those two are one answer because they are one outcome: a site that names
    * the budget and a site that inherits it from the file-scope declaration
-   * both run under the lane's single number. A literal is the other outcome
-   * whichever side of that declaration it sits on — vitest resolves the
-   * registrar's own argument last, so a per-case number silently overrides
-   * the file's budget in either direction, and 250 of them across eight
-   * files is the lane's one number restated per case.
+   * both run under the lane's single number. Every other ceiling is the other
+   * outcome whichever side of that declaration it sits on, and whatever the
+   * site spells it as — vitest resolves the registrar's own argument last, so
+   * a per-case number silently overrides the file's budget in either
+   * direction, a constant declared beside the case holds a number as surely
+   * as the literal inside it, and 250 of them across eight files is the
+   * lane's one number restated per case.
    */
   readonly ownCeiling: string | null;
 }
@@ -929,13 +931,15 @@ const SITE_TIMEOUT_KEY = "timeout";
  * identifier naming a harness budget is not: it is the lane's one number, named
  * where it lives.
  *
- * The two positions read differently, and the asymmetry is the point. A bare
- * positional identifier is almost always the *body* — `it("…", runsTheCase)` —
- * so only a literal is read as a ceiling there; under the `timeout` key the
- * argument's meaning is spelled by the key, so anything that is not a harness
- * budget is a ceiling, a locally-named constant included. Guessing the other
- * way in the positional slot would report every case that passes its body by
- * name as carrying a ceiling.
+ * Every other spelling is a ceiling wherever the argument carrying it
+ * **cannot be the body** — under the `timeout` key, whose name spells the
+ * argument's meaning, and in any positional slot past the one the body took.
+ * The body is one argument, so the slot after it is the timeout's whatever
+ * the source spells there, and a ceiling named by a local constant is the
+ * same defect as the literal it stands for. Only the body's *own* slot reads
+ * a bare identifier as the body — `it("…", runsTheCase)` — because guessing
+ * the other way there would report every case that passes its body by name
+ * as carrying a ceiling.
  */
 function ownCeiling(
   call: ts.CallExpression,
@@ -954,9 +958,9 @@ function ownCeiling(
  * never rediscovered*).
  *
  * A **literal** is a ceiling the ceiling relation can read; a **budget** is
- * the lane's one number named where it lives; anything else under the
- * `timeout` key is a ceiling the registrar verdict reports and the relation
- * refuses on, because no number this scan holds prices it.
+ * the lane's one number named where it lives; any other spelling in a slot
+ * that cannot be the body is a ceiling the registrar verdict reports and the
+ * relation refuses on, because no number this scan holds prices it.
  */
 type OwnTimeout =
   | { readonly kind: "literal"; readonly text: string; readonly ms: number }
@@ -973,24 +977,56 @@ function ownTimeout(
     text: node.getText(),
     ms: Number(node.text.replace(/_/g, "")),
   });
-  for (const arg of call.arguments) {
+  /** One ceiling the scan did not read as a number, priced if it can be. */
+  const spelled = (node: ts.Expression): OwnTimeout => {
+    if (ts.isNumericLiteral(node)) return literal(node);
+    const named = ts.isIdentifier(node) ? budgets.get(node.text) : undefined;
+    return named === undefined
+      ? { kind: "other", text: node.getText() }
+      : { kind: "budget", name: node.getText(), ms: named };
+  };
+  const body = bodySlot(call.arguments);
+  for (const [index, arg] of call.arguments.entries()) {
     if (ts.isNumericLiteral(arg)) return literal(arg);
-    if (!ts.isObjectLiteralExpression(arg)) continue;
-    for (const prop of arg.properties) {
-      if (
-        !ts.isPropertyAssignment(prop) ||
-        prop.name.getText() !== SITE_TIMEOUT_KEY
-      )
-        continue;
-      const value = prop.initializer;
-      if (ts.isNumericLiteral(value)) return literal(value);
-      const named = ts.isIdentifier(value) ? budgets.get(value.text) : undefined;
-      return named === undefined
-        ? { kind: "other", text: value.getText() }
-        : { kind: "budget", name: value.getText(), ms: named };
+    if (ts.isObjectLiteralExpression(arg)) {
+      const key = arg.properties.find(
+        (prop) =>
+          ts.isPropertyAssignment(prop) &&
+          prop.name.getText() === SITE_TIMEOUT_KEY,
+      );
+      if (key && ts.isPropertyAssignment(key)) return spelled(key.initializer);
+      continue;
     }
+    if (body !== null && index > body) return spelled(arg);
   }
   return null;
+}
+
+/**
+ * Which argument the registrar's body sits in, or `null` where the call
+ * carries none — the slot the positional read is relative to.
+ *
+ * A **written-out function** is the body wherever it sits, which is the only
+ * reading that survives a title passed by name: `it(title, async () => …)`
+ * spells its body second with a bare identifier first, and a slot counted
+ * from the left would take the title for the body and the body for a ceiling.
+ * With no function written out the body is passed by name too, and the first
+ * argument that could be a name for one — not a title, not a number, not an
+ * options object — is the slot it took.
+ */
+function bodySlot(args: readonly ts.Expression[]): number | null {
+  const written = args.findIndex(
+    (arg) => ts.isArrowFunction(arg) || ts.isFunctionExpression(arg),
+  );
+  if (written !== -1) return written;
+  const named = args.findIndex(
+    (arg) =>
+      !ts.isStringLiteralLike(arg) &&
+      !ts.isTemplateExpression(arg) &&
+      !ts.isNumericLiteral(arg) &&
+      !ts.isObjectLiteralExpression(arg),
+  );
+  return named === -1 ? null : named;
 }
 
 /**

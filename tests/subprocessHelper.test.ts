@@ -627,11 +627,13 @@ it("every integration-lane file that spawns a process declares the shared spawn 
  * asked: a file with no file-scope budget is judged by the verdict above, on
  * its spawns, and its own numbers are its own business.
  *
- * So the number has one home, and a registrar argument is not it. A site
- * that *names* the harness budget is not a restatement and passes; what
- * cannot ship is a registrar quietly choosing its own.
+ * So the number has one home, and a registrar argument is not it — a
+ * constant declared beside the case included, which is a per-case ceiling
+ * with a name on it rather than a number in a new home. A site that *names*
+ * the harness budget is not a restatement and passes; what cannot ship is a
+ * registrar quietly choosing its own, however it spells the choice.
  */
-it("a file declaring the spawn budget carries no numeric timeout on any registrar it holds, in either lane", async () => {
+it("a file declaring the spawn budget carries no timeout of its own on any registrar it holds, in either lane", async () => {
   const byLane = new Map<Lane, SpawnScan>();
   for (const lane of LANES) byLane.set(lane, await scanSpawns({ lane }));
 
@@ -1267,6 +1269,81 @@ it("the spawn scan reports a numeric timeout literal on a registrar under a file
     // registrar's own ceiling and a registrar's clean argument cannot excuse a
     // missing declaration.
     expect(files.scanned.map((f) => budgetDefect(f))).toEqual([null]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+/**
+ * The same arm's reach past the number: a ceiling the slot carries under a
+ * name of its own, which is the spelling a numeric read cannot see.
+ *
+ * Vitest's own order is what makes this decidable. A registrar's body is one
+ * argument, so the slot after it is the timeout whatever the source spells
+ * there — a local constant is the same per-case ceiling as the literal it
+ * stands for, and reading only the literal left two of them standing in
+ * `tests/Prompt.test.ts` under a file that declared the budget correctly.
+ * Only the body's own slot is ambiguous, and the two sides of that ambiguity
+ * are what the fixture pins: a hook passing its body by name carries its
+ * ceiling in the slot after it, and a case passing its *title* by name
+ * carries no ceiling at all — the shape a left-to-right count would read as
+ * a title in the body's slot and an arrow in the timeout's, which is a
+ * reported ceiling over every `probeSurfaceCase` in `tests/bin.test.ts`.
+ *
+ * The budget-naming case rides along past the body too, because that is
+ * where a file names it: the widened read has to price a name there rather
+ * than report every one of the 250 sites that already name the lane's
+ * constant.
+ */
+it("the spawn scan reports a registrar ceiling named by a local constant in the slot past the body", async () => {
+  const FIXTURE = [
+    `import { SPAWN_BUDGET_MS } from "./helpers/subprocess.ts";`,
+    ``,
+    `vi.setConfig({ testTimeout: SPAWN_BUDGET_MS, hookTimeout: SPAWN_BUDGET_MS });`,
+    ``,
+    `const LOCAL_CEILING_MS = 20_000;`,
+    ``,
+    `beforeEach(setUpFixture, LOCAL_CEILING_MS);`,
+    ``,
+    `it("names a local constant past its body", async () => {`,
+    `  await exec("git", ["status"], { cwd: dir });`,
+    `}, LOCAL_CEILING_MS);`,
+    ``,
+    `it(dynamicTitle, async () => {`,
+    `  await exec("git", ["status"], { cwd: dir });`,
+    `});`,
+    ``,
+    `it("names the lane's budget past its body", async () => {`,
+    `  await exec("git", ["status"], { cwd: dir });`,
+    `}, SPAWN_BUDGET_MS);`,
+    ``,
+  ].join("\n");
+
+  const dir = await mkTempDir("flume-budget-named-ceiling-");
+  try {
+    await writeFile(join(dir, "fixture.test.ts"), FIXTURE, "utf8");
+    const { registrars, sites } = await scanSpawns({ lane: "default", dir });
+
+    // Vacuity: all four registrars are in the ceiling verdict's judged set
+    // and the three spawning cases are in the spawn verdict's, so the list
+    // below is two of four rather than a scan that read one shape.
+    expect(registrars.scanned.length).toBe(4);
+    expect(sites.scanned.length).toBe(3);
+
+    // The whole list, so the by-name title and the budget-naming case are
+    // both pinned by their absence — a read that took the title for a body
+    // would report the first, and one that priced no name would report the
+    // second.
+    expect(
+      registrars.findings.map((s) => formatRegistrarCeiling("default", s)),
+    ).toEqual([
+      expect.stringMatching(
+        /^default lane — .*fixture\.test\.ts:7 hook "beforeEach at .*fixture\.test\.ts:7" — LOCAL_CEILING_MS$/,
+      ),
+      expect.stringMatching(
+        /^default lane — .*fixture\.test\.ts:9 case "names a local constant past its body" — LOCAL_CEILING_MS; spawns via .+$/,
+      ),
+    ]);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
