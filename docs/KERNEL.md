@@ -90,6 +90,13 @@ By module name, not yet read line by line:
 - **Becomes kernel mechanism:** what is left of the default handoff, as baton
   flags a gate or a file sets.
 
+The same sort applies to the posture pages. A standard held only by "the
+sweep's read" is either a deterministic check, which becomes a gate, or a
+judgment, which the building agent applies when it writes the code. The
+sweep survives only as what `docs/INTENT.md`, *When to stop*, already calls
+it: an alignment run the operator starts, for the correctness defects a
+reader finds in code that already merged.
+
 ## What the bake-off measures
 
 One real change, replayed from a project's history: its parent commit plus
