@@ -2007,6 +2007,43 @@ it("the sweep prompt renders the declared posture pages it must read", async () 
 }, SPAWN_BUDGET_MS);
 
 /**
+ * And the drain's own line, beside the sweep's: the filing bar the inbox
+ * prompt defers to reads those pages before it rules
+ * (`harness/prompts/plan-discipline.md`), and the admitted set on the drain's
+ * entry route is the spec locus unioned with them, which tells no page apart
+ * from a spec glob.
+ */
+it("the inbox prompt renders the declared posture pages its filing bar defers to", async () => {
+  const { declaration, pages } = divergentLocus();
+  const deferral = renderedLine(
+    await render(INBOX_PHASE, stateRoot, [], {}, declaration),
+    "defers first to the declared posture pages",
+    "plan-inbox's filing-bar deferral",
+  );
+  expectNamed(deferral, pages, true);
+}, SPAWN_BUDGET_MS);
+
+/**
+ * That same line for the consumer that declared no sweep — which the drain
+ * still runs for, since the slices are enabled one by one: the arg states the
+ * absence, rather than rendering an empty parenthetical a tick cannot tell
+ * from a value that resolved to nothing (`.claude/rules/engineering.md`,
+ * *Loud or nothing*).
+ */
+it("the inbox prompt states the absence where a consumer declares no posture pages", async () => {
+  // Non-vacuity: the declaration this case renders over is the one with no
+  // sweep at all, so the arg has nothing of its own to name.
+  expect(declaration.slices.sweep).toBeUndefined();
+
+  const deferral = renderedLine(
+    await render(INBOX_PHASE),
+    "defers first to the declared posture pages",
+    "plan-inbox's filing-bar deferral under no declared sweep",
+  );
+  expect(deferral).toContain("(no posture pages declared)");
+}, SPAWN_BUDGET_MS);
+
+/**
  * And the narrow set stays narrow where it is the subject: derive's window is
  * drawn from the spec locus (`harness/deriveWindow.ts`), so the line that
  * calls that locus the source of truth names it and nothing beside it.

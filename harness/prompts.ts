@@ -332,16 +332,20 @@ export function sharedPromptArgs(
     /**
      * The sweep's declared posture pages — the standard that slice applies,
      * named so a tick told to read them in full can see which pages those
-     * are. Off the same locus as the arg above, because a page admitted as a
-     * cite target and a page the sweep is held to apply are one declared
-     * value, and a prompt reaching for the slice's field on its own would be
-     * a second path to it.
+     * are, and named for the drain too, whose filing bar defers to those
+     * pages before it rules. Off the same locus as the arg above, because a
+     * page admitted as a cite target and a page the sweep is held to apply
+     * are one declared value, and a prompt reaching for the slice's field on
+     * its own would be a second path to it. The cite-locus arg above cannot
+     * stand in for it: that set is the union, so it tells no page apart from
+     * a spec glob.
      *
-     * Empty for a consumer that declares no sweep — which is a consumer
-     * whose sweep prompt is never rendered, since the declaration refuses
-     * the slice without its pages (`harness/declaration.ts`).
+     * A consumer that declares no sweep declares no pages — the declaration
+     * refuses the slice without them (`harness/declaration.ts`) — and the
+     * drain's prompt renders for that consumer, so the empty case is stated
+     * rather than rendered as nothing ({@link NO_POSTURE_PAGES}).
      */
-    POSTURE_PAGES: backticked(locus.posturePages ?? []),
+    POSTURE_PAGES: posturePages(locus.posturePages),
     /**
      * Which questions are open, read off the directory that holds them
      * (`questions.ts`) rather than grepped out of a page by a span in each
@@ -606,6 +610,24 @@ function claimedTagWords(claimed: readonly string[]): string {
 /** A list as prompt prose: each item in backticks, comma-separated. */
 function backticked(items: readonly string[]): string {
   return items.map((item) => `\`${item}\``).join(", ");
+}
+
+/**
+ * What {@link posturePages} renders where a consumer declared none, rather
+ * than the empty parenthetical a reader cannot tell from a render that
+ * resolved nothing (`.claude/rules/engineering.md`, *Loud or nothing*).
+ */
+const NO_POSTURE_PAGES = "no posture pages declared";
+
+/**
+ * The declared posture pages as a prompt names them: the pages themselves
+ * where a consumer declared a sweep, and the absence stated where it
+ * declared none. One home for both, because the two prompts carrying the arg
+ * read it inside their own parentheses and neither can spell the empty case
+ * for the other.
+ */
+function posturePages(pages: readonly string[] | undefined): string {
+  return pages && pages.length > 0 ? backticked(pages) : NO_POSTURE_PAGES;
 }
 
 /**
