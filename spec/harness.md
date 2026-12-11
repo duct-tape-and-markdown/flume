@@ -569,7 +569,9 @@ lasts exactly as long as the record stands. A wall that records a failure fact o
 it is the repeated-failure backstop's (`spec/loop.md`, *Repeated identical
 failures — quarantine, then abort*); a slice that exits clean every tick
 records none, since a clean exit is not a failure, and the run's budget is its
-only bound.
+only bound, except that a drain exiting clean over a record it cannot route
+leaves build withheld, which hibernates a run with no other live slice
+(*The phases*).
 It never hands build an entry whose latest prior attempt is a refusal a
 producer resolves — a clean exit, a park, a merge the queue must answer —
 while that record stands against the entry **as declared**: the record keys on
