@@ -1,0 +1,34 @@
+{
+  "tag": "THE-DRIVEN-EXIT-CODE-RANGE-IS-A-READING-OF-THE-ARMS-SO-A-CODE-THE-SPACE-CANNOT-REACH-LEAVES-THE-HELP-PAGES-GREEN-OVER-A-RANGE-MISSING-IT",
+  "gate": {
+    "kind": "open"
+  },
+  "files": {
+    "edit": [
+      {
+        "path": "src/cliVerdict.ts",
+        "description": "the codes the tick classifier's arms declare, which no surface reports"
+      },
+      {
+        "path": "tests/cliHelp.test.ts",
+        "description": "the drive and the range the page reads are held to, and the seam with the registrar-ceiling entry"
+      }
+    ]
+  },
+  "summary": "the driven tick exit-code range is traded against a reading of the arms, so a code the space cannot reach drops out and every page read holds over a range missing it",
+  "per": {
+    "path": ".claude/rules/engineering.md",
+    "section": "A fact the engine holds is reported, never rediscovered"
+  },
+  "home": "the engine",
+  "acceptance": "the tick classifier reports the set of codes its arms declare, and the driven range is held to that set rather than to a reading of how many fields an arm reads",
+  "tests": [
+    "the driven tick exit-code range holds every code the classifier's arms declare"
+  ],
+  "interface": {
+    "changes": "a reader asks the tick classifier for the codes it can answer with instead of driving it to find out",
+    "hides": "which arms answer a code, and how many of an outcome's fields an arm reads to get there",
+    "rejected": "raising SPACE_STRENGTH until the space reaches every arm — pays back the span the drive just cut and still rests on a reading of the arms"
+  },
+  "notes": "Verified: `tickExitArmsFor` is private and nothing reports the codes `TICK_EXIT_ARMS` + `TICK_EXIT_OTHERWISE` declare, so `SPACE_STRENGTH = 2` is justified by a reading of two arms (tests/cliHelp.test.ts:360). The page reads are set equalities, so a code the space misses is absent from both sides and ships green. Reach the new export through a namespace import or the case cannot collect at the base. `loopExitCode` has no arm table; its half is out of scope."
+}
